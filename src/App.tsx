@@ -44,7 +44,7 @@ import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings']);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('viola_theme_mode');
@@ -336,6 +336,7 @@ export default function App() {
           onOpenClients={() => setShowBriefModal(true)}
           onOpenUDrive={() => setActiveTab('assets')}
           onOpenActivityLog={() => setActiveTab('activity-log')}
+          onOpenTelegram={() => setActiveTab('telegram-settings')}
         />
       );
     }
@@ -369,11 +370,11 @@ export default function App() {
       );
     }
 
-    if (activeTab === 'activity-log') {
+    if (activeTab === 'activity-log' || activeTab === 'telegram-settings') {
       return (
         <div className="flex-1 h-full relative overflow-hidden">
           <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white">←</button>
-          <ClientsCalendarIntegration section="activity-log" />
+          <ClientsCalendarIntegration section={activeTab} />
         </div>
       );
     }
@@ -484,7 +485,7 @@ export default function App() {
           onOpenBrief={() => setShowBriefModal(true)}
           onOpenAssets={() => setShowAssetsModal(true)}
           onOpenCalendar={() => { setCalendarSection('calendar'); setActiveTab('calendar'); }}
-          onOpenProduction={() => setActiveTab('production')}
+          onOpenProduction={() => { setCalendarSection('production'); setActiveTab('calendar'); }}
           onOpenInspiration={handleOpenInspiration}
         />
       )}

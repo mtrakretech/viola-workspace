@@ -123,7 +123,6 @@ export const BottomTabBar: React.FC<{
   const tabs = [
     { id: 'feed' as TabType, icon: Home, ariaLabel: 'Dispatches & Home' },
     { id: 'calendar' as TabType, icon: Calendar, ariaLabel: 'Editorial & Production Calendar' },
-    { id: 'production' as TabType, icon: Clapperboard, ariaLabel: 'Production Team' },
     { id: 'ai' as TabType, icon: Bot, ariaLabel: 'Viola AI Studio' },
     { id: 'viola' as TabType, icon: Briefcase, ariaLabel: 'Viola Agency Studio' },
     { id: 'profile' as TabType, icon: User, ariaLabel: 'Workspace Settings' },

@@ -41,6 +41,7 @@ interface ViolaAgencyViewProps {
   onOpenClients: () => void;
   onOpenUDrive: () => void;
   onOpenActivityLog: () => void;
+  onOpenTelegram: () => void;
 }
 
 type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
@@ -131,6 +132,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenClients,
   onOpenUDrive,
   onOpenActivityLog,
+  onOpenTelegram,
 }) => {
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
   useEffect(() => {
@@ -176,6 +178,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { title: 'Inspiration', description: 'Creative references and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Clients & Briefs', description: 'Client partners and strategic briefs', count: `${VIOLA_CLIENTS.length} clients`, icon: Users, onClick: onOpenClients },
     ...(canViewActivityLog ? [{ title: 'Activity Log', description: 'Review workspace activity and sign-ins', count: 'View activity', icon: History, onClick: onOpenActivityLog }] : []),
+    ...(canViewActivityLog ? [{ title: 'Telegram', description: 'Manage production alerts and delivery', count: 'Notification settings', icon: Send, onClick: onOpenTelegram }] : []),
     { title: 'Client Assets', description: 'Client files and creative assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
     { title: 'Viola Social Media', description: 'Official Viola channels and profiles', count: 'Open channels', icon: Globe, onClick: onOpenSocial },
     { title: 'Viola Wedding Package', description: 'Custom creative package for wedding events', count: 'Explore package', icon: HeartHandshake, onClick: () => setActiveModal('packages') },
