@@ -36,6 +36,7 @@ class ProfileTest extends TestCase
 
         $user->refresh();
         Storage::disk('public')->assertExists($user->avatar);
+        $this->getJson('/workspace/session')->assertOk()->assertJsonPath('user.avatar_url', Storage::disk('public')->url($user->avatar));
         $this->get('/profile')->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.avatar_url', Storage::disk('public')->url($user->avatar)));
     }

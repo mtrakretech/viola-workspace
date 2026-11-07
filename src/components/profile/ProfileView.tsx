@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { CURRENT_USER } from '../../data/mockData';
+import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
 import { SatisfyingDeleteButton } from '../common/SatisfyingDeleteButton';
 import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
@@ -90,14 +90,40 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Profile data
   const [profile, setProfile] = useState({
-    displayName: CURRENT_USER.displayName || 'Shahad',
-    username: CURRENT_USER.username || 'shahad',
-    email: CURRENT_USER.email || 'shahadobee@gmail.com',
-    phone: '+964 750 442 8891',
-    jobTitle: 'Creative Director · Lead Partner',
-    avatar: CURRENT_USER.avatar,
+    displayName: '',
+    username: '',
+    email: '',
+    phone: '',
+    jobTitle: '',
+    avatar: '',
     isOnline: true,
   });
+  const [account, setAccount] = useState<{ id: number; accountType: string } | null>(null);
+  const [profileError, setProfileError] = useState('');
+  const canEditAccount = account?.accountType === 'super-admin' || account?.accountType === 'employee';
+  useEffect(() => {
+    let active = true;
+    workspaceRequest('session').then(({ user }) => {
+      if (!active || !user) return;
+      setAccount({ id: user.id, accountType: user.accountType });
+      let extra: { username?: string; phone?: string; jobTitle?: string } = {};
+      try { extra = JSON.parse(localStorage.getItem(`viola_profile_details_${user.id}`) || '{}'); } catch { /* Use empty fields. */ }
+      setProfile(prev => ({ ...prev, displayName: user.name, email: user.email, avatar: user.avatar_url || '', username: extra.username || '', phone: extra.phone || '', jobTitle: extra.jobTitle || '' }));
+    }).catch(() => { if (active) setProfileError('Could not load your account.'); });
+    return () => { active = false; };
+  }, []);
+
+  const accountRequest = async (path: string, method: string, body: object | FormData) => {
+    const { token } = await workspaceRequest('csrf');
+    const headers: Record<string, string> = { Accept: 'application/json', 'X-CSRF-TOKEN': token };
+    if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
+    const response = await fetch(`/clients-calendar/${path}`, { method, headers, credentials: 'same-origin', body: body instanceof FormData ? body : JSON.stringify(body) });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(Object.values(result.errors || {}).flat().join(' ') || result.message || 'Unable to save your changes.');
+    }
+  };
+
   const [profileBanner, setProfileBanner] = useState(() => localStorage.getItem('viola_profile_banner') || 'linear-gradient(120deg, #302041 0%, #17151d 54%, #4c3518 100%)');
 
   // Edit Mode
@@ -189,15 +215,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     },
   ];
 
-  // Presets for quick avatar selection
-  const avatarPresets = [
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&h=160&q=80',
-    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&h=160&q=80',
-    'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=160&h=160&q=80',
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&h=160&q=80',
-    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&h=160&q=80',
-  ];
-
   const handleStartEdit = () => {
     setEditForm({ ...profile });
     setIsEditing(true);
@@ -208,15 +225,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setIsEditing(false);
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
+    if (!account) return;
     setIsSaving(true);
-    setTimeout(() => {
-      setProfile({ ...editForm });
-      setIsSaving(false);
+    setProfileError('');
+    try {
+      if (canEditAccount) await accountRequest('profile', 'PATCH', { name: editForm.displayName, email: editForm.email.trim().toLowerCase() });
+      localStorage.setItem(`viola_profile_details_${account.id}`, JSON.stringify({ username: editForm.username, phone: editForm.phone, jobTitle: editForm.jobTitle }));
+      setProfile({ ...editForm, email: editForm.email.trim().toLowerCase() });
       setIsEditing(false);
       setSaveToast('Profile updated successfully');
       setTimeout(() => setSaveToast(null), 3000);
-    }, 600);
+    } catch (error) { setProfileError(error instanceof Error ? error.message : 'Unable to save your profile.'); }
+    finally { setIsSaving(false); }
   };
 
   const handleBannerChange = (banner: string) => {
@@ -269,39 +290,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const newAvatar = event.target.result as string;
-          setProfile((prev) => ({ ...prev, avatar: newAvatar }));
-          setEditForm((prev) => ({ ...prev, avatar: newAvatar }));
-          setShowAvatarModal(false);
-          setSaveToast('Avatar photo updated');
-          setTimeout(() => setSaveToast(null), 3000);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleSelectPresetAvatar = (url: string) => {
-    setProfile((prev) => ({ ...prev, avatar: url }));
-    setEditForm((prev) => ({ ...prev, avatar: url }));
-    setShowAvatarModal(false);
-    setSaveToast('Avatar photo updated');
-    setTimeout(() => setSaveToast(null), 3000);
-  };
-
-  const handleRemovePhoto = () => {
-    const fallback = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&h=160&q=80';
-    setProfile((prev) => ({ ...prev, avatar: fallback }));
-    setEditForm((prev) => ({ ...prev, avatar: fallback }));
-    setShowAvatarModal(false);
-    setSaveToast('Photo reset to studio default');
-    setTimeout(() => setSaveToast(null), 3000);
+    e.target.value = '';
+    if (!file) return;
+    const form = new FormData();
+    form.append('avatar', file);
+    try {
+      await accountRequest('profile/avatar', 'POST', form);
+      const { user } = await workspaceRequest('session');
+      setProfile(prev => ({ ...prev, avatar: user.avatar_url || '' }));
+      setEditForm(prev => ({ ...prev, avatar: user.avatar_url || '' }));
+      setShowAvatarModal(false);
+      setSaveToast('Profile photo updated');
+      setTimeout(() => setSaveToast(null), 3000);
+    } catch (error) { setProfileError(error instanceof Error ? error.message : 'Could not update your photo.'); }
   };
 
   const handleThemeChange = (mode: 'system' | 'light' | 'dark') => {
@@ -325,7 +328,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
-  const handleChangePasswordSubmit = (e: React.FormEvent) => {
+  const handleChangePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError(null);
 
@@ -343,15 +346,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
 
     setIsChangingPassword(true);
-    setTimeout(() => {
-      setIsChangingPassword(false);
+    try {
+      await accountRequest('password', 'PUT', { current_password: passwordForm.currentPassword, password: passwordForm.newPassword, password_confirmation: passwordForm.confirmPassword });
       setPasswordSuccess(true);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      setTimeout(() => {
-        setPasswordSuccess(false);
-        setActiveSubScreen('security');
-      }, 1500);
-    }, 700);
+      setTimeout(() => { setPasswordSuccess(false); setActiveSubScreen('security'); }, 1500);
+    } catch (error) { setPasswordError(error instanceof Error ? error.message : 'Could not update your password.'); }
+    finally { setIsChangingPassword(false); }
   };
 
   const handleClearCache = () => {
@@ -468,11 +469,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {/* Overlapping Profile Photo & Info */}
               <div className="relative px-6 pb-6 pt-0 flex flex-col items-center text-center -mt-14 sm:-mt-16">
                 <div className="relative inline-block mb-3">
-                  <img
-                    src={profile.avatar}
-                    alt={profile.displayName}
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white dark:border-[#141819] shadow-xl shadow-black/10"
-                  />
+                  {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white dark:border-[#141819] shadow-xl shadow-black/10" /> : <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-zinc-800 text-white grid place-items-center text-2xl font-bold border-4 border-white dark:border-[#141819]">{profile.displayName.slice(0, 1).toUpperCase()}</div>}
                   {/* Pen button that opens Personal Information edit modal */}
                   <button
                     onClick={handleStartEdit}
@@ -488,7 +485,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {profile.displayName}
                 </h2>
                 <p className="text-xs font-mono font-medium text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  @{profile.username}
+                  {profile.username ? `@${profile.username}` : profile.email}
                 </p>
               </div>
             </div>
@@ -979,11 +976,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
                   <div>
                     <h3 className="text-xs font-bold text-zinc-950 dark:text-white">Account Password</h3>
-                    <p className="text-[11px] text-zinc-500">Last changed 45 days ago</p>
+                    <p className="text-[11px] text-zinc-500">Update your account password</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setActiveSubScreen('change-password')}
+                  disabled={!canEditAccount}
                   className="px-3.5 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm"
                 >
                   <Lock size={13} />
@@ -1567,15 +1565,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
 
+            {profileError && <p role="alert" className="text-xs text-rose-500">{profileError}</p>}
             {/* Quick Avatar Row */}
             <div className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60">
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <img
-                    src={editForm.avatar}
-                    alt={editForm.displayName}
-                    className="w-12 h-12 rounded-full object-cover border-2 border-white dark:border-zinc-800 shadow-sm"
-                  />
+                  {editForm.avatar ? <img src={editForm.avatar} alt={editForm.displayName} className="w-12 h-12 rounded-full object-cover border-2 border-white dark:border-zinc-800 shadow-sm" /> : <div className="w-12 h-12 rounded-full bg-zinc-800 text-white grid place-items-center font-bold">{editForm.displayName.slice(0, 1).toUpperCase()}</div>}
                   <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center text-[10px] font-bold shadow-sm">
                     <Camera size={10} />
                   </div>
@@ -1609,10 +1604,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <input
                   type="text"
                   required
+                  disabled={!canEditAccount}
                   value={editForm.displayName}
                   onChange={(e) => setEditForm({ ...editForm, displayName: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                  placeholder="Shahad (Lead Partner)"
+                  placeholder="Your name"
                 />
               </div>
 
@@ -1625,11 +1621,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-zinc-400">@</span>
                     <input
                       type="text"
-                      required
                       value={editForm.username}
                       onChange={(e) => setEditForm({ ...editForm, username: e.target.value.replace(/^@/, '') })}
                       className="w-full pl-8 pr-4 py-2.5 rounded-2xl text-xs font-mono font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                      placeholder="shahad"
+                      placeholder="Username"
                     />
                   </div>
                 </div>
@@ -1640,11 +1635,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </label>
                   <input
                     type="text"
-                    required
                     value={editForm.jobTitle}
                     onChange={(e) => setEditForm({ ...editForm, jobTitle: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                    placeholder="Creative Director · Lead Partner"
+                    placeholder="Job title"
                   />
                 </div>
               </div>
@@ -1657,10 +1651,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <input
                     type="email"
                     required
+                    disabled={!canEditAccount}
                     value={editForm.email}
                     onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                    placeholder="shahadobee@gmail.com"
+                    placeholder="Email address"
                   />
                 </div>
 
@@ -1670,15 +1665,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </label>
                   <input
                     type="text"
-                    required
                     value={editForm.phone}
                     onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                    placeholder="+964 750 442 8891"
+                    placeholder="Phone number"
                   />
                 </div>
               </div>
 
+              <p className="text-[11px] text-zinc-500">Username, job title, phone and background are saved on this device.</p>
+              {!canEditAccount && <p className="text-[11px] text-zinc-500">Your account type can update its photo; contact an administrator to change your name or email.</p>}
               {/* Action Buttons */}
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
                 <button
@@ -1731,6 +1727,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             <div className="space-y-2">
+              {profileError && <p role="alert" className="text-xs text-rose-500">{profileError}</p>}
               <button
                 onClick={() => cameraInputRef.current?.click()}
                 className="w-full p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white text-xs font-bold flex items-center gap-3 transition-colors"
@@ -1747,31 +1744,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <span>Choose From Library</span>
               </button>
 
-              {/* Curated Presets */}
-              <div className="pt-2">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 block mb-2 px-1">
-                  Or choose a preset
-                </span>
-                <div className="flex items-center gap-2 justify-between">
-                  {avatarPresets.map((presetUrl, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => handleSelectPresetAvatar(presetUrl)}
-                      className="w-12 h-12 rounded-full overflow-hidden border-2 border-zinc-200 dark:border-zinc-700 hover:border-amber-500 transition-all hover:scale-105"
-                    >
-                      <img src={presetUrl} alt="Preset" className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                onClick={handleRemovePhoto}
-                className="w-full p-3.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 text-rose-500 text-xs font-bold flex items-center gap-3 transition-colors mt-2"
-              >
-                <Trash2 size={16} />
-                <span>Remove Photo</span>
-              </button>
             </div>
 
             <button

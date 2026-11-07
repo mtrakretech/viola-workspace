@@ -35,3 +35,6 @@
 .embedded-activity-layout .management-page-header { padding-left: 48px; }
 
 .embedded-activity-layout .settings-page { padding-top: 48px; }
+
+.workspace-embedded-layout > .sidebar, .workspace-embedded-layout > .mobile-overlay, .workspace-embedded-layout .topbar .sidebar-toggle { display: none; }
+.workspace-embedded-layout > .main-content, .workspace-embedded-layout > .main-content.sidebar-collapsed { margin-left: 0; width: 100%; }

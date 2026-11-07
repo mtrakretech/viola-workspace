@@ -11,7 +11,7 @@ Route::get('/workspace/session', function (Request $request) {
         return response()->json(['user' => null]);
     }
     return response()->json(['user' => [
-        'id' => $user->id, 'email' => $user->email, 'name' => $user->name,
+        'id' => $user->id, 'email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url,
         'permissions' => $user->getAllPermissions(), 'accountType' => $user->accountType(),
     ]]);
 })->middleware('throttle:120,1');
