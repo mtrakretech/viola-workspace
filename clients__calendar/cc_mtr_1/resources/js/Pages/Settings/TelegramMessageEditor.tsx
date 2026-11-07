@@ -27,7 +27,7 @@ export default function TelegramMessageEditor(props: Props) {
         const controller = new AbortController();
         const timer = window.setTimeout(async () => {
             try {
-                const { data } = await axios.post('/settings/telegram/preview', { message_template: props.value, language: props.language, direction: props.direction, type: props.templateType ?? 'text' }, { signal: controller.signal });
+                const { data } = await axios.post('/clients-calendar/settings/telegram/preview', { message_template: props.value, language: props.language, direction: props.direction, type: props.templateType ?? 'text' }, { signal: controller.signal });
                 setPreview(data.html || ''); setPreviewImage(data.image || ''); setPreviewSource(props.value); setPreviewError('');
             } catch (error) {
                 if (!controller.signal.aborted) setPreviewError(axios.isAxiosError(error) ? error.response?.data?.errors?.message_template?.[0] || 'Preview unavailable. Try Refresh preview.' : 'Preview unavailable.');
@@ -46,7 +46,7 @@ export default function TelegramMessageEditor(props: Props) {
         setBusy(true); setPreviewError('');
         const source = props.value;
         try {
-            const { data } = await axios.post('/settings/telegram/preview', { message_template: source, language: props.language, direction: props.direction, type: props.templateType ?? 'text' });
+            const { data } = await axios.post('/clients-calendar/settings/telegram/preview', { message_template: source, language: props.language, direction: props.direction, type: props.templateType ?? 'text' });
             setPreview(data.html || ''); setPreviewImage(data.image || ''); setPreviewSource(source);
         } catch (error) {
             setPreviewError(axios.isAxiosError(error) ? error.response?.data?.errors?.message_template?.[0] || 'Could not render preview. Check the template.' : 'Could not render preview.');
@@ -82,7 +82,7 @@ export default function TelegramMessageEditor(props: Props) {
             <label className="telegram-toggle"><input type="checkbox" checked={props.disablePreview} onChange={e => props.onDisablePreview(e.target.checked)} /><span>Disable link previews</span></label>
             <p className="telegram-help">Send a sample of this draft to one recipient without changing any production rows or enabling broadcasts.</p>
             <label className="telegram-fields"><span className="form-label">Template test recipient</span><select className="form-select" value={recipient} onChange={e => setRecipient(e.target.value)}><option value="">Choose a destination</option>{props.destinations.filter(d => d.enabled).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-            <button type="button" className="btn btn-secondary" disabled={!recipient || !props.hasToken || busy} onClick={() => router.post(`/settings/telegram/destinations/${recipient}/template-test`, { message_template: props.value, language: props.language, direction: props.direction, type: props.templateType ?? 'text' }, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>Send draft test</button>
+            <button type="button" className="btn btn-secondary" disabled={!recipient || !props.hasToken || busy} onClick={() => router.post(`/clients-calendar/settings/telegram/destinations/${recipient}/template-test`, { message_template: props.value, language: props.language, direction: props.direction, type: props.templateType ?? 'text' }, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>Send draft test</button>
         </div></div>
     </section>;
 }

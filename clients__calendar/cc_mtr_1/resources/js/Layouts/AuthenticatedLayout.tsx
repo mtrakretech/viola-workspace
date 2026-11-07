@@ -18,7 +18,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
         }
 
         const savedState = window.localStorage.getItem('sidebar-collapsed') === 'true';
-        const isCalendar = window.location.pathname.startsWith('/calendar');
+        const isCalendar = window.location.pathname.startsWith('/clients-calendar/calendar');
 
         if (isCalendar) {
             return window.innerWidth > 1024;
@@ -31,7 +31,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     const [toastType, setToastType] = useState<'success' | 'error'>('success');
 
     const currentPath = window.location.pathname;
-    const isCalendarRoute = currentPath.startsWith('/calendar');
+    const isCalendarRoute = currentPath.startsWith('/clients-calendar/calendar');
     const currentYear = new Date().getFullYear();
     const footerText = resolveFooterText(appSettings?.footer_text, currentYear);
 
@@ -84,38 +84,38 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     }, [isCalendarRoute]);
 
     const mainNav: { name: string; href: string; icon: ReactNode; permission: string | null }[] = auth.isProductionOnly ? [] : [
-        { name: 'Dashboard', href: '/dashboard', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>, permission: null },
-        { name: 'Calendar', href: '/calendar', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>, permission: null },
+        { name: 'Dashboard', href: '/clients-calendar/dashboard', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>, permission: null },
+        { name: 'Calendar', href: '/clients-calendar/calendar', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>, permission: null },
         ...(!auth.isClient ? [{
             name: 'Tasks',
-            href: '/tasks',
+            href: '/clients-calendar/tasks',
             icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>,
             permission: null,
         }] : []),
     ];
 
     if (!auth.isClient && (auth.isSuperAdmin || auth.permissions.includes('view-production-team'))) {
-        mainNav.push({ name: 'Production Team', href: '/production-team', icon: <img className="sidebar-flaticon" src="/icons/cam-recorder-flaticon.png" alt="" />, permission: 'view-production-team' });
+        mainNav.push({ name: 'Production Team', href: '/clients-calendar/production-team', icon: <img className="sidebar-flaticon" src="/clients-calendar/icons/cam-recorder-flaticon.png" alt="" />, permission: 'view-production-team' });
     }
 
     const adminNav = auth.isClient || auth.isProductionOnly ? [] : [
         ...(auth.isSuperAdmin ? [{
             name: 'Reports',
-            href: '/reports',
+            href: '/clients-calendar/reports',
             icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>,
             permission: null,
         }] : []),
         ...(auth.isSuperAdmin ? [{
             name: 'Activity Log',
-            href: '/activity-logs',
+            href: '/clients-calendar/activity-logs',
             icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>,
             permission: null,
         }] : []),
-        ...(auth.isSuperAdmin ? [{ name: 'Telegram', href: '/settings/telegram', icon: <Icon name="send" />, permission: null }] : []),
-        { name: 'Clients', href: '/clients', icon: <img className="sidebar-flaticon" src="/icons/briefcase-flaticon.png" alt="" />, permission: 'view-clients' },
-        { name: 'Users', href: '/users', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>, permission: 'view-users' },
-        { name: 'Roles', href: '/roles', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>, permission: 'view-roles' },
-        { name: 'Settings', href: '/settings', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>, permission: 'view-settings' },
+        ...(auth.isSuperAdmin ? [{ name: 'Telegram', href: '/clients-calendar/settings/telegram', icon: <Icon name="send" />, permission: null }] : []),
+        { name: 'Clients', href: '/clients-calendar/clients', icon: <img className="sidebar-flaticon" src="/clients-calendar/icons/briefcase-flaticon.png" alt="" />, permission: 'view-clients' },
+        { name: 'Users', href: '/clients-calendar/users', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>, permission: 'view-users' },
+        { name: 'Roles', href: '/clients-calendar/roles', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>, permission: 'view-roles' },
+        { name: 'Settings', href: '/clients-calendar/settings', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>, permission: 'view-settings' },
     ];
 
     const hasPermission = (permission: string | null) => {
@@ -132,7 +132,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
         .slice(0, 2);
 
     const isActive = (href: string) =>
-        currentPath === href || (currentPath.startsWith(href + '/') && !(href === '/settings' && currentPath.startsWith('/settings/telegram')));
+        currentPath === href || (currentPath.startsWith(href + '/') && !(href === '/clients-calendar/settings' && currentPath.startsWith('/clients-calendar/settings/telegram')));
 
     const filteredAdminNav = adminNav.filter(item => hasPermission(item.permission));
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 1024;
@@ -148,16 +148,12 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
 
     const signOut = () => {
         if (signingOut) return;
-
         setSigningOut(true);
-        // Refresh the server-issued CSRF cookie before the state-changing logout
-        // request. This prevents an old tab/token from turning sign-out into a 419.
-        router.reload({
-            onSuccess: () => router.post('/logout', {}, {
-                onFinish: () => setSigningOut(false),
-            }),
-            onError: () => setSigningOut(false),
-        });
+        if (window.parent !== window) {
+            window.parent.postMessage({ type: 'viola:signout' }, window.location.origin);
+            return;
+        }
+        router.post('/clients-calendar/logout', {}, { onFinish: () => setSigningOut(false) });
     };
 
     return (
@@ -219,7 +215,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                 </nav>
 
                 <div className="sidebar-footer">
-                    <Link href="/profile" className="sidebar-user">
+                    <Link href="/clients-calendar/profile" className="sidebar-user">
                         <div className="sidebar-user-avatar">
                             {auth.user.avatar_url ? <img src={auth.user.avatar_url} alt={`${auth.user.name} profile`} /> : userInitials}
                         </div>

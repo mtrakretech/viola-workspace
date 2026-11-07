@@ -7,14 +7,14 @@
         <title inertia>{{ config('app.name', 'Viola Calendar') }}</title>
 
         <!-- Browser Branding -->
-        <link rel="icon" type="image/png" href="/logo.png">
+        <link rel="icon" type="image/png" href="/clients-calendar/logo.png">
         <meta name="theme-color" content="#D4A017">
         
         <!-- Open Graph / Link Preview -->
         <meta property="og:type" content="website">
         <meta property="og:title" content="Viola Calendar - Reports & Analytics">
         <meta property="og:description" content="Visualizing operational excellence. Gold-standard reporting and task management.">
-        <meta property="og:image" content="/logo.png">
+        <meta property="og:image" content="/clients-calendar/logo.png">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">

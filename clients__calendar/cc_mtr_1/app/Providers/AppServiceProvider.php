@@ -20,6 +20,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //Vite::prefetch(concurrency: 3);
+        if (!config('workspace.telegram_network_enabled')) {
+            \Illuminate\Support\Facades\Http::globalRequestMiddleware(function ($request) {
+                if (strtolower($request->getUri()->getHost()) === 'api.telegram.org') {
+                    throw new \RuntimeException('Telegram delivery is disabled in this environment.');
+                }
+                return $request;
+            });
+        }
     }
 }

@@ -43,12 +43,12 @@ export default function RolesIndex() {
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
         if (editRole) {
-            router.put(`/roles/${editRole.id}`, form.data, {
+            router.put(`/clients-calendar/roles/${editRole.id}`, form.data, {
                 preserveScroll: true,
                 onSuccess: () => { setShowModal(false); form.reset(); },
             });
         } else {
-            form.post('/roles', {
+            form.post('/clients-calendar/roles', {
                 preserveScroll: true,
                 onSuccess: () => { setShowModal(false); form.reset(); },
             });
@@ -61,7 +61,7 @@ export default function RolesIndex() {
 
     const executeDelete = () => {
         if (confirmDelete) {
-            router.delete(`/roles/${confirmDelete}`, {
+            router.delete(`/clients-calendar/roles/${confirmDelete}`, {
                 preserveScroll: true,
                 onSuccess: () => setConfirmDelete(null)
             });

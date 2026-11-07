@@ -20,7 +20,7 @@ class LogActivity
         try {
             $response = $next($request);
         } catch (Throwable $exception) {
-            if ($request->isMethod('post') && $request->is('login') && ! $request->user()) {
+            if ($request->isMethod('post') && $request->is('login', '*/login') && ! $request->user()) {
                 ActivityLog::create([
                     'user_id' => null, 'user_name' => null, 'action' => 'auth.login_failed',
                     'category' => 'authentication', 'description' => 'Sign-in attempt failed',
@@ -33,8 +33,8 @@ class LogActivity
         }
         $route = $request->route();
         $routeName = $route?->getName();
-        $isLogin = $request->isMethod('post') && $request->is('login');
-        $isLogout = $request->isMethod('post') && $request->is('logout');
+        $isLogin = $request->isMethod('post') && $request->is('login', '*/login');
+        $isLogout = $request->isMethod('post') && $request->is('logout', '*/logout');
 
         if (! $isLogin && ! $isLogout && ! in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
             return $response;

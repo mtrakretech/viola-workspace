@@ -1,0 +1,11 @@
+import React from 'react';
+
+const sections: Record<string, string> = {
+  calendar: 'calendar', dashboard: 'dashboard', production: 'production-team',
+  management: 'tasks', reports: 'reports',
+};
+
+export function ClientsCalendarIntegration({ section = 'calendar' }: { section?: string }) {
+  return <iframe key={section} title="Clients Calendar" src={`/clients-calendar/${sections[section] || 'calendar'}`}
+    className="h-full min-h-[70vh] w-full flex-1 border-0 bg-[#f8f9fa]" />;
+}

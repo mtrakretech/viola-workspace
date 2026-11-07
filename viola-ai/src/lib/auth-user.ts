@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
@@ -23,6 +24,16 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
     const dbUser = await prisma.user.findUnique({ where: { id: sessionUser.id } });
 
     if (!dbUser) return null;
+    if (process.env.WORKSPACE_CALENDAR_URL) {
+      const requestHeaders = await headers();
+      const response = await fetch(`${process.env.WORKSPACE_CALENDAR_URL}/workspace/session`, {
+        headers: { cookie: requestHeaders.get('cookie') || '', accept: 'application/json' },
+        cache: 'no-store', redirect: 'error',
+      });
+      if (!response.ok) return null;
+      const workspace = await response.json();
+      if (workspace.user?.email?.trim().toLowerCase() !== dbUser.email.trim().toLowerCase()) return null;
+    }
 
     return {
       id: dbUser.id,

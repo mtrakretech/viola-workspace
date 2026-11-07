@@ -40,11 +40,11 @@ export default function TaskFormModal({
         };
 
         if (task) {
-            form.put(`/tasks/${task.id}`, options);
+            form.put(`/clients-calendar/tasks/${task.id}`, options);
             return;
         }
 
-        form.post('/tasks', options);
+        form.post('/clients-calendar/tasks', options);
     };
 
     return (

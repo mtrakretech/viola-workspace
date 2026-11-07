@@ -1,3 +1,5 @@
+import { ClientsCalendarIntegration } from './components/calendar/ClientsCalendarIntegration';
+import { WorkspaceAuth } from './components/calendar/WorkspaceAuth';
 import React, { useState, useEffect } from 'react';
 import { useSessionNavigation } from './hooks/useSessionNavigation';
 import { 
@@ -321,25 +323,8 @@ export default function App() {
 
   // Content viewport render
   const renderTabContent = () => {
-    if (activeTab === 'calendar') {
-      if (calendarSection === 'reports') return <CalendarReports events={calendarEvents} />;
-      if (calendarSection === 'dashboard') return <HomeDashboard onOpenCalendar={() => setCalendarSection('calendar')} />;
-      if (calendarSection === 'production') return <ProductionTeamView />;
-      if (calendarSection === 'management') return <RoleWorkspaceView />;
-      return (
-        <CalendarModal
-          isInline={true}
-          events={calendarEvents}
-          onClose={() => setActiveTab('feed')}
-          onAddEvent={handleAddCalendarEvent}
-          onDeleteEvent={handleDeleteCalendarEvent}
-        />
-      );
-    }
-
-    if (activeTab === 'production') {
-      return <ProductionTeamView />;
-    }
+    if (activeTab === 'calendar') return <ClientsCalendarIntegration section={calendarSection} />;
+    if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
 
     if (activeTab === 'feed') {
       return (
@@ -434,7 +419,7 @@ export default function App() {
 
   if (!hasCompletedOnboarding) {
     return (
-      <ViolaAIAuthWrapper>
+      <WorkspaceAuth>
         <div className={`h-[100dvh] w-full flex flex-col overflow-hidden ${isDark ? 'dark bg-[#0A0A0B]' : 'bg-[#F6F7FB]'}`}>
           <ScrollEnhancer />
           <div className="w-full h-full flex-1 flex flex-col overflow-hidden bg-white dark:bg-[#0C0812]">
@@ -444,12 +429,12 @@ export default function App() {
             />
           </div>
         </div>
-      </ViolaAIAuthWrapper>
+      </WorkspaceAuth>
     );
   }
 
   return (
-    <ViolaAIAuthWrapper>
+    <WorkspaceAuth>
       <div className={`h-[100dvh] w-full flex flex-col overflow-hidden ${isDark ? 'dark bg-[#0A0A0B]' : 'bg-[#F6F7FB]'}`}>
         <ScrollEnhancer />
 
@@ -495,12 +480,10 @@ export default function App() {
       )}
 
       {showCalendarModal && (
-        <CalendarModal
-          events={calendarEvents}
-          onClose={() => setShowCalendarModal(false)}
-          onAddEvent={handleAddCalendarEvent}
-          onDeleteEvent={handleDeleteCalendarEvent}
-        />
+        <div className="fixed inset-0 z-[100] flex flex-col bg-[#111016] p-3">
+          <button className="self-end p-3 text-white" onClick={() => setShowCalendarModal(false)}>Close Calendar</button>
+          <ClientsCalendarIntegration />
+        </div>
       )}
 
       {showUniversalSearch && (
@@ -554,6 +537,6 @@ export default function App() {
       )}
 
     </div>
-    </ViolaAIAuthWrapper>
+    </WorkspaceAuth>
   );
 }

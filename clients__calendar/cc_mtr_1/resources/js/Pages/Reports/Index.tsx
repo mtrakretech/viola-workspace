@@ -59,7 +59,7 @@ export default function ReportsIndex() {
 
     const handleFilter = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get('/reports', { start_date: filterStart, end_date: filterEnd }, { preserveState: true });
+        router.get('/clients-calendar/reports', { start_date: filterStart, end_date: filterEnd }, { preserveState: true });
     };
 
     const handleMonthChange = (offset: number) => {
@@ -90,7 +90,7 @@ export default function ReportsIndex() {
         setFilterStart(newStart);
         setFilterEnd(newEnd);
 
-        router.get('/reports', { start_date: newStart, end_date: newEnd }, { preserveState: true });
+        router.get('/clients-calendar/reports', { start_date: newStart, end_date: newEnd }, { preserveState: true });
     };
 
     // --- Chart Data Setups ---
@@ -239,7 +239,7 @@ export default function ReportsIndex() {
     return (
         <AuthenticatedLayout title="Reports & Analytics">
             <Head title="Reports & Analytics" />
-            <nav className="report-section-nav" aria-label="Report sections"><Link className="btn btn-primary" href="/reports">Calendar & Tasks</Link><Link className="btn btn-secondary" href="/reports/production-team">Production Team</Link></nav>
+            <nav className="report-section-nav" aria-label="Report sections"><Link className="btn btn-primary" href="/clients-calendar/reports">Calendar & Tasks</Link><Link className="btn btn-secondary" href="/clients-calendar/reports/production-team">Production Team</Link></nav>
 
             {/* Header & Filters */}
             <div className="card reports-hero">

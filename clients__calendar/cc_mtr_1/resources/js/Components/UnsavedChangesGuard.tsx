@@ -16,7 +16,7 @@ export function UnsavedChangesGuard({ children }: PropsWithChildren) {
         const remove = router.on('before', event => {
             // A row save must not be blocked by dirty fields on other rows.
             const visit = event.detail.visit;
-            const leaving = visit.method === 'get' || visit.url.pathname === '/logout';
+            const leaving = visit.method === 'get' || visit.url.pathname === '/clients-calendar/logout';
             const changingPlanWithDirtyRows = visit.url.pathname.endsWith('/plan') && [...dirty.current].some(key => key.startsWith('row-'));
             if ((leaving || changingPlanWithDirtyRows) && dirty.current.size && !window.confirm('You have unsaved production changes. Continue without saving them?')) return false;
         });

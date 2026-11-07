@@ -23,7 +23,7 @@ interface Props extends PageProps {
 export default function ProductionClientPage() {
     const props = usePage<Props>().props;
     const { client, month, rows, allXams, page, pageCount, canFill, auth } = props;
-    const url = `/production-team/${client.id}`;
+    const url = `/clients-calendar/production-team/${client.id}`;
     const postedXams = allXams.filter(xam => xam.posted && !xam.cancelled);
     const otherXams = allXams.filter(xam => !xam.posted || xam.cancelled);
     const renderXams = (xams: Props['allXams']) => <div className="production-client-xam-list">{xams.map(xam => <Link className="production-client-xam-item" key={`${xam.month}-${xam.position}`} href={`${url}?month=${xam.month}&page=${xam.page}#production-row-${xam.position}`} aria-label={`Go to ${xam.recording_name}, plan ${xam.month}, row ${xam.position}`}>
@@ -31,7 +31,7 @@ export default function ProductionClientPage() {
     </Link>)}</div>;
     return <UnsavedChangesGuard><AuthenticatedLayout title="Production Team"><div className="production-client-page">
         <Head title={`${client.name} - Production Team`} />
-        <Link className="btn btn-ghost production-back" href={`/production-team?month=${month}`}>← All production clients</Link>
+        <Link className="btn btn-ghost production-back" href={`/clients-calendar/production-team?month=${month}`}>← All production clients</Link>
         <header className="production-client-header">
             {client.logo_url ? <img className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}
             <div className="production-client-heading"><h1>{client.name}</h1>
@@ -73,11 +73,11 @@ function MonthlyPlan({ client, month, overrideCount, sourceCount }: Props) {
     const save = (event: FormEvent) => {
         event.preventDefault();
         form.transform(data => ({ ...data, override_count: data.override_count === '' ? null : Number(data.override_count) }));
-        form.put(`/production-team/${client.id}/plan`, { preserveScroll: true });
+        form.put(`/clients-calendar/production-team/${client.id}/plan`, { preserveScroll: true });
     };
     return <div className="production-plan-controls">
         <form onSubmit={event => { event.preventDefault(); form.transform(data => ({ ...data, action: 'set', override_count: data.override_count === '' ? null : Number(data.override_count) })); save(event); }}><input className="production-plan-number" type="number" min={0} max={10000} value={form.data.override_count} placeholder={String(client.monthly_reels)} onChange={e => form.setData('override_count', e.target.value)} aria-label="Set row count" /><button type="submit" className="production-plan-button set" disabled={form.processing}>Set rows</button></form>
-        <form onSubmit={event => { event.preventDefault(); form.transform(data => ({ ...data, action: 'add', add_count: Number(data.add_count) })); form.put(`/production-team/${client.id}/plan`, { preserveScroll: true }); }}><input className="production-plan-number" type="number" min={1} max={10000} value={form.data.add_count} onChange={e => form.setData('add_count', e.target.value)} aria-label="Rows to add" /><button type="submit" className="production-plan-button add" disabled={form.processing}><Icon name="plus" size={15} /> Add rows</button></form>
+        <form onSubmit={event => { event.preventDefault(); form.transform(data => ({ ...data, action: 'add', add_count: Number(data.add_count) })); form.put(`/clients-calendar/production-team/${client.id}/plan`, { preserveScroll: true }); }}><input className="production-plan-number" type="number" min={1} max={10000} value={form.data.add_count} onChange={e => form.setData('add_count', e.target.value)} aria-label="Rows to add" /><button type="submit" className="production-plan-button add" disabled={form.processing}><Icon name="plus" size={15} /> Add rows</button></form>
     </div>;
 }
 
@@ -92,7 +92,7 @@ function ProductionEntryForm({ row, month, clientId, canFill }: { row: Productio
         const timer = window.setTimeout(() => {
             const submitted = { ...latest.current };
             form.transform(() => submitted);
-            form.put(`/production-team/${clientId}/entries/${row.position}`, {
+            form.put(`/clients-calendar/production-team/${clientId}/entries/${row.position}`, {
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: page => {

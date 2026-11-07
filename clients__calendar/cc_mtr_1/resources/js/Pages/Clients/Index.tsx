@@ -134,7 +134,7 @@ export default function ClientsIndex() {
 
         if (editClient) {
             formData.append('_method', 'PUT');
-            router.post(`/clients/${editClient.id}`, formData, {
+            router.post(`/clients-calendar/clients/${editClient.id}`, formData, {
                 preserveScroll: true,
                 onSuccess: () => { setShowModal(false); form.reset(); },
                 onError: errors => form.setError(errors),
@@ -142,7 +142,7 @@ export default function ClientsIndex() {
                 onFinish: () => setIsSubmitting(false),
             });
         } else {
-            router.post('/clients', formData, {
+            router.post('/clients-calendar/clients', formData, {
                 preserveScroll: true,
                 onSuccess: () => { setShowModal(false); form.reset(); },
                 onError: errors => form.setError(errors),
@@ -158,7 +158,7 @@ export default function ClientsIndex() {
 
     const executeDelete = () => {
         if (confirmDelete) {
-            router.delete(`/clients/${confirmDelete}`, {
+            router.delete(`/clients-calendar/clients/${confirmDelete}`, {
                 preserveScroll: true,
                 onSuccess: () => setConfirmDelete(null)
             });
@@ -186,7 +186,7 @@ export default function ClientsIndex() {
                     <div key={client.id} className="card client-card">
                         <div
                             className="client-card-header"
-                            onClick={() => router.get(`/clients/${client.id}`)}
+                            onClick={() => router.get(`/clients-calendar/clients/${client.id}`)}
                         >
                             <div className="client-card-top">
                                 <ClientLogoSet client={client} size="md" />

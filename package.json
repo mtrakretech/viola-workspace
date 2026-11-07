@@ -10,7 +10,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "dev:calendar": "cd clients__calendar/cc_mtr_1 && ../../.local-runtime/php/php -S 127.0.0.1:3002 ../../scripts/calendar-router.php"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

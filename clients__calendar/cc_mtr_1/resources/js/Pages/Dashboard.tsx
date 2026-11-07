@@ -71,21 +71,21 @@ export default function Dashboard() {
         };
 
         if (actionType === 'prepare') {
-            router.post(`/tasks/${actionTask.id}/prepare`, payload, options);
+            router.post(`/clients-calendar/tasks/${actionTask.id}/prepare`, payload, options);
             return;
         }
 
         if (actionType === 'production') {
-            router.post(`/tasks/${actionTask.id}/produce`, payload, options);
+            router.post(`/clients-calendar/tasks/${actionTask.id}/produce`, payload, options);
             return;
         }
 
         if (actionType === 'cgi') {
-            router.post(`/tasks/${actionTask.id}/cgi`, payload, options);
+            router.post(`/clients-calendar/tasks/${actionTask.id}/cgi`, payload, options);
             return;
         }
 
-        router.put(`/tasks/${actionTask.id}/complete`, payload, options);
+        router.put(`/clients-calendar/tasks/${actionTask.id}/complete`, payload, options);
     };
 
     return (
@@ -93,7 +93,7 @@ export default function Dashboard() {
             <Head title="Dashboard" />
 
             <div className="dashboard-welcome">
-                <Link href="/profile" className="dashboard-profile-avatar" aria-label="View your profile">
+                <Link href="/clients-calendar/profile" className="dashboard-profile-avatar" aria-label="View your profile">
                     {auth.user.avatar_url ? <img src={auth.user.avatar_url} alt={`${auth.user.name} profile`} /> : auth.user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
                 </Link>
                 <div>
@@ -110,7 +110,7 @@ export default function Dashboard() {
                 <StatCard label="CGI Days" value={stats.total_cgi_month} />
             </div>
 
-            {auth.isSuperAdmin && <section className="card telegram-dashboard-card"><div><h2 className="card-title">Production alerts · Telegram</h2><p className="telegram-help">Manage your bot, user/group/channel destinations, status rules, retries and delivery logs.</p></div><Link className="btn btn-secondary" href="/settings/telegram">Configure Telegram</Link></section>}
+            {auth.isSuperAdmin && <section className="card telegram-dashboard-card"><div><h2 className="card-title">Production alerts · Telegram</h2><p className="telegram-help">Manage your bot, user/group/channel destinations, status rules, retries and delivery logs.</p></div><Link className="btn btn-secondary" href="/clients-calendar/settings/telegram">Configure Telegram</Link></section>}
 
             <div className="dashboard-columns">
                 <DayColumn title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />

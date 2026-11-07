@@ -250,7 +250,7 @@ export default function ScheduleImportModal({
         setError('');
         const importId = crypto.randomUUID();
 
-        router.post('/calendar/import-schedule', {
+        router.post('/clients-calendar/calendar/import-schedule', {
             import_id: importId,
             source_filename: fileName,
             target_month: targetMonth,
@@ -269,7 +269,7 @@ export default function ScheduleImportModal({
         setIsDeleting(true);
         setError('');
 
-        router.delete(`/calendar/import-schedule/${encodeURIComponent(importId)}`, {
+        router.delete(`/clients-calendar/calendar/import-schedule/${encodeURIComponent(importId)}`, {
             preserveScroll: true,
             onSuccess: () => {
                 setConfirmDeleteId(null);

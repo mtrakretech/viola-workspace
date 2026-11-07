@@ -1,5 +1,7 @@
-import { getDocument, PDFWorker } from 'pdfjs-dist';
-import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&inline';
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 export interface ParsedTeamScheduleDay {
     sourceMonth: string;
@@ -31,12 +33,10 @@ export async function parseTeamSchedulePdf(file: File): Promise<{
         throw new Error('Choose a PDF file smaller than 10 MB.');
     }
 
-    const worker = PDFWorker.create({ port: new PdfWorker() });
     const loadingTask = getDocument({
         data: new Uint8Array(await file.arrayBuffer()),
         isEvalSupported: false,
         useSystemFonts: true,
-        worker,
     });
 
     let document: Awaited<typeof loadingTask.promise> | null = null;

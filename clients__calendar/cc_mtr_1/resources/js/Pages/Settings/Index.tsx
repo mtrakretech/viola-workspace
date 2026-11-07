@@ -64,7 +64,7 @@ export default function SettingsIndex() {
 
     const handleSubmit = (event: FormEvent) => {
         event.preventDefault();
-        router.put('/settings', form.data, {
+        router.put('/clients-calendar/settings', form.data, {
             preserveScroll: true,
         });
     };
@@ -80,7 +80,7 @@ export default function SettingsIndex() {
 
         setLogoPreview(URL.createObjectURL(file));
 
-        router.post('/settings/logo', formData, {
+        router.post('/clients-calendar/settings/logo', formData, {
             preserveScroll: true,
         });
     };
@@ -90,7 +90,7 @@ export default function SettingsIndex() {
             <Head title="Settings" />
 
             <div className="settings-page">
-                {auth.isSuperAdmin && <section className="card telegram-dashboard-card"><div><h2 className="card-title">Telegram notifications</h2><p className="telegram-help">Configure Production Team alerts and manage recipients.</p></div><Link className="btn btn-secondary" href="/settings/telegram">Open Telegram settings</Link></section>}
+                {auth.isSuperAdmin && <section className="card telegram-dashboard-card"><div><h2 className="card-title">Telegram notifications</h2><p className="telegram-help">Configure Production Team alerts and manage recipients.</p></div><Link className="btn btn-secondary" href="/clients-calendar/settings/telegram">Open Telegram settings</Link></section>}
                 <div className="card">
                     <h3 className="card-title settings-section-title">Branding</h3>
 

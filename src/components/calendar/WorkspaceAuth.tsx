@@ -1,0 +1,63 @@
+import React, { useEffect, useState } from 'react';
+
+export async function workspaceRequest(path: string, body?: object) {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body) {
+    const csrf = await fetch('/clients-calendar/workspace/csrf', { credentials: 'same-origin', headers }).then(r => r.json());
+    headers['X-CSRF-TOKEN'] = csrf.token;
+    headers['Content-Type'] = 'application/json';
+  }
+  const response = await fetch(`/clients-calendar/workspace/${path}`, {
+    method: body ? 'POST' : 'GET', credentials: 'same-origin', headers,
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Unable to complete the request.');
+  return data;
+}
+
+export async function connectWorkspaceAI() {
+  const { csrfToken } = await fetch('/api/auth/csrf').then(r => r.json());
+  const response = await fetch('/api/auth/callback/workspace', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Auth-Return-Redirect': '1' },
+    body: new URLSearchParams({ csrfToken, callbackUrl: window.location.origin, json: 'true' }),
+  });
+  const result = await response.json();
+  if (!response.ok || result.url?.includes('error=')) throw new Error('Your Workspace account has no active matching AI account. Contact your administrator to review the account match.');
+}
+
+export function WorkspaceAuth({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<{ name: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { workspaceRequest('session').then(s => setUser(s.user)).catch(() => setError('Calendar service is unavailable. Start the Calendar backend and database.')).finally(() => setLoading(false)); }, []);
+  async function login(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError('');
+    try {
+      await workspaceRequest('login', { email: email.trim().toLowerCase(), password });
+      const session = await workspaceRequest('session'); setUser(session.user); setPassword('');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Sign in failed.'); }
+    finally { setBusy(false); }
+  }
+  useEffect(() => {
+    const signout = async (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== 'viola:signout') return;
+      setLoading(true);
+      try {
+        const { csrfToken } = await fetch('/api/auth/csrf').then(r => r.json());
+        await fetch('/api/auth/signout', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Auth-Return-Redirect': '1' }, body: new URLSearchParams({ csrfToken, callbackUrl: window.location.origin, json: 'true' }) });
+      } catch { /* Calendar logout must also work when the AI service is offline. */ }
+      try { await workspaceRequest('logout', {}); setUser(null); }
+      catch (e) { setError(e instanceof Error ? e.message : 'Sign out failed.'); }
+      finally { setLoading(false); }
+    };
+    window.addEventListener('message', signout);
+    return () => window.removeEventListener('message', signout);
+  }, []);
+  if (loading) return <div className="flex min-h-screen items-center justify-center bg-[#0c0b10] text-white">Loading Workspace…</div>;
+  if (user) return <>{children}</>;
+  return <main className="flex min-h-screen items-center justify-center bg-[#0c0b10] p-6 text-white"><form onSubmit={login} className="w-full max-w-md space-y-5 rounded-3xl border border-white/10 bg-[#15141b] p-8"><h1 className="text-2xl font-bold">Sign in to Viola Workspace</h1><p className="text-sm text-zinc-400">Use your existing Calendar account. Matching AI accounts connect automatically.</p>{error && <p role="alert" className="text-sm text-rose-400">{error}</p>}<label className="block text-sm">Email<input required type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-black/20 p-3" /></label><label className="block text-sm">Password<input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-black/20 p-3" /></label><button disabled={busy} className="w-full rounded-xl bg-[#f4e8be] p-3 font-semibold text-black disabled:opacity-50">{busy ? 'Signing in…' : 'Sign in'}</button></form></main>;
+}

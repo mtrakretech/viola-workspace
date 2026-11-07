@@ -77,7 +77,7 @@ export default function TasksIndex() {
     const form = useForm<TaskFormData>(createEmptyTaskForm(activePhase));
 
     const handleFilter = (key: string, value: string) => {
-        router.get('/tasks', {
+        router.get('/clients-calendar/tasks', {
             ...filters,
             page: undefined,
             [key]: value || undefined,
@@ -117,11 +117,11 @@ export default function TasksIndex() {
         };
 
         if (taskToEdit) {
-            form.put(`/tasks/${taskToEdit.id}`, options);
+            form.put(`/clients-calendar/tasks/${taskToEdit.id}`, options);
             return;
         }
 
-        form.post('/tasks', options);
+        form.post('/clients-calendar/tasks', options);
     };
 
     const openActionModal = (task: Task, type: TaskActionType) => {
@@ -152,21 +152,21 @@ export default function TasksIndex() {
         };
 
         if (actionType === 'prepare') {
-            router.post(`/tasks/${actionTask.id}/prepare`, payload, options);
+            router.post(`/clients-calendar/tasks/${actionTask.id}/prepare`, payload, options);
             return;
         }
 
         if (actionType === 'production') {
-            router.post(`/tasks/${actionTask.id}/produce`, payload, options);
+            router.post(`/clients-calendar/tasks/${actionTask.id}/produce`, payload, options);
             return;
         }
 
         if (actionType === 'cgi') {
-            router.post(`/tasks/${actionTask.id}/cgi`, payload, options);
+            router.post(`/clients-calendar/tasks/${actionTask.id}/cgi`, payload, options);
             return;
         }
 
-        router.put(`/tasks/${actionTask.id}/complete`, payload, options);
+        router.put(`/clients-calendar/tasks/${actionTask.id}/complete`, payload, options);
     };
 
     const deleteTask = () => {
@@ -174,7 +174,7 @@ export default function TasksIndex() {
             return;
         }
 
-        router.delete(`/tasks/${taskToDelete.id}`, {
+        router.delete(`/clients-calendar/tasks/${taskToDelete.id}`, {
             preserveScroll: true,
             onSuccess: () => setTaskToDelete(null),
         });
@@ -185,7 +185,7 @@ export default function TasksIndex() {
             return;
         }
 
-        router.put(`/tasks/${confirmRevert.task.id}/revert`, {
+        router.put(`/clients-calendar/tasks/${confirmRevert.task.id}/revert`, {
             phase: confirmRevert.phase,
         }, {
             preserveScroll: true,
@@ -214,7 +214,7 @@ export default function TasksIndex() {
                         {auth.isSuperAdmin && <label><span className="form-label">Employee</span><select className="form-select" value={filters.user_id || ''} onChange={e => handleFilter('user_id', e.target.value)}><option value="">All employees</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>}
                     </div>
                 </details>
-                <div className="task-result-summary"><span>{rangeLabel}</span><button className="btn btn-ghost btn-sm" onClick={() => router.get('/tasks', { phase_filter: activePhase, date_filter: 'today' })}>Reset filters</button></div>
+                <div className="task-result-summary"><span>{rangeLabel}</span><button className="btn btn-ghost btn-sm" onClick={() => router.get('/clients-calendar/tasks', { phase_filter: activePhase, date_filter: 'today' })}>Reset filters</button></div>
             </section>
 
             <div className="table-container management-table-desktop tasks-workspace-table">
@@ -329,7 +329,7 @@ export default function TasksIndex() {
                         <button
                             key={page}
                             className={`btn btn-sm ${tasks.current_page === page ? 'btn-primary' : 'btn-ghost'}`}
-                            onClick={() => router.get('/tasks', { ...filters, page }, { preserveState: true, replace: true })}
+                            onClick={() => router.get('/clients-calendar/tasks', { ...filters, page }, { preserveState: true, replace: true })}
                         >
                             {page}
                         </button>

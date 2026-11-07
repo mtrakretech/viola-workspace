@@ -39,7 +39,7 @@ export default function ActivityLogsIndex() {
             controller = new AbortController();
             const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
             try {
-                const response = await fetch(`/activity-logs/feed?${query}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: controller.signal });
+                const response = await fetch(`/clients-calendar/activity-logs/feed?${query}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: controller.signal });
                 if (!response.ok) throw new Error('Could not load activity logs.');
                 const result = await response.json() as { logs: LogPage };
                 if (alive) {
@@ -67,7 +67,7 @@ export default function ActivityLogsIndex() {
         setLoadingOlder(true);
         const query = new URLSearchParams([...Object.entries(filters).filter(([, value]) => value), ['before_id', String(beforeId)]]);
         try {
-            const response = await fetch(`/activity-logs/feed?${query}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            const response = await fetch(`/clients-calendar/activity-logs/feed?${query}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             if (!response.ok) throw new Error('Could not load older activity.');
             const result = await response.json() as { logs: LogPage };
             setLogs(current => [...current, ...result.logs.items.filter(item => !current.some(existing => existing.id === item.id))]);

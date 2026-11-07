@@ -25,7 +25,7 @@ export default function ProductionTeamIndex() {
     const needsEditing = filtered.flatMap(client => (client.needs_editing ?? []).map(entry => ({ client, entry })));
     const recordings = filtered.flatMap(client => client.recordings.map(entry => ({ client, entry }))).sort((a, b) => b.entry.recorded_at.localeCompare(a.entry.recorded_at));
     const selectRange = (nextStart: string, nextEnd: string) => {
-        if (nextStart && nextEnd && nextStart <= nextEnd) router.get('/production-team', { start_date: nextStart, end_date: nextEnd }, { preserveState: true, preserveScroll: true });
+        if (nextStart && nextEnd && nextStart <= nextEnd) router.get('/clients-calendar/production-team', { start_date: nextStart, end_date: nextEnd }, { preserveState: true, preserveScroll: true });
     };
     const currentYear = new Date().getFullYear();
 
@@ -44,7 +44,7 @@ export default function ProductionTeamIndex() {
         {needsEditing.length > 0 && <section className="production-needs-editing" aria-labelledby="production-needs-editing-title">
             <div className="production-needs-editing-heading"><div><span className="production-alert-eyebrow">Action required · recording date in selected range</span><h2 id="production-needs-editing-title">XAM recordings waiting for editing</h2></div><strong>{needsEditing.length}</strong></div>
             <div className="production-needs-editing-list">
-                {needsEditing.map(({ client, entry }) => <Link key={`${client.id}-${entry.month}-${entry.position}`} className="production-needs-editing-item" href={`/production-team/${client.id}?month=${entry.month}`}>
+                {needsEditing.map(({ client, entry }) => <Link key={`${client.id}-${entry.month}-${entry.position}`} className="production-needs-editing-item" href={`/clients-calendar/production-team/${client.id}?month=${entry.month}`}>
                     <span className="production-needs-editing-client">{client.name}</span><span className="production-needs-editing-date">{prettyDate(entry.date)}</span><span className="production-needs-editing-name">XAM: {entry.recording_name} · Plan {entry.month}{entry.xam_changed_at ? ` · XAM entered ${entry.xam_changed_at}` : ''}</span><span className="production-needs-editing-arrow">→</span>
                 </Link>)}
             </div>
@@ -55,7 +55,7 @@ export default function ProductionTeamIndex() {
         </div>
         <h2 className="production-directory-heading">Clients with a plan in the selected range</h2>
         <div className="production-clients-grid">
-                {filtered.map(client => <Link key={client.id} className={`card production-client-card ${client.row_count > 0 && client.posted_count === client.row_count ? 'production-client-complete' : ''}`} href={`/production-team/${client.id}?month=${startDate.slice(0, 7)}`}>
+                {filtered.map(client => <Link key={client.id} className={`card production-client-card ${client.row_count > 0 && client.posted_count === client.row_count ? 'production-client-complete' : ''}`} href={`/clients-calendar/production-team/${client.id}?month=${startDate.slice(0, 7)}`}>
                 {client.logo_url ? <img className="production-client-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-client-logo production-logo-fallback"><Icon name="film" size={36} /></div>}
                 <div><h2>{client.name}</h2><p>{client.reel_target} {client.reel_target === 1 ? 'reel' : 'reels'} · {client.saved_count} with recording dates in range</p><p className="production-client-progress">{client.recordings.length} named XAM · {client.posted_count} posted in range</p>{client.row_count > 0 && client.posted_count >= client.row_count && <span className="badge badge-success">Finished · all planned rows posted</span>}{client.needs_editing.length > 0 && <span className="production-client-pending">{client.needs_editing.length} waiting for editing</span>}</div>
                 {!client.is_active && <span className="badge badge-danger">Inactive</span>}

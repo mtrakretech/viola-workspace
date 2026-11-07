@@ -38,7 +38,7 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post('/tasks/batch', { preserveScroll: true, onSuccess: onClose });
+        form.post('/clients-calendar/tasks/batch', { preserveScroll: true, onSuccess: onClose });
     };
 
     const updateRow = <K extends keyof TaskFormData>(index: number, key: K, value: TaskFormData[K]) => {

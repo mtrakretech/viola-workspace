@@ -86,7 +86,7 @@ export default function UsersIndex() {
                 return payload;
             });
 
-            form.put(`/users/${editUser.id}`, {
+            form.put(`/clients-calendar/users/${editUser.id}`, {
                 preserveScroll: true,
                 onSuccess: () => {
                     setShowModal(false);
@@ -103,7 +103,7 @@ export default function UsersIndex() {
                 telegram_usernames: data.telegram_usernames.split(/[\s,]+/).filter(Boolean).map(value => value.startsWith('@') ? value : `@${value}`),
             }));
 
-            form.post('/users', {
+            form.post('/clients-calendar/users', {
                 preserveScroll: true,
                 onSuccess: () => {
                     setShowModal(false);
@@ -120,7 +120,7 @@ export default function UsersIndex() {
 
     const executeDelete = () => {
         if (confirmDelete) {
-            router.delete(`/users/${confirmDelete}`, {
+            router.delete(`/clients-calendar/users/${confirmDelete}`, {
                 preserveScroll: true,
                 onSuccess: () => setConfirmDelete(null)
             });

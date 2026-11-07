@@ -14,6 +14,25 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
+      id: 'workspace',
+      name: 'Workspace',
+      credentials: {},
+      async authorize(_credentials, request) {
+        const base = process.env.WORKSPACE_CALENDAR_URL;
+        if (!base) return null;
+        const response = await fetch(`${base}/workspace/session`, {
+          headers: { cookie: request.headers.get('cookie') || '', accept: 'application/json' },
+          cache: 'no-store', redirect: 'error',
+        });
+        if (!response.ok) return null;
+        const session = await response.json();
+        if (!session.user?.email) return null;
+        const user = await prisma.user.findUnique({ where: { email: session.user.email.trim().toLowerCase() } });
+        if (!user || user.status !== 'APPROVED') return null;
+        return { id: user.id, email: user.email, name: user.displayName, role: user.role, status: user.status };
+      },
+    }),
+    Credentials({
       name: 'credentials',
       credentials: {
         email: { label: 'Email', type: 'email' },

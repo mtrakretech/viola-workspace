@@ -13,10 +13,10 @@ export default defineConfig(() => {
     server: {
       // Serve the embedded AI app through the workspace origin in local development.
       // Next.js owns these routes; the workspace itself is a single-page Vite app.
-      proxy: Object.fromEntries(
+      proxy: { '/clients-calendar': { target: 'http://127.0.0.1:3002' }, ...Object.fromEntries(
         ['^/chat(?:/|\\?|$)', '^/login(?:/|\\?|$)', '^/signup(?:/|\\?|$)', '^/pending-approval(?:/|\\?|$)', '^/memory(?:/|\\?|$)', '^/developer(?:/|\\?|$)', '^/admin(?:/|\\?|$)', '^/api(?:/|\\?|$)', '^/mcp(?:/|\\?|$)', '^/_next(?:/|\\?|$)']
           .map((route) => [route, { target: 'http://127.0.0.1:3001', ws: true }]),
-      ),
+      ) },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

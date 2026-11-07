@@ -159,7 +159,7 @@ export default function CalendarIndex() {
         const resolvedClientId = nextClientId || '';
         const resolvedUserId = resolvedClientId ? '' : nextUserId;
 
-        router.get('/calendar', {
+        router.get('/clients-calendar/calendar', {
             month: nextMonth,
             year: nextYear,
             user_id: resolvedUserId || undefined,
@@ -257,21 +257,21 @@ export default function CalendarIndex() {
         const options = { preserveScroll: true, onSuccess: () => setPendingAction(null) };
 
         if (phase === 'prepare') {
-            router.post(`/tasks/${task.id}/prepare`, payload, options);
+            router.post(`/clients-calendar/tasks/${task.id}/prepare`, payload, options);
             return;
         }
 
         if (phase === 'production') {
-            router.post(`/tasks/${task.id}/produce`, payload, options);
+            router.post(`/clients-calendar/tasks/${task.id}/produce`, payload, options);
             return;
         }
 
         if (phase === 'cgi') {
-            router.post(`/tasks/${task.id}/cgi`, payload, options);
+            router.post(`/clients-calendar/tasks/${task.id}/cgi`, payload, options);
             return;
         }
 
-        router.put(`/tasks/${task.id}/complete`, payload, options);
+        router.put(`/clients-calendar/tasks/${task.id}/complete`, payload, options);
     };
 
     return (
@@ -527,7 +527,7 @@ export default function CalendarIndex() {
                     if (!confirmRevert) {
                         return;
                     }
-                    router.put(`/tasks/${confirmRevert.task.id}/revert`, { phase: confirmRevert.phase }, { preserveScroll: true, onSuccess: () => setConfirmRevert(null) });
+                    router.put(`/clients-calendar/tasks/${confirmRevert.task.id}/revert`, { phase: confirmRevert.phase }, { preserveScroll: true, onSuccess: () => setConfirmRevert(null) });
                 }}
                 onCancel={() => setConfirmRevert(null)}
             />
@@ -542,7 +542,7 @@ export default function CalendarIndex() {
                     if (!taskToDelete) {
                         return;
                     }
-                    router.delete(`/tasks/${taskToDelete.id}`, { preserveScroll: true, onSuccess: () => setTaskToDelete(null) });
+                    router.delete(`/clients-calendar/tasks/${taskToDelete.id}`, { preserveScroll: true, onSuccess: () => setTaskToDelete(null) });
                 }}
                 onCancel={() => setTaskToDelete(null)}
             />

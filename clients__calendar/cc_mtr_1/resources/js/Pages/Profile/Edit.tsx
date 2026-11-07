@@ -26,7 +26,7 @@ function UpdateAvatarForm() {
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
-        post('/profile/avatar', {
+        post('/clients-calendar/profile/avatar', {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
