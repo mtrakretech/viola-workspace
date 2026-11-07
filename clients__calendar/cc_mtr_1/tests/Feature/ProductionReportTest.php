@@ -1,0 +1,94 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Client;
+use App\Models\ProductionPlan;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class ProductionReportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
+
+    private function admin(): User
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
+        return $user;
+    }
+
+    private function plan(User $editor): ProductionPlan
+    {
+        $client = Client::create(['name' => 'Report client', 'monthly_reels' => 10]);
+        $plan = ProductionPlan::create(['client_id' => $client->id, 'month' => '2026-10', 'source_count' => 10, 'override_count' => 3]);
+        foreach ([1, 2, 4] as $position) {
+            $plan->entries()->create(['position' => $position, 'recorded_at' => '2026-11-02 09:00:00', 'recording_name' => '=1+1', 'notes' => '+unsafe formula', 'editing' => true, 'posted' => $position !== 2, 'updated_by' => $editor->id]);
+        }
+        return $plan;
+    }
+
+    public function test_report_totals_use_plan_month_and_exclude_archived_completion(): void
+    {
+        $admin = $this->admin();
+        $this->plan($admin);
+        $this->actingAs($admin)->get('/reports/production-team?month=2026-10')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Reports/ProductionTeam')
+            ->where('totals.planned', 3)->where('totals.saved', 2)->where('totals.editing', 2)->where('totals.posted', 1)
+            ->where('totals.unsaved', 1)->where('totals.pending', 2)->where('totals.archived', 1)->has('entries.data', 2)
+            ->where('entries.data.0.editor_name', $admin->name)->where('entries.data.0.recorded_at', '2026-11-02 09:00:00'));
+    }
+
+    public function test_report_filters_only_details_and_archive_filter_retains_history(): void
+    {
+        $admin = $this->admin();
+        $this->plan($admin);
+        $this->actingAs($admin)->get('/reports/production-team?month=2026-10&status=posted')->assertInertia(fn (Assert $page) => $page->where('totals.saved', 2)->has('entries.data', 1)->where('entries.data.0.position', 1));
+        $this->get('/reports/production-team?month=2026-10&status=archived')->assertInertia(fn (Assert $page) => $page->has('entries.data', 1)->where('entries.data.0.position', 4)->where('entries.data.0.archived', 1));
+        $this->get('/reports/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page->has('entries.data', 0)->where('totals.planned', 10));
+    }
+
+    public function test_report_includes_targets_without_saved_plans_and_handles_zero_targets(): void
+    {
+        $admin = $this->admin();
+        Client::create(['name' => 'Not filled', 'monthly_reels' => 4]);
+        Client::create(['name' => 'Zero target']);
+        $this->actingAs($admin)->get('/reports/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page->where('totals.planned', 4)->where('totals.unsaved', 4)->where('totals.saved', 0)->has('summary', 2));
+    }
+
+    public function test_csv_is_filtered_and_neutralizes_spreadsheet_formulas(): void
+    {
+        $admin = $this->admin();
+        $this->plan($admin);
+        $response = $this->actingAs($admin)->get('/reports/production-team/export?month=2026-10&status=posted')->assertOk()->assertDownload('Production Team - 2026-10.csv');
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString("'=1+1", $csv);
+        $this->assertStringContainsString("'+unsafe formula", $csv);
+        $this->assertStringContainsString('Report client', $csv);
+        $this->assertSame(2, substr_count(trim($csv), "\n") + 1);
+    }
+
+    public function test_production_only_and_regular_employees_cannot_access_reports_or_export(): void
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::where('slug', 'production-team')->firstOrFail());
+        $this->actingAs($user)->get('/reports/production-team')->assertForbidden();
+        $this->get('/reports/production-team/export')->assertForbidden();
+        $employee = User::factory()->create();
+        $this->actingAs($employee)->get('/reports/production-team')->assertForbidden();
+        $this->get('/reports/production-team/export')->assertForbidden();
+    }
+
+    public function test_report_validates_month_client_and_status(): void
+    {
+        $this->actingAs($this->admin())->get('/reports/production-team?month=not-a-month&client_id=999999&status=invalid')->assertSessionHasErrors(['month', 'client_id', 'status']);
+    }
+}

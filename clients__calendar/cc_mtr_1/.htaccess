@@ -1,0 +1,19 @@
+<FilesMatch "(?i)^(?:\.env(?:\..*)?|production_env|composer\.(?:json|lock)|package(?:-lock)?\.json|artisan|phpunit\.xml|.*\.(?:sql|sqlite|bak|zip|tar|gz))$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)/$ /$1 [L,R=301]
+
+    # Handle Front Controller...
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ /public/$1 [L]
+</IfModule>

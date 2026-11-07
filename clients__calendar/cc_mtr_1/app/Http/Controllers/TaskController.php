@@ -1,0 +1,550 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use App\Models\Task;
+use App\Models\User;
+use App\Models\WorkType;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+
+class TaskController extends Controller
+{
+    private const PHASE_FILTERS = ['post', 'prepare', 'both', 'production', 'cgi'];
+    private const DATE_FILTERS = ['today', 'tomorrow', 'this_week', 'this_month', 'all'];
+    private const PER_PAGE_OPTIONS = ['10', '20', '50', '100'];
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $filters = $this->resolveFilters($request, $user);
+
+        $query = Task::query()
+            ->select(
+                'id',
+                'user_id',
+                'client_id',
+                'work_type_id',
+                'scheduled_date',
+                'prepare_date',
+                'production_date',
+                'cgi_date',
+                'prepare_status',
+                'production_status',
+                'cgi_status',
+                'status',
+                'notes',
+                'completed_at',
+                'prepared_at',
+                'produced_at',
+                'cgied_at',
+                'created_by',
+                'created_at'
+            )
+            ->with([
+                'client:id,name,main_logo_path,prepare_logo_path,post_logo_path,production_logo_path,cgi_logo_path',
+                'workType:id,name,slug,color,prepare_bg_color,post_bg_color',
+                'user:id,name',
+                'creator:id,name',
+            ]);
+
+        if (!$user->isSuperAdmin()) {
+            $query->where('user_id', $user->id);
+        }
+
+        if ($filters['client_id'] !== '') {
+            $query->where('client_id', $filters['client_id']);
+        }
+
+        if ($filters['work_type_id'] !== '') {
+            $query->where('work_type_id', $filters['work_type_id']);
+        }
+
+        if ($filters['user_id'] !== '' && $user->isSuperAdmin()) {
+            $query->where('user_id', $filters['user_id']);
+        }
+
+        $this->applyPhaseFilter($query, $filters['phase_filter']);
+        $this->applyEffectiveStatusFilter($query, $filters['status'], $filters['phase_filter']);
+        $this->applyDateFilter($query, $filters);
+        $this->applyOrdering($query, $filters['phase_filter']);
+
+        $tasks = $query
+            ->paginate((int) $filters['per_page'])
+            ->withQueryString();
+
+        return Inertia::render('Tasks/Index', [
+            'tasks' => $tasks,
+            'clients' => Client::where('is_active', true)->select('id', 'name')->get(),
+            'workTypes' => WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->get(),
+            'employees' => $user->isSuperAdmin() ? User::where('is_active', true)->select('id', 'name')->get() : collect(),
+            'filters' => $filters,
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $this->validateTaskPayload($request);
+        $payload = $this->normalizeTaskPayload($validated);
+
+        $payload['created_by'] = $request->user()->id;
+        $payload['status'] = 'pending';
+        $payload['prepare_status'] = 'pending';
+        $payload['production_status'] = 'pending';
+        $payload['cgi_status'] = 'pending';
+        $payload['completed_at'] = null;
+        $payload['prepared_at'] = null;
+        $payload['produced_at'] = null;
+        $payload['cgied_at'] = null;
+
+        Task::create($payload);
+
+        return back()->with('success', 'Task created successfully.');
+    }
+
+    public function storeBatch(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'user_id' => ['required', 'exists:users,id'],
+            'client_id' => ['required', 'exists:clients,id'],
+            'tasks' => ['required', 'array', 'min:1', 'max:50'],
+            'tasks.*.work_type_id' => ['required', 'exists:work_types,id'],
+            'tasks.*.task_mode' => ['required', Rule::in(self::PHASE_FILTERS)],
+            'tasks.*.scheduled_date' => ['nullable', 'date'],
+            'tasks.*.prepare_date' => ['nullable', 'date'],
+            'tasks.*.production_date' => ['nullable', 'date'],
+            'tasks.*.cgi_date' => ['nullable', 'date'],
+            'tasks.*.notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $validator->after(function ($validator) use ($request) {
+            $rows = $request->input('tasks', []);
+            if (!is_array($rows)) {
+                return;
+            }
+            foreach ($rows as $index => $row) {
+                $requiredDates = match (is_array($row) ? ($row['task_mode'] ?? '') : '') {
+                    'prepare' => ['prepare_date'],
+                    'post' => ['scheduled_date'],
+                    'both' => ['prepare_date', 'scheduled_date'],
+                    'production' => ['production_date'],
+                    'cgi' => ['cgi_date'],
+                    default => [],
+                };
+                foreach ($requiredDates as $field) {
+                    if (blank($row[$field] ?? null)) {
+                        $validator->errors()->add("tasks.{$index}.{$field}", 'This date is required for the selected schedule type.');
+                    }
+                }
+            }
+        });
+
+        $validated = $validator->validate();
+        DB::transaction(function () use ($validated, $request) {
+            foreach ($validated['tasks'] as $row) {
+                $payload = $this->normalizeTaskPayload(array_merge($row, [
+                    'user_id' => $validated['user_id'],
+                    'client_id' => $validated['client_id'],
+                ]));
+                Task::create(array_merge($payload, [
+                    'created_by' => $request->user()->id,
+                    'status' => 'pending',
+                    'prepare_status' => 'pending',
+                    'production_status' => 'pending',
+                    'cgi_status' => 'pending',
+                ]));
+            }
+        });
+
+        return back()->with('success', count($validated['tasks']).' tasks created successfully.');
+    }
+
+    public function update(Request $request, Task $task)
+    {
+        $validated = $this->validateTaskPayload($request);
+        $payload = $this->normalizeTaskPayload($validated, $task);
+
+        $task->update($payload);
+
+        return back()->with('success', 'Task updated successfully.');
+    }
+
+    public function destroy(Task $task)
+    {
+        $task->delete();
+
+        return back()->with('success', 'Task deleted successfully.');
+    }
+
+    public function complete(Request $request, Task $task)
+    {
+        $validated = $request->validate([
+            'notes' => 'nullable|string|max:2000',
+        ]);
+
+        $task->markCompleted($validated['notes'] ?? null);
+
+        return back()->with('success', 'Task marked as completed.');
+    }
+
+    public function prepare(Request $request, Task $task)
+    {
+        $validated = $request->validate([
+            'notes' => 'nullable|string|max:2000',
+        ]);
+
+        $task->markPrepared($validated['notes'] ?? null);
+
+        return back()->with('success', 'Task marked as prepared.');
+    }
+
+    public function produce(Request $request, Task $task)
+    {
+        $validated = $request->validate([
+            'notes' => 'nullable|string|max:2000',
+        ]);
+
+        $task->markProduced($validated['notes'] ?? null);
+
+        return back()->with('success', 'Task marked as produced.');
+    }
+
+    public function cgi(Request $request, Task $task)
+    {
+        $validated = $request->validate([
+            'notes' => 'nullable|string|max:2000',
+        ]);
+
+        $task->markCgied($validated['notes'] ?? null);
+
+        return back()->with('success', 'Task marked as CGI completed.');
+    }
+
+    public function revert(Request $request, Task $task)
+    {
+        if (!$request->user()->isSuperAdmin()) {
+            abort(403, 'Only super admins can revert task status.');
+        }
+
+        $validated = $request->validate([
+            'phase' => 'required|in:prepare,post,production,cgi',
+        ]);
+
+        if ($validated['phase'] === 'prepare') {
+            $task->update([
+                'prepare_status' => 'pending',
+                'prepared_at' => null,
+            ]);
+        } elseif ($validated['phase'] === 'production') {
+            $task->update([
+                'production_status' => 'pending',
+                'produced_at' => null,
+            ]);
+        } elseif ($validated['phase'] === 'cgi') {
+            $task->update([
+                'cgi_status' => 'pending',
+                'cgied_at' => null,
+            ]);
+        } else {
+            $task->update([
+                'status' => 'pending',
+                'completed_at' => null,
+            ]);
+        }
+
+        return back()->with('success', 'Task status reverted to pending.');
+    }
+
+    private function resolveFilters(Request $request, $user): array
+    {
+        $phaseFilter = in_array($request->input('phase_filter'), self::PHASE_FILTERS, true)
+            ? $request->input('phase_filter')
+            : 'post';
+
+        $hasCustomDateRange = $request->filled('date_from') || $request->filled('date_to');
+        $dateFilter = in_array($request->input('date_filter'), self::DATE_FILTERS, true)
+            ? $request->input('date_filter')
+            : ($hasCustomDateRange ? '' : 'today');
+
+        $perPage = in_array((string) $request->input('per_page'), self::PER_PAGE_OPTIONS, true)
+            ? (string) $request->input('per_page')
+            : '20';
+
+        return [
+            'status' => (string) $request->input('status', ''),
+            'client_id' => (string) $request->input('client_id', ''),
+            'work_type_id' => (string) $request->input('work_type_id', ''),
+            'user_id' => $user->isSuperAdmin() ? (string) $request->input('user_id', '') : '',
+            'phase_filter' => $phaseFilter,
+            'date_filter' => $dateFilter,
+            'date_from' => (string) $request->input('date_from', ''),
+            'date_to' => (string) $request->input('date_to', ''),
+            'per_page' => $perPage,
+        ];
+    }
+
+    private function applyPhaseFilter(Builder $query, string $phaseFilter): void
+    {
+        match ($phaseFilter) {
+            'prepare' => $query
+                ->whereNotNull('prepare_date')
+                ->whereNull('scheduled_date')
+                ->whereNull('production_date')
+                ->whereNull('cgi_date'),
+            'both' => $query
+                ->whereNotNull('prepare_date')
+                ->whereNotNull('scheduled_date')
+                ->whereNull('production_date')
+                ->whereNull('cgi_date'),
+            'production' => $query
+                ->whereNotNull('production_date')
+                ->whereNull('prepare_date')
+                ->whereNull('scheduled_date')
+                ->whereNull('cgi_date'),
+            'cgi' => $query
+                ->whereNotNull('cgi_date')
+                ->whereNull('prepare_date')
+                ->whereNull('scheduled_date')
+                ->whereNull('production_date'),
+            default => $query
+                ->whereNotNull('scheduled_date')
+                ->whereNull('prepare_date')
+                ->whereNull('production_date')
+                ->whereNull('cgi_date'),
+        };
+    }
+
+    private function applyEffectiveStatusFilter(Builder $query, string $statusFilter, string $phaseFilter): void
+    {
+        if (!in_array($statusFilter, ['pending', 'completed'], true)) {
+            return;
+        }
+
+        if ($phaseFilter === 'prepare') {
+            $query->where('prepare_status', $statusFilter);
+            return;
+        }
+
+        if ($phaseFilter === 'production') {
+            $query->where('production_status', $statusFilter);
+            return;
+        }
+
+        if ($phaseFilter === 'cgi') {
+            $query->where('cgi_status', $statusFilter);
+            return;
+        }
+
+        if ($phaseFilter === 'both') {
+            if ($statusFilter === 'completed') {
+                $query->where('prepare_status', 'completed')
+                    ->where('status', 'completed');
+            } else {
+                $query->where(function (Builder $phaseQuery) {
+                    $phaseQuery->where('prepare_status', 'pending')
+                        ->orWhere('status', 'pending');
+                });
+            }
+
+            return;
+        }
+
+        $query->where('status', $statusFilter);
+    }
+
+    private function applyDateFilter(Builder $query, array $filters): void
+    {
+        if ($filters['date_filter'] !== '' && $filters['date_filter'] !== 'all') {
+            $today = Carbon::today();
+            $tomorrow = Carbon::tomorrow();
+            $startOfWeek = Carbon::now()->startOfWeek();
+            $endOfWeek = Carbon::now()->endOfWeek();
+            $startOfMonth = Carbon::now()->startOfMonth();
+            $endOfMonth = Carbon::now()->endOfMonth();
+
+            match ($filters['date_filter']) {
+                'today' => $this->applyPhaseDatePredicate($query, $filters['phase_filter'], $today, $today),
+                'tomorrow' => $this->applyPhaseDatePredicate($query, $filters['phase_filter'], $tomorrow, $tomorrow),
+                'this_week' => $this->applyPhaseDatePredicate($query, $filters['phase_filter'], $startOfWeek, $endOfWeek),
+                'this_month' => $this->applyPhaseDatePredicate($query, $filters['phase_filter'], $startOfMonth, $endOfMonth),
+                default => null,
+            };
+
+            return;
+        }
+
+        if ($filters['date_from'] === '' && $filters['date_to'] === '') {
+            return;
+        }
+
+        $start = $filters['date_from'] !== '' ? Carbon::parse($filters['date_from'])->startOfDay() : null;
+        $end = $filters['date_to'] !== '' ? Carbon::parse($filters['date_to'])->endOfDay() : null;
+
+        $this->applyPhaseDatePredicate($query, $filters['phase_filter'], $start, $end);
+    }
+
+    private function applyPhaseDatePredicate(Builder $query, string $phaseFilter, ?Carbon $start, ?Carbon $end): void
+    {
+        if ($phaseFilter === 'both') {
+            $query->where(function (Builder $dateQuery) use ($start, $end) {
+                $this->applySingleDateColumnPredicate($dateQuery, 'prepare_date', $start, $end);
+                $dateQuery->orWhere(function (Builder $orQuery) use ($start, $end) {
+                    $this->applySingleDateColumnPredicate($orQuery, 'scheduled_date', $start, $end);
+                });
+            });
+
+            return;
+        }
+
+        $column = match ($phaseFilter) {
+            'prepare' => 'prepare_date',
+            'production' => 'production_date',
+            'cgi' => 'cgi_date',
+            default => 'scheduled_date',
+        };
+
+        $this->applySingleDateColumnPredicate($query, $column, $start, $end);
+    }
+
+    private function applySingleDateColumnPredicate(Builder $query, string $column, ?Carbon $start, ?Carbon $end): void
+    {
+        if ($start && $end) {
+            $query->whereBetween($column, [$start, $end]);
+            return;
+        }
+
+        if ($start) {
+            $query->where($column, '>=', $start);
+        }
+
+        if ($end) {
+            $query->where($column, '<=', $end);
+        }
+    }
+
+    private function applyOrdering(Builder $query, string $phaseFilter): void
+    {
+        if ($phaseFilter === 'prepare') {
+            $query->orderBy('prepare_date');
+        } elseif ($phaseFilter === 'production') {
+            $query->orderBy('production_date');
+        } elseif ($phaseFilter === 'cgi') {
+            $query->orderBy('cgi_date');
+        } elseif ($phaseFilter === 'both') {
+            $query->orderByRaw('LEAST(prepare_date, scheduled_date) ASC');
+        } else {
+            $query->orderBy('scheduled_date');
+        }
+
+        $query->orderByDesc('created_at');
+    }
+
+    private function validateTaskPayload(Request $request): array
+    {
+        $validator = Validator::make($request->all(), [
+            'user_id' => ['required', 'exists:users,id'],
+            'client_id' => ['required', 'exists:clients,id'],
+            'work_type_id' => ['required', 'exists:work_types,id'],
+            'task_mode' => ['required', Rule::in(self::PHASE_FILTERS)],
+            'scheduled_date' => ['nullable', 'date'],
+            'prepare_date' => ['nullable', 'date'],
+            'production_date' => ['nullable', 'date'],
+            'cgi_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $validator->after(function ($validator) use ($request) {
+            $mode = $request->input('task_mode');
+
+            if ($mode === 'prepare' && !$request->filled('prepare_date')) {
+                $validator->errors()->add('prepare_date', 'Prepare date is required for Prepare mode.');
+            }
+
+            if ($mode === 'post' && !$request->filled('scheduled_date')) {
+                $validator->errors()->add('scheduled_date', 'Post date is required for Post mode.');
+            }
+
+            if ($mode === 'both') {
+                if (!$request->filled('prepare_date')) {
+                    $validator->errors()->add('prepare_date', 'Prepare date is required for Both mode.');
+                }
+
+                if (!$request->filled('scheduled_date')) {
+                    $validator->errors()->add('scheduled_date', 'Post date is required for Both mode.');
+                }
+            }
+
+            if ($mode === 'production' && !$request->filled('production_date')) {
+                $validator->errors()->add('production_date', 'Production date is required for Production mode.');
+            }
+
+            if ($mode === 'cgi' && !$request->filled('cgi_date')) {
+                $validator->errors()->add('cgi_date', 'CGI date is required for CGI mode.');
+            }
+        });
+
+        return $validator->validate();
+    }
+
+    private function normalizeTaskPayload(array $validated, ?Task $existingTask = null): array
+    {
+        $mode = $validated['task_mode'];
+        unset($validated['task_mode']);
+
+        $payload = [
+            'user_id' => $validated['user_id'],
+            'client_id' => $validated['client_id'],
+            'work_type_id' => $validated['work_type_id'],
+            'notes' => $validated['notes'] ?? null,
+            'scheduled_date' => null,
+            'prepare_date' => null,
+            'production_date' => null,
+            'cgi_date' => null,
+        ];
+
+        if ($mode === 'post') {
+            $payload['scheduled_date'] = $validated['scheduled_date'] ?? null;
+        } elseif ($mode === 'prepare') {
+            $payload['prepare_date'] = $validated['prepare_date'] ?? null;
+        } elseif ($mode === 'both') {
+            $payload['prepare_date'] = $validated['prepare_date'] ?? null;
+            $payload['scheduled_date'] = $validated['scheduled_date'] ?? null;
+        } elseif ($mode === 'production') {
+            $payload['production_date'] = $validated['production_date'] ?? null;
+        } else {
+            $payload['cgi_date'] = $validated['cgi_date'] ?? null;
+        }
+
+        if (!$existingTask) {
+            return $payload;
+        }
+
+        if (!in_array($mode, ['prepare', 'both'], true)) {
+            $payload['prepare_status'] = 'pending';
+            $payload['prepared_at'] = null;
+        }
+
+        if (!in_array($mode, ['post', 'both'], true)) {
+            $payload['status'] = 'pending';
+            $payload['completed_at'] = null;
+        }
+
+        if ($mode !== 'production') {
+            $payload['production_status'] = 'pending';
+            $payload['produced_at'] = null;
+        }
+
+        if ($mode !== 'cgi') {
+            $payload['cgi_status'] = 'pending';
+            $payload['cgied_at'] = null;
+        }
+
+        return $payload;
+    }
+}

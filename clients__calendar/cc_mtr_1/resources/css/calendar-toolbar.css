@@ -1,0 +1,24 @@
+.calendar-compact-toolbar { display: grid; width: 100%; gap: 16px; min-width: 0; }
+.calendar-compact-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.calendar-compact-buttons { display: flex; gap: 10px; align-items: center; }
+.calendar-compact-buttons .btn { min-height: 44px; margin: 0; white-space: nowrap; }
+.calendar-compact-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.calendar-compact-filters:empty { display: none; }
+.calendar-compact-filters label { display: grid; gap: 6px; min-width: 0; }
+.calendar-compact-filters label:only-child { grid-column: 1 / -1; }
+.calendar-compact-filters label > span { font-size: 12px; color: #98aac0; font-weight: 650; }
+.calendar-compact-filters .form-select { width: 100%; max-width: none; min-width: 0; min-height: 44px; margin: 0; }
+.calendar-compact-toolbar .calendar-month-nav { margin: 0; min-width: 0; }
+.calendar-redesign-header:has(.calendar-compact-toolbar) { display: block; }
+.calendar-redesign-header:has(.calendar-compact-toolbar) .calendar-legend-row { margin-top: 16px; }
+@media (max-width: 640px) {
+    .calendar-compact-toolbar { gap: 14px; }
+    .calendar-compact-top { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .calendar-compact-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .calendar-compact-buttons .calendar-add-button { grid-column: auto; width: 100%; }
+    .calendar-compact-buttons > button:only-child { grid-column: 1 / -1; }
+    .calendar-compact-filters { grid-template-columns: 1fr; gap: 10px; }
+    .calendar-compact-toolbar .calendar-month-nav { justify-content: space-between; }
+    .calendar-compact-toolbar .calendar-month-heading { gap: 5px; }
+    .calendar-compact-filters .form-select { font-size: 16px; }
+}

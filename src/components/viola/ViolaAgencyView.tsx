@@ -1,0 +1,883 @@
+import React, { useEffect, useState } from 'react';
+import { 
+  Sparkles, 
+  Crown, 
+  Star, 
+  Briefcase, 
+  Users, 
+  Phone, 
+  ChevronRight, 
+  Check, 
+  X, 
+  Send,
+  Lightbulb,
+  HardDrive,
+  Globe,
+  Type,
+  BarChart3,
+  MapPin,
+  FileText,
+  PenTool,
+  CalendarRange,
+  Presentation,
+  Upload,
+  CheckCircle2,
+  HeartHandshake,
+  Timer as TimerIcon,
+  KeyRound
+} from 'lucide-react';
+import { ViolaHeader } from '../ViolaHeader';
+import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
+import { VIOLA_CLIENTS } from '../../data/mockData';
+
+interface ViolaAgencyViewProps {
+  onOpenSearch?: () => void;
+  onOpenNotifications: () => void;
+  onOpenSocial: () => void;
+  unreadNotifCount?: number;
+  workspaceProps: CreativeWorkspacePanelProps;
+  onOpenClients: () => void;
+  onOpenUDrive: () => void;
+}
+
+type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
+
+type StudioToolField = {
+  name: string;
+  label: string;
+  type: 'text' | 'url' | 'number' | 'month' | 'textarea' | 'file';
+  placeholder?: string;
+  accept?: string;
+};
+
+type StudioTool = {
+  id: StudioToolId;
+  title: string;
+  description: string;
+  icon: React.ElementType;
+  fields: StudioToolField[];
+};
+
+const STUDIO_TOOLS: StudioTool[] = [
+  { id: 'font-name', title: 'Change Font Name', description: 'Rename and organize brand typefaces', icon: Type, fields: [
+    { name: 'brand', label: 'Brand / client', type: 'text', placeholder: 'e.g. Maison Noir' },
+    { name: 'currentFont', label: 'Current font name', type: 'text', placeholder: 'Current family name' },
+    { name: 'newFont', label: 'New font name', type: 'text', placeholder: 'Updated family name' },
+    { name: 'fontFile', label: 'Font file (optional)', type: 'file', accept: '.woff,.woff2,.ttf,.otf' },
+  ] },
+  { id: 'post-analysis', title: 'Post Analysis', description: 'Record performance for a published post', icon: BarChart3, fields: [
+    { name: 'post', label: 'Post / campaign', type: 'text', placeholder: 'Post title or campaign' },
+    { name: 'platform', label: 'Platform', type: 'text', placeholder: 'Instagram, TikTok, LinkedIn…' },
+    { name: 'reach', label: 'Reach', type: 'number', placeholder: '0' },
+    { name: 'engagement', label: 'Engagements', type: 'number', placeholder: '0' },
+    { name: 'insights', label: 'Insights', type: 'textarea', placeholder: 'What performed well? What should change?' },
+  ] },
+  { id: 'google-maps-review', title: 'Review Google Maps', description: 'Track a location review and follow-up', icon: MapPin, fields: [
+    { name: 'business', label: 'Business / location', type: 'text', placeholder: 'Business name' },
+    { name: 'mapsLink', label: 'Google Maps link', type: 'url', placeholder: 'https://maps.google.com/…' },
+    { name: 'rating', label: 'Rating (1–5)', type: 'number', placeholder: '5' },
+    { name: 'reviewNotes', label: 'Review notes', type: 'textarea', placeholder: 'Review summary and follow-up needed' },
+  ] },
+  { id: 'social-media-brief', title: 'Social Media Brief', description: 'Set the direction for a social campaign', icon: FileText, fields: [
+    { name: 'brand', label: 'Brand / client', type: 'text', placeholder: 'Brand name' },
+    { name: 'platforms', label: 'Platforms', type: 'text', placeholder: 'Instagram, TikTok…' },
+    { name: 'audience', label: 'Audience and objective', type: 'textarea', placeholder: 'Who is this for, and what should it achieve?' },
+    { name: 'content', label: 'Content direction', type: 'textarea', placeholder: 'Key messages, formats, and references' },
+  ] },
+  { id: 'logo-branding-brief', title: 'Logo Branding Brief', description: 'Capture requirements for a visual identity', icon: PenTool, fields: [
+    { name: 'brand', label: 'Brand name', type: 'text', placeholder: 'Brand or company name' },
+    { name: 'industry', label: 'Industry', type: 'text', placeholder: 'Industry / category' },
+    { name: 'personality', label: 'Brand personality', type: 'text', placeholder: 'e.g. refined, bold, warm' },
+    { name: 'requirements', label: 'Requirements and deliverables', type: 'textarea', placeholder: 'Logo usage, formats, colors, and constraints' },
+  ] },
+  { id: 'monthly-report', title: 'Monthly Report', description: 'Prepare a client performance summary', icon: CalendarRange, fields: [
+    { name: 'client', label: 'Client', type: 'text', placeholder: 'Client name' },
+    { name: 'month', label: 'Reporting month', type: 'month' },
+    { name: 'highlights', label: 'Highlights and metrics', type: 'textarea', placeholder: 'Wins, progress, and key numbers' },
+    { name: 'reportFile', label: 'Report attachment (optional)', type: 'file', accept: '.pdf,.csv,.xlsx' },
+  ] },
+  { id: 'brand-presentation', title: 'Branding Presentation', description: 'Upload a PDF deck with a soundtrack', icon: Presentation, fields: [
+    { name: 'brand', label: 'Brand / client', type: 'text', placeholder: 'Brand name' },
+    { name: 'presentationPdf', label: 'Presentation PDF', type: 'file', accept: 'application/pdf' },
+    { name: 'soundtrack', label: 'Sound / music file', type: 'file', accept: 'audio/*' },
+  ] },
+  { id: 'password-manager', title: 'Password Manager', description: 'Keep agency and client account access organized', icon: KeyRound, fields: [
+    { name: 'service', label: 'Service or platform', type: 'text', placeholder: 'e.g. Instagram, Google Workspace' },
+    { name: 'account', label: 'Account name or email', type: 'text', placeholder: 'Account identifier' },
+    { name: 'vaultRef', label: 'Vault reference', type: 'text', placeholder: 'Reference in your approved password vault' },
+    { name: 'serviceUrl', label: 'Service URL', type: 'url', placeholder: 'https://…' },
+    { name: 'owner', label: 'Access owner', type: 'text', placeholder: 'Team member responsible' },
+  ] },
+];
+
+const formatWorkTimer = (totalSeconds: number) => {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+    : `${minutes}:${String(seconds).padStart(2, '0')}`;
+};
+
+export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
+  onOpenSearch,
+  onOpenNotifications,
+  onOpenSocial,
+  unreadNotifCount = 3,
+  workspaceProps,
+  onOpenClients,
+  onOpenUDrive,
+}) => {
+  // Modal states
+  const [activeModal, setActiveModal] = useState<
+    'services' | 'packages' | 'feedback' | 'jobs' | 'team' | 'contact' | null
+  >(null);
+  const [activeStudioTool, setActiveStudioTool] = useState<StudioToolId | null>(null);
+  const [toolDraft, setToolDraft] = useState<Record<string, string>>({});
+  const [toolFiles, setToolFiles] = useState<Record<string, File | null>>({});
+  const [toolSaved, setToolSaved] = useState(false);
+
+  // Contact form state
+  const [contactName, setContactName] = useState('Ahmed');
+  const [contactEmail, setContactEmail] = useState('ahmed@client.com');
+  const [contactMessage, setContactMessage] = useState('How can we elevate your digital footprints?');
+  const [contactSent, setContactSent] = useState(false);
+
+  // Feedback state
+  const [rating, setRating] = useState(5);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
+
+  // Packages billing toggle (monthly vs annual)
+  const [isAnnual, setIsAnnual] = useState(false);
+  const [isWorkTimerRunning, setIsWorkTimerRunning] = useState(false);
+  const [workTimerSeconds, setWorkTimerSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!isWorkTimerRunning) return;
+    const timer = window.setInterval(() => setWorkTimerSeconds((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [isWorkTimerRunning]);
+
+  // Job application toast
+  const [appliedJob, setAppliedJob] = useState<string | null>(null);
+  const workspaceCards = [
+    { title: 'Inspiration', description: 'Creative references and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
+    { title: 'Clients & Briefs', description: 'Client partners and strategic briefs', count: `${VIOLA_CLIENTS.length} clients`, icon: Users, onClick: onOpenClients },
+    { title: 'Client Assets', description: 'Client files and creative assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
+    { title: 'Viola Social Media', description: 'Official Viola channels and profiles', count: 'Open channels', icon: Globe, onClick: onOpenSocial },
+    { title: 'Viola Wedding Package', description: 'Custom creative package for wedding events', count: 'Explore package', icon: HeartHandshake, onClick: () => setActiveModal('packages') },
+    { title: 'Work Timer', description: isWorkTimerRunning ? 'Timer running · tap to pause' : 'Track time spent on studio work', count: formatWorkTimer(workTimerSeconds), icon: TimerIcon, onClick: () => setIsWorkTimerRunning((running) => !running) },
+  ];
+  const selectedStudioTool = STUDIO_TOOLS.find((tool) => tool.id === activeStudioTool);
+
+  const openStudioTool = (toolId: StudioToolId) => {
+    setToolDraft({});
+    setToolFiles({});
+    setToolSaved(false);
+    setActiveStudioTool(toolId);
+  };
+
+  const closeStudioTool = () => {
+    setActiveStudioTool(null);
+    setToolDraft({});
+    setToolFiles({});
+    setToolSaved(false);
+  };
+
+  const handleSendContact = (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactSent(true);
+    setTimeout(() => {
+      setContactSent(false);
+      setActiveModal(null);
+    }, 1600);
+  };
+
+  const handleSendFeedback = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedbackSent(true);
+    setTimeout(() => {
+      setFeedbackSent(false);
+      setActiveModal(null);
+      setFeedbackText('');
+    }, 1600);
+  };
+
+  const handleApplyJob = (title: string) => {
+    setAppliedJob(title);
+    setTimeout(() => setAppliedJob(null), 2500);
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-[#FAF7FC] dark:bg-[#0C0812] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[#f4e8be]/40 antialiased transition-colors">
+      {/* Top Header: Centered Search + Notification icon on top-right (Mobile only) */}
+      <div className="md:hidden">
+        <ViolaHeader
+          onOpenSearch={() => onOpenSearch?.()}
+          onOpenNotifications={() => onOpenNotifications?.()}
+          unreadNotifCount={unreadNotifCount}
+          className="!bg-transparent !backdrop-blur-none border-none shadow-none"
+        />
+      </div>
+
+      {/* Main Agency Content (Responsive Web Dashboard Layout) */}
+      <div className="px-4 sm:px-8 space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
+        <section aria-label="Workspace" className="space-y-3">
+          <div>
+            <h2 className="text-base font-bold text-zinc-950 dark:text-white font-display">Workspace</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+            {workspaceCards.map(({ title, description, count, icon: Icon, onClick }) => (
+              <button
+                key={title}
+                onClick={onClick}
+                aria-pressed={title === 'Work Timer' ? isWorkTimerRunning : undefined}
+                aria-label={title === 'Work Timer' ? `${isWorkTimerRunning ? 'Pause' : 'Start'} work timer, ${formatWorkTimer(workTimerSeconds)}` : title}
+                className="bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-all group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+                  <Icon size={19} />
+                </div>
+                <div className="w-full">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">{title}</h3>
+                    <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-0.5">
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{description}</p>
+                    <span className="text-[10px] font-mono text-zinc-400 shrink-0">{count}</span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section aria-label="Studio tools" className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+            {STUDIO_TOOLS.map(({ id, title, description, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => openStudioTool(id)}
+                className="bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-all group flex flex-col justify-between min-h-[128px] cursor-pointer shadow-xs"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+                  <Icon size={19} />
+                </div>
+                <div className="w-full">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">{title}</h3>
+                    <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" />
+                  </div>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{description}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Responsive Grid Shortcuts (1 col mobile, 2 col tablet, 3 col desktop) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Our Services */}
+          <button
+            onClick={() => setActiveModal('services')}
+            className="bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-all group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs"
+          >
+            <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+              <Sparkles size={19} />
+            </div>
+            <div>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Our Services</h3>
+                <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors" />
+              </div>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">What we do best for your brand</p>
+            </div>
+          </button>
+
+          {/* Packages */}
+          <button
+            onClick={() => setActiveModal('packages')}
+            className="bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-all group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs"
+          >
+            <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+              <Crown size={19} />
+            </div>
+            <div>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Packages</h3>
+                <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors" />
+              </div>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Choose the best package for you</p>
+            </div>
+          </button>
+
+        </div>
+      </div>
+
+      {selectedStudioTool && (
+        <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeStudioTool(); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="studio-tool-title" className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#14121A] shadow-2xl flex flex-col">
+            <header className="px-5 py-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be] shrink-0">
+                  <selectedStudioTool.icon size={19} />
+                </div>
+                <div className="min-w-0">
+                  <h2 id="studio-tool-title" className="text-base font-bold text-zinc-950 dark:text-white font-display">{selectedStudioTool.title}</h2>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{selectedStudioTool.description}</p>
+                </div>
+              </div>
+              <button type="button" onClick={closeStudioTool} aria-label="Close tool" className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-300 shrink-0">
+                <X size={17} />
+              </button>
+            </header>
+
+            {toolSaved ? (
+              <div className="p-8 sm:p-10 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto"><CheckCircle2 size={25} /></div>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white">Draft ready</h3>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">{selectedStudioTool.title} details and selected files are ready in this session.</p>
+                <button type="button" onClick={closeStudioTool} className="mt-2 px-5 py-2.5 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 text-sm font-bold">Done</button>
+              </div>
+            ) : (
+              <form onSubmit={(event) => { event.preventDefault(); setToolSaved(true); }} className="p-5 sm:p-6 overflow-y-auto">
+                {selectedStudioTool.id === 'brand-presentation' && (
+                  <div className="mb-5 p-3.5 rounded-xl border border-violet-400/20 bg-violet-500/5 text-xs text-zinc-600 dark:text-zinc-300">
+                    Add a PDF presentation and an audio track. Both files will be included in this presentation draft.
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {selectedStudioTool.fields.map((field) => (
+                    <div key={field.name} className={`space-y-1.5 ${field.type === 'textarea' || field.type === 'file' ? 'sm:col-span-2' : ''}`}>
+                      <label htmlFor={`studio-tool-${field.name}`} className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">{field.label}</label>
+                      {field.type === 'textarea' ? (
+                        <textarea
+                          id={`studio-tool-${field.name}`}
+                          value={toolDraft[field.name] || ''}
+                          onChange={(event) => setToolDraft((draft) => ({ ...draft, [field.name]: event.target.value }))}
+                          placeholder={field.placeholder}
+                          rows={3}
+                          required
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#f4e8be] resize-y"
+                        />
+                      ) : field.type === 'file' ? (
+                        <div className="rounded-xl border border-dashed border-zinc-300 dark:border-white/20 bg-zinc-50 dark:bg-white/[0.03] p-3.5 flex items-center gap-3">
+                          <Upload size={17} className="text-zinc-400 shrink-0" />
+                          <input
+                            id={`studio-tool-${field.name}`}
+                            type="file"
+                            accept={field.accept}
+                            required={selectedStudioTool.id === 'brand-presentation'}
+                            onChange={(event) => setToolFiles((files) => ({ ...files, [field.name]: event.target.files?.[0] || null }))}
+                            className="min-w-0 w-full text-xs text-zinc-600 dark:text-zinc-300 file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-zinc-200 dark:file:bg-white/10 file:text-zinc-800 dark:file:text-white file:font-semibold"
+                          />
+                          {toolFiles[field.name] && <span className="text-[10px] text-emerald-600 dark:text-emerald-400 truncate max-w-32">{toolFiles[field.name]?.name}</span>}
+                        </div>
+                      ) : (
+                        <input
+                          id={`studio-tool-${field.name}`}
+                          type={field.type}
+                          value={toolDraft[field.name] || ''}
+                          onChange={(event) => setToolDraft((draft) => ({ ...draft, [field.name]: event.target.value }))}
+                          placeholder={field.placeholder}
+                          required
+                          min={field.name === 'rating' ? 1 : undefined}
+                          max={field.name === 'rating' ? 5 : undefined}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#f4e8be]"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <footer className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                  <button type="button" onClick={closeStudioTool} className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 text-sm font-semibold hover:bg-zinc-100 dark:hover:bg-white/5">Cancel</button>
+                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 text-sm font-bold">Create draft</button>
+                </footer>
+              </form>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* MODAL 1: OUR SERVICES */}
+      {activeModal === 'services' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
+            {/* Header */}
+            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="text-amber-700 dark:text-[#f4e8be]">
+                  <Sparkles size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Services</h3>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Content list */}
+            <div className="p-4 overflow-y-auto space-y-3">
+              {/* Brand Identity */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/40 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+                    <Crown size={18} />
+                  </div>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Brand Identity</h4>
+                </div>
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12">
+                  Crafting bespoke luxury logos, typography systems, vector guidelines, and digital brand manuals.
+                </p>
+              </div>
+
+              {/* Video Production */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/40 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+                    <Sparkles size={18} />
+                  </div>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Video Production</h4>
+                </div>
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12">
+                  Premium commercial shoots, motion graphics, high-fidelity editing, sound engineering, and grading.
+                </p>
+              </div>
+
+              {/* Website Re-Design */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/40 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+                    <Check size={18} />
+                  </div>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Website Re-Design</h4>
+                </div>
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12">
+                  Breathtaking responsive Webflow & React web interfaces engineered with motion physics.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: PACKAGES */}
+      {activeModal === 'packages' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
+            {/* Header */}
+            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="text-amber-700 dark:text-[#f4e8be]">
+                  <Crown size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Packages</h3>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Annual toggle */}
+            <div className="p-4 border-b border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#1A1624] flex items-center justify-between">
+              <div>
+                <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Annual Billing Saver</h4>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Save up to 15% on long-term partnerships</p>
+              </div>
+              <button
+                onClick={() => setIsAnnual(!isAnnual)}
+                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
+                  isAnnual ? 'bg-[#f4e8be]' : 'bg-zinc-300 dark:bg-zinc-700'
+                }`}
+              >
+                <span
+                  className={`block w-4 h-4 rounded-full bg-zinc-950 dark:bg-white transition-transform ${
+                    isAnnual ? 'translate-x-7' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Packages list */}
+            <div className="p-4 overflow-y-auto space-y-4">
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-[#f4e8be]/35 rounded-2xl p-4 space-y-3">
+                <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                  VIOLA WEDDING PACKAGE
+                </span>
+                <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  A custom creative and production package shaped around each couple, celebration, and event brief.
+                </p>
+                <button
+                  onClick={() => {
+                    setActiveModal('contact');
+                    setContactMessage('I would like to discuss the Viola Wedding Package.');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-extrabold text-xs transition-colors cursor-pointer"
+                >
+                  Discuss a Wedding Package
+                </button>
+              </div>
+
+              {/* Growth Package */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-3">
+                <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                  GROWTH PACKAGE
+                </span>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-2xl font-black text-zinc-950 dark:text-white font-display">
+                    ${isAnnual ? '4165' : '4900'}
+                  </span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">/mo</span>
+                </div>
+                <div className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
+                  <div className="flex items-center gap-2">
+                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
+                    <span>Brand Guidelines</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
+                    <span>2 Videos / mo</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
+                    <span>Standard React Site</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setActiveModal('contact');
+                    setContactMessage('Inquiring about the Growth Package ($4900/mo).');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/15 text-zinc-900 dark:text-white font-bold text-xs transition-colors cursor-pointer"
+                >
+                  Initiate Pilot Account
+                </button>
+              </div>
+
+              {/* Agency Pro (Best Value) */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border-2 border-[#f4e8be] rounded-2xl p-4 space-y-3 relative shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-900 dark:text-[#f4e8be] uppercase">
+                    AGENCY PRO
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#f4e8be] text-zinc-950 text-[9px] font-extrabold uppercase">
+                    BEST VALUE
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-2xl font-black text-zinc-950 dark:text-white font-display">
+                    ${isAnnual ? '7225' : '8500'}
+                  </span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">/mo</span>
+                </div>
+                <div className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
+                  <div className="flex items-center gap-2">
+                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
+                    <span>Complete Identity Overhaul</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
+                    <span>5 Videos / mo</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
+                    <span>Premium Custom Portal</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setActiveModal('contact');
+                    setContactMessage('Inquiring about the Agency Pro Package ($8500/mo).');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-extrabold text-xs transition-colors shadow-md cursor-pointer"
+                >
+                  Initiate Pilot Account
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 3: FEEDBACK */}
+      {activeModal === 'feedback' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-colors">
+            {/* Header */}
+            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="text-amber-700 dark:text-[#f4e8be]">
+                  <Star size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Feedback</h3>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSendFeedback} className="p-5 space-y-4">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center max-w-xs mx-auto">
+                Your continuous feedback fuels our pursuit of perfection. How would you rate your agency interface today?
+              </p>
+
+              {/* Star Rating */}
+              <div className="flex items-center justify-center gap-2 py-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    type="button"
+                    key={star}
+                    onClick={() => setRating(star)}
+                    className="text-amber-500 dark:text-[#f4e8be] hover:scale-110 transition-transform cursor-pointer"
+                  >
+                    <Star
+                      size={28}
+                      fill={star <= rating ? '#f4e8be' : 'none'}
+                      stroke="currentColor"
+                    />
+                  </button>
+                ))}
+              </div>
+
+              {/* Commentary */}
+              <div className="space-y-1.5">
+                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                  COMMENTARY
+                </label>
+                <textarea
+                  rows={3}
+                  value={feedbackText}
+                  onChange={(e) => setFeedbackText(e.target.value)}
+                  placeholder="Tell us what you liked, or where we can polish further..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-[#f4e8be] resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={feedbackSent}
+                className="w-full py-3 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+              >
+                <Send size={15} />
+                <span>{feedbackSent ? 'Submitted! Thank You' : 'Submit Experience Log'}</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: JOBS */}
+      {activeModal === 'jobs' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
+            {/* Header */}
+            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="text-amber-700 dark:text-[#f4e8be]">
+                  <Briefcase size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Jobs</h3>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-4">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center px-2">
+                We are always scanning the horizon for extraordinary minds to shape the future of visual engineering.
+              </p>
+
+              {/* Job 1 */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[#f4e8be] uppercase">
+                    PRODUCTION
+                  </span>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white">Senior Motion Designer</h4>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Full-time / Remote</p>
+                </div>
+                <button
+                  onClick={() => handleApplyJob('Senior Motion Designer')}
+                  className="px-4 py-2 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
+                >
+                  {appliedJob === 'Senior Motion Designer' ? 'APPLIED' : 'APPLY'}
+                </button>
+              </div>
+
+              {/* Job 2 */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[#f4e8be] uppercase">
+                    CREATIVE
+                  </span>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white">Creative UI/UX Designer</h4>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Full-time / Hybrid</p>
+                </div>
+                <button
+                  onClick={() => handleApplyJob('Creative UI/UX Designer')}
+                  className="px-4 py-2 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
+                >
+                  {appliedJob === 'Creative UI/UX Designer' ? 'APPLIED' : 'APPLY'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 5: MEET THE TEAM */}
+      {activeModal === 'team' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
+            {/* Header */}
+            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="text-amber-700 dark:text-[#f4e8be]">
+                  <Users size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Team</h3>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-3">
+              {/* Member 1 */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-3.5 flex items-center gap-3">
+                <img
+                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&h=160&q=80"
+                  alt="Shahad"
+                  className="w-13 h-13 rounded-full object-cover border border-[#f4e8be]/60 shrink-0"
+                />
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white">Shahad</h4>
+                    <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[#f4e8be] uppercase">Founder & Creative Director</span>
+                  </div>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug">
+                    Architect of Viola Studio. Directing high-stakes agency partnerships and visual identity standards.
+                  </p>
+                </div>
+              </div>
+
+              {/* Member 2 */}
+              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-3.5 flex items-center gap-3">
+                <img
+                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&h=160&q=80"
+                  alt="Bejar"
+                  className="w-13 h-13 rounded-full object-cover border border-[#f4e8be]/60 shrink-0"
+                />
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white">Bejar</h4>
+                    <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[#f4e8be] uppercase">Head of Production</span>
+                  </div>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug">
+                    Bespoke cinematic specialist, translating blueprints into pixel-perfect audio/video feeds.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 6: CONTACT US */}
+      {activeModal === 'contact' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-colors">
+            {/* Header */}
+            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="text-amber-700 dark:text-[#f4e8be]">
+                  <Phone size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Contact</h3>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSendContact} className="p-5 space-y-4">
+              {/* Full Name */}
+              <div className="space-y-1">
+                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                  FULL NAME
+                </label>
+                <input
+                  type="text"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[#f4e8be]"
+                  required
+                />
+              </div>
+
+              {/* Email Address */}
+              <div className="space-y-1">
+                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                  EMAIL ADDRESS
+                </label>
+                <input
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[#f4e8be]"
+                  required
+                />
+              </div>
+
+              {/* Message / Request */}
+              <div className="space-y-1">
+                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                  MESSAGE / REQUEST
+                </label>
+                <textarea
+                  rows={4}
+                  value={contactMessage}
+                  onChange={(e) => setContactMessage(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[#f4e8be] resize-none"
+                  required
+                />
+              </div>
+
+              {/* Submit button */}
+              <button
+                type="submit"
+                disabled={contactSent}
+                className="w-full py-3 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+              >
+                <Send size={15} />
+                <span>{contactSent ? 'Dispatched to Directors!' : 'Deploy Agent Message'}</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

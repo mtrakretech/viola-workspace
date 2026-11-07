@@ -1,0 +1,6 @@
+{
+  "name": "Viola Workspace",
+  "description": "Viola Workspace - High-fidelity agency messaging, real-time client collaboration, digital art intelligence, visual inspiration boards, cloud assets, dispatches, and client briefs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

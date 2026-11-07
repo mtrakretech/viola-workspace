@@ -1,0 +1,37 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+production_env
+
+# Dependencies and generated build output
+/vendor/
+/node_modules/
+/public/build/
+/public/storage
+
+# Laravel runtime data
+/storage/*.key
+/storage/app/public/
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/testing/
+/storage/framework/views/
+/storage/logs/*.log
+/bootstrap/cache/*.php
+
+# Local tools, archives, and downloaded production snapshots
+/.local/
+/.playwright-mcp/
+/*.zip
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Test/cache artifacts
+.phpunit.result.cache

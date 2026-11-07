@@ -1,0 +1,46 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\WorkType;
+use Illuminate\Database\Seeder;
+
+class WorkTypeSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $types = [
+            [
+                'name' => 'Post',
+                'slug' => 'post',
+                'color' => '#FACC15',
+                'prepare_bg_color' => '#7C3AED',
+                'post_bg_color' => '#059669',
+                'icon' => 'image',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Reel',
+                'slug' => 'reel',
+                'color' => '#EF4444',
+                'prepare_bg_color' => '#DB2777',
+                'post_bg_color' => '#DC2626',
+                'icon' => 'video',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Production Day',
+                'slug' => 'production',
+                'color' => '#3B82F6',
+                'prepare_bg_color' => '#2563EB',
+                'post_bg_color' => '#0284C7',
+                'icon' => 'camera',
+                'is_active' => false,
+            ],
+        ];
+
+        foreach ($types as $type) {
+            WorkType::updateOrCreate(['slug' => $type['slug']], $type);
+        }
+    }
+}

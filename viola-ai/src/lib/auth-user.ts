@@ -1,0 +1,38 @@
+import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  name: string;
+  role: 'SUPER_ADMIN' | 'STAFF';
+  status: 'PENDING' | 'APPROVED' | 'SUSPENDED';
+}
+
+/**
+ * Returns the currently authenticated user verified against MySQL.
+ * Sessions never recreate principals or restore access after deletion.
+ */
+export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> {
+  try {
+    const session = await auth();
+    const sessionUser = session?.user as any;
+    if (!sessionUser) return null;
+
+    if (!sessionUser.id) return null;
+    const dbUser = await prisma.user.findUnique({ where: { id: sessionUser.id } });
+
+    if (!dbUser) return null;
+
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      name: dbUser.displayName,
+      role: dbUser.role,
+      status: dbUser.status,
+    };
+  } catch (err) {
+    console.error('Error verifying authenticated user:', err);
+    return null;
+  }
+}

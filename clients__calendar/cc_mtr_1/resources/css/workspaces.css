@@ -1,0 +1,58 @@
+.task-workspace { margin-bottom: 22px; }
+.task-workspace-heading, .report-workspace-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.task-workspace-heading h1, .report-workspace-header h1 { font-size: 27px; font-weight: 800; letter-spacing: -.4px; }
+.task-workspace-heading p, .report-workspace-header p { margin-top: 6px; color: var(--color-text-secondary); font-size: 13px; }
+.task-phase-tabs { display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--color-border); margin-bottom: 20px; padding-bottom: 8px; }
+.task-phase-tabs button { border: 0; border-radius: 8px; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; padding: 12px 16px; white-space: nowrap; flex: 1; cursor: pointer; }
+.task-phase-tabs button.active { background: var(--color-primary-glow); color: var(--color-primary); font-weight: 750; }
+.task-primary-filters, .task-secondary-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.task-primary-filters { max-width: 850px; }
+.task-extra-filters { margin-top: 18px; padding: 14px 0; border-bottom: 1px solid var(--color-border); }
+.task-extra-filters summary { cursor: pointer; font-size: 13px; color: var(--color-text-secondary); }
+.task-secondary-filters { margin-top: 18px; }
+.task-result-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 12px; color: var(--color-text-secondary); font-size: 13px; }
+.tasks-workspace-table th { white-space: nowrap; }
+.task-mobile-list .management-mobile-card { gap: 18px; }
+.task-mobile-list .task-mobile-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.task-mobile-list .management-action-row { padding-top: 14px; border-top: 1px solid var(--color-border); }
+.report-section-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.production-report-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 16px; align-items: end; margin-bottom: 20px; }
+.production-report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.production-report-metrics > div { border: 1px solid var(--color-border); border-radius: 12px; padding: 18px; background: var(--color-bg-secondary); }
+.production-report-metrics span { display: block; color: var(--color-text-secondary); font-size: 12px; }
+.production-report-metrics strong { display: block; font-size: 26px; margin-top: 8px; }
+.production-report-section { margin-top: 30px; min-width: 0; }
+.production-report-section h2 { font-size: 20px; font-weight: 750; margin-bottom: 16px; }
+.production-details-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.production-details-heading > span { font-size: 13px; color: var(--color-text-secondary); }
+.production-report-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.production-report-detail { min-width: 0; }
+.production-report-detail header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.production-report-detail h3, .production-report-client h3 { font-size: 16px; font-weight: 750; overflow-wrap: anywhere; }
+.production-report-detail dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.production-report-detail dt { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+.production-report-detail dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.production-report-note { grid-column: 1 / -1; }
+.production-report-client > div { display: grid; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--color-text-secondary); }
+.production-save-meta { margin-top: 16px; font-size: 12px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.production-access-toggle { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--color-border); border-radius: 10px; margin-bottom: 18px; cursor: pointer; }
+.production-access-toggle input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; accent-color: var(--color-primary); }
+.production-access-toggle strong, .production-access-toggle span { display: block; }
+.production-access-toggle span { margin-top: 6px; font-size: 12px; color: var(--color-text-secondary); }
+@media (max-width: 1024px) {
+    .production-report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .production-report-details { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    .task-workspace-heading h1, .report-workspace-header h1 { font-size: 23px; }
+    .task-primary-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .task-primary-filters label:first-child { grid-column: 1 / -1; }
+    .task-secondary-filters, .production-report-filters { grid-template-columns: 1fr; }
+    .task-workspace-heading .btn, .report-workspace-header > .btn { width: 100%; }
+    .report-section-nav > .btn { flex: 1; }
+    .production-report-filters > .btn { width: 100%; }
+    .production-report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .task-mobile-fields > div { min-width: 0; overflow-wrap: anywhere; }
+    .task-mobile-fields span { flex-wrap: wrap; }
+}
+@media (max-width: 360px) { .task-mobile-list .task-mobile-fields { grid-template-columns: 1fr; } }

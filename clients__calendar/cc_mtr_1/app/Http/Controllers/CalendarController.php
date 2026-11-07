@@ -1,0 +1,333 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use App\Models\Setting;
+use App\Models\Task;
+use App\Models\User;
+use App\Models\WorkType;
+use App\Support\CalendarSettings;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+
+class CalendarController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $isClient = $user->isClient();
+        $previewClient = null;
+        $selectedEmployee = null;
+
+        if ($isClient) {
+            $this->ensureClientAccess($user);
+        }
+
+        $month = max(1, min(12, (int) $request->input('month', Carbon::now()->month)));
+        $year = max(2000, min(2100, (int) $request->input('year', Carbon::now()->year)));
+        $userId = $isClient ? null : $request->input('user_id');
+        $clientPreviewId = null;
+
+        if (! $isClient && $user->isSuperAdmin()) {
+            $clientPreviewId = max(0, (int) $request->input('client_id', 0)) ?: null;
+
+            if ($clientPreviewId) {
+                $previewClient = Client::query()
+                    ->where('is_active', true)
+                    ->whereHas('users', function ($builder) {
+                        $builder->where('is_active', true)
+                            ->whereHas('roles', fn ($roleQuery) => $roleQuery->where('slug', 'client'));
+                    })
+                    ->select(
+                        'id',
+                        'name',
+                        'main_logo_path',
+                        'prepare_logo_path',
+                        'post_logo_path',
+                        'production_logo_path',
+                        'cgi_logo_path',
+                        'print_primary_color',
+                        'print_accent_color',
+                        'print_reel_color'
+                    )
+                    ->findOrFail($clientPreviewId);
+
+                $userId = null;
+            }
+        }
+
+        $hidePrivateFields = $isClient || $previewClient !== null;
+
+        $monthStart = Carbon::create($year, $month, 1)->startOfMonth();
+        $monthEnd = Carbon::create($year, $month, 1)->endOfMonth();
+
+        $eagerLoad = [
+            'client:id,name,main_logo_path,prepare_logo_path,post_logo_path,production_logo_path,cgi_logo_path,print_primary_color,print_accent_color,print_reel_color',
+            'workType:id,name,slug,color,prepare_bg_color,post_bg_color',
+        ];
+
+        if (! $hidePrivateFields) {
+            $eagerLoad[] = 'user:id,name';
+        }
+
+        $query = Task::query()
+            ->select(
+                'id',
+                'user_id',
+                'client_id',
+                'work_type_id',
+                'scheduled_date',
+                'prepare_date',
+                'production_date',
+                'cgi_date',
+                'prepare_status',
+                'production_status',
+                'cgi_status',
+                'status',
+                'notes',
+                'completed_at',
+                'prepared_at',
+                'produced_at',
+                'cgied_at',
+                'created_by',
+                'created_at'
+            )
+            ->where(function ($builder) use ($monthStart, $monthEnd) {
+                $builder->whereBetween('scheduled_date', [$monthStart, $monthEnd])
+                    ->orWhereBetween('prepare_date', [$monthStart, $monthEnd])
+                    ->orWhereBetween('production_date', [$monthStart, $monthEnd])
+                    ->orWhereBetween('cgi_date', [$monthStart, $monthEnd]);
+            })
+            ->with($eagerLoad);
+
+        if ($isClient) {
+            $query->where('client_id', $user->client_id);
+        } elseif ($previewClient) {
+            $query->where('client_id', $previewClient->id);
+        } elseif (! $user->isSuperAdmin()) {
+            $query->where('user_id', $user->id);
+        } elseif ($userId) {
+            $query->where('user_id', $userId);
+        }
+
+        $tasks = $query
+            ->orderByRaw('COALESCE(cgi_date, production_date, scheduled_date, prepare_date) ASC')
+            ->orderBy('created_at')
+            ->get();
+
+        $calendarOccurrencesByDate = [];
+        $dayTasksByDate = [];
+
+        foreach ($tasks as $task) {
+            $taskPayload = $this->serializeTask($task, $hidePrivateFields);
+
+            foreach ($this->buildCalendarOccurrences($task, $hidePrivateFields) as $occurrence) {
+                $dateKey = $occurrence['calendar_date'];
+
+                $calendarOccurrencesByDate[$dateKey][] = $occurrence;
+
+                if (! isset($dayTasksByDate[$dateKey])) {
+                    $dayTasksByDate[$dateKey] = $this->emptyDayGroups();
+                }
+
+                $dayTasksByDate[$dateKey][$occurrence['calendar_phase']][] = $taskPayload;
+            }
+        }
+
+        $employees = $user->isSuperAdmin()
+            ? User::query()
+                ->where('is_active', true)
+                ->whereDoesntHave('roles', fn ($builder) => $builder->where('slug', 'client'))
+                ->select('id', 'name')
+                ->orderBy('name')
+                ->get()
+            : collect();
+
+        $scheduleImportEmployees = $employees;
+
+        $clientPreviewClients = $user->isSuperAdmin()
+            ? Client::query()
+                ->where('is_active', true)
+                ->whereHas('users', function ($builder) {
+                    $builder->where('is_active', true)
+                        ->whereHas('roles', fn ($roleQuery) => $roleQuery->where('slug', 'client'));
+                })
+                ->select('id', 'name')
+                ->orderBy('name')
+                ->get()
+            : collect();
+
+        if (! $isClient && ! $previewClient) {
+            if ($user->isSuperAdmin() && $userId) {
+                $selectedEmployeeModel = User::query()
+                    ->where('is_active', true)
+                    ->whereDoesntHave('roles', fn ($builder) => $builder->where('slug', 'client'))
+                    ->select('id', 'name')
+                    ->find($userId);
+
+                if ($selectedEmployeeModel) {
+                    $selectedEmployee = [
+                        'id' => $selectedEmployeeModel->id,
+                        'name' => $selectedEmployeeModel->name,
+                    ];
+                }
+            } elseif (! $user->isSuperAdmin()) {
+                $selectedEmployee = [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                ];
+            }
+        }
+
+        return Inertia::render('Calendar/Index', [
+            'calendarOccurrencesByDate' => $calendarOccurrencesByDate,
+            'dayTasksByDate' => $dayTasksByDate,
+            'month' => $month,
+            'year' => $year,
+            'selectedUserId' => $userId ? (int) $userId : null,
+            'selectedClientId' => $previewClient?->id,
+            'selectedEmployee' => $selectedEmployee,
+            'previewClient' => $previewClient ? [
+                'id' => $previewClient->id,
+                'name' => $previewClient->name,
+                'main_logo_url' => $previewClient->main_logo_url,
+                'prepare_logo_url' => $previewClient->prepare_logo_url,
+                'post_logo_url' => $previewClient->post_logo_url,
+                'production_logo_url' => $previewClient->production_logo_url,
+                'cgi_logo_url' => $previewClient->cgi_logo_url,
+                'print_primary_color' => $previewClient->print_primary_color,
+                'print_accent_color' => $previewClient->print_accent_color,
+                'print_reel_color' => $previewClient->print_reel_color,
+            ] : null,
+            'employees' => $employees,
+            'scheduleImportEmployees' => $scheduleImportEmployees,
+            'clientPreviewClients' => $clientPreviewClients,
+            'clients' => $isClient
+                ? collect()
+                : Client::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
+            'workTypes' => $isClient
+                ? collect()
+                : WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->orderBy('name')->get(),
+            'users' => $employees,
+            'recentScheduleImports' => $user->isSuperAdmin() && ! $previewClient
+                ? DB::table('calendar_schedule_imports')
+                    ->where('created_by', $user->id)
+                    ->orderByDesc('created_at')
+                    ->limit(6)
+                    ->get([
+                        'id',
+                        'source_filename',
+                        'target_month',
+                        'created_count',
+                        'skipped_count',
+                        'removed_count',
+                        'removed_at',
+                        'created_at',
+                    ])
+                : collect(),
+            'settings' => collect(CalendarSettings::defaults())
+                ->mapWithKeys(fn ($default, $key) => [$key => Setting::get($key, $default)])
+                ->all(),
+        ]);
+    }
+
+    private function buildCalendarOccurrences(Task $task, bool $hidePrivateFields): array
+    {
+        $baseOccurrence = [
+            'task_id' => $task->id,
+            'client' => $task->client ? [
+                'id' => $task->client->id,
+                'name' => $task->client->name,
+            ] : null,
+            'user' => ! $hidePrivateFields && $task->user ? [
+                'id' => $task->user->id,
+                'name' => $task->user->name,
+            ] : null,
+            'work_type' => $task->workType ? [
+                'id' => $task->workType->id,
+                'name' => $task->workType->name,
+                'slug' => $task->workType->slug,
+                'color' => $task->workType->color,
+            ] : null,
+        ];
+
+        $occurrences = [];
+
+        if ($task->prepare_date) {
+            $occurrences[] = array_merge($baseOccurrence, [
+                'occurrence_key' => "{$task->id}:prepare:{$task->prepare_date->format('Y-m-d')}",
+                'calendar_date' => $task->prepare_date->format('Y-m-d'),
+                'calendar_phase' => 'prepare',
+                'phase_status' => $task->prepare_status,
+                'client_logo_url' => $task->client?->getLogoUrlForPhase('prepare'),
+            ]);
+        }
+
+        if ($task->scheduled_date) {
+            $occurrences[] = array_merge($baseOccurrence, [
+                'occurrence_key' => "{$task->id}:post:{$task->scheduled_date->format('Y-m-d')}",
+                'calendar_date' => $task->scheduled_date->format('Y-m-d'),
+                'calendar_phase' => 'post',
+                'phase_status' => $task->status,
+                'client_logo_url' => $task->client?->getLogoUrlForPhase('post'),
+            ]);
+        }
+
+        if ($task->production_date) {
+            $occurrences[] = array_merge($baseOccurrence, [
+                'occurrence_key' => "{$task->id}:production:{$task->production_date->format('Y-m-d')}",
+                'calendar_date' => $task->production_date->format('Y-m-d'),
+                'calendar_phase' => 'production',
+                'phase_status' => $task->production_status,
+                'client_logo_url' => $task->client?->getLogoUrlForPhase('production'),
+            ]);
+        }
+
+        if ($task->cgi_date) {
+            $occurrences[] = array_merge($baseOccurrence, [
+                'occurrence_key' => "{$task->id}:cgi:{$task->cgi_date->format('Y-m-d')}",
+                'calendar_date' => $task->cgi_date->format('Y-m-d'),
+                'calendar_phase' => 'cgi',
+                'phase_status' => $task->cgi_status,
+                'client_logo_url' => $task->client?->getLogoUrlForPhase('cgi'),
+            ]);
+        }
+
+        return $occurrences;
+    }
+
+    private function serializeTask(Task $task, bool $hidePrivateFields): array
+    {
+        $payload = $task->toArray();
+
+        if ($hidePrivateFields) {
+            unset($payload['notes'], $payload['user']);
+        }
+
+        return $payload;
+    }
+
+    private function emptyDayGroups(): array
+    {
+        return [
+            'prepare' => [],
+            'post' => [],
+            'production' => [],
+            'cgi' => [],
+        ];
+    }
+
+    private function ensureClientAccess(User $user): void
+    {
+        $hasActiveClient = $user->client()
+            ->where('is_active', true)
+            ->exists();
+
+        if (! $user->client_id || ! $hasActiveClient) {
+            abort(403, 'Client account must be linked to an active client.');
+        }
+    }
+}

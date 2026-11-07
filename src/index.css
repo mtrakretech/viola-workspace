@@ -1,0 +1,286 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #f4e8be;
+  --color-primary-hover: #faefcb;
+  --color-primary-active: #e8d99f;
+  --color-viola-primary: #f4e8be;
+  --font-sans: "Viola Eng", sans-serif;
+  --font-serif: "Viola Eng", sans-serif;
+  --font-mono: "Viola Eng", sans-serif;
+  --font-display: "Viola Eng", sans-serif;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-Thin.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-ExtraLight.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-Light.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-Medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-ExtraBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Viola Eng";
+  src: url("/fonts/ViolaEng-Black.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
+html,
+body {
+  font-family: "Viola Eng", sans-serif;
+}
+
+/* Translucent liquid-glass navigation: the underlying page remains visible. */
+.liquid-navigation-glass {
+  background: rgba(230, 228, 239, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.liquid-navigation-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.025) 48%, rgba(255, 255, 255, 0.07));
+}
+
+.liquid-navigation-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0.5px 10% auto;
+  height: 1px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+}
+
+.dark .liquid-navigation-glass {
+  background: rgba(230, 228, 239, 0.10);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+@supports not ((backdrop-filter: blur(1px))) {
+  .liquid-navigation-glass { background: rgba(30, 27, 38, 0.88); }
+}
+
+:root {
+  --primary: #f4e8be;
+  --primary-foreground: #12100e;
+  --color-primary: #f4e8be;
+  --color-primary-hover: #faefcb;
+  --color-primary-active: #e8d99f;
+  --color-primary-muted: rgba(244, 232, 190, 0.16);
+  --color-primary-subtle: rgba(244, 232, 190, 0.08);
+}
+
+/* Custom primary utilities matching user's requested #f4e8be luxury champagne tone */
+.bg-viola-primary {
+  background-color: #f4e8be !important;
+  color: #12100e !important;
+}
+
+.text-viola-primary {
+  color: #f4e8be !important;
+}
+
+.border-viola-primary {
+  border-color: #f4e8be !important;
+}
+
+.ring-viola-primary {
+  --tw-ring-color: #f4e8be !important;
+}
+
+/* ==========================================================================
+   GLOBAL SCROLLBAR REMOVAL & TOUCH/MOUSE SMOOTH SCROLLING
+   Removes all visible scrollbar lines/bars/thumbs while maintaining full
+   mouse wheel scrolling, mouse drag-to-scroll, and mobile touch gestures.
+   ========================================================================== */
+
+/* 1. Hide scrollbar lines on all elements and pseudo-elements */
+html,
+body,
+#root,
+*,
+*::before,
+*::after {
+  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important; /* IE / Edge */
+}
+
+::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+  opacity: 0 !important;
+}
+
+::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track,
+::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner {
+  display: none !important;
+  background: transparent !important;
+  border: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  opacity: 0 !important;
+}
+
+/* 2. Enable smooth scrolling and native momentum touch gestures without viewport stretching */
+html {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  height: 100%;
+}
+
+body {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-overflow-scrolling: touch;
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+  overscroll-behavior-y: none;
+}
+
+#root {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 3. Utility classes for elements with explicit scrollbar hiding */
+.no-scrollbar,
+.scrollbar-none,
+.hide-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar,
+.hide-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+/* 4. Touch & mouse gesture improvements */
+.touch-pan-x {
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+}
+
+.touch-pan-y {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Optional smooth grab cursor on horizontal scroll areas */
+[data-drag-scroll="true"] {
+  cursor: grab;
+}
+
+[data-drag-scroll="true"]:active {
+  cursor: grabbing;
+}
+
+/* AI responses and administration use the workspace's compact dark surfaces. */
+.ai-markdown > * + * { margin-top: .65rem; }
+.ai-markdown ul, .ai-markdown ol { padding-left: 1.4rem; }
+.ai-markdown ul { list-style: disc; }
+.ai-markdown ol { list-style: decimal; }
+.ai-markdown a { color: #f4e8be; text-decoration: underline; }
+.ai-markdown pre { max-width: 100%; overflow-x: auto; border-radius: .75rem; background: #09090b; padding: .8rem; }
+.ai-markdown :not(pre) > code { border-radius: .25rem; background: #ffffff14; padding: .1rem .25rem; }
+.ai-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.ai-markdown th, .ai-markdown td { border: 1px solid #ffffff25; padding: .35rem .6rem; }
+.ai-admin button:focus-visible, .ai-admin input:focus-visible, .ai-admin select:focus-visible, .ai-admin textarea:focus-visible { outline: 2px solid #f4e8be; outline-offset: 2px; }
+.ai-admin select { color-scheme: dark; }
+.ai-admin button { border-radius: .5rem; }
+
+@keyframes ai-welcome-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ai-welcome-enter { animation: ai-welcome-enter 450ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ai-welcome-enter { animation: none; }
+}
+
+@media (max-width: 639px) {
+  .ai-mobile-orb canvas { width: 150px !important; height: 150px !important; }
+}

@@ -1,0 +1,27 @@
+/* Mobile layout corrections only: retain the existing branding and desktop design. */
+.main-content, .page-content, .reports-chart-card, .reports-chart-canvas, .settings-page { min-width: 0; }
+.task-filter-controls { min-width: 0; max-width: 100%; }
+.task-filter-controls .form-select { min-width: 0; max-width: 100%; }
+.task-mobile-fields { display: grid; gap: 12px; }
+.task-mobile-fields > div { display: grid; gap: 6px; }
+.task-mobile-notes { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 13px; }
+@media (max-width: 768px) {
+    .task-filter-toolbar, .task-filter-controls { width: 100%; }
+    .task-filter-controls { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .task-filter-controls .form-select { width: 100% !important; }
+    .task-filter-toolbar > .btn { width: 100%; }
+    .management-mobile-card-title, .client-card-title, .client-card-description, .client-show-title { overflow-wrap: anywhere; }
+    .reports-chart-canvas { width: 100%; max-width: 100%; }
+    .form-input, .form-select, .form-textarea { min-width: 0; max-width: 100%; }
+    .table-container { max-width: 100%; }
+}
+@media (max-width: 480px) {
+    .task-filter-controls { grid-template-columns: 1fr; }
+    .task-date-fields { grid-template-columns: 1fr !important; }
+    .modal { max-height: 90dvh; margin: 0; padding: 20px; }
+    .modal-backdrop { padding: 12px; }
+    .sidebar { max-width: calc(100vw - 32px); }
+    .client-target-inputs { gap: 8px; }
+    .client-target-inputs .form-input { padding-left: 8px; padding-right: 8px; }
+    .management-action-row .btn { flex: 1 1 110px; }
+}

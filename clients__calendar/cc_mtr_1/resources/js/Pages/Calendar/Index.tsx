@@ -1,0 +1,608 @@
+import ConfirmModal from '@/Components/ConfirmModal';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { TaskActionType } from '@/lib/taskMode';
+import { Client, PageProps, Task, WorkType } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
+import { type CSSProperties, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
+import CalendarLogoTile from './CalendarLogoTile';
+import {
+    buildCalendarDays,
+    CalendarOccurrence,
+    CalendarSettings,
+    DayTaskGroups,
+    DEFAULT_DAY_NAMES,
+    DEFAULT_MONTH_NAMES,
+    EMPTY_DAY_GROUPS,
+    getPhaseColor,
+    getPhaseShortLabel,
+    getUniquePhases,
+} from './calendarConfig';
+import { DaySheet, MobileFilterSheet } from './DaySheet';
+import ScheduleImportModal from './ScheduleImportModal';
+import TaskFormModal from './TaskFormModal';
+import PrintLayout from './PrintLayout';
+import PortraitPrintLayout from './PortraitPrintLayout';
+
+type PrintMode = 'legacy' | 'portrait';
+
+interface CalendarProps extends PageProps {
+    calendarOccurrencesByDate: Record<string, CalendarOccurrence[]>;
+    dayTasksByDate: Record<string, DayTaskGroups>;
+    month: number;
+    year: number;
+    selectedUserId: number | null;
+    selectedClientId: number | null;
+    selectedEmployee: { id: number; name: string } | null;
+    previewClient: Client | null;
+    employees: { id: number; name: string }[];
+    scheduleImportEmployees: { id: number; name: string }[];
+    recentScheduleImports: {
+        id: string;
+        source_filename: string;
+        target_month: string;
+        created_count: number;
+        skipped_count: number;
+        removed_count: number | null;
+        removed_at: string | null;
+        created_at: string;
+    }[];
+    clientPreviewClients: Pick<Client, 'id' | 'name'>[];
+    clients: Client[];
+    workTypes: WorkType[];
+    users: { id: number; name: string }[];
+    settings: CalendarSettings;
+}
+
+export default function CalendarIndex() {
+    const props = usePage<CalendarProps>().props;
+    const {
+        auth,
+        calendarOccurrencesByDate,
+        dayTasksByDate,
+        month,
+        year,
+        employees,
+        clientPreviewClients,
+        clients,
+        previewClient,
+        selectedEmployee,
+        workTypes,
+        users,
+    } = props;
+    const { settings } = props;
+    const isClientPreview = Boolean(previewClient);
+    const canManageTaskPhases = !auth.isClient && !isClientPreview;
+    const canShowPrivateTaskDetails = !auth.isClient && !isClientPreview;
+    const canCreateTasks = auth.isSuperAdmin && !isClientPreview;
+    const canShowEmployeeFilter = auth.isSuperAdmin && employees.length > 0 && !isClientPreview;
+    const canShowMobileFiltersButton = auth.isSuperAdmin && (employees.length > 0 || clientPreviewClients.length > 0);
+    const shouldUseRightAlignedPrintButton = !auth.isSuperAdmin;
+    const hasDesktopToolbarActions = canShowEmployeeFilter || canCreateTasks || !shouldUseRightAlignedPrintButton;
+    const singlePrintClient = auth.client || previewClient || null;
+
+    const [selectedDate, setSelectedDate] = useState<string | null>(null);
+    const [filterUserId, setFilterUserId] = useState<string>(props.selectedUserId?.toString() || '');
+    const [filterClientId, setFilterClientId] = useState<string>(props.selectedClientId?.toString() || '');
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [showMobileFilters, setShowMobileFilters] = useState(false);
+    const [showPrintOptions, setShowPrintOptions] = useState(false);
+    const [showScheduleImport, setShowScheduleImport] = useState(false);
+    const [printMode, setPrintMode] = useState<PrintMode>('legacy');
+    const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
+    const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+    const [confirmRevert, setConfirmRevert] = useState<{ task: Task; phase: TaskActionType } | null>(null);
+    const [pendingAction, setPendingAction] = useState<{ task: Task; phase: TaskActionType } | null>(null);
+    const [actionNotes, setActionNotes] = useState('');
+
+    const calendarThemeStyle = useMemo(() => ({
+        '--calendar-header-bg-color': settings.calendar_header_bg_color,
+        '--calendar-header-border-color': settings.calendar_header_border_color,
+        '--calendar-month-number-color': settings.calendar_month_number_color,
+        '--calendar-month-name-color': settings.calendar_month_name_color,
+        '--calendar-year-color': settings.calendar_year_color,
+        '--calendar-filter-bg-color': settings.calendar_filter_bg_color,
+        '--calendar-filter-text-color': settings.calendar_filter_text_color,
+        '--calendar-filter-border-color': settings.calendar_filter_border_color,
+        '--calendar-action-button-bg-color': settings.calendar_action_button_bg_color,
+        '--calendar-action-button-text-color': settings.calendar_action_button_text_color,
+        '--calendar-action-button-border-color': settings.calendar_action_button_border_color,
+        '--calendar-legend-chip-bg-color': settings.calendar_legend_chip_bg_color,
+        '--calendar-legend-chip-text-color': settings.calendar_legend_chip_text_color,
+        '--calendar-legend-chip-border-color': settings.calendar_legend_chip_border_color,
+        '--calendar-grid-bg-color': settings.calendar_grid_bg_color,
+        '--calendar-grid-border-color': settings.calendar_grid_border_color,
+        '--calendar-weekday-bg-color': settings.calendar_weekday_bg_color,
+        '--calendar-weekday-text-color': settings.calendar_weekday_text_color,
+        '--calendar-day-bg-color': settings.calendar_day_bg_color,
+        '--calendar-day-hover-bg-color': settings.calendar_day_hover_bg_color,
+        '--calendar-today-bg-color': settings.calendar_today_bg_color,
+        '--calendar-today-badge-bg-color': settings.calendar_today_badge_bg_color,
+        '--calendar-today-badge-text-color': settings.calendar_today_badge_text_color,
+        '--calendar-date-badge-bg-color': settings.calendar_date_badge_bg_color,
+        '--calendar-date-badge-text-color': settings.calendar_date_badge_text_color,
+        '--calendar-date-badge-muted-bg-color': settings.calendar_date_badge_muted_bg_color,
+        '--calendar-date-badge-muted-text-color': settings.calendar_date_badge_muted_text_color,
+        '--calendar-logo-tile-bg-color': settings.calendar_logo_tile_bg_color,
+        '--calendar-marker-fallback-text-color': settings.calendar_marker_fallback_text_color,
+        '--calendar-day-sheet-bg-color': settings.calendar_day_sheet_bg_color,
+        '--calendar-day-sheet-border-color': settings.calendar_day_sheet_border_color,
+        '--calendar-day-sheet-section-bg-color': settings.calendar_day_sheet_section_bg_color,
+        '--calendar-day-prepare-color': settings.day_color_prepare,
+        '--calendar-day-post-color': settings.day_color_post,
+        '--calendar-day-production-color': settings.day_color_production,
+        '--calendar-day-cgi-color': settings.day_color_cgi,
+    }) as CSSProperties, [settings]);
+
+    const calendarDays = useMemo(() => buildCalendarDays(month, year), [month, year]);
+    const todayStr = useMemo(() => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }, []);
+
+    useEffect(() => {
+        const handleAfterPrint = () => {
+            setPrintMode('legacy');
+        };
+
+        window.addEventListener('afterprint', handleAfterPrint);
+
+        return () => window.removeEventListener('afterprint', handleAfterPrint);
+    }, []);
+
+    const selectedDayGroups = selectedDate ? (dayTasksByDate[selectedDate] || EMPTY_DAY_GROUPS) : EMPTY_DAY_GROUPS;
+    const phaseSections = [
+        { phase: 'post' as const, label: settings.calendar_post_day_text, tasks: selectedDayGroups.post },
+    ];
+
+    const visitCalendar = (nextMonth: number, nextYear: number, nextUserId = filterUserId, nextClientId = filterClientId) => {
+        const resolvedClientId = nextClientId || '';
+        const resolvedUserId = resolvedClientId ? '' : nextUserId;
+
+        router.get('/calendar', {
+            month: nextMonth,
+            year: nextYear,
+            user_id: resolvedUserId || undefined,
+            client_id: resolvedClientId || undefined,
+        }, { preserveState: true });
+    };
+
+    const navigate = (direction: -1 | 1) => {
+        let nextMonth = month + direction;
+        let nextYear = year;
+        if (nextMonth < 1) {
+            nextMonth = 12;
+            nextYear -= 1;
+        }
+        if (nextMonth > 12) {
+            nextMonth = 1;
+            nextYear += 1;
+        }
+
+        visitCalendar(nextMonth, nextYear);
+    };
+
+    const handleUserFilter = (userId: string) => {
+        const nextClientId = userId ? '' : filterClientId;
+
+        setSelectedDate(null);
+        setFilterUserId(userId);
+        if (userId) {
+            setFilterClientId('');
+        }
+        setShowMobileFilters(false);
+        visitCalendar(month, year, userId, nextClientId);
+    };
+
+    const handleClientFilter = (clientId: string) => {
+        setSelectedDate(null);
+        setFilterClientId(clientId);
+        if (clientId) {
+            setFilterUserId('');
+        }
+        setShowMobileFilters(false);
+        visitCalendar(month, year, clientId ? '' : filterUserId, clientId);
+    };
+
+    const openCreateForDate = (dateKey?: string) => {
+        if (dateKey) {
+            setSelectedDate(dateKey);
+        }
+        setTaskToEdit(null);
+        setShowCreateModal(true);
+    };
+
+    const runPrint = async (mode: PrintMode) => {
+        flushSync(() => {
+            setPrintMode(mode);
+            setShowPrintOptions(false);
+        });
+
+        await nextFrame();
+        await nextFrame();
+        await waitForViolaFonts();
+
+        const previousTitle = document.title;
+        const scopeName = singlePrintClient?.name || selectedEmployee?.name || 'All Clients';
+        // The browser uses the document title as the suggested Save as PDF filename.
+        document.title = `${scopeName} & Viola Agency - ${DEFAULT_MONTH_NAMES[month - 1]}`.replace(/[\\/:*?"<>|]/g, '-');
+        const restoreTitle = () => { document.title = previousTitle; };
+        window.addEventListener('afterprint', restoreTitle, { once: true });
+        try {
+            window.print();
+        } finally {
+            restoreTitle();
+            window.removeEventListener('afterprint', restoreTitle);
+        }
+    };
+
+    const handlePrint = () => {
+        if (singlePrintClient) {
+            setShowPrintOptions(true);
+            return;
+        }
+
+        runPrint('legacy');
+    };
+
+    const submitPhaseAction = (event: FormEvent) => {
+        event.preventDefault();
+
+        if (!pendingAction) {
+            return;
+        }
+
+        const { task, phase } = pendingAction;
+        const payload = { notes: actionNotes };
+        const options = { preserveScroll: true, onSuccess: () => setPendingAction(null) };
+
+        if (phase === 'prepare') {
+            router.post(`/tasks/${task.id}/prepare`, payload, options);
+            return;
+        }
+
+        if (phase === 'production') {
+            router.post(`/tasks/${task.id}/produce`, payload, options);
+            return;
+        }
+
+        if (phase === 'cgi') {
+            router.post(`/tasks/${task.id}/cgi`, payload, options);
+            return;
+        }
+
+        router.put(`/tasks/${task.id}/complete`, payload, options);
+    };
+
+    return (
+        <AuthenticatedLayout title={settings.calendar_page_title}>
+            <Head title={settings.calendar_page_title} />
+
+            <div className="calendar-redesign-page" style={calendarThemeStyle}>
+                <div className="calendar-shell">
+                    <div className={['calendar-redesign-header', shouldUseRightAlignedPrintButton ? 'calendar-redesign-header-print-right' : ''].filter(Boolean).join(' ')}>
+                        <div className="calendar-compact-toolbar">
+                            <div className="calendar-compact-top">
+                            <div className="calendar-month-nav">
+                                <button type="button" className="calendar-nav-button" onClick={() => navigate(-1)} aria-label="Previous month">←</button>
+                                <div className="calendar-month-heading">
+                                    <span className="calendar-month-heading-number">{String(month).padStart(2, '0')}</span>
+                                    <span className="calendar-month-heading-name">{DEFAULT_MONTH_NAMES[month - 1]}</span>
+                                    <span className="calendar-month-heading-year">{year}</span>
+                                    {selectedEmployee && !isClientPreview && (
+                                        <span className="calendar-month-heading-scope">- {selectedEmployee.name}</span>
+                                    )}
+                                </div>
+                                <button type="button" className="calendar-nav-button" onClick={() => navigate(1)} aria-label="Next month">→</button>
+                            </div>
+
+                            <div className="calendar-compact-buttons">
+                                <button type="button" className="btn btn-secondary no-print" onClick={handlePrint}>Print</button>
+                                {canCreateTasks && <button type="button" className="btn btn-secondary no-print" onClick={() => setShowScheduleImport(true)}>Import PDF</button>}
+                                {canCreateTasks && <button type="button" className="btn calendar-add-button" onClick={() => openCreateForDate(selectedDate || todayStr)}>+ {settings.calendar_add_task_text}</button>}
+                            </div>
+                            </div>
+                            <div className="calendar-compact-filters">
+                            {auth.isSuperAdmin && clientPreviewClients.length > 0 && (
+                                <label><span>Client preview</span>
+                                    <select
+                                        aria-label="Client preview"
+                                        className="form-select calendar-filter-select calendar-client-preview-select"
+                                        value={filterClientId}
+                                        onChange={event => handleClientFilter(event.target.value)}
+                                    >
+                                        <option value="">Client Preview</option>
+                                        {clientPreviewClients.map(clientOption => (
+                                            <option key={clientOption.id} value={clientOption.id}>{clientOption.name}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
+                                    {canShowEmployeeFilter && (
+                                        <label><span>Employee</span><select aria-label="Employee" className="form-select calendar-filter-select" value={filterUserId} onChange={event => handleUserFilter(event.target.value)}>
+                                            <option value="">{settings.calendar_all_employees_text}</option>
+                                            {employees.map(employee => (
+                                                <option key={employee.id} value={employee.id}>{employee.name}</option>
+                                            ))}
+                                        </select></label>
+                                    )}
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div className="calendar-desktop-shell">
+                        <div className="calendar-weekday-row">
+                            {DEFAULT_DAY_NAMES.map(name => (
+                                <div key={name} className="calendar-weekday-cell">{name}</div>
+                            ))}
+                        </div>
+
+                        <div className="calendar-desktop-grid">
+                            {calendarDays.map(day => {
+                                const occurrences = calendarOccurrencesByDate[day.key] || [];
+                                const canOpen = day.isCurrentMonth && ((auth.isSuperAdmin && !isClientPreview) || occurrences.length > 0);
+                                const isToday = day.key === todayStr;
+                                const visibleOccurrences = occurrences.slice(0, 4);
+                                const logoCount = visibleOccurrences.length;
+                                const badgeClassName = [
+                                    'calendar-date-badge',
+                                    !day.isCurrentMonth ? 'calendar-date-badge-muted' : '',
+                                    isToday ? 'calendar-date-badge-today' : '',
+                                ].filter(Boolean).join(' ');
+                                const footerClassName = [
+                                    'calendar-day-footer',
+                                    occurrences.length > 0 ? 'calendar-day-footer-has-items' : 'calendar-day-footer-empty',
+                                ].join(' ');
+
+                                return (
+                                    <button
+                                        key={day.key}
+                                        type="button"
+                                        className={['calendar-day-card', day.isCurrentMonth ? '' : 'calendar-day-card-muted', isToday ? 'calendar-day-card-today' : ''].filter(Boolean).join(' ')}
+                                        onClick={() => canOpen && setSelectedDate(day.key)}
+                                        disabled={!canOpen}
+                                    >
+                                        <div className="calendar-day-card-inner">
+                                            <span className={badgeClassName}>{day.date}</span>
+                                            <div className={['calendar-day-logo-grid', logoCount > 0 ? `calendar-day-logo-grid-count-${logoCount}` : ''].filter(Boolean).join(' ')}>
+                                                {visibleOccurrences.map(occurrence => (
+                                                    <CalendarLogoTile key={occurrence.occurrence_key} occurrence={occurrence} />
+                                                ))}
+                                            </div>
+                                            <div className={footerClassName}>
+                                                {occurrences.length > 0 ? (
+                                                    <>
+                                                        <span className="calendar-day-count">{occurrences.length} item{occurrences.length === 1 ? '' : 's'}</span>
+                                                        <div className="calendar-day-phase-pills">
+                                                            {getUniquePhases(occurrences).map(phase => (
+                                                                <span key={`${day.key}-${phase}`} className="calendar-phase-pill" style={{ background: `${getPhaseColor(phase, settings)}20`, color: getPhaseColor(phase, settings) }}>
+                                                                    {getPhaseShortLabel(phase)}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </>
+                                                ) : (
+                                                    <span className="calendar-day-empty-copy">{day.isCurrentMonth ? 'No activity' : 'Overflow day'}</span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+
+                {selectedDate && (
+                    <DaySheet
+                        dateKey={selectedDate}
+                        settings={settings}
+                        sections={phaseSections}
+                        isSuperAdmin={auth.isSuperAdmin && !isClientPreview}
+                        canManageTaskPhases={canManageTaskPhases}
+                        showPrivateTaskDetails={canShowPrivateTaskDetails}
+                        onClose={() => setSelectedDate(null)}
+                        onCreateTask={() => openCreateForDate(selectedDate)}
+                        onAction={(task, phase) => {
+                            if (!canManageTaskPhases) {
+                                return;
+                            }
+                            setPendingAction({ task, phase });
+                            setActionNotes(task.notes || '');
+                        }}
+                        onEdit={task => {
+                            setTaskToEdit(task);
+                            setShowCreateModal(true);
+                        }}
+                        onDelete={setTaskToDelete}
+                        onRevert={setConfirmRevert}
+                    />
+                )}
+
+                {showMobileFilters && (
+                    <MobileFilterSheet
+                        employees={employees}
+                        clientPreviewClients={clientPreviewClients}
+                        filterUserId={filterUserId}
+                        filterClientId={filterClientId}
+                        employeeLabel={settings.calendar_all_employees_text}
+                        clientLabel="Client Preview"
+                        onApply={(userId, clientId) => {
+                            if (clientId) {
+                                handleClientFilter(clientId);
+                                return;
+                            }
+
+                            handleUserFilter(userId);
+                        }}
+                        onClose={() => setShowMobileFilters(false)}
+                    />
+                )}
+            </div>
+
+            {showCreateModal && canCreateTasks && (
+                <TaskFormModal
+                    clients={clients}
+                    workTypes={workTypes}
+                    users={users}
+                    task={taskToEdit}
+                    defaultDate={selectedDate || todayStr}
+                    settings={settings}
+                    onClose={() => {
+                        setShowCreateModal(false);
+                        setTaskToEdit(null);
+                    }}
+                />
+            )}
+
+            {canManageTaskPhases && pendingAction && (
+                <div className="modal-backdrop" onClick={() => setPendingAction(null)}>
+                    <div className="modal" onClick={event => event.stopPropagation()}>
+                        <h3 className="modal-title">Mark {pendingAction.phase === 'prepare' ? 'Prepare' : pendingAction.phase === 'production' ? 'Production' : pendingAction.phase === 'cgi' ? 'CGI' : 'Post'} Done</h3>
+
+                        <form onSubmit={submitPhaseAction}>
+                            <div className="form-group">
+                                <label className="form-label">Notes</label>
+                                <textarea className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} />
+                            </div>
+
+                            <div className="modal-actions">
+                                <button type="button" className="btn btn-secondary" onClick={() => setPendingAction(null)}>Cancel</button>
+                                <button type="submit" className="btn btn-primary" style={{ background: getPhaseColor(pendingAction.phase, settings), borderColor: getPhaseColor(pendingAction.phase, settings), color: '#fff' }}>
+                                    Confirm
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {showPrintOptions && singlePrintClient && (
+                <div className="modal-backdrop" onClick={() => setShowPrintOptions(false)}>
+                    <div className="modal print-choice-modal" onClick={event => event.stopPropagation()}>
+                        <h3 className="modal-title">Choose Print Layout</h3>
+                        <p className="print-choice-copy">
+                            Print {singlePrintClient.name}&apos;s calendar using the existing landscape layout or the new A4 portrait client template.
+                        </p>
+
+                        <div className="print-choice-grid">
+                            <button type="button" className="print-choice-card" onClick={() => runPrint('legacy')}>
+                                <span className="print-choice-icon">A4</span>
+                                <span className="print-choice-title">Minimalist Layout</span>
+                                <span className="print-choice-text">Minimalist landscape calendar.</span>
+                            </button>
+                            <button type="button" className="print-choice-card print-choice-card-accent" onClick={() => runPrint('portrait')}>
+                                <span className="print-choice-icon">A4</span>
+                                <span className="print-choice-title">Advanced Layout</span>
+                                <span className="print-choice-text">Advanced portrait calendar matching the new screenshot style.</span>
+                            </button>
+                        </div>
+
+                        <div className="modal-actions">
+                            <button type="button" className="btn btn-secondary" onClick={() => setShowPrintOptions(false)}>Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {showScheduleImport && canCreateTasks && (
+                <ScheduleImportModal
+                    clients={clients}
+                    employees={props.scheduleImportEmployees}
+                    recentImports={props.recentScheduleImports}
+                    workTypes={workTypes}
+                    defaultTargetMonth={getCurrentMonthValue()}
+                    onClose={() => setShowScheduleImport(false)}
+                />
+            )}
+
+            <ConfirmModal
+                isOpen={confirmRevert !== null}
+                title="Revert Phase"
+                message={confirmRevert ? `Revert the ${confirmRevert.phase} phase for ${confirmRevert.task.client?.name || 'this client'}?` : ''}
+                confirmText="Revert"
+                type="danger"
+                onConfirm={() => {
+                    if (!confirmRevert) {
+                        return;
+                    }
+                    router.put(`/tasks/${confirmRevert.task.id}/revert`, { phase: confirmRevert.phase }, { preserveScroll: true, onSuccess: () => setConfirmRevert(null) });
+                }}
+                onCancel={() => setConfirmRevert(null)}
+            />
+
+            <ConfirmModal
+                isOpen={taskToDelete !== null}
+                title="Delete Task"
+                message={`Delete the task for ${taskToDelete?.client?.name || 'this client'}?`}
+                type="danger"
+                confirmText="Delete Task"
+                onConfirm={() => {
+                    if (!taskToDelete) {
+                        return;
+                    }
+                    router.delete(`/tasks/${taskToDelete.id}`, { preserveScroll: true, onSuccess: () => setTaskToDelete(null) });
+                }}
+                onCancel={() => setTaskToDelete(null)}
+            />
+
+            {printMode === 'portrait' && (
+                <style media="print">
+                    {'@page { size: A4 portrait; margin: 0; }'}
+                </style>
+            )}
+
+            <div className={['print-container', printMode === 'legacy' ? 'print-container-active' : ''].filter(Boolean).join(' ')}>
+                <PrintLayout
+                    month={month}
+                    year={year}
+                    clients={clients}
+                    calendarOccurrencesByDate={calendarOccurrencesByDate}
+                    authClient={singlePrintClient}
+                    selectedEmployee={selectedEmployee}
+                />
+            </div>
+            {singlePrintClient && (
+                <div className={['portrait-print-container', printMode === 'portrait' ? 'print-container-active' : ''].filter(Boolean).join(' ')}>
+                    <PortraitPrintLayout
+                        month={month}
+                        year={year}
+                        client={singlePrintClient}
+                        calendarOccurrencesByDate={calendarOccurrencesByDate}
+                        appLogoUrl={props.appSettings?.logo}
+                    />
+                </div>
+            )}
+        </AuthenticatedLayout>
+    );
+}
+
+function nextFrame(): Promise<void> {
+    return new Promise(resolve => window.requestAnimationFrame(() => resolve()));
+}
+
+function getCurrentMonthValue(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+async function waitForViolaFonts(): Promise<void> {
+    if (!('fonts' in document)) {
+        return;
+    }
+
+    const fonts = document.fonts;
+    const printFontFaces = [
+        '400 8pt "ViolaEng"',
+        '400 15pt "ViolaEng"',
+        '400 21pt "ViolaEng"',
+        '400 32pt "ViolaEng"',
+        '400 43pt "ViolaEng"',
+        '400 49pt "ViolaEng"',
+        '700 8pt "ViolaEng"',
+    ];
+
+    await Promise.all(printFontFaces.map(fontFace => fonts.load(fontFace).catch(() => [])));
+    await fonts.ready;
+}

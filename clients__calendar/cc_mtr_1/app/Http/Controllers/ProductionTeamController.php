@@ -1,0 +1,282 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use App\Models\ProductionPlan;
+use App\Models\ProductionEntry;
+use App\Models\ClientMonthlyTarget;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Carbon;
+use Inertia\Inertia;
+
+class ProductionTeamController extends Controller
+{
+    public function index(Request $request)
+    {
+        $request->validate([
+            'start_date' => 'sometimes|required|date_format:Y-m-d',
+            'end_date' => 'sometimes|required|date_format:Y-m-d|after_or_equal:start_date',
+            'month' => 'sometimes|required|date_format:Y-m',
+        ]);
+        if ($request->filled('month') && ! $request->filled('start_date') && ! $request->filled('end_date')) {
+            $start = Carbon::createFromFormat('Y-m', $request->input('month'))->startOfMonth();
+            $end = $start->copy()->endOfMonth();
+        } else {
+            $start = Carbon::parse($request->input('start_date', now()->startOfYear()->toDateString()))->startOfDay();
+            $end = Carbon::parse($request->input('end_date', now()->endOfYear()->toDateString()))->endOfDay();
+        }
+        $startDate = $start->toDateString();
+        $endDate = $end->toDateString();
+        $firstMonth = $start->format('Y-m');
+        $lastMonth = $end->format('Y-m');
+        // Include the selected plan months plus any older/newer plan containing a
+        // recording whose actual shoot date falls in the requested date range.
+        $plansByClient = ProductionPlan::query()
+            ->where(fn ($q) => $q->whereBetween('month', [$firstMonth, $lastMonth])
+                ->orWhereHas('entries', fn ($entries) => $entries->whereDate('recorded_at', '>=', $startDate)->whereDate('recorded_at', '<=', $endDate)))
+            ->with('entries.editor:id,name')->get()->groupBy('client_id');
+        $targets = ClientMonthlyTarget::whereBetween('month', [$firstMonth, $lastMonth])->get()->groupBy('client_id');
+        $clientRows = Client::query()->orderBy('name')->get()->map(function ($client) use ($plansByClient, $targets, $startDate, $endDate) {
+            $plans = $plansByClient->get($client->id, collect());
+            $planInfo = $plans->map(function ($plan) use ($client, $targets, $startDate, $endDate) {
+                $target = $targets->get($client->id, collect())->firstWhere('month', $plan->month);
+                $rowCount = $plan->override_count ?? $plan->source_count ?? $target?->reels ?? $client->monthly_reels;
+                $entries = $plan->entries->filter(fn ($entry) => $entry->recorded_at && $entry->recorded_at->toDateString() >= $startDate
+                    && $entry->recorded_at->toDateString() <= $endDate);
+                return ['plan' => $plan, 'row_count' => $rowCount, 'entries' => $entries,
+                    'active_entries' => $entries->filter(fn ($entry) => $entry->position <= $rowCount)];
+            });
+            $planMonths = collect();
+            $cursor = Carbon::parse($startDate)->startOfMonth();
+            $last = Carbon::parse($endDate)->startOfMonth();
+            while ($cursor <= $last) { $planMonths->push($cursor->format('Y-m')); $cursor->addMonth(); }
+            $planned = $planMonths->sum(function ($month) use ($plans, $targets, $client) {
+                $plan = $plans->firstWhere('month', $month);
+                if ($plan) return $plan->rowCount();
+                return $targets->get($client->id, collect())->firstWhere('month', $month)?->reels ?? $client->monthly_reels;
+            });
+            $recordings = $planInfo->flatMap(function ($info) {
+                return $info['entries']->filter(fn ($entry) => trim((string) $entry->recording_name) !== '')
+                    ->map(fn ($entry) => [
+                        'month' => $info['plan']->month, 'position' => $entry->position,
+                        'recording_name' => $entry->recording_name,
+                        'recorded_at' => $entry->recorded_at->toDateString(),
+                        'editing' => (bool) $entry->editing, 'posted' => (bool) $entry->posted,
+                        'cancelled' => (bool) $entry->cancelled,
+                        'archived' => $entry->position > $info['row_count'],
+                        'xam_changed_at' => $entry->xam_changed_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
+                        'editing_at' => $entry->editing_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
+                        'posted_at' => $entry->posted_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
+                        'editor_name' => $entry->editor?->name,
+                    ]);
+            })->sortBy('recorded_at')->values();
+            $dated = $planInfo->sum(fn ($info) => $info['active_entries']->count());
+            $posted = $plans->sum(fn ($plan) => $plan->entries->filter(fn ($entry) => $entry->posted
+                && $entry->recorded_at && $entry->recorded_at->toDateString() >= $startDate
+                && $entry->recorded_at->toDateString() <= $endDate)->count());
+            $needsEditing = $recordings->filter(fn ($entry) => ! $entry['editing'] && ! $entry['cancelled'] && ! $entry['archived'])->map(fn ($entry) => [
+                'month' => $entry['month'], 'position' => $entry['position'], 'date' => $entry['recorded_at'],
+                'recording_name' => $entry['recording_name'], 'xam_changed_at' => $entry['xam_changed_at'],
+            ])->values();
+
+            return [
+                'id' => $client->id, 'name' => $client->name, 'is_active' => $client->is_active,
+                'logo_url' => $client->main_logo_url,
+                'reel_target' => $client->monthly_reels,
+                'row_count' => $planned, 'saved_count' => $dated, 'posted_count' => $posted,
+                'recordings' => $recordings->all(), 'needs_editing' => $needsEditing->all(),
+            ];
+        })->filter(fn ($client) => $client['row_count'] > 0 || count($client['recordings']) > 0)
+            ->sort(fn ($a, $b) => ((int) $b['is_active'] <=> (int) $a['is_active']) ?: strcasecmp($a['name'], $b['name']))
+            ->values();
+
+        return Inertia::render('ProductionTeam/Index', [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'clients' => $clientRows,
+        ]);
+    }
+
+    public function show(Request $request, Client $client)
+    {
+        $month = $this->month($request);
+        $allXams = ProductionPlan::query()->where('client_id', $client->id)
+            ->with('entries.editor:id,name')->get()->flatMap(function ($plan) {
+                $rowCount = $plan->rowCount();
+                $archivedIndexes = $plan->entries->filter(fn ($entry) => $entry->position > $rowCount)
+                    ->sortBy('position')->values()->mapWithKeys(fn ($entry, $index) => [$entry->id => $index]);
+
+                return $plan->entries->filter(fn ($entry) => trim((string) $entry->recording_name) !== '')
+                    ->map(function ($entry) use ($plan, $rowCount, $archivedIndexes) {
+                        if ($entry->position <= $rowCount) {
+                            $page = intdiv($entry->position - 1, 20) + 1;
+                        } else {
+                            $archivedIndex = $archivedIndexes->get($entry->id, 0);
+                            $firstArchivedPage = intdiv($rowCount, 20) + 1;
+                            $firstArchivedPageCapacity = 20 - ($rowCount % 20);
+                            $page = $firstArchivedPage + ($archivedIndex < $firstArchivedPageCapacity
+                                ? 0
+                                : 1 + intdiv($archivedIndex - $firstArchivedPageCapacity, 20));
+                        }
+
+                        return [
+                            'month' => $plan->month,
+                            'position' => $entry->position,
+                            'page' => $page,
+                            'recording_name' => $entry->recording_name,
+                            'recorded_at' => $entry->recorded_at?->toDateString(),
+                            'editing' => (bool) $entry->editing,
+                            'posted' => (bool) $entry->posted,
+                            'cancelled' => (bool) $entry->cancelled,
+                            'editor_name' => $entry->editor?->name,
+                        ];
+                    });
+            })->sortBy(fn ($entry) => ($entry['recorded_at'] ?? '0000-00-00').' '.$entry['month'].' '.$entry['position'])->values();
+        $request->validate(['page' => 'sometimes|integer|min:1']);
+        $plan = ProductionPlan::where('client_id', $client->id)->where('month', $month)->first();
+        $monthlyTarget = ClientMonthlyTarget::where('client_id', $client->id)->where('month', $month)->first();
+        $monthlyReels = $monthlyTarget?->reels ?? $client->monthly_reels;
+        $count = $plan?->rowCount() ?? $monthlyReels;
+        $archivedCount = $plan?->entries()->where('position', '>', $count)->count() ?? 0;
+        $total = $count + $archivedCount;
+        $pageCount = max(1, (int) ceil($total / 20));
+        $page = min((int) $request->input('page', 1), $pageCount);
+        $start = ($page - 1) * 20 + 1;
+        $end = min($page * 20, $count);
+        $saved = $plan?->entries()->with('editor:id,name')->whereBetween('position', [$start, $end])->get()->keyBy('position') ?? collect();
+        $positions = $start <= $end ? range($start, $end) : [];
+        $archivedOffset = max(0, ($page - 1) * 20 - $count);
+        $archivedEntries = $plan?->entries()->with('editor:id,name')->where('position', '>', $count)->orderBy('position')
+            ->offset($archivedOffset)->limit(20 - count($positions))->get() ?? collect();
+        foreach ($archivedEntries as $entry) {
+            $positions[] = $entry->position;
+            $saved->put($entry->position, $entry);
+        }
+        $rows = [];
+        foreach ($positions as $position) {
+            $entry = $saved->get($position);
+            $rows[] = [
+                'position' => $position, 'recording_name' => $entry?->recording_name ?? '',
+                'recorded_at' => $entry?->recorded_at?->format('Y-m-d') ?? '',
+                'editing' => $entry?->editing ?? false, 'posted' => $entry?->posted ?? false, 'cancelled' => $entry?->cancelled ?? false,
+                'editing_at' => $entry?->editing_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i:s'),
+                'posted_at' => $entry?->posted_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i:s'),
+                'cancelled_at' => $entry?->cancelled_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i:s'),
+                'notes' => $entry?->notes ?? '', 'version' => $entry?->version ?? 0,
+                'archived' => $position > $count,
+                'editor_name' => $entry?->editor?->name,
+                'saved_at' => $entry?->updated_at?->format('Y-m-d H:i'),
+            ];
+        }
+        return Inertia::render('ProductionTeam/Show', [
+            'client' => ['id' => $client->id, 'name' => $client->name, 'is_active' => $client->is_active,
+                'logo_url' => $client->main_logo_url,
+                'monthly_reels' => $monthlyReels, 'long_term_monthly_reels' => $client->monthly_reels],
+            'month' => $month, 'rowCount' => $count, 'overrideCount' => $plan?->override_count,
+            'sourceCount' => $plan?->source_count ?? $client->monthly_reels,
+            'rows' => $rows, 'allXams' => $allXams, 'page' => $page, 'pageCount' => $pageCount,
+            'canFill' => $request->user()->isSuperAdmin() || $request->user()->hasPermission('fill-production-team'),
+        ]);
+    }
+
+    public function updatePlan(Request $request, Client $client)
+    {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        $month = $this->month($request);
+        $validated = $request->validate(['action' => 'sometimes|in:set,add', 'override_count' => 'present|nullable|integer|min:0|max:10000', 'add_count' => 'sometimes|integer|min:1|max:10000']);
+        DB::transaction(function () use ($client, $month, $validated) {
+            $lockedClient = Client::whereKey($client->id)->lockForUpdate()->firstOrFail();
+            $monthlyTarget = ClientMonthlyTarget::where('client_id', $client->id)->where('month', $month)->first();
+            $source = $monthlyTarget?->reels ?? $lockedClient->monthly_reels;
+            $plan = ProductionPlan::where(['client_id' => $client->id, 'month' => $month])->first();
+            if (($validated['action'] ?? 'set') === 'add') {
+                $current = $plan?->rowCount() ?? $source;
+                $override = $current + (int) $validated['add_count'];
+            } else {
+                $override = $validated['override_count'];
+            }
+            ProductionPlan::updateOrCreate(['client_id' => $client->id, 'month' => $month], ['source_count' => $source, 'override_count' => $override]);
+        });
+        return back()->with('success', 'Monthly production plan updated. Existing entries are preserved.');
+    }
+
+    public function updateEntry(Request $request, Client $client, int $position)
+    {
+        $month = $this->month($request);
+        $validated = $request->validate([
+            'recording_name' => 'nullable|string|max:255',
+            'recorded_at' => 'present|nullable|date_format:Y-m-d',
+            'editing' => 'required|boolean', 'posted' => 'required|boolean',
+            'cancelled' => 'required|boolean',
+            'notes' => 'nullable|string|max:2000', 'version' => 'required|integer|min:0',
+        ]);
+        DB::transaction(function () use ($client, $month, $position, $validated, $request) {
+            $lockedClient = Client::whereKey($client->id)->lockForUpdate()->firstOrFail();
+            $monthlyTarget = ClientMonthlyTarget::where('client_id', $client->id)->where('month', $month)->first();
+            $plan = ProductionPlan::firstOrCreate(['client_id' => $client->id, 'month' => $month], ['source_count' => $monthlyTarget?->reels ?? $lockedClient->monthly_reels]);
+            // Lock the parent so concurrent team saves/count changes cannot create conflicting entries.
+            $plan = ProductionPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            abort_if($position < 1 || $position > $plan->rowCount(), 403, 'This row is outside the active monthly plan.');
+            $entry = $plan->entries()->where('position', $position)->first();
+            if (($entry?->version ?? 0) !== $validated['version']) {
+                throw ValidationException::withMessages(['version' => 'Someone else updated this row. Refresh the page before saving.']);
+            }
+            $before = $entry ? array_merge($entry->only(['editing', 'posted', 'cancelled', 'recording_name']), ['recorded_at' => $entry->recorded_at?->format('Y-m-d')]) : [];
+            $payload = array_merge($validated, ['position' => $position, 'updated_by' => $request->user()->id, 'version' => ($entry?->version ?? 0) + 1]);
+            foreach (['editing', 'posted', 'cancelled'] as $status) {
+                $changed = (bool) ($before[$status] ?? false) !== (bool) $validated[$status];
+                $timeField = $status.'_at';
+                if ($changed) $payload[$timeField] = $validated[$status] ? now('Asia/Baghdad') : null;
+                elseif ($entry) $payload[$timeField] = $entry->{$timeField};
+            }
+            $payload['xam_changed_at'] = (string) ($before['recording_name'] ?? '') !== (string) ($validated['recording_name'] ?? '')
+                ? (trim((string) ($validated['recording_name'] ?? '')) !== '' ? now('Asia/Baghdad') : null)
+                : $entry?->xam_changed_at;
+            if ($entry) $entry->update($payload);
+            else $entry = $plan->entries()->create($payload);
+            $changes = [];
+            foreach (['recorded_at', 'recording_name', 'editing', 'posted', 'cancelled'] as $field) {
+                $isStatus = in_array($field, ['editing', 'posted', 'cancelled'], true);
+                $old = $isStatus ? (bool) ($before[$field] ?? false) : (string) ($before[$field] ?? '');
+                $new = $isStatus ? (bool) ($validated[$field] ?? false) : (string) ($validated[$field] ?? '');
+                if ($old !== $new) $changes[$field] = ['before' => $old, 'after' => $new];
+            }
+            if ($changes && !DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->exists()) {
+                // Recover only changes actually captured by old Telegram events; never
+                // manufacture historical times for data that was not recorded.
+                $oldEvents = \App\Models\TelegramEvent::whereIn('kind', ['production', 'production_team'])
+                    ->where('payload->client_id', $client->id)->where('payload->month', $month)
+                    ->where('payload->position', $position)->orderByDesc('id')->limit(11)->get()->reverse();
+                foreach ($oldEvents as $oldEvent) {
+                    $previous = $oldEvent->payload;
+                    $oldChanges = array_merge($previous['changes'] ?? [], $previous['row_changes'] ?? []);
+                    if (!$oldChanges || empty($previous['changed_at'])) continue;
+                    DB::table('production_entry_changes')->insert([
+                        'production_entry_id' => $entry->id, 'actor' => $previous['actor'] ?? 'Unknown',
+                        'changes' => json_encode($oldChanges, JSON_THROW_ON_ERROR),
+                        'created_at' => \Illuminate\Support\Carbon::parse($previous['changed_at'], 'Asia/Baghdad')->timezone(config('app.timezone')),
+                    ]);
+                }
+            }
+            if ($changes) DB::table('production_entry_changes')->insert([
+                'production_entry_id' => $entry->id, 'actor' => $request->user()->name,
+                'changes' => json_encode($changes, JSON_THROW_ON_ERROR), 'created_at' => now(),
+            ]);
+            $history = DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->orderByDesc('id')->limit(12)->get()->reverse()->map(fn ($item) => [
+                'actor' => $item->actor, 'changes' => json_decode($item->changes, true, flags: JSON_THROW_ON_ERROR),
+                'at' => \Illuminate\Support\Carbon::parse($item->created_at, config('app.timezone'))->toIso8601String(),
+            ])->values()->all();
+            app(\App\Services\TelegramNotifications::class)->record($client, $request->user(), $month, $position, $before, array_merge($validated, ['audit_history' => $history], array_intersect_key($payload, array_flip(['editing_at', 'posted_at', 'cancelled_at', 'xam_changed_at']))));
+        });
+        return back()->with('success', 'Production row saved.');
+    }
+
+    private function month(Request $request): string
+    {
+        $request->validate(['month' => 'sometimes|required|date_format:Y-m']);
+        return $request->input('month', now()->format('Y-m'));
+    }
+}

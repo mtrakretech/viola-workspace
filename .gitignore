@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.local-runtime/
+VIOLA_AI.zip
+viola-ai/_private-backup/
+.env
+.env.*
+!.env.example
+viola-ai/.next/
+viola-ai/node_modules/
+viola-ai/.env*
+!viola-ai/.env.example
+
+# Private snapshots, uploads, generated files and local tooling
+*.zip
+*.sql
+.DS_Store
+**/vendor/
+**/.next/
+**/.local/
+**/.playwright-mcp/
+**/storage/logs/*
+**/storage/framework/**
+**/storage/app/public/**
+**/public/storage/**
+**/production_env
+**/*.log

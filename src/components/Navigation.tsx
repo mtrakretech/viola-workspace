@@ -1,0 +1,180 @@
+import React from 'react';
+import { TabType } from '../types';
+import { 
+  Home,
+  BarChart3,
+  ListTodo,
+  ArrowLeft,
+  Briefcase,
+  Bot,
+  HardDrive,
+  User,
+  Bell, 
+  Sun, 
+  Moon, 
+  Smartphone, 
+  Maximize2,
+  Calendar,
+  Sparkles,
+  Clapperboard,
+  MessageSquare, Brain, KeyRound, ShieldCheck, History,
+} from 'lucide-react';
+
+export const TopHeader: React.FC<{
+  title?: string;
+  subtitle?: string;
+  unreadNotifCount: number;
+  isDark: boolean;
+  onToggleTheme: () => void;
+  onOpenSearch: () => void;
+  onOpenNotifications: () => void;
+  onOpenSocial: () => void;
+  onOpenCalendar?: () => void;
+  isMobileFrame: boolean;
+  onToggleFrame: () => void;
+}> = ({
+  title = 'Viola',
+  subtitle = 'Agency Workspace',
+  unreadNotifCount,
+  isDark,
+  onToggleTheme,
+  onOpenNotifications,
+  onOpenCalendar,
+  isMobileFrame,
+  onToggleFrame,
+}) => {
+  return (
+    <header className="h-16 px-4 sm:px-6 flex items-center justify-between border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-[#0A0A0B]/90 backdrop-blur-md sticky top-0 z-30 transition-colors">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#f4e8be] via-amber-300 to-[#e8d99f] p-[1.5px] shadow-sm shadow-[#f4e8be]/25">
+          <div className="w-full h-full rounded-[14px] bg-white dark:bg-[#0A0A0B] flex items-center justify-center">
+            <span className="font-display font-black text-lg text-amber-600 dark:text-[#f4e8be]">
+              V
+            </span>
+          </div>
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="font-display font-extrabold text-base tracking-tight text-zinc-950 dark:text-white">
+              {title}
+            </h1>
+            <span className="px-1.5 py-0.5 rounded-full bg-[#f4e8be]/25 border border-[#f4e8be]/50 text-amber-800 dark:text-[#f4e8be] font-mono text-[9px] font-bold uppercase tracking-wider">
+              PRO
+            </span>
+          </div>
+          <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 -mt-0.5">
+            {subtitle}
+          </p>
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <button
+          onClick={onToggleTheme}
+          title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
+          className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors cursor-pointer"
+          aria-label="Toggle theme"
+        >
+          {isDark ? <Sun size={18} className="text-[#f4e8be]" /> : <Moon size={18} className="text-zinc-700" />}
+        </button>
+
+        <button
+          onClick={onToggleFrame}
+          title={isMobileFrame ? "Switch to Fullscreen" : "Switch to Mobile Viewport"}
+          className="hidden md:flex p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors cursor-pointer"
+        >
+          {isMobileFrame ? <Maximize2 size={17} /> : <Smartphone size={17} />}
+        </button>
+
+        <button
+          onClick={onOpenNotifications}
+          title="Notices & Activity"
+          className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors relative cursor-pointer"
+        >
+          <Bell size={18} />
+          {unreadNotifCount > 0 && (
+            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#f4e8be] ring-2 ring-white dark:ring-[#0A0A0B]" />
+          )}
+        </button>
+
+        {onOpenCalendar && (
+          <button
+            onClick={onOpenCalendar}
+            title="Daily Routine & Calendar Deadlines"
+            className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors cursor-pointer"
+          >
+            <Calendar size={18} />
+          </button>
+        )}
+      </div>
+    </header>
+  );
+};
+
+export const BottomTabBar: React.FC<{
+  calendarSection?: string;
+  onCalendarSectionChange?: (section: string) => void;
+  activeTab: TabType;
+  onTabChange: (tab: TabType) => void;
+  isDark?: boolean;
+  onAiAction?: (action: string) => void;
+}> = ({ activeTab, onTabChange, onAiAction, calendarSection, onCalendarSectionChange }) => {
+  const tabs = [
+    { id: 'feed' as TabType, icon: Home, ariaLabel: 'Dispatches & Home' },
+    { id: 'calendar' as TabType, icon: Calendar, ariaLabel: 'Editorial & Production Calendar' },
+    { id: 'production' as TabType, icon: Clapperboard, ariaLabel: 'Production Team' },
+    { id: 'ai' as TabType, icon: Bot, ariaLabel: 'Viola AI Studio' },
+    { id: 'viola' as TabType, icon: Briefcase, ariaLabel: 'Viola Agency Studio' },
+    { id: 'profile' as TabType, icon: User, ariaLabel: 'Workspace Settings' },
+  ];
+
+  return (
+    <nav 
+      aria-label="Main Navigation" 
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[1000] max-w-[98vw] pointer-events-auto select-none"
+    >
+      {/* Floating Liquid Glassmorphism Capsule Bar */}
+      <div className="liquid-navigation-glass relative isolate overflow-hidden rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
+        
+        {activeTab === 'calendar' ? (
+          <>
+            {[
+              { id: 'back', icon: ArrowLeft, label: 'Back to main navigation' },
+              { id: 'dashboard', icon: Home, label: 'Calendar dashboard' },
+              { id: 'calendar', icon: Calendar, label: 'Calendar' },
+              { id: 'production', icon: Clapperboard, label: 'Production team' },
+              { id: 'management', icon: ListTodo, label: 'Tasks and team' },
+              { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
+            ].map(({id, icon: Icon, label}) => <button key={id} type="button" aria-label={label} title={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
+              onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}
+              className={`shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[#f4e8be] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/></button>)}
+          </>
+        ) : tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onTabChange(tab.id)}
+              aria-label={tab.ariaLabel}
+              title={tab.ariaLabel}
+              className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer relative group ${
+                isActive
+                  ? 'bg-[#f4e8be] text-zinc-950 font-bold shadow-sm ring-1 ring-white/40 scale-105'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'
+              }`}
+            >
+              <Icon 
+                size={18} 
+                strokeWidth={isActive ? 2.5 : 1.9} 
+                className="transition-transform group-hover:scale-110"
+              />
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+};

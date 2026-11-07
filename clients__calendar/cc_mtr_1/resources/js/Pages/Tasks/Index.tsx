@@ -1,0 +1,644 @@
+import ConfirmModal from '@/Components/ConfirmModal';
+import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
+import TaskFormFields, {
+    buildTaskFormData,
+    createEmptyTaskForm,
+    TaskFormController,
+    TaskFormData,
+} from '@/Components/TaskFormFields';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import {
+    getTaskMode,
+    getTaskModeColor,
+    getTaskModeLabel,
+    getTaskModeStatus,
+    getTaskPhaseStatus,
+    getTaskActionPastTense,
+    hasAnyCompletedTaskPhase,
+    TaskActionType,
+    TaskMode,
+} from '@/lib/taskMode';
+import { Client, PageProps, Task, User, WorkType } from '@/types';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import Icon from '@/Components/Icon';
+
+interface TasksProps extends PageProps {
+    tasks: {
+        data: Task[];
+        current_page: number;
+        last_page: number;
+        from?: number | null;
+        to?: number | null;
+        total?: number;
+    };
+    clients: Client[];
+    workTypes: WorkType[];
+    employees: User[];
+    filters: Record<string, string>;
+}
+
+const PHASE_FILTER_OPTIONS: Array<{ value: TaskMode; label: string }> = [
+    { value: 'post', label: 'Posting Day' },
+    { value: 'prepare', label: 'Preparing Day' },
+    { value: 'both', label: 'Both' },
+    { value: 'production', label: 'Production Day' },
+    { value: 'cgi', label: 'CGI Day' },
+];
+
+const DATE_FILTER_OPTIONS = [
+    { value: 'today', label: 'Today' },
+    { value: 'tomorrow', label: 'Tomorrow' },
+    { value: 'this_week', label: 'This Week' },
+    { value: 'this_month', label: 'This Month' },
+    { value: 'all', label: 'All Dates' },
+];
+
+const PER_PAGE_OPTIONS = ['10', '20', '50', '100'];
+
+export default function TasksIndex() {
+    const { tasks, clients, workTypes, employees, filters, auth } = usePage<TasksProps>().props;
+    const activePhase = (filters.phase_filter as TaskMode) || 'post';
+    const activePhaseLabel = getTaskModeLabel(activePhase);
+    const visibleCount = tasks.data.length;
+    const totalCount = tasks.total ?? visibleCount;
+    const rangeLabel = visibleCount > 0 && tasks.from && tasks.to
+        ? `Showing ${tasks.from}-${tasks.to} of ${totalCount} ${activePhaseLabel} items`
+        : `Showing ${visibleCount} of ${totalCount} ${activePhaseLabel} items`;
+    const [showModal, setShowModal] = useState(false);
+    const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
+    const [showNotesModal, setShowNotesModal] = useState(false);
+    const [actionTask, setActionTask] = useState<Task | null>(null);
+    const [actionType, setActionType] = useState<TaskActionType | null>(null);
+    const [actionNotes, setActionNotes] = useState('');
+    const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+    const [confirmRevert, setConfirmRevert] = useState<{ task: Task; phase: TaskActionType } | null>(null);
+
+    const form = useForm<TaskFormData>(createEmptyTaskForm(activePhase));
+
+    const handleFilter = (key: string, value: string) => {
+        router.get('/tasks', {
+            ...filters,
+            page: undefined,
+            [key]: value || undefined,
+        }, {
+            preserveState: true,
+            replace: true,
+        });
+    };
+
+    const openCreateModal = () => {
+        form.clearErrors();
+        form.setData(createEmptyTaskForm(activePhase));
+        setTaskToEdit(null);
+        setShowModal(true);
+    };
+
+    const openEditModal = (task: Task) => {
+        form.clearErrors();
+        form.setData(buildTaskFormData(task));
+        setTaskToEdit(task);
+        setShowModal(true);
+    };
+
+    const closeTaskModal = () => {
+        setShowModal(false);
+        setTaskToEdit(null);
+        form.reset();
+        form.clearErrors();
+    };
+
+    const submitTask = (event: React.FormEvent) => {
+        event.preventDefault();
+
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => closeTaskModal(),
+        };
+
+        if (taskToEdit) {
+            form.put(`/tasks/${taskToEdit.id}`, options);
+            return;
+        }
+
+        form.post('/tasks', options);
+    };
+
+    const openActionModal = (task: Task, type: TaskActionType) => {
+        setActionTask(task);
+        setActionType(type);
+        setActionNotes(task.notes || '');
+        setShowNotesModal(true);
+    };
+
+    const closeActionModal = () => {
+        setShowNotesModal(false);
+        setActionTask(null);
+        setActionType(null);
+        setActionNotes('');
+    };
+
+    const submitAction = (event: React.FormEvent) => {
+        event.preventDefault();
+
+        if (!actionTask || !actionType) {
+            return;
+        }
+
+        const payload = { notes: actionNotes };
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => closeActionModal(),
+        };
+
+        if (actionType === 'prepare') {
+            router.post(`/tasks/${actionTask.id}/prepare`, payload, options);
+            return;
+        }
+
+        if (actionType === 'production') {
+            router.post(`/tasks/${actionTask.id}/produce`, payload, options);
+            return;
+        }
+
+        if (actionType === 'cgi') {
+            router.post(`/tasks/${actionTask.id}/cgi`, payload, options);
+            return;
+        }
+
+        router.put(`/tasks/${actionTask.id}/complete`, payload, options);
+    };
+
+    const deleteTask = () => {
+        if (!taskToDelete) {
+            return;
+        }
+
+        router.delete(`/tasks/${taskToDelete.id}`, {
+            preserveScroll: true,
+            onSuccess: () => setTaskToDelete(null),
+        });
+    };
+
+    const revertTaskPhase = () => {
+        if (!confirmRevert) {
+            return;
+        }
+
+        router.put(`/tasks/${confirmRevert.task.id}/revert`, {
+            phase: confirmRevert.phase,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setConfirmRevert(null),
+        });
+    };
+
+    return (
+        <AuthenticatedLayout title="Tasks">
+            <Head title="Tasks" />
+
+            <section className="task-workspace">
+                <header className="task-workspace-heading"><div><h1>Task workspace</h1><p>{totalCount} matching tasks · {activePhaseLabel}</p></div>
+                    {auth.isSuperAdmin && <button className="btn btn-primary" onClick={openCreateModal}><Icon name="plus" /> New Task</button>}
+                </header>
+                <nav className="task-phase-tabs" aria-label="Task schedule type">{PHASE_FILTER_OPTIONS.map(option => <button key={option.value} type="button" className={activePhase === option.value ? 'active' : ''} aria-pressed={activePhase === option.value} onClick={() => handleFilter('phase_filter', option.value)}>{option.label}</button>)}</nav>
+                <div className="task-primary-filters">
+                    <label><span className="form-label">Date range</span><select className="form-select" value={filters.date_filter || 'today'} onChange={e => handleFilter('date_filter', e.target.value)}>{DATE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                    <label><span className="form-label">Status</span><select className="form-select" value={filters.status || ''} onChange={e => handleFilter('status', e.target.value)}><option value="">All statuses</option><option value="pending">Pending</option><option value="completed">Completed</option></select></label>
+                    <label><span className="form-label">Rows per page</span><select className="form-select" value={filters.per_page || '20'} onChange={e => handleFilter('per_page', e.target.value)}>{PER_PAGE_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}</select></label>
+                </div>
+                <details className="task-extra-filters" open={Boolean(filters.client_id || filters.work_type_id || filters.user_id)}>
+                    <summary>Client, work type & employee filters</summary><div className="task-secondary-filters">
+                        <label><span className="form-label">Client</span><select className="form-select" value={filters.client_id || ''} onChange={e => handleFilter('client_id', e.target.value)}><option value="">All clients</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
+                        <label><span className="form-label">Work type</span><select className="form-select" value={filters.work_type_id || ''} onChange={e => handleFilter('work_type_id', e.target.value)}><option value="">All types</option>{workTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
+                        {auth.isSuperAdmin && <label><span className="form-label">Employee</span><select className="form-select" value={filters.user_id || ''} onChange={e => handleFilter('user_id', e.target.value)}><option value="">All employees</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>}
+                    </div>
+                </details>
+                <div className="task-result-summary"><span>{rangeLabel}</span><button className="btn btn-ghost btn-sm" onClick={() => router.get('/tasks', { phase_filter: activePhase, date_filter: 'today' })}>Reset filters</button></div>
+            </section>
+
+            <div className="table-container management-table-desktop tasks-workspace-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Client</th>
+                            <th>Type</th>
+                            <th>Date</th>
+                            {auth.isSuperAdmin && <th>Employee</th>}
+                            <th>Status</th>
+                            <th>Notes</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {tasks.data.length > 0 ? tasks.data.map(task => (
+                            <tr key={task.id}>
+                                <td>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                        <ClientPrimaryLogo client={task.client} size="sm" />
+                                        <div>
+                                            <div style={{ fontWeight: 700 }}>{task.client?.name}</div>
+                                            <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{getTaskModeLabel(getTaskMode(task))}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                        {task.work_type && (
+                                            <span className="badge" style={{
+                                                width: 'fit-content',
+                                                background: `${task.work_type.color}18`,
+                                                color: task.work_type.color,
+                                                border: `1px solid ${task.work_type.color}35`,
+                                            }}>
+                                                {task.work_type.name}
+                                            </span>
+                                        )}
+                                        <span className="badge" style={{
+                                            width: 'fit-content',
+                                            background: `${getTaskModeColor(getTaskMode(task))}20`,
+                                            color: getTaskModeColor(getTaskMode(task)),
+                                            border: `1px solid ${getTaskModeColor(getTaskMode(task))}35`,
+                                        }}>
+                                            {getTaskModeLabel(getTaskMode(task))}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>{renderTaskDateCell(task, activePhase)}</td>
+                                {auth.isSuperAdmin && <td>{task.user?.name || '—'}</td>}
+                                <td>{renderTaskStatusCell(task, activePhase)}</td>
+                                <td style={{ maxWidth: '220px' }}>
+                                    <span className="truncate" style={{ display: 'block' }}>{task.notes || '—'}</span>
+                                </td>
+                                <td>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                        {renderTaskActionButtons(task, openActionModal)}
+                                        {auth.isSuperAdmin && (
+                                            <>
+                                                <button className="btn btn-ghost btn-sm" title="Edit task" onClick={() => openEditModal(task)} style={{ padding: '6px' }}>
+                                                    <EditIcon />
+                                                </button>
+                                                <button className="btn btn-ghost btn-sm" title="Delete task" onClick={() => setTaskToDelete(task)} style={{ padding: '6px', color: 'var(--color-danger)' }}>
+                                                    <DeleteIcon />
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        )) : (
+                            <tr>
+                                <td colSpan={auth.isSuperAdmin ? 7 : 6}>
+                                    <div className="empty-state">
+                                        <div className="empty-state-icon"><Icon name="clipboard" size={40} /></div>
+                                        <div className="empty-state-title">No tasks found</div>
+                                        <div className="empty-state-text">Try adjusting the current phase or date filters.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            <div className="management-mobile-list task-mobile-list">
+                {tasks.data.map(task => <article key={task.id} className="card management-mobile-card">
+                    <div className="management-mobile-card-identity"><ClientPrimaryLogo client={task.client} size="sm" /><div className="management-mobile-card-copy">
+                        <h2 className="management-mobile-card-title">{task.client?.name}</h2><p className="management-mobile-card-subtitle">{task.work_type?.name} · {getTaskModeLabel(getTaskMode(task))}</p>
+                    </div></div>
+                    <div className="task-mobile-fields">
+                        <div><span className="management-mobile-card-label">Dates</span>{renderTaskDateCell(task, activePhase)}</div>
+                        <div><span className="management-mobile-card-label">Status</span>{renderTaskStatusCell(task, activePhase)}</div>
+                        {auth.isSuperAdmin && <div><span className="management-mobile-card-label">Employee</span><p>{task.user?.name || '—'}</p></div>}
+                    </div>
+                    {task.notes && <p className="task-mobile-notes">{task.notes}</p>}
+                    <div className="management-action-row">
+                        {renderTaskActionButtons(task, openActionModal)}
+                        {auth.isSuperAdmin && <>
+                            <button className="btn btn-secondary btn-sm" onClick={() => openEditModal(task)}><EditIcon /> Edit</button>
+                            <button className="btn btn-ghost btn-sm" onClick={() => setTaskToDelete(task)}><DeleteIcon /> Delete</button>
+                        </>}
+                    </div>
+                </article>)}
+                {tasks.data.length === 0 && <div className="empty-state"><Icon name="clipboard" size={40} /><h2 className="empty-state-title">No tasks found</h2><p className="empty-state-text">Try adjusting the current phase or date filters.</p></div>}
+            </div>
+
+            {tasks.last_page > 1 && (
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '24px', flexWrap: 'wrap' }}>
+                    {Array.from({ length: tasks.last_page }, (_, index) => index + 1).map(page => (
+                        <button
+                            key={page}
+                            className={`btn btn-sm ${tasks.current_page === page ? 'btn-primary' : 'btn-ghost'}`}
+                            onClick={() => router.get('/tasks', { ...filters, page }, { preserveState: true, replace: true })}
+                        >
+                            {page}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            {showModal && (
+                <TaskFormModal
+                    authIsSuperAdmin={auth.isSuperAdmin}
+                    employees={employees}
+                    clients={clients}
+                    workTypes={workTypes}
+                    form={form}
+                    task={taskToEdit}
+                    onClose={closeTaskModal}
+                    onSubmit={submitTask}
+                    onRevert={setConfirmRevert}
+                />
+            )}
+
+            {showNotesModal && actionTask && actionType && (
+                <div className="modal-backdrop" onClick={closeActionModal}>
+                    <div className="modal" onClick={event => event.stopPropagation()} style={{ maxWidth: '420px' }}>
+                        <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {renderActionTitle(actionType)}
+                        </h3>
+                        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginBottom: '20px' }}>
+                            You are marking <strong>{actionTask.client?.name}</strong>&apos;s task as {getTaskActionPastTense(actionType)}.
+                        </p>
+                        <form onSubmit={submitAction}>
+                            <div className="form-group">
+                                <label className="form-label">Add a Note (Optional)</label>
+                                <textarea
+                                    className="form-textarea"
+                                    value={actionNotes}
+                                    onChange={event => setActionNotes(event.target.value)}
+                                    placeholder="Any details about what was done..."
+                                    rows={4}
+                                    autoFocus
+                                />
+                            </div>
+                            <div className="modal-actions" style={{ marginTop: '24px' }}>
+                                <button type="button" className="btn btn-secondary" onClick={closeActionModal}>Cancel</button>
+                                <button type="submit" className="btn btn-primary" style={{
+                                    background: getTaskModeColor(actionType),
+                                    borderColor: getTaskModeColor(actionType),
+                                    color: '#fff',
+                                }}>
+                                    {getActionConfirmLabel(actionType)}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            <ConfirmModal
+                isOpen={taskToDelete !== null}
+                title="Delete Task"
+                message={`Are you sure you want to delete the task for ${taskToDelete?.client?.name || 'this client'}?`}
+                type="danger"
+                confirmText="Delete Task"
+                onConfirm={deleteTask}
+                onCancel={() => setTaskToDelete(null)}
+            />
+
+            <ConfirmModal
+                isOpen={confirmRevert !== null}
+                title="Revert Phase"
+                message={`Revert the ${confirmRevert?.phase} phase back to pending?`}
+                type="warning"
+                confirmText="Revert"
+                onConfirm={revertTaskPhase}
+                onCancel={() => setConfirmRevert(null)}
+            />
+        </AuthenticatedLayout>
+    );
+}
+
+function TaskFormModal({
+    authIsSuperAdmin,
+    employees,
+    clients,
+    workTypes,
+    form,
+    task,
+    onClose,
+    onSubmit,
+    onRevert,
+}: {
+    authIsSuperAdmin: boolean;
+    employees: User[];
+    clients: Client[];
+    workTypes: WorkType[];
+    form: TaskFormController;
+    task: Task | null;
+    onClose: () => void;
+    onSubmit: (event: React.FormEvent) => void;
+    onRevert: (value: { task: Task; phase: TaskActionType } | null) => void;
+}) {
+    return (
+        <div className="modal-backdrop" onClick={onClose}>
+            <div className="modal" onClick={event => event.stopPropagation()}>
+                <h3 className="modal-title">{task ? 'Edit Task' : 'New Task'}</h3>
+
+                <form onSubmit={onSubmit}>
+                    <TaskFormFields
+                        form={form}
+                        clients={clients}
+                        workTypes={workTypes}
+                        users={employees}
+                        showUserSelector={authIsSuperAdmin}
+                        showScheduleType={!task}
+                    />
+
+                    {task && hasAnyCompletedTaskPhase(task) && (
+                        <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--color-border)', display: 'grid', gap: '10px' }}>
+                            <div className="form-label" style={{ color: 'var(--color-text-muted)' }}>Admin Revert Actions</div>
+
+                            {task.prepare_date && task.prepare_status === 'completed' && (
+                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'prepare' }); }}>
+                                    Revert Prepare
+                                </button>
+                            )}
+
+                            {task.scheduled_date && task.status === 'completed' && (
+                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'post' }); }}>
+                                    Revert Post
+                                </button>
+                            )}
+
+                            {task.production_date && task.production_status === 'completed' && (
+                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'production' }); }}>
+                                    Revert Production
+                                </button>
+                            )}
+
+                            {task.cgi_date && task.cgi_status === 'completed' && (
+                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'cgi' }); }}>
+                                    Revert CGI
+                                </button>
+                            )}
+                        </div>
+                    )}
+
+                    <div className="modal-actions" style={{ marginTop: '24px' }}>
+                        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+                        <button type="submit" className="btn btn-primary" disabled={form.processing}>
+                            {form.processing ? 'Saving...' : task ? 'Update Task' : 'Create Task'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+function renderTaskDateCell(task: Task, activePhase: TaskMode) {
+    if (activePhase === 'prepare') {
+        return <TaskDateLine icon={<PrepareIcon />} label="Preparing Day" date={task.prepare_date} color="#8B5CF6" />;
+    }
+
+    if (activePhase === 'production') {
+        return <TaskDateLine icon={<ProductionIcon />} label="Production" date={task.production_date} color="#3B82F6" />;
+    }
+
+    if (activePhase === 'cgi') {
+        return <TaskDateLine icon={<CgiIcon />} label="CGI Day" date={task.cgi_date} color="#F97316" />;
+    }
+
+    if (activePhase === 'both') {
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <TaskDateLine icon={<PrepareIcon />} label="Preparing Day" date={task.prepare_date} color="#8B5CF6" />
+                <TaskDateLine icon={<PostIcon />} label="Posting Day" date={task.scheduled_date} color="#10B981" />
+            </div>
+        );
+    }
+
+    return <TaskDateLine icon={<PostIcon />} label="Posting Day" date={task.scheduled_date} color="#10B981" />;
+}
+
+function renderTaskStatusCell(task: Task, activePhase: TaskMode) {
+    if (activePhase === 'both') {
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <StatusBadge label={`Preparing Day: ${getTaskPhaseStatus(task, 'prepare')}`} status={getTaskPhaseStatus(task, 'prepare')} />
+                <StatusBadge label={`Posting Day: ${getTaskPhaseStatus(task, 'post')}`} status={getTaskPhaseStatus(task, 'post')} />
+            </div>
+        );
+    }
+
+    const status = getTaskModeStatus(task, activePhase);
+    return <StatusBadge label={status} status={status} />;
+}
+
+function renderTaskActionButtons(task: Task, onAction: (task: Task, type: TaskActionType) => void) {
+    const mode = getTaskMode(task);
+    const buttons: React.ReactNode[] = [];
+
+    if ((mode === 'prepare' || mode === 'both') && getTaskPhaseStatus(task, 'prepare') === 'pending') {
+        buttons.push(
+            <button key="prepare" className="btn btn-primary btn-sm" title="Complete Prepare" onClick={() => onAction(task, 'prepare')} style={{ padding: '6px' }}>
+                <PrepareIcon />
+            </button>
+        );
+    }
+
+    if ((mode === 'post' || mode === 'both') && getTaskPhaseStatus(task, 'post') === 'pending') {
+        buttons.push(
+            <button key="post" className="btn btn-success btn-sm" title="Complete Post" onClick={() => onAction(task, 'post')} style={{ padding: '6px' }}>
+                <PostIcon />
+            </button>
+        );
+    }
+
+    if (mode === 'production' && getTaskPhaseStatus(task, 'production') === 'pending') {
+        buttons.push(
+            <button key="production" className="btn btn-sm" title="Complete Production" onClick={() => onAction(task, 'production')} style={{ padding: '6px', background: '#2563EB', color: '#fff', border: '1px solid #2563EB' }}>
+                <ProductionIcon />
+            </button>
+        );
+    }
+
+    if (mode === 'cgi' && getTaskPhaseStatus(task, 'cgi') === 'pending') {
+        buttons.push(
+            <button key="cgi" className="btn btn-sm" title="Complete CGI" onClick={() => onAction(task, 'cgi')} style={{ padding: '6px', background: '#F97316', color: '#fff', border: '1px solid #F97316' }}>
+                <CgiIcon />
+            </button>
+        );
+    }
+
+    return buttons;
+}
+
+function TaskDateLine({ icon, label, date, color }: { icon: React.ReactNode; label: string; date?: string | null; color: string }) {
+    return (
+        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+            <span style={{ color }}>{icon}</span>
+            <span>{label}: <span style={{ color: 'var(--color-text-primary)' }}>{formatShortDate(date)}</span></span>
+        </span>
+    );
+}
+
+function StatusBadge({ label, status }: { label: string; status: 'pending' | 'completed' }) {
+    return <span className={`badge ${status === 'completed' ? 'badge-success' : 'badge-warning'}`}>{label}</span>;
+}
+
+function getActionConfirmLabel(actionType: TaskActionType) {
+    if (actionType === 'prepare') {
+        return 'Confirm Prepare';
+    }
+
+    if (actionType === 'production') {
+        return 'Confirm Production';
+    }
+
+    if (actionType === 'cgi') {
+        return 'Confirm CGI';
+    }
+
+    return 'Confirm Post';
+}
+
+function renderActionTitle(actionType: TaskActionType) {
+    if (actionType === 'prepare') {
+        return <><PrepareIcon stroke="#C4B5FD" /> Complete Prepare Day</>;
+    }
+
+    if (actionType === 'production') {
+        return <><ProductionIcon stroke="#60A5FA" /> Complete Production Day</>;
+    }
+
+    if (actionType === 'cgi') {
+        return <><CgiIcon stroke="#FDBA74" /> Complete CGI Day</>;
+    }
+
+    return <><PostIcon stroke="#6EE7B7" /> Complete Post Day</>;
+}
+
+function formatShortDate(date?: string | null) {
+    if (!date) {
+        return '—';
+    }
+
+    return new Date(date).toLocaleDateString();
+}
+
+function PrepareIcon({ stroke = 'currentColor' }: { stroke?: string }) {
+    return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>;
+}
+
+function PostIcon({ stroke = 'currentColor' }: { stroke?: string }) {
+    return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>;
+}
+
+function ProductionIcon({ stroke = 'currentColor' }: { stroke?: string }) {
+    return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" /></svg>;
+}
+
+function CgiIcon({ stroke = 'currentColor' }: { stroke?: string }) {
+    return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l8 4.5v11L12 22l-8-4.5v-11L12 2z" /><path d="M12 2v20" /><path d="M4 6.5l8 4.5 8-4.5" /></svg>;
+}
+
+function EditIcon() {
+    return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>;
+}
+
+function DeleteIcon() {
+    return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>;
+}

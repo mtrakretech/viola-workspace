@@ -1,0 +1,150 @@
+/* Audit-driven corrections: preserve desktop branding and print layouts. */
+.role-card-copy, .reports-hero-copy, .task-meta, .task-body { min-width: 0; }
+.reports-filter-input { min-height: 44px; }
+.production-plan-number, .production-plan-button { min-height: 40px; }
+.production-client-page .production-month-nav input,
+.production-client-page .production-month-nav .btn { height: 44px; }
+@media (max-width: 1024px) {
+    .page-content .btn, .modal .btn { min-height: 44px; }
+    .calendar-nav-button, .calendar-day-sheet-close { min-width: 44px; min-height: 44px; }
+    .modal-close { min-width: 44px; min-height: 44px; }
+    .page-content input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+    .page-content select, .modal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), .modal select { min-height: 44px; }
+    .modal input, .modal select, .modal textarea { max-width: 100%; min-width: 0; }
+    .management-mobile-card-copy, .management-mobile-card-identity { min-width: 0; }
+    .management-mobile-card-subtitle, .role-card-title, .role-card-description { overflow-wrap: anywhere; }
+    .client-show-hero-main { flex-wrap: wrap; }
+    .client-show-hero-copy { min-width: 0; }
+    .production-plan-controls { gap: 10px; margin-top: 0; }
+}
+@media (max-width: 768px) {
+    .task-phase-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; }
+    .task-phase-tabs button { padding: 10px 5px; min-height: 44px; white-space: normal; font-size: 12px; line-height: 1.35; }
+    .role-card-header { flex-direction: column; align-items: stretch; gap: 14px; }
+    .role-card-actions { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; }
+    .role-card-actions .btn { flex: 0 0 44px; padding: 8px; }
+    .role-card-actions .btn:first-child { flex: 1; justify-content: flex-start; }
+    .role-card-permissions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .role-card-permissions .badge { white-space: normal; }
+    .reports-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .reports-toolbar > .btn { width: 100%; }
+    .reports-filter-form { grid-column: 1 / -1; grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; }
+    .reports-filter-separator { display: none; }
+    .reports-filter-form .btn { grid-column: 1 / -1; }
+    .reports-hero { gap: 20px; padding: 20px; }
+    .reports-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .reports-stat-card:last-child { grid-column: 1 / -1; }
+    .reports-stat-card { padding: 16px; }
+    .reports-stat-label { font-size: 12px; }
+    .reports-stat-value { font-size: 28px; }
+    .production-report-detail dl { gap: 12px; }
+    .settings-brand-preview { padding: 18px; }
+    .client-task-mobile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .calendar-day-sheet-header { flex-wrap: wrap; gap: 12px; }
+    .calendar-day-sheet-header-actions { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+    .modal-backdrop { padding: 12px; align-items: center; }
+    .modal { width: 100%; max-width: 100%; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 18px; border-radius: 16px; }
+    .modal-title { font-size: 19px; line-height: 1.35; overflow-wrap: anywhere; }
+    .modal-actions { gap: 8px; flex-wrap: wrap; }
+    .modal-actions .btn { flex: 0 0 auto; width: 100%; min-height: 44px; }
+    .modal-tabs { flex-wrap: wrap; gap: 6px; }
+    .modal-tab-btn { flex: 1 1 90px; min-height: 44px; padding: 8px; }
+    .page-content .form-input, .page-content .form-select, .page-content .form-textarea,
+    .modal .form-input, .modal .form-select, .modal .form-textarea { font-size: 16px; }
+    .production-client-page .production-entry-fields .form-input { font-size: 16px; padding: 8px; }
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stats-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .stat-card { padding: 14px 10px; }
+    .stat-value { font-size: 25px; }
+    .production-page-header { gap: 16px; }
+    .production-page-header .production-month-nav { width: 100%; }
+    .production-directory-toolbar { gap: 10px; }
+    .production-directory-toolbar label { width: 100%; }
+    .production-clients-grid { gap: 12px; }
+    .production-client-card { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px 14px; padding: 16px; align-items: center; }
+    .production-client-card .production-client-logo { width: 52px; height: 52px; }
+    .production-client-card h2 { font-size: 17px; }
+    .production-client-card p { margin-top: 5px; font-size: 11px; }
+    .production-client-card .production-open-label { grid-column: 2; font-size: 12px; }
+    .production-needs-editing-heading h2 { font-size: 15px; }
+    .production-needs-editing-heading strong { flex-shrink: 0; }
+    .client-show-title { font-size: 23px; }
+    .client-show-hero { gap: 14px; }
+    .client-phase-logo-row { gap: 12px; }
+    .calendar-day-sheet,
+    .calendar-filter-sheet { gap: 14px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+    .calendar-day-sheet-header { align-items: center; flex-wrap: nowrap; gap: 8px; }
+    .calendar-day-sheet-title { font-size: clamp(19px, 5.8vw, 26px); line-height: 1.15; overflow-wrap: anywhere; }
+    .calendar-day-sheet-header-actions { flex-wrap: nowrap; gap: 6px; }
+    .calendar-day-sheet-header-actions .calendar-add-button { min-height: 44px; padding-inline: 12px; font-size: 12px; white-space: nowrap; }
+    .calendar-day-sheet-close { flex: 0 0 44px; }
+    .calendar-day-phase-section { min-width: 0; gap: 10px; padding: 12px; border-radius: 18px; }
+    .calendar-task-card { width: 100%; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 16px; }
+    .calendar-task-card-top { flex-wrap: wrap; gap: 8px; }
+    .calendar-task-card-brand { flex: 1 1 150px; min-width: 0; gap: 10px; }
+    .calendar-task-card-copy { overflow: hidden; }
+    .calendar-task-card-title { font-size: 14px; }
+    .calendar-task-card-status { flex: 0 0 auto; gap: 6px; }
+    .calendar-task-card-actions .btn { width: 100%; min-height: 44px; }
+    .calendar-task-card-expand { grid-column: 1; }
+    .schedule-import-backdrop { align-items: flex-end; padding: 8px 8px 0; }
+    .schedule-import-modal { width: 100%; max-width: 100%; max-height: calc(100dvh - 8px); gap: 14px; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+    .schedule-import-heading { padding: 16px 16px 14px; }
+    .schedule-import-title-group { gap: 11px; }
+    .schedule-import-mark { width: 40px; height: 40px; flex-basis: 40px; border-radius: 12px; font-size: 10px; }
+    .schedule-import-title { font-size: 20px; }
+    .schedule-import-description { max-width: 42ch; font-size: 11px; }
+    .schedule-import-controls { padding: 0 16px; gap: 10px; }
+    .schedule-import-file { min-height: 62px; padding: 10px; gap: 9px; }
+    .schedule-import-file-action { padding: 6px 8px; }
+    .schedule-import-assignments { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+    .schedule-import-assignments .form-group:first-child { grid-column: 1 / -1; }
+    .schedule-import-controls .form-label { font-size: 10px; }
+    .schedule-import-controls .form-input, .schedule-import-controls .form-select { height: 40px; padding-inline: 9px; font-size: 12px; }
+    .schedule-import-policy, .schedule-import-summary, .schedule-import-mappings, .schedule-import-added, .schedule-import-history, .schedule-import-preview-heading, .schedule-import-preview, .schedule-import-empty, .schedule-import-status, .schedule-import-error { margin-right: 16px; margin-left: 16px; }
+    .schedule-import-policy { margin-top: -2px; }
+    .schedule-import-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .schedule-import-summary > div { min-height: 58px; padding: 8px; }
+    .schedule-import-summary strong { font-size: 17px; }
+    .schedule-import-summary span { font-size: 9px; }
+    .schedule-import-mappings { grid-template-columns: 1fr; padding: 11px; }
+    .schedule-import-mappings label { grid-template-columns: minmax(70px, .7fr) minmax(0, 1.3fr); }
+    .schedule-import-preview { max-height: 46dvh; gap: 8px; }
+    .schedule-import-day { padding: 10px; gap: 9px; }
+    .schedule-import-day-head { gap: 6px 12px; }
+    .schedule-import-day-pdf { min-width: 0; }
+    .schedule-import-day-date { flex: 1 1 150px; min-width: 0; }
+    .schedule-import-day-body { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .schedule-import-column { padding: 8px 9px 9px; }
+    .schedule-import-task { grid-template-columns: minmax(0, 1fr) 28px; }
+    .schedule-import-task input { grid-column: 1; }
+    .schedule-import-task select { grid-column: 1; }
+    .schedule-import-task-remove { grid-column: 2; grid-row: 1 / span 2; height: 100%; min-height: 34px; }
+    .schedule-import-add-date { margin-right: 16px; margin-left: 16px; }
+    .schedule-import-history-row { align-items: flex-start; flex-wrap: wrap; }
+    .schedule-import-history-main { flex-basis: calc(100% - 52px); }
+    .schedule-import-history-row > .btn-sm, .schedule-import-history-status { margin-left: 40px; }
+    .schedule-import-history-confirm { flex-wrap: wrap; margin-left: 40px; }
+    .schedule-import-actions { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 8px; padding: 11px 16px max(12px, env(safe-area-inset-bottom)); }
+    .schedule-import-footer-note { display: block; text-align: center; }
+    .schedule-import-confirm-line { font-size: 10px; }
+    .schedule-import-footer-actions { display: grid; grid-template-columns: minmax(80px, .7fr) minmax(0, 1.3fr); }
+    .schedule-import-actions .btn { width: 100%; min-height: 44px; }
+    .task-card, .management-mobile-card, .production-report-detail { transform: none; }
+    .task-card:hover, .management-mobile-card:hover, .production-report-detail:hover { transform: none; }
+}
+@media (max-width: 380px) {
+    .schedule-import-assignments { grid-template-columns: 1fr; }
+    .schedule-import-assignments .form-group:first-child { grid-column: auto; }
+    .schedule-import-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+    .task-phase-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .reports-filter-form { grid-template-columns: 1fr; }
+    .client-task-mobile-grid { grid-template-columns: 1fr; }
+    .production-client-page .date-popover-trigger,
+    .production-client-page .production-entry-fields .form-input,
+    .production-client-page .production-status-toggle { height: 44px; min-height: 44px; }
+}

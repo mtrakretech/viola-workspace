@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 4.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 4.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 263.4 70% 50.4%;
+    --primary-foreground: 210 20% 98%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 263.4 70% 50.4%;
+    --radius: 0px;
+
+    --ink: #f4f4f5;
+    --ink-2: #a1a1aa;
+    --ink-3: #71717a;
+    --surface: #0e0d14;
+    --canvas: #07060a;
+  }
+}
+
+* {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+body {
+  color: #f4f4f5;
+  background: #07060a;
+  font-feature-settings: "rlig" 1, "calt" 1;
+  overflow-x: hidden;
+}
+
+button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+
+@media (max-width: 767px) {
+  html, body { min-width: 320px; }
+  button, select, input { min-height: 2.25rem; }
+  textarea { font-size: 16px !important; }
+}
+
+/* Custom sharp scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: #07060a;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+/* Animations */
+@keyframes shimmer-text {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pixel-on {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes scanline {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(1000%);
+  }
+}
+
+.animate-shimmer-text {
+  background-image: linear-gradient(90deg, #71717a 30%, #f4f4f5 50%, #71717a 70%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer-text 1.6s linear infinite;
+}
+
+/* Technical Grid Background Pattern */
+.bg-tech-grid {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+.bg-tech-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Inline code formatting */
+.prose :not(pre) > code {
+  background-color: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  color: #c4b5fd;
+  padding: 0.15em 0.4em;
+  border-radius: 0px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+}
+
+/* =========================================================
+   SYNTAX HIGHLIGHTING (hljs) THEME - VIBRANT STUDIO DARK
+   ========================================================= */
+.hljs {
+  display: block;
+  overflow-x: auto;
+  color: #e6edf3;
+  background: transparent;
+}
+
+/* Keywords, imports, control flow (Purple / Coral) */
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-tag,
+.hljs-name {
+  color: #ff7b72;
+  font-weight: 600;
+}
+
+/* Strings, regular expressions (Bright Emerald Green) */
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+  color: #7ee787;
+}
+
+/* Functions, method calls, definitions (Sky Blue / Cyan) */
+.hljs-title,
+.hljs-section,
+.hljs-title.hljs-function,
+.hljs-function {
+  color: #79c0ff;
+  font-weight: 600;
+}
+
+/* Variables, properties, attributes (Lavender / Magenta) */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-attr,
+.hljs-attribute,
+.hljs-property {
+  color: #d2a8ff;
+}
+
+/* Numbers, booleans, literals (Gold / Amber / Orange) */
+.hljs-number,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta {
+  color: #ffa657;
+}
+
+/* Built-in objects, classes (Cyan / Teal) */
+.hljs-built_in,
+.hljs-class .hljs-title {
+  color: #56d4dd;
+}
+
+/* Comments, documentation (Muted Slate / Italic) */
+.hljs-comment,
+.hljs-quote,
+.hljs-deletion {
+  color: #8b949e;
+  font-style: italic;
+}
+
+/* Punctuation and brackets */
+.hljs-punctuation {
+  color: #c9d1d9;
+}
