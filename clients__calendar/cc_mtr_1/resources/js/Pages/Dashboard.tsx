@@ -111,7 +111,6 @@ export default function Dashboard() {
                 <StatCard label="CGI Days" value={stats.total_cgi_month} />
             </div>
 
-            {auth.isSuperAdmin && <section className="card telegram-dashboard-card"><div><h2 className="card-title">Production alerts · Telegram</h2><p className="telegram-help">Manage your bot, user/group/channel destinations, status rules, retries and delivery logs.</p></div><Link className="btn btn-secondary" href="/clients-calendar/settings/telegram">Configure Telegram</Link></section>}
 
             <div className="dashboard-columns">
                 <DayColumn title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
