@@ -197,7 +197,7 @@ export default function TasksIndex() {
             <Head title="Tasks" />
 
             <section className="task-workspace">
-                <header className="task-workspace-heading"><div><h1>Task workspace</h1><p>{totalCount} matching tasks · {activePhaseLabel}</p></div>
+                <header className="task-workspace-heading"><div><span className="workspace-section-eyebrow">WORKSPACE / TASKS</span><h1>Task workspace</h1><p>{totalCount} matching tasks · {activePhaseLabel}</p></div>
                     {auth.isSuperAdmin && <button className="btn btn-primary" onClick={openCreateModal}><Icon name="plus" /> New Task</button>}
                 </header>
                 <nav className="task-phase-tabs" aria-label="Task schedule type">{PHASE_FILTER_OPTIONS.map(option => <button key={option.value} type="button" className={activePhase === option.value ? 'active' : ''} aria-pressed={activePhase === option.value} onClick={() => handleFilter('phase_filter', option.value)}>{option.label}</button>)}</nav>

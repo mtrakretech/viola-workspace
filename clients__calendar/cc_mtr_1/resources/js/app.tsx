@@ -9,6 +9,7 @@ import '../css/calendar-toolbar.css';
 import '../css/telegram-settings.css';
 import '../css/workspace-dashboard.css';
 import '../css/workspace-clients.css';
+import '../css/workspace-controls.css';
 import './bootstrap';
 
 import { createInertiaApp } from '@inertiajs/react';

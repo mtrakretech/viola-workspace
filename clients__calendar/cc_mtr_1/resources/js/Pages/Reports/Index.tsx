@@ -237,6 +237,7 @@ export default function ReportsIndex() {
             {/* Header & Filters */}
             <div className="card reports-hero">
                 <div className="reports-hero-copy">
+                    <span className="workspace-section-eyebrow">PERFORMANCE OVERVIEW</span>
                     <h1 className="reports-hero-title">Reports <span style={{ color: 'var(--gold-500)' }}>& Analytics</span></h1>
                     <p className="reports-hero-subtitle">
                         Showing data from {(() => {
@@ -253,9 +254,9 @@ export default function ReportsIndex() {
                     <button className="btn btn-ghost btn-sm" onClick={() => handleMonthChange(-1)}>◀ Prev Month</button>
 
                     <form onSubmit={handleFilter} className="reports-filter-form">
-                        <input type="date" aria-label="Report start date" className="form-input reports-filter-input" value={filterStart} onChange={e => setFilterStart(e.target.value)} required />
+                        <label className="reports-date-field"><span>From</span><input type="date" aria-label="Report start date" className="form-input reports-filter-input" value={filterStart} onChange={e => setFilterStart(e.target.value)} required /></label>
                         <span className="reports-filter-separator">to</span>
-                        <input type="date" aria-label="Report end date" className="form-input reports-filter-input" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} required />
+                        <label className="reports-date-field"><span>Through</span><input type="date" aria-label="Report end date" className="form-input reports-filter-input" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} required /></label>
                         <button type="submit" className="btn btn-primary btn-sm">Filter</button>
                     </form>
 

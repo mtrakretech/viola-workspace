@@ -30,7 +30,7 @@ export default function ProductionTeamIndex() {
     return <AuthenticatedLayout title="Production Team">
         <Head title="Production Team" />
         <header className="production-page-header">
-            <div><h1 className="production-page-title"><Icon name="film" size={28} /> Production Team</h1></div>
+            <div><span className="workspace-section-eyebrow">WORKSPACE / PRODUCTION</span><h1 className="production-page-title"><Icon name="film" size={28} /> Production Team</h1></div>
             <div className="production-date-range" aria-label="Production date range">
                 <label>From<input aria-label="Range start date" className="form-input" type="date" value={startDate} onChange={event => selectRange(event.target.value, endDate)} /></label>
                 <span>to</span>
