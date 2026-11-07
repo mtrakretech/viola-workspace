@@ -1,0 +1,99 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const children = new Map();
+let stopping = false;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function listening(port) {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host: '127.0.0.1', port });
+    socket.setTimeout(1000);
+    socket.once('connect', () => { socket.destroy(); resolve(true); });
+    socket.once('error', () => resolve(false));
+    socket.once('timeout', () => { socket.destroy(); resolve(false); });
+  });
+}
+
+async function checkHttp(url, valid) {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(2000), redirect: 'manual' });
+    return response.ok && await valid(response);
+  } catch { return false; }
+}
+
+const services = [
+  { name: 'Database', port: 3307, script: 'dev:db', check: () => {
+    const admin = path.join(root, '.local-runtime/mysql/bin/mysqladmin');
+    if (!existsSync(admin)) return false;
+    return spawnSync(admin, ['--no-defaults', `--socket=${path.join(root, '.local-runtime/mysql.sock')}`, 'ping'], { stdio: 'ignore', timeout: 2000 }).status === 0;
+  } },
+  { name: 'Calendar', port: 3002, script: 'dev:calendar', check: () => checkHttp('http://127.0.0.1:3002/clients-calendar/workspace/session', async (r) => Object.hasOwn(await r.json(), 'user')) },
+  { name: 'AI', port: 3001, script: 'dev:ai', check: () => checkHttp('http://127.0.0.1:3001/api/health', async (r) => (await r.json()).status === 'ok') },
+  { name: 'Logo', port: 3003, script: 'dev:logo', check: () => checkHttp('http://127.0.0.1:3003/api/health', async (r) => (await r.json()).database === true) },
+  { name: 'Workspace', port: 3000, script: 'dev:web', check: () => checkHttp('http://127.0.0.1:3000/', async (r) => (await r.text()).includes('Viola Workspace')) },
+];
+
+function stop() {
+  if (stopping) return;
+  stopping = true;
+  console.log('\nStopping services started by this command…');
+  for (const child of children.values()) {
+    try { process.kill(-child.pid, 'SIGTERM'); } catch { /* Already stopped. */ }
+  }
+  const timer = setTimeout(() => {
+    for (const child of children.values()) { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }
+    process.exit(process.exitCode || 0);
+  }, 3000);
+  timer.unref();
+  if (!children.size) process.exit(process.exitCode || 0);
+}
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);
+
+async function start(service) {
+  if (await listening(service.port)) {
+    if (await service.check()) { console.log(`[${service.name}] Reusing existing service on ${service.port}`); return; }
+    throw new Error(`Port ${service.port} is occupied, but the expected ${service.name} service did not respond. Stop the conflicting process and retry.`);
+  }
+  console.log(`[${service.name}] Starting on ${service.port}…`);
+  const child = spawn('npm', ['run', service.script], { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  children.set(service.name, child);
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => process.stdout.write(`[${service.name}] ${data}`));
+  child.on('error', (error) => { if (!stopping) { console.error(`[${service.name}] ${error.message}`); process.exitCode = 1; stop(); } });
+  child.on('exit', (code, signal) => {
+    children.delete(service.name);
+    if (!stopping) { console.error(`[${service.name}] Stopped unexpectedly (${signal || code}).`); process.exitCode = 1; stop(); }
+    else if (!children.size) process.exit(process.exitCode || 0);
+  });
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline && !stopping) {
+    if (await service.check()) { console.log(`[${service.name}] Ready`); return; }
+    await pause(500);
+  }
+  throw new Error(`${service.name} did not become ready. Check its output above and the local setup instructions.`);
+}
+
+try {
+  for (const file of ['node_modules/vite/bin/vite.js', 'viola-ai/node_modules/next/dist/bin/next', 'logo-viola/node_modules/better-sqlite3', 'clients__calendar/cc_mtr_1/vendor/autoload.php', '.local-runtime/php/php', '.local-runtime/mysql/bin/mysqld']) {
+    if (!existsSync(path.join(root, file))) throw new Error(`Missing ${file}. Install or restore the local dependencies; see CALENDAR_INTEGRATION.md.`);
+  }
+  console.log('[Logo] Building the logo app…');
+  const build = spawnSync('npx', ['-y', '-p', 'node@22', '-c', 'npm run build'], { cwd: path.join(root, 'logo-viola'), stdio: 'inherit' });
+  if (build.status !== 0) throw new Error('Logo app build failed. Check the output above.');
+  if (!existsSync(path.join(root, 'clients__calendar/cc_mtr_1/public/build/manifest.json'))) {
+    console.log('[Calendar] Building missing frontend assets…');
+    const calendarBuild = spawnSync('npm', ['run', 'build'], { cwd: path.join(root, 'clients__calendar/cc_mtr_1'), stdio: 'inherit' });
+    if (calendarBuild.status !== 0) throw new Error('Calendar frontend build failed. Check the output above.');
+  }
+  for (const service of services) await start(service);
+  console.log('\nAll services are ready. Open http://localhost:3000/ (Ctrl+C stops services started here).');
+} catch (error) {
+  console.error(`\nStartup failed: ${error.message}`);
+  process.exitCode = 1;
+  stop();
+}

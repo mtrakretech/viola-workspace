@@ -8,11 +8,7 @@ The November 5, 2026 backup was imported into an isolated MySQL 8.4 instance in 
 
 The database, AI backend and Vite server listen only on 127.0.0.1. The local AI configuration is in the ignored, permission-restricted `viola-ai/.env.local`; it contains sensitive credentials and the original encryption key needed for migrated settings. The database, uploads, backup and downloaded MySQL runtime are ignored and must not be published. The local server may use the configured external model provider when a message is sent; inference was not tested during the restore.
 
-To restart after stopping the services, run these commands in separate terminals from the workspace root, in order:
-
-1. `npm run dev:db`
-2. `npm run dev:ai`
-3. `npm run dev`
+To start all workspace services together, run `npm run dev` from the workspace root.
 
 Open `http://localhost:3000/` and select Viola AI. The AI service requires Node 20.16–22; the command uses Node 22 via npx. MySQL binaries are local to this machine and are not part of the source distribution.
 

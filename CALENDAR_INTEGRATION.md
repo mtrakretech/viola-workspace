@@ -14,16 +14,11 @@ Workspace now authenticates against Calendar's existing accounts, with server-si
 
 The AI Workspace credentials provider validates the Calendar session server-side and connects only to an existing approved AI account with the same normalized email. It preserves the AI account's own role; Calendar administrator status never grants AI administrator access. AI API authentication rechecks the Workspace identity. Calendar logout within the Workspace also clears the AI browser session.
 
-The supplied databases currently have **zero matching account emails**. No accounts were merged, created for staff, or granted additional permissions. The user confirmed Calendar accounts remain the Workspace login and AI links will be reviewed individually. A private review list is in `.local-runtime/account-review.csv`. AI-only accounts cannot yet enter Workspace using their AI password. An existing AI session cannot bypass Calendar authentication.
+The supplied databases originally had **zero matching account emails**. The local workspace admin now has a separate approved AI staff profile so that this account can use AI; it was not merged with an existing account or given AI administrator access. Other accounts still need individual review and matching AI access. A private review list is in `.local-runtime/account-review.csv`. AI-only accounts cannot enter Workspace using their AI password. An existing AI session cannot bypass Calendar authentication. The local AI database is private and is not included in Git; restore or provision account access separately on other installations.
 
 ## Run locally
 
-From the workspace root, in separate terminals:
-
-1. `npm run dev:db` (if MySQL is not already running).
-2. `npm run dev:calendar`.
-3. `npm run dev:ai`.
-4. `npm run dev`.
+From the workspace root, run `npm run dev`. It starts MySQL, Calendar, AI, the logo brief service and the workspace, and builds the logo frontend. Existing healthy services are reused; Ctrl+C stops only the services started by this command. The individual `dev:db`, `dev:calendar`, `dev:ai`, `dev:logo` and `dev:web` scripts remain available for troubleshooting.
 
 Open `http://localhost:3000` and use an existing Calendar account. Use the same hostname consistently for session cookies. Local PHP 8.4 and Composer are in the ignored `.local-runtime` folder; `dev:calendar` uses this machine's installed runtime. Other machines should install PHP 8.2+ with required Laravel/MySQL extensions, run `composer install` and `npm ci` inside the Calendar directory, and configure their own private `.env`.
 
