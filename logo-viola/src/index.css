@@ -1,0 +1,140 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* Custom branding colors */
+  --color-viola-gold: #f4e8be;
+  --color-viola-gold-light: #fdfaf0;
+  --color-viola-gold-dark: #d5c38c;
+  --color-viola-dark: #1e1b15;
+  --color-viola-charcoal: #2c2820;
+}
+
+@layer base {
+  body {
+    background: radial-gradient(circle at 50% 50%, #fdfcf9 0%, #f6edd0 100%);
+    background-attachment: fixed;
+    color: #1e293b; /* Slate 800 */
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* The workspace supplies its own navigation and branding around the inbox. */
+.workspace-embedded > header,
+.workspace-embedded > footer,
+.workspace-embedded > .animate-pulse-slow,
+.workspace-embedded > .animate-pulse-slow-reverse {
+  display: none;
+}
+
+body:has(.workspace-embedded) {
+  background: #f7f6f2;
+}
+
+.workspace-embedded .glass-panel {
+  background: #fff;
+  border-color: #e8e5df;
+  box-shadow: 0 4px 20px rgba(28, 25, 23, .04);
+}
+
+.link-form label { display: flex; flex-direction: column; gap: 8px; color: #d4d4d8; font-size: 12px; font-weight: 600; }
+.link-form label span { color: #71717a; font-weight: 400; }
+.link-form input { width: 100%; height: 44px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: #0e0c15; padding: 0 14px; color: #f4f4f5; font-size: 14px; font-weight: 400; outline: none; color-scheme: dark; }
+.link-form input::placeholder { color: #66616f; }
+.link-form input:focus { border-color: #d5c38c; box-shadow: 0 0 0 3px rgba(213,195,140,.1); }
+.link-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 8px 12px; color: #d4d4d8; font-size: 12px; font-weight: 600; }
+.link-action:hover { background: rgba(255,255,255,.06); color: white; }
+
+/* Glassmorphism helpers */
+.glass-panel {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.22) 100%);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 20px 50px -12px rgba(100, 90, 70, 0.05),
+    inset 0 1px 3px rgba(255, 255, 255, 0.95);
+}
+
+.glass-panel-dark {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.8) 100%);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 25px 60px -15px rgba(0, 0, 0, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.15);
+}
+
+.glass-input {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-input:focus {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #0f172a; /* Slate 900 */
+  box-shadow:
+    0 0 0 3px rgba(15, 23, 42, 0.06),
+    0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  outline: none;
+}
+
+/* Scrollbar customization */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(244, 232, 190, 0.1);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(213, 195, 140, 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(213, 195, 140, 0.7);
+}
+
+/* Animations */
+@keyframes pulse-slow {
+  0%, 100% {
+    transform: scale(1) translate(0px, 0px);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.15) translate(30px, -20px);
+    opacity: 0.55;
+  }
+}
+
+@keyframes pulse-slow-reverse {
+  0%, 100% {
+    transform: scale(1.1) translate(0px, 0px);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(0.9) translate(-40px, 30px);
+    opacity: 0.5;
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 15s infinite alternate ease-in-out;
+}
+
+.animate-pulse-slow-reverse {
+  animation: pulse-slow-reverse 18s infinite alternate ease-in-out;
+}

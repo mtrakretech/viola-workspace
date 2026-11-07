@@ -42,9 +42,10 @@ import { UniversalSearchModal } from './components/overlays/UniversalSearchModal
 import { NotificationCenterModal } from './components/overlays/NotificationCenterModal';
 import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
+import { ArrowLeft, PenTool } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('viola_theme_mode');
@@ -311,6 +312,14 @@ export default function App() {
   const renderTabContent = () => {
     if (activeTab === 'calendar') return <ClientsCalendarIntegration section={calendarSection} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
+    if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#100e17]">
+        <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10"><ArrowLeft size={20} /></button>
+        <span className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-100 dark:bg-[#2d2118] text-amber-900 dark:text-[#f4e8be]"><PenTool size={19} /></span>
+        <div><h1 className="text-base font-bold">Logo Branding Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400">Manage client briefs and questionnaire links</p></div>
+      </header>
+      <iframe title="Logo Branding Brief" src={`http://${window.location.hostname}:3003/login?workspace=1`} className="w-full flex-1 min-h-0 border-0 bg-[#f8f7f4]" />
+    </div>;
 
     if (activeTab === 'feed') {
       return (
@@ -340,6 +349,7 @@ export default function App() {
           onOpenUsers={() => setActiveTab('users')}
           onOpenRoles={() => setActiveTab('roles')}
           onOpenCalendarSettings={() => setActiveTab('calendar-settings')}
+          onOpenLogoBrief={() => setActiveTab('logo-brief')}
         />
       );
     }

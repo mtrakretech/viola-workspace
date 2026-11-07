@@ -1,0 +1,12 @@
+# Private full-server backup and database exports
+backups/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.sql
+node_modules/
+dist/
+*.log

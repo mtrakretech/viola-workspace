@@ -47,6 +47,7 @@ interface ViolaAgencyViewProps {
   onOpenUsers: () => void;
   onOpenRoles: () => void;
   onOpenCalendarSettings: () => void;
+  onOpenLogoBrief: () => void;
 }
 
 type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
@@ -141,6 +142,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenUsers,
   onOpenRoles,
   onOpenCalendarSettings,
+  onOpenLogoBrief,
 }) => {
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
   const [canViewUsers, setCanViewUsers] = useState(false);
@@ -209,6 +211,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const selectedStudioTool = STUDIO_TOOLS.find((tool) => tool.id === activeStudioTool);
 
   const openStudioTool = (toolId: StudioToolId) => {
+    if (toolId === 'logo-branding-brief') { onOpenLogoBrief(); return; }
     setToolDraft({});
     setToolFiles({});
     setToolSaved(false);

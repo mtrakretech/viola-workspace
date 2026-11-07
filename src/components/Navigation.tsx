@@ -150,7 +150,7 @@ export const BottomTabBar: React.FC<{
           </>
         ) : tabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
+          const isActive = activeTab === tab.id || (activeTab === 'logo-brief' && tab.id === 'viola');
 
           return (
             <button

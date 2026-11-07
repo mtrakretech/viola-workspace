@@ -1,4 +1,4 @@
-export type TabType = 'feed' | 'viola' | 'ai' | 'assets' | 'profile' | 'inspiration' | 'calendar' | 'production' | 'activity-log' | 'telegram-settings' | 'users' | 'roles' | 'calendar-settings';
+export type TabType = 'feed' | 'viola' | 'logo-brief' | 'ai' | 'assets' | 'profile' | 'inspiration' | 'calendar' | 'production' | 'activity-log' | 'telegram-settings' | 'users' | 'roles' | 'calendar-settings';
 
 export type ParticipantRole = 'Founder' | 'Creative Director' | 'Lead Designer' | 'Agency Partner' | 'Client Partner' | 'Brand Manager' | 'Strategist' | 'owner' | 'admin' | 'member';
 

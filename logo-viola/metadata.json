@@ -1,0 +1,6 @@
+{
+  "name": "Logo Design Questionnaire",
+  "description": "A beautiful, premium glassmorphism onboarding questionnaire for Viola Agency clients to submit logo design briefs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

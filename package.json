@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port=3000 --host=127.0.0.1",
     "dev:ai": "cd viola-ai && npx -y node@22 node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3001",
+    "dev:logo": "cd logo-viola && PORT=3003 APP_URL=http://127.0.0.1:3003 WORKSPACE_SESSION_URL=http://127.0.0.1:3002/clients-calendar/workspace/session npx -y node@22 server.js",
     "dev:db": ".local-runtime/mysql/bin/mysqld --no-defaults --basedir=\"$PWD/.local-runtime/mysql\" --datadir=\"$PWD/.local-runtime/data\" --socket=\"$PWD/.local-runtime/mysql.sock\" --pid-file=\"$PWD/.local-runtime/mysql.pid\" --bind-address=127.0.0.1 --port=3307 --mysqlx=OFF",
     "build": "vite build",
     "preview": "vite preview",
