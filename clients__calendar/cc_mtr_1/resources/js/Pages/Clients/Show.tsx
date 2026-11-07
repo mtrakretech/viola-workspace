@@ -2,7 +2,8 @@ import ClientLogoSet from '@/Components/ClientLogoSet';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { getTaskMode, getTaskModeLabel, getTaskModeStatus } from '@/lib/taskMode';
 import { Client, PageProps, Task } from '@/types';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import React, { useState } from 'react';
 
 interface ClientShowProps extends PageProps {
@@ -20,6 +21,10 @@ interface ClientShowProps extends PageProps {
 
 export default function ClientShow({ client, tasks, stats }: ClientShowProps) {
     const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null);
+
+    if (window.self !== window.top) {
+        return <ClientFolder client={client} />;
+    }
 
     return (
         <AuthenticatedLayout title={`${client.name} Dashboard`}>
@@ -247,3 +252,52 @@ function renderDateStatus(date?: string | null, status?: 'pending' | 'completed'
     );
 }
 import Icon from '@/Components/Icon';
+
+
+type ClientSection = 'Brief' | 'Logos' | 'Fonts' | 'Brand Assets';
+const CLIENT_SECTIONS: { name: ClientSection; description: string; symbol: string; color: string }[] = [
+    { name: 'Brief', description: 'Strategy & Directives', symbol: '▤', color: '#8b5cf6' },
+    { name: 'Logos', description: 'Vectors & Marks', symbol: '◇', color: '#ec4899' },
+    { name: 'Fonts', description: 'Typography & Glyphs', symbol: 'T', color: '#3b82f6' },
+    { name: 'Brand Assets', description: 'Colors & Guidelines', symbol: '◈', color: '#f59e0b' },
+];
+
+function ClientFolder({ client }: { client: Client }) {
+    const [section, setSection] = useState<ClientSection | null>(null);
+    const [search, setSearch] = useState('');
+    const sections = CLIENT_SECTIONS.filter(item => `${item.name} ${item.description}`.toLowerCase().includes(search.toLowerCase()));
+
+    return <AuthenticatedLayout title={client.name}>
+        <Head title={client.name} />
+        <div className="client-folder-view">
+            <div className="client-folder-breadcrumb">
+                <Link href="/clients-calendar/clients" aria-label="Back to client folders">←</Link>
+                <Link href="/clients-calendar/clients">Clients</Link><span>›</span>
+                {section ? <><button type="button" onClick={() => setSection(null)}>{client.name}</button><span>›</span><strong>{section}</strong></> : <strong>{client.name}</strong>}
+            </div>
+            {section ? <section className="client-folder-section">
+                <button type="button" className="client-folder-back" onClick={() => setSection(null)}>← Back to folders</button>
+                <h1>{section}</h1>
+                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} /><p>Main logo</p></div>
+                    : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
+                    : <div className="client-folder-empty">No {section.toLowerCase()} added yet.</div>}
+            </section> : <>
+                <div className="client-folder-overview">
+                    <ClientPrimaryLogo client={client} className="client-folder-overview-logo" />
+                    <div><h1>{client.name}</h1><p>{client.is_active ? 'Active client' : 'Inactive client'}</p></div>
+                </div>
+                <div className="client-folder-heading"><div><h2>Client Assets &amp; Subfolders</h2><p>Organize this client’s brand information and assets.</p></div>
+                    <label><span className="client-folder-search-label">Search folders</span><input type="search" placeholder="Search folders..." value={search} onChange={event => setSearch(event.target.value)} /></label>
+                </div>
+                <div className="client-subfolder-grid">
+                    {sections.map(item => <button type="button" key={item.name} className="client-subfolder" onClick={() => setSection(item.name)}>
+                        <svg viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="none"><path d="M 18 54 C 18 42 27 32 40 32 L 108 32 C 117 32 123 36 129 43 L 140 55 C 144 60 149 62 156 62 L 280 62 C 293 62 302 71 302 84 L 302 188 C 302 201 293 210 280 210 L 40 210 C 27 210 18 201 18 188 Z" /></svg>
+                        <span className="client-subfolder-icon" style={{ color: item.color }}>{item.symbol}</span>
+                        <span className="client-subfolder-copy"><strong>{item.name}</strong><small>{item.description}</small></span>
+                    </button>)}
+                </div>
+                {sections.length === 0 && <div className="client-folder-empty">No folders match your search.</div>}
+            </>}
+        </div>
+    </AuthenticatedLayout>;
+}
