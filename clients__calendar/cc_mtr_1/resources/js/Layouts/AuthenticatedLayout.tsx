@@ -33,7 +33,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     const currentPath = window.location.pathname;
     const isCalendarRoute = currentPath.startsWith('/clients-calendar/calendar');
     const isEmbeddedDashboard = currentPath === '/clients-calendar/dashboard' && window.self !== window.top;
-    const isEmbeddedActivityLog = (currentPath === '/clients-calendar/activity-logs' || currentPath === '/clients-calendar/settings/telegram' || currentPath === '/clients-calendar/users' || currentPath === '/clients-calendar/roles') && window.self !== window.top;
+    const isEmbeddedActivityLog = (currentPath === '/clients-calendar/activity-logs' || currentPath === '/clients-calendar/settings/telegram' || currentPath === '/clients-calendar/users' || currentPath === '/clients-calendar/roles' || currentPath === '/clients-calendar/settings') && window.self !== window.top;
     const isEmbeddedClients = /^\/clients-calendar\/clients(?:\/|$)/.test(currentPath) && window.self !== window.top;
     const currentYear = new Date().getFullYear();
     const footerText = resolveFooterText(appSettings?.footer_text, currentYear);
@@ -86,16 +86,6 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
         return () => window.removeEventListener('resize', handleResize);
     }, [isCalendarRoute]);
 
-    const adminNav = auth.isClient || auth.isProductionOnly ? [] : [
-        { name: 'Settings', href: '/clients-calendar/settings', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>, permission: 'view-settings' },
-    ];
-
-    const hasPermission = (permission: string | null) => {
-        if (!permission) return true;
-        if (auth.isSuperAdmin) return true;
-        return auth.permissions.includes(permission);
-    };
-
     const userInitials = auth.user.name
         .split(' ')
         .map((n: string) => n[0])
@@ -103,10 +93,6 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
         .toUpperCase()
         .slice(0, 2);
 
-    const isActive = (href: string) =>
-        currentPath === href || (currentPath.startsWith(href + '/') && !(href === '/clients-calendar/settings' && currentPath.startsWith('/clients-calendar/settings/telegram')));
-
-    const filteredAdminNav = adminNav.filter(item => hasPermission(item.permission));
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 1024;
 
     const toggleSidebar = () => {
@@ -153,25 +139,6 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                         <p>{appSettings?.app_tagline || 'Agency Calendar'}</p>
                     </div>
                 </div>
-
-                <nav className="sidebar-nav">
-                    {filteredAdminNav.length > 0 && (
-                        <>
-                            <div className="sidebar-section-label">Management</div>
-                            {filteredAdminNav.map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={`sidebar-nav-item ${isActive(item.href) ? 'active' : ''}`}
-                                    title={sidebarCollapsed ? item.name : undefined}
-                                >
-                                    <span className="icon">{item.icon}</span>
-                                    <span className="sidebar-nav-text">{item.name}</span>
-                                </Link>
-                            ))}
-                        </>
-                    )}
-                </nav>
 
                 <div className="sidebar-footer">
                     <Link href="/clients-calendar/profile" className="sidebar-user">

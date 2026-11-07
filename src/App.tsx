@@ -44,7 +44,7 @@ import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('viola_theme_mode');
@@ -339,6 +339,7 @@ export default function App() {
           onOpenTelegram={() => setActiveTab('telegram-settings')}
           onOpenUsers={() => setActiveTab('users')}
           onOpenRoles={() => setActiveTab('roles')}
+          onOpenCalendarSettings={() => setActiveTab('calendar-settings')}
         />
       );
     }
@@ -372,7 +373,7 @@ export default function App() {
       );
     }
 
-    if (activeTab === 'activity-log' || activeTab === 'telegram-settings' || activeTab === 'users' || activeTab === 'roles') {
+    if (activeTab === 'activity-log' || activeTab === 'telegram-settings' || activeTab === 'users' || activeTab === 'roles' || activeTab === 'calendar-settings') {
       return (
         <div className="flex-1 h-full relative overflow-hidden">
           <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white">←</button>
