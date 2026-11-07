@@ -10,7 +10,7 @@ type Targets = Record<string, { reels: number; posts: number; stories: number }>
 
 export function filterClients(clients: Client[], filters: ClientFiltersState, targets: Targets) {
     const range = (value: number, min: string, max: string) => (min === '' || value >= Number(min)) && (max === '' || value <= Number(max));
-    const logos = (client: Client) => [client.main_logo_url, client.prepare_logo_url, client.post_logo_url, client.production_logo_url, client.cgi_logo_url];
+    const logos = (client: Client) => [client.main_logo_url, client.prepare_logo_url, client.post_logo_url, client.production_logo_url];
     const result = clients.filter(client => {
         const count = client.tasks_count ?? 0;
         return `${client.name} ${client.description ?? ''}`.toLocaleLowerCase().includes(filters.search.trim().toLocaleLowerCase())
@@ -50,7 +50,7 @@ export default function ClientFilters({ value, onChange, count, total, month }: 
             <div className="client-filters-options">
                 {select('tasks', 'Task activity', [['with', 'Has tasks'], ['without', 'No tasks']])}
                 {select('description', 'Description', [['with', 'Has description'], ['without', 'Missing description']])}
-                {select('logo', 'Logo coverage', [['complete', 'All 5 logos'], ['missing', 'Missing one or more'], ['none', 'No logos'], ['main_logo_url', 'Has main logo'], ['prepare_logo_url', 'Has prepare logo'], ['post_logo_url', 'Has post logo'], ['production_logo_url', 'Has production logo'], ['cgi_logo_url', 'Has CGI logo']])}
+                {select('logo', 'Logo coverage', [['complete', 'All 4 logos'], ['missing', 'Missing one or more'], ['none', 'No logos'], ['main_logo_url', 'Has main logo'], ['prepare_logo_url', 'Has prepare logo'], ['post_logo_url', 'Has post logo'], ['production_logo_url', 'Has production logo']])}
                 {select('override', `Monthly override · ${month}`, [['with', 'Has override'], ['without', 'Uses defaults']])}
             </div>
             <p className="client-filters-help">Quantity ranges use long-term defaults. Leave either limit empty for no limit.</p>

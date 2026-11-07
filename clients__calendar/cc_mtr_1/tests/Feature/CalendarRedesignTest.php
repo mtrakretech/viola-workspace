@@ -92,30 +92,23 @@ class CalendarRedesignTest extends TestCase
             ->component('Calendar/Index')
             ->has('calendarOccurrencesByDate.2026-03-10', 1)
             ->has('calendarOccurrencesByDate.2026-03-12', 1)
-            ->has('calendarOccurrencesByDate.2026-03-14', 1)
             ->has('dayTasksByDate.2026-03-10.prepare', 1)
             ->has('dayTasksByDate.2026-03-12.post', 1)
-            ->has('dayTasksByDate.2026-03-14.cgi', 1)
         );
 
         $page = $response->viewData('page');
         $prepareOccurrences = data_get($page, 'props.calendarOccurrencesByDate.2026-03-10');
         $postOccurrences = data_get($page, 'props.calendarOccurrencesByDate.2026-03-12');
-        $cgiOccurrences = data_get($page, 'props.calendarOccurrencesByDate.2026-03-14');
 
         $this->assertCount(1, $prepareOccurrences);
         $this->assertCount(1, $postOccurrences);
-        $this->assertCount(1, $cgiOccurrences);
         $this->assertSame('prepare', $prepareOccurrences[0]['calendar_phase']);
         $this->assertSame('post', $postOccurrences[0]['calendar_phase']);
-        $this->assertSame('cgi', $cgiOccurrences[0]['calendar_phase']);
         $this->assertSame('Acme', $prepareOccurrences[0]['client']['name']);
         $this->assertSame('/main-logo.png', $prepareOccurrences[0]['client_logo_url']);
         $this->assertSame('/main-logo.png', $postOccurrences[0]['client_logo_url']);
-        $this->assertSame('/main-logo.png', $cgiOccurrences[0]['client_logo_url']);
         $this->assertCount(1, data_get($page, 'props.dayTasksByDate.2026-03-10.prepare'));
         $this->assertCount(1, data_get($page, 'props.dayTasksByDate.2026-03-12.post'));
-        $this->assertCount(1, data_get($page, 'props.dayTasksByDate.2026-03-14.cgi'));
     }
 
     public function test_settings_schema_only_exposes_new_calendar_fields(): void
@@ -128,7 +121,7 @@ class CalendarRedesignTest extends TestCase
 
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Settings/Index')
-            ->has('calendarSettingsSchema.textFields', 7)
+            ->has('calendarSettingsSchema.textFields', 6)
             ->has('calendarSettingsSchema.colorGroups')
         );
 
@@ -145,13 +138,11 @@ class CalendarRedesignTest extends TestCase
             'calendar_prepare_day_text',
             'calendar_post_day_text',
             'calendar_production_day_text',
-            'calendar_cgi_day_text',
         ], $textKeys->all());
 
         $this->assertContains('calendar_date_badge_bg_color', $colorKeys);
         $this->assertContains('calendar_day_sheet_bg_color', $colorKeys);
         $this->assertContains('day_color_production', $colorKeys);
-        $this->assertContains('day_color_cgi', $colorKeys);
         $this->assertNotContains('calendar_day_line_text', $textKeys);
         $this->assertNotContains('calendar_both_day_text', $textKeys);
         $this->assertNotContains('day_color_both', $colorKeys);
@@ -170,14 +161,12 @@ class CalendarRedesignTest extends TestCase
                 'calendar_prepare_day_text' => 'Prep',
                 'calendar_post_day_text' => 'Posting',
                 'calendar_production_day_text' => 'Production',
-                'calendar_cgi_day_text' => 'CGI',
                 'calendar_date_badge_bg_color' => '#123456',
                 'calendar_date_badge_muted_text_color' => '#ABCDEF',
                 'calendar_day_sheet_bg_color' => '#101820',
                 'day_color_prepare' => '#FF0000',
                 'day_color_post' => '#00FF00',
                 'day_color_production' => '#0000FF',
-                'day_color_cgi' => '#F97316',
             ]);
 
         $response
@@ -186,14 +175,12 @@ class CalendarRedesignTest extends TestCase
 
         $this->assertSame('Studio Calendar', Setting::get('calendar_page_title'));
         $this->assertSame('Prep', Setting::get('calendar_prepare_day_text'));
-        $this->assertSame('CGI', Setting::get('calendar_cgi_day_text'));
         $this->assertSame('#123456', Setting::get('calendar_date_badge_bg_color'));
         $this->assertSame('#ABCDEF', Setting::get('calendar_date_badge_muted_text_color'));
         $this->assertSame('#101820', Setting::get('calendar_day_sheet_bg_color'));
         $this->assertSame('#FF0000', Setting::get('day_color_prepare'));
         $this->assertSame('#00FF00', Setting::get('day_color_post'));
         $this->assertSame('#0000FF', Setting::get('day_color_production'));
-        $this->assertSame('#F97316', Setting::get('day_color_cgi'));
     }
 
     private function createSuperAdminUser(array $permissionSlugs): User

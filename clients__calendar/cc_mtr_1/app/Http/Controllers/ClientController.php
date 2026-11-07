@@ -22,19 +22,17 @@ class ClientController extends Controller
         'prepare_logo' => 'prepare_logo_path',
         'post_logo' => 'post_logo_path',
         'production_logo' => 'production_logo_path',
-        'cgi_logo' => 'cgi_logo_path',
     ];
 
     private const REQUIRED_PHASE_LOGO_FIELDS = [
         'prepare_logo' => 'prepare_logo_path',
         'post_logo' => 'post_logo_path',
         'production_logo' => 'production_logo_path',
-        'cgi_logo' => 'cgi_logo_path',
     ];
 
     public function index()
     {
-        $clients = Client::withCount('tasks')
+        $clients = Client::withCount(['tasks' => fn ($query) => $query->where(fn ($dates) => $dates->whereNotNull('scheduled_date')->orWhereNotNull('prepare_date')->orWhereNotNull('production_date'))])
             ->orderBy('name')
             ->get();
 
@@ -62,15 +60,15 @@ class ClientController extends Controller
     public function show(Client $client)
     {
         $tasks = $client->tasks()
+            ->where(fn ($dates) => $dates->whereNotNull('scheduled_date')->orWhereNotNull('prepare_date')->orWhereNotNull('production_date'))
             ->with(['user', 'workType', 'creator'])
-            ->orderByRaw('COALESCE(cgi_date, production_date, scheduled_date, prepare_date) DESC')
+            ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) DESC')
             ->get();
         
         $stats = [
             'total_tasks' => $tasks->count(),
             'pending_prepare' => $tasks->where('prepare_date', '!=', null)->where('prepare_status', 'pending')->count(),
             'pending_production' => $tasks->where('production_date', '!=', null)->where('production_status', 'pending')->count(),
-            'pending_cgi' => $tasks->where('cgi_date', '!=', null)->where('cgi_status', 'pending')->count(),
             'pending_post' => $tasks->where('scheduled_date', '!=', null)->where('status', 'pending')->count(),
             'completed' => $tasks->filter->isEffectivelyCompleted()->count(),
         ];
@@ -94,7 +92,6 @@ class ClientController extends Controller
             'prepare_logo' => 'required|image|mimes:png|max:2048',
             'post_logo' => 'required|image|mimes:png|max:2048',
             'production_logo' => 'required|image|mimes:png|max:2048',
-            'cgi_logo' => 'required|image|mimes:png|max:2048',
             'print_primary_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'print_accent_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'print_reel_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
@@ -121,7 +118,6 @@ class ClientController extends Controller
             'prepare_logo' => 'nullable|image|mimes:png|max:2048',
             'post_logo' => 'nullable|image|mimes:png|max:2048',
             'production_logo' => 'nullable|image|mimes:png|max:2048',
-            'cgi_logo' => 'nullable|image|mimes:png|max:2048',
             'print_primary_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'print_accent_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'print_reel_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],

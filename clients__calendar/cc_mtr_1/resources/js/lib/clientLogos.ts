@@ -6,7 +6,6 @@ const PHASE_METADATA: Array<{ phase: ClientLogoPhase; label: string; fallback: s
     { phase: 'prepare', label: 'Preparing Day', fallback: 'PR' },
     { phase: 'post', label: 'Posting Day', fallback: 'PO' },
     { phase: 'production', label: 'Production Day', fallback: 'PD' },
-    { phase: 'cgi', label: 'CGI Day', fallback: 'CG' },
 ];
 
 export function getClientPhaseLogoUrl(client: Partial<Client> | null | undefined, phase: ClientLogoPhase) {

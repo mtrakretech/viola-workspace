@@ -10,7 +10,6 @@ export const TASK_MODE_OPTIONS: Array<{ mode: TaskMode; label: string; color: st
     { mode: 'prepare', label: 'Preparing Day', color: '#8B5CF6', icon: 'ruler' },
     { mode: 'both', label: 'Both', color: '#F59E0B', icon: 'layers' },
     { mode: 'production', label: 'Production Day', color: '#3B82F6', icon: 'film' },
-    { mode: 'cgi', label: 'CGI Day', color: '#F97316', icon: 'cube' },
 ];
 
 function isTaskMode(value: unknown): value is TaskMode {

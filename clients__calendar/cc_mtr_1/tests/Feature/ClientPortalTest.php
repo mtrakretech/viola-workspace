@@ -119,21 +119,14 @@ class ClientPortalTest extends TestCase
         $calendarPage = $calendarResponse->viewData('page');
         $prepareTasks = data_get($calendarPage, 'props.dayTasksByDate.2026-04-02.prepare');
         $prepareOccurrences = data_get($calendarPage, 'props.calendarOccurrencesByDate.2026-04-02');
-        $cgiTasks = data_get($calendarPage, 'props.dayTasksByDate.2026-04-05.cgi');
-        $cgiOccurrences = data_get($calendarPage, 'props.calendarOccurrencesByDate.2026-04-05');
 
         $calendarResponse->assertOk();
         $this->assertCount(1, $prepareTasks);
         $this->assertCount(1, $prepareOccurrences);
-        $this->assertCount(1, $cgiTasks);
-        $this->assertCount(1, $cgiOccurrences);
         $this->assertSame($linkedClient->name, $prepareTasks[0]['client']['name']);
-        $this->assertSame('cgi', $cgiOccurrences[0]['calendar_phase']);
         $this->assertArrayNotHasKey('notes', $prepareTasks[0]);
-        $this->assertArrayNotHasKey('notes', $cgiTasks[0]);
         $this->assertArrayNotHasKey('user', $prepareTasks[0]);
         $this->assertNull($prepareOccurrences[0]['user']);
-        $this->assertNull($cgiOccurrences[0]['user']);
     }
 
     public function test_super_admin_can_preview_a_client_calendar_with_the_same_data_shape_as_the_client_view(): void
@@ -303,7 +296,6 @@ class ClientPortalTest extends TestCase
         $this->actingAs($portalUser)->put("/tasks/{$task->id}/complete", ['notes' => 'done'])->assertForbidden();
         $this->actingAs($portalUser)->post("/tasks/{$task->id}/prepare", ['notes' => 'done'])->assertForbidden();
         $this->actingAs($portalUser)->post("/tasks/{$task->id}/produce", ['notes' => 'done'])->assertForbidden();
-        $this->actingAs($portalUser)->post("/tasks/{$task->id}/cgi", ['notes' => 'done'])->assertForbidden();
         $this->actingAs($portalUser)->put("/tasks/{$task->id}/revert", ['phase' => 'post'])->assertForbidden();
         $this->actingAs($portalUser)->delete("/tasks/{$task->id}")->assertForbidden();
     }

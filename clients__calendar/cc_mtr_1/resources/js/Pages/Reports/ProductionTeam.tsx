@@ -23,7 +23,7 @@ export default function ProductionTeamReport() {
     const plannedClients = summary.filter(client => client.planned || client.saved || client.archived);
     return <AuthenticatedLayout title="Production Team Report">
         <Head title="Production Team Report" />
-        <nav className="report-section-nav" aria-label="Report sections"><Link className="btn btn-secondary" href="/clients-calendar/reports">Calendar & Tasks</Link><Link className="btn btn-primary" href="/clients-calendar/reports/production-team">Production Team</Link></nav>
+
         <header className="report-workspace-header"><div><h1>Production Team</h1><p>Monthly plan progress and saved recording details. Times: {timezone}.</p></div><a className="btn btn-secondary" href={csv}>Export CSV</a></header>
         <form className="card production-report-filters" onSubmit={submit}>
             <label><span className="form-label">Plan month</span><input type="month" className="form-input" required value={form.data.month} onChange={e => form.setData('month', e.target.value)} />{form.errors.month && <span className="form-error">{form.errors.month}</span>}</label>
@@ -50,5 +50,6 @@ export default function ProductionTeamReport() {
             {entries.data.length === 0 && <div className="empty-state"><Icon name="clipboard" size={36} /><h3>No saved recordings match</h3><p>Try another month, client, or status.</p></div>}
             {entries.last_page > 1 && <nav className="production-pagination" aria-label="Report detail pages">{entries.prev_page_url && <Link className="btn btn-secondary" href={entries.prev_page_url}>Previous</Link>}<span>Page {entries.current_page} of {entries.last_page}</span>{entries.next_page_url && <Link className="btn btn-secondary" href={entries.next_page_url}>Next</Link>}</nav>}
         </section>
+            <nav className="report-section-nav" aria-label="Report sections"><Link className="btn btn-secondary" href="/clients-calendar/reports">Calendar & Tasks</Link><Link className="btn btn-primary" href="/clients-calendar/reports/production-team">Production Team</Link></nav>
     </AuthenticatedLayout>;
 }

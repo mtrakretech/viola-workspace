@@ -16,7 +16,7 @@ use Inertia\Inertia;
 
 class TaskController extends Controller
 {
-    private const PHASE_FILTERS = ['post', 'prepare', 'both', 'production', 'cgi'];
+    private const PHASE_FILTERS = ['post', 'prepare', 'both', 'production'];
     private const DATE_FILTERS = ['today', 'tomorrow', 'this_week', 'this_month', 'all'];
     private const PER_PAGE_OPTIONS = ['10', '20', '50', '100'];
 
@@ -26,6 +26,9 @@ class TaskController extends Controller
         $filters = $this->resolveFilters($request, $user);
 
         $query = Task::query()
+            ->where(function ($query) {
+                $query->whereNotNull('scheduled_date')->orWhereNotNull('prepare_date')->orWhereNotNull('production_date');
+            })
             ->select(
                 'id',
                 'user_id',
@@ -233,7 +236,7 @@ class TaskController extends Controller
         }
 
         $validated = $request->validate([
-            'phase' => 'required|in:prepare,post,production,cgi',
+            'phase' => 'required|in:prepare,post,production',
         ]);
 
         if ($validated['phase'] === 'prepare') {

@@ -115,7 +115,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     };
 
     return (
-        <div className={`app-layout ${isCalendarRoute ? 'app-layout-calendar-focus' : ''} ${window.self !== window.top ? 'workspace-embedded-layout' : ''} ${isEmbeddedDashboard ? 'embedded-dashboard-layout' : ''} ${isEmbeddedClients ? 'embedded-clients-layout' : ''} ${isEmbeddedActivityLog ? 'embedded-activity-layout' : ''}`}>
+        <div className={`app-layout ${isCalendarRoute ? 'app-layout-calendar-focus' : ''} ${window.self !== window.top ? 'workspace-embedded-layout' : ''} ${window.self !== window.top && /^\/clients-calendar\/(calendar|production-team|tasks|reports)(\/|$)/.test(currentPath) ? 'embedded-work-area' : ''} ${isEmbeddedDashboard ? 'embedded-dashboard-layout' : ''} ${isEmbeddedClients ? 'embedded-clients-layout' : ''} ${isEmbeddedActivityLog ? 'embedded-activity-layout' : ''}`}>
             {/* Mobile overlay */}
             <div
                 className={`mobile-overlay ${sidebarOpen ? 'show' : ''}`}

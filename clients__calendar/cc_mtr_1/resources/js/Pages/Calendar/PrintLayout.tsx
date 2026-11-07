@@ -141,7 +141,6 @@ export default function PrintLayout({ month, year, clients, calendarOccurrencesB
                 <div className="print-footer-totals">
                     <span>{data.totalPosts} Post</span>
                     <span>{data.totalReels} Reel</span>
-                    <span>{data.totalCgi} CGI</span>
                 </div>
                 <div className="print-footer-handle">@violakrd</div>
                 <div className="print-footer-brand">Viola Agency</div>
@@ -187,7 +186,7 @@ function buildClientPrintData(calendarOccurrencesByDate: Record<string, Calendar
                 return false;
             }
 
-            return occurrence.calendar_phase === 'post' || occurrence.calendar_phase === 'cgi';
+            return occurrence.calendar_phase === 'post';
         });
 
         if (clientOccurrences.length === 0) {
@@ -267,10 +266,6 @@ function buildDayPrintLabels(dayCounts?: DayPostingCounts): string[] {
 
     if (dayCounts.reelCount > 0) {
         labels.push('REEL');
-    }
-
-    if (dayCounts.cgiCount > 0) {
-        labels.push('CGI');
     }
 
     return labels;

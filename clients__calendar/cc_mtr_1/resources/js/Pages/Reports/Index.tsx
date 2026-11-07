@@ -47,7 +47,7 @@ interface ReportProps extends PageProps {
         workTypes: { name: string; color: string; count: number }[];
         phases: { name: string; count: number }[];
         completion: { name: string; completed: number; pending: number }[];
-        timeline: { date: string; posts: number; prepares: number; productions: number; cgis: number; total: number }[];
+        timeline: { date: string; posts: number; prepares: number; productions: number; total: number }[];
     };
 }
 
@@ -189,14 +189,7 @@ export default function ReportsIndex() {
                 tension: 0.4,
                 fill: true,
             },
-            {
-                label: 'CGI Tasks',
-                data: stats.timeline.map(t => t.cgis),
-                borderColor: '#F97316',
-                backgroundColor: 'rgba(249, 115, 22, 0.1)',
-                tension: 0.4,
-                fill: true,
-            }
+
         ]
     };
 
@@ -239,7 +232,7 @@ export default function ReportsIndex() {
     return (
         <AuthenticatedLayout title="Reports & Analytics">
             <Head title="Reports & Analytics" />
-            <nav className="report-section-nav" aria-label="Report sections"><Link className="btn btn-primary" href="/clients-calendar/reports">Calendar & Tasks</Link><Link className="btn btn-secondary" href="/clients-calendar/reports/production-team">Production Team</Link></nav>
+
 
             {/* Header & Filters */}
             <div className="card reports-hero">
@@ -340,6 +333,7 @@ export default function ReportsIndex() {
                 </div>
 
             </div>
+            <nav className="report-section-nav" aria-label="Report sections"><Link className="btn btn-primary" href="/clients-calendar/reports">Calendar & Tasks</Link><Link className="btn btn-secondary" href="/clients-calendar/reports/production-team">Production Team</Link></nav>
         </AuthenticatedLayout>
     );
 }

@@ -50,8 +50,7 @@ class ReportController extends Controller
             ->where(function ($q) use ($startDate, $endDate) {
                 $q->whereBetween('scheduled_date', [$startDate, $endDate])
                   ->orWhereBetween('prepare_date', [$startDate, $endDate])
-                  ->orWhereBetween('production_date', [$startDate, $endDate])
-                  ->orWhereBetween('cgi_date', [$startDate, $endDate]);
+                  ->orWhereBetween('production_date', [$startDate, $endDate]);
             })
             ->get();
 
@@ -89,14 +88,12 @@ class ReportController extends Controller
         $postOnly = $tasks->filter(fn($t) => $t->getTaskMode() === 'post')->count();
         $both = $tasks->filter(fn($t) => $t->getTaskMode() === 'both')->count();
         $productionOnly = $tasks->filter(fn($t) => $t->getTaskMode() === 'production')->count();
-        $cgiOnly = $tasks->filter(fn($t) => $t->getTaskMode() === 'cgi')->count();
 
         $phaseStats = [
             ['name' => 'Prepare Only', 'count' => $prepareOnly],
             ['name' => 'Post Only', 'count' => $postOnly],
             ['name' => 'Both Phases', 'count' => $both],
             ['name' => 'Production Only', 'count' => $productionOnly],
-            ['name' => 'CGI Only', 'count' => $cgiOnly],
         ];
 
         // 5. Completion Status (Radar Chart)
@@ -131,18 +128,13 @@ class ReportController extends Controller
                 return $t->production_date && Carbon::parse($t->production_date)->format('Y-m-d') === $dateString;
             })->count();
 
-            $cgiCount = $tasks->filter(function($t) use ($dateString) {
-                return $t->cgi_date && Carbon::parse($t->cgi_date)->format('Y-m-d') === $dateString;
-            })->count();
-
             $timeline[] = [
                 'date' => $currentDate->format('M d'),
                 'raw_date' => $dateString,
                 'posts' => $postCount,
                 'prepares' => $prepareCount,
                 'productions' => $productionCount,
-                'cgis' => $cgiCount,
-                'total' => $postCount + $prepareCount + $productionCount + $cgiCount
+                'total' => $postCount + $prepareCount + $productionCount
             ];
             
             $currentDate->addDay();

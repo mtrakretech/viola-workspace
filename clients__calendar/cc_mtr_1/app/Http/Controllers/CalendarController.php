@@ -98,8 +98,7 @@ class CalendarController extends Controller
             ->where(function ($builder) use ($monthStart, $monthEnd) {
                 $builder->whereBetween('scheduled_date', [$monthStart, $monthEnd])
                     ->orWhereBetween('prepare_date', [$monthStart, $monthEnd])
-                    ->orWhereBetween('production_date', [$monthStart, $monthEnd])
-                    ->orWhereBetween('cgi_date', [$monthStart, $monthEnd]);
+                    ->orWhereBetween('production_date', [$monthStart, $monthEnd]);
             })
             ->with($eagerLoad);
 
@@ -114,7 +113,7 @@ class CalendarController extends Controller
         }
 
         $tasks = $query
-            ->orderByRaw('COALESCE(cgi_date, production_date, scheduled_date, prepare_date) ASC')
+            ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) ASC')
             ->orderBy('created_at')
             ->get();
 
@@ -286,16 +285,6 @@ class CalendarController extends Controller
             ]);
         }
 
-        if ($task->cgi_date) {
-            $occurrences[] = array_merge($baseOccurrence, [
-                'occurrence_key' => "{$task->id}:cgi:{$task->cgi_date->format('Y-m-d')}",
-                'calendar_date' => $task->cgi_date->format('Y-m-d'),
-                'calendar_phase' => 'cgi',
-                'phase_status' => $task->cgi_status,
-                'client_logo_url' => $task->client?->getLogoUrlForPhase('cgi'),
-            ]);
-        }
-
         return $occurrences;
     }
 
@@ -316,7 +305,6 @@ class CalendarController extends Controller
             'prepare' => [],
             'post' => [],
             'production' => [],
-            'cgi' => [],
         ];
     }
 

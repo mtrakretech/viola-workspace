@@ -87,7 +87,7 @@ class ClientPhaseLogoTest extends TestCase
         $this->assertNotNull($client->prepare_logo_path);
         $this->assertNotNull($client->post_logo_path);
         $this->assertNotNull($client->production_logo_path);
-        $this->assertNotNull($client->cgi_logo_path);
+        $this->assertNull($client->cgi_logo_path);
         $this->assertSame('#123456', $client->print_primary_color);
         $this->assertSame('#FEDCBA', $client->print_accent_color);
         $this->assertSame('#FF3366', $client->print_reel_color);
@@ -95,7 +95,6 @@ class ClientPhaseLogoTest extends TestCase
         Storage::disk('public')->assertExists($client->prepare_logo_path);
         Storage::disk('public')->assertExists($client->post_logo_path);
         Storage::disk('public')->assertExists($client->production_logo_path);
-        Storage::disk('public')->assertExists($client->cgi_logo_path);
     }
 
     public function test_portrait_main_logo_is_optional_and_print_colors_default_on_create(): void

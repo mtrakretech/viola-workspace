@@ -27,7 +27,6 @@ const SUMMARY = [
   { value: '0', label: 'COMPLETED', tone: 'completed' },
   { value: '5', label: 'PENDING', tone: 'pending' },
   { value: '26', label: 'POSTING DAYS' },
-  { value: '0', label: 'CGI DAYS' },
 ];
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onOpenCalendar }) => (

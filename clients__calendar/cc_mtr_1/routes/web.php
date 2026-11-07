@@ -90,7 +90,6 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('permission:complete-tasks');
         Route::post('/tasks/{task}/prepare', [TaskController::class, 'prepare'])->name('tasks.prepare');
         Route::post('/tasks/{task}/produce', [TaskController::class, 'produce'])->name('tasks.produce');
-        Route::post('/tasks/{task}/cgi', [TaskController::class, 'cgi'])->name('tasks.cgi');
         Route::put('/tasks/{task}/revert', [TaskController::class, 'revert'])->name('tasks.revert');
 
         // Clients

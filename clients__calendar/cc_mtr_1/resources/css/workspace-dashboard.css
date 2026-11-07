@@ -37,3 +37,9 @@
 
 .workspace-embedded-layout > .sidebar, .workspace-embedded-layout > .mobile-overlay, .workspace-embedded-layout .topbar .sidebar-toggle { display: none; }
 .workspace-embedded-layout > .main-content, .workspace-embedded-layout > .main-content.sidebar-collapsed { margin-left: 0; width: 100%; }
+
+.embedded-work-area > .main-content > .topbar { display: none; }
+
+.embedded-work-area > .main-content > .app-footer { display: none; }
+.embedded-work-area .report-section-nav { margin: 48px 0 96px; padding: 14px; width: fit-content; max-width: 100%; gap: 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.1); background: #111827; }
+.embedded-work-area .report-section-nav .btn { border-radius: 999px; min-height: 44px; padding: 10px 20px; }

@@ -33,8 +33,7 @@ class DashboardController extends Controller
             ->where(function ($q) use ($yesterday) {
                 $q->where('scheduled_date', $yesterday)
                   ->orWhere('prepare_date', $yesterday)
-                  ->orWhere('production_date', $yesterday)
-                  ->orWhere('cgi_date', $yesterday);
+                  ->orWhere('production_date', $yesterday);
             })
             ->with($eagerLoad)
             ->orderBy('created_at')
@@ -44,8 +43,7 @@ class DashboardController extends Controller
             ->where(function ($q) use ($today) {
                 $q->where('scheduled_date', $today)
                   ->orWhere('prepare_date', $today)
-                  ->orWhere('production_date', $today)
-                  ->orWhere('cgi_date', $today);
+                  ->orWhere('production_date', $today);
             })
             ->with($eagerLoad)
             ->orderBy('created_at')
@@ -55,8 +53,7 @@ class DashboardController extends Controller
             ->where(function ($q) use ($tomorrow) {
                 $q->where('scheduled_date', $tomorrow)
                   ->orWhere('prepare_date', $tomorrow)
-                  ->orWhere('production_date', $tomorrow)
-                  ->orWhere('cgi_date', $tomorrow);
+                  ->orWhere('production_date', $tomorrow);
             })
             ->with($eagerLoad)
             ->orderBy('created_at')
@@ -69,23 +66,16 @@ class DashboardController extends Controller
             ->where(function ($q) use ($monthStart, $monthEnd) {
                 $q->whereBetween('scheduled_date', [$monthStart, $monthEnd])
                     ->orWhereBetween('prepare_date', [$monthStart, $monthEnd])
-                    ->orWhereBetween('production_date', [$monthStart, $monthEnd])
-                    ->orWhereBetween('cgi_date', [$monthStart, $monthEnd]);
+                    ->orWhereBetween('production_date', [$monthStart, $monthEnd]);
             })
             ->with($eagerLoad)
-            ->orderByRaw('COALESCE(cgi_date, production_date, scheduled_date, prepare_date) ASC')
+            ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) ASC')
             ->get();
 
         $postingCount = (clone $baseQuery)
             ->whereNotNull('scheduled_date')
             ->whereBetween('scheduled_date', [$monthStart, $monthEnd])
             ->selectRaw('COUNT(DISTINCT DATE(scheduled_date)) as count')
-            ->value('count');
-
-        $cgiCount = (clone $baseQuery)
-            ->whereNotNull('cgi_date')
-            ->whereBetween('cgi_date', [$monthStart, $monthEnd])
-            ->selectRaw('COUNT(DISTINCT DATE(cgi_date)) as count')
             ->value('count');
 
         $stats = [
@@ -95,7 +85,6 @@ class DashboardController extends Controller
             'total_yesterday' => $yesterdayTasks->count(),
             'total_tomorrow' => $tomorrowTasks->count(),
             'total_month' => (int) $postingCount,
-            'total_cgi_month' => (int) $cgiCount,
             'active_clients' => $user->isClient() ? 1 : Client::where('is_active', true)->count(),
         ];
 

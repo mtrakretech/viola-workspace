@@ -17,7 +17,6 @@ interface DashboardProps extends PageProps {
     todayTasks: Task[];
     yesterdayTasks: Task[];
     tomorrowTasks: Task[];
-    monthTasks: Task[];
     stats: {
         total_today: number;
         completed_today: number;
@@ -25,13 +24,12 @@ interface DashboardProps extends PageProps {
         total_yesterday: number;
         total_tomorrow: number;
         total_month: number;
-        total_cgi_month: number;
         active_clients: number;
     };
 }
 
 export default function Dashboard() {
-    const { todayTasks, yesterdayTasks, tomorrowTasks, monthTasks, stats, auth } = usePage<DashboardProps>().props;
+    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth } = usePage<DashboardProps>().props;
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
     const firstName = auth.user.name.split(' ')[0];
@@ -108,7 +106,6 @@ export default function Dashboard() {
                 <StatCard label="Completed" value={stats.completed_today} />
                 <StatCard label="Pending" value={stats.pending_today} />
                 <StatCard label="Posting Days" value={stats.total_month} />
-                <StatCard label="CGI Days" value={stats.total_cgi_month} />
             </div>
 
 
@@ -116,30 +113,6 @@ export default function Dashboard() {
                 <DayColumn title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
                 <DayColumn title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
                 <DayColumn title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
-            </div>
-
-            <div className="card">
-                <div className="card-header">
-                    <h3 className="card-title">This Month Overview</h3>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <span className="badge badge-gold">{stats.total_month} posting days</span>
-                        <span className="badge" style={{ background: 'rgba(249, 115, 22, 0.18)', color: '#F97316', border: '1px solid rgba(249, 115, 22, 0.32)' }}>
-                            {stats.total_cgi_month} CGI days
-                        </span>
-                    </div>
-                </div>
-                {monthTasks.length > 0 ? (
-                    <div style={{ display: 'grid', gap: '8px', maxHeight: '420px', overflowY: 'auto' }}>
-                        {monthTasks.map(task => (
-                            <TaskRow key={`${task.id}-${task.cgi_date || task.production_date || task.scheduled_date || task.prepare_date || task.id}`} task={task} onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
-                        ))}
-                    </div>
-                ) : (
-                    <div className="empty-state">
-                        <div className="empty-state-icon"><Icon name="inbox" size={40} /></div>
-                        <div className="empty-state-title">No tasks this month</div>
-                    </div>
-                )}
             </div>
 
             {canManageTaskPhases && showNotesModal && actionTask && actionType && (

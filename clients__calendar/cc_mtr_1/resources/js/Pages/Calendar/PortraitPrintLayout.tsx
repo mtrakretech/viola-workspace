@@ -159,7 +159,6 @@ export default function PortraitPrintLayout({ month, year, client, calendarOccur
                         <LegendItem color={PRODUCTION_COLOR} label="Production Day" />
                         <LegendItem color={accentColor} label={`${data.totalPosts} Post`} />
                         <LegendItem color={reelColor} label={`${data.totalReels} Reel`} />
-                        <LegendItem color={CGI_COLOR} label={`${data.totalCgi} CGI`} />
                     </div>
                     <div className="portrait-viola-brand">
                         <div className="portrait-viola-lockup">

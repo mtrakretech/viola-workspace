@@ -92,12 +92,6 @@ class CalendarSettings
                 'description' => 'Shown in the calendar legend and day sheet heading.',
                 'placeholder' => 'Production Day',
             ],
-            [
-                'key' => 'calendar_cgi_day_text',
-                'label' => 'CGI Label',
-                'description' => 'Shown in the calendar legend and day sheet heading.',
-                'placeholder' => 'CGI Day',
-            ],
         ];
     }
 
@@ -301,11 +295,6 @@ class CalendarSettings
                         'key' => 'day_color_production',
                         'label' => 'Production Phase',
                         'description' => 'Primary accent used for production occurrences, legend, and status styling.',
-                    ],
-                    [
-                        'key' => 'day_color_cgi',
-                        'label' => 'CGI Phase',
-                        'description' => 'Primary accent used for CGI occurrences, legend, and status styling.',
                     ],
                 ],
             ],

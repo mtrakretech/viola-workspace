@@ -14,7 +14,6 @@ interface ClientShowProps extends PageProps {
         pending_prepare: number;
         pending_post: number;
         pending_production: number;
-        pending_cgi: number;
         completed: number;
     };
 }
@@ -49,7 +48,6 @@ export default function ClientShow({ client, tasks, stats }: ClientShowProps) {
                 <StatCard label="Total Assigned Tasks" value={stats.total_tasks} />
                 <StatCard label="Pending Prepare" value={stats.pending_prepare} color="#8B5CF6" />
                 <StatCard label="Pending Production" value={stats.pending_production} color="#3B82F6" />
-                <StatCard label="Pending CGI" value={stats.pending_cgi} color="#F97316" />
                 <StatCard label="Pending Post" value={stats.pending_post} color="#10B981" />
                 <StatCard label="Fully Completed" value={stats.completed} color="var(--color-text-gold)" />
             </div>
@@ -69,7 +67,6 @@ export default function ClientShow({ client, tasks, stats }: ClientShowProps) {
                                     <th>Assigned To</th>
                                     <th>Prepare Date</th>
                                     <th>Production Date</th>
-                                    <th>CGI Date</th>
                                     <th>Post Date</th>
                                     <th>Mode Status</th>
                                     <th>Actions</th>
@@ -101,7 +98,6 @@ export default function ClientShow({ client, tasks, stats }: ClientShowProps) {
                                                 <td>{task.user?.name || '—'}</td>
                                                 <td>{renderDateStatus(task.prepare_date, task.prepare_status, 'Prepared')}</td>
                                                 <td>{renderDateStatus(task.production_date, task.production_status, 'Produced')}</td>
-                                                <td>{renderDateStatus(task.cgi_date, task.cgi_status, 'CGI Done')}</td>
                                                 <td>{renderDateStatus(task.scheduled_date, task.status, 'Posted')}</td>
                                                 <td>
                                                     <span className={`badge ${status === 'completed' ? 'badge-success' : 'badge-warning'}`}>
@@ -190,10 +186,6 @@ export default function ClientShow({ client, tasks, stats }: ClientShowProps) {
                                         <div className="client-task-mobile-field">
                                             <span className="management-mobile-card-label">Production</span>
                                             {renderDateStatus(task.production_date, task.production_status, 'Produced')}
-                                        </div>
-                                        <div className="client-task-mobile-field">
-                                            <span className="management-mobile-card-label">CGI</span>
-                                            {renderDateStatus(task.cgi_date, task.cgi_status, 'CGI Done')}
                                         </div>
                                         <div className="client-task-mobile-field">
                                             <span className="management-mobile-card-label">Post</span>

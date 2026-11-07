@@ -43,7 +43,6 @@ const PHASE_FILTER_OPTIONS: Array<{ value: TaskMode; label: string }> = [
     { value: 'prepare', label: 'Preparing Day' },
     { value: 'both', label: 'Both' },
     { value: 'production', label: 'Production Day' },
-    { value: 'cgi', label: 'CGI Day' },
 ];
 
 const DATE_FILTER_OPTIONS = [
