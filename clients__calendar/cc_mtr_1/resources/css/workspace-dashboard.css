@@ -23,3 +23,9 @@
 .workspace-dashboard .telegram-dashboard-card { margin-bottom: 32px; }
 @media (max-width: 1200px) { .workspace-dashboard .stats-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } .workspace-dashboard .dashboard-columns { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .workspace-dashboard { padding: 24px 16px 110px; } .workspace-dashboard .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; } .workspace-dashboard .stat-card { min-height: 96px; padding: 16px; } .workspace-dashboard .stat-label { font-size: 10px; } .workspace-dashboard .dashboard-profile-avatar { width: 56px; height: 56px; flex-basis: 56px; } .workspace-dashboard .card { padding: 16px; } }
+
+.embedded-activity-layout > .sidebar, .embedded-activity-layout > .mobile-overlay, .embedded-activity-layout > .main-content > .topbar, .embedded-activity-layout > .main-content > .app-footer { display: none; }
+.embedded-activity-layout > .main-content, .embedded-activity-layout > .main-content.sidebar-collapsed { margin-left: 0; width: 100%; }
+.embedded-activity-layout > .main-content > .page-content { max-width: 1680px; padding: 24px 32px 110px; }
+.embedded-activity-layout .activity-filter-intro { padding-left: 48px; }
+@media (max-width: 600px) { .embedded-activity-layout > .main-content > .page-content { padding: 24px 16px 110px; } }

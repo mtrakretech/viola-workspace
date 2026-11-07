@@ -33,6 +33,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     const currentPath = window.location.pathname;
     const isCalendarRoute = currentPath.startsWith('/clients-calendar/calendar');
     const isEmbeddedDashboard = currentPath === '/clients-calendar/dashboard' && window.self !== window.top;
+    const isEmbeddedActivityLog = currentPath === '/clients-calendar/activity-logs' && window.self !== window.top;
     const isEmbeddedClients = /^\/clients-calendar\/clients(?:\/|$)/.test(currentPath) && window.self !== window.top;
     const currentYear = new Date().getFullYear();
     const footerText = resolveFooterText(appSettings?.footer_text, currentYear);
@@ -86,12 +87,6 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     }, [isCalendarRoute]);
 
     const adminNav = auth.isClient || auth.isProductionOnly ? [] : [
-        ...(auth.isSuperAdmin ? [{
-            name: 'Activity Log',
-            href: '/clients-calendar/activity-logs',
-            icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>,
-            permission: null,
-        }] : []),
         ...(auth.isSuperAdmin ? [{ name: 'Telegram', href: '/clients-calendar/settings/telegram', icon: <Icon name="send" />, permission: null }] : []),
         { name: 'Users', href: '/clients-calendar/users', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>, permission: 'view-users' },
         { name: 'Roles', href: '/clients-calendar/roles', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>, permission: 'view-roles' },
@@ -137,7 +132,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     };
 
     return (
-        <div className={`app-layout ${isCalendarRoute ? 'app-layout-calendar-focus' : ''} ${isEmbeddedDashboard ? 'embedded-dashboard-layout' : ''} ${isEmbeddedClients ? 'embedded-clients-layout' : ''}`}>
+        <div className={`app-layout ${isCalendarRoute ? 'app-layout-calendar-focus' : ''} ${isEmbeddedDashboard ? 'embedded-dashboard-layout' : ''} ${isEmbeddedClients ? 'embedded-clients-layout' : ''} ${isEmbeddedActivityLog ? 'embedded-activity-layout' : ''}`}>
             {/* Mobile overlay */}
             <div
                 className={`mobile-overlay ${sidebarOpen ? 'show' : ''}`}

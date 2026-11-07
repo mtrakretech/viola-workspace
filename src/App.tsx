@@ -44,7 +44,7 @@ import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log']);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('viola_theme_mode');
@@ -335,6 +335,7 @@ export default function App() {
           }}
           onOpenClients={() => setShowBriefModal(true)}
           onOpenUDrive={() => setActiveTab('assets')}
+          onOpenActivityLog={() => setActiveTab('activity-log')}
         />
       );
     }
@@ -364,6 +365,15 @@ export default function App() {
             }}
             embedded={true}
           />
+        </div>
+      );
+    }
+
+    if (activeTab === 'activity-log') {
+      return (
+        <div className="flex-1 h-full relative overflow-hidden">
+          <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white">←</button>
+          <ClientsCalendarIntegration section="activity-log" />
         </div>
       );
     }

@@ -24,11 +24,13 @@ import {
   CheckCircle2,
   HeartHandshake,
   Timer as TimerIcon,
-  KeyRound
+  KeyRound,
+  History
 } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
 import { VIOLA_CLIENTS } from '../../data/mockData';
+import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
 interface ViolaAgencyViewProps {
   onOpenSearch?: () => void;
@@ -38,6 +40,7 @@ interface ViolaAgencyViewProps {
   workspaceProps: CreativeWorkspacePanelProps;
   onOpenClients: () => void;
   onOpenUDrive: () => void;
+  onOpenActivityLog: () => void;
 }
 
 type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
@@ -127,7 +130,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   workspaceProps,
   onOpenClients,
   onOpenUDrive,
+  onOpenActivityLog,
 }) => {
+  const [canViewActivityLog, setCanViewActivityLog] = useState(false);
+  useEffect(() => {
+    let active = true;
+    workspaceRequest('session').then(session => { if (active) setCanViewActivityLog(session.user?.accountType === 'super-admin'); }).catch(() => { if (active) setCanViewActivityLog(false); });
+    return () => { active = false; };
+  }, []);
+
   // Modal states
   const [activeModal, setActiveModal] = useState<
     'services' | 'packages' | 'feedback' | 'jobs' | 'team' | 'contact' | null
@@ -164,6 +175,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const workspaceCards = [
     { title: 'Inspiration', description: 'Creative references and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Clients & Briefs', description: 'Client partners and strategic briefs', count: `${VIOLA_CLIENTS.length} clients`, icon: Users, onClick: onOpenClients },
+    ...(canViewActivityLog ? [{ title: 'Activity Log', description: 'Review workspace activity and sign-ins', count: 'View activity', icon: History, onClick: onOpenActivityLog }] : []),
     { title: 'Client Assets', description: 'Client files and creative assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
     { title: 'Viola Social Media', description: 'Official Viola channels and profiles', count: 'Open channels', icon: Globe, onClick: onOpenSocial },
     { title: 'Viola Wedding Package', description: 'Custom creative package for wedding events', count: 'Explore package', icon: HeartHandshake, onClick: () => setActiveModal('packages') },

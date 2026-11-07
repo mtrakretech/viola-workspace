@@ -2,7 +2,7 @@ import React from 'react';
 
 const sections: Record<string, string> = {
   calendar: 'calendar', dashboard: 'dashboard', production: 'production-team',
-  management: 'tasks', reports: 'reports', clients: 'clients',
+  management: 'tasks', reports: 'reports', clients: 'clients', 'activity-log': 'activity-logs',
 };
 
 export function ClientsCalendarIntegration({ section = 'calendar' }: { section?: string }) {
