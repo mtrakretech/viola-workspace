@@ -1,4 +1,4 @@
-import ClientLogoSet from '@/Components/ClientLogoSet';
+import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { PageProps, Client } from '@/types';
@@ -180,46 +180,20 @@ export default function ClientsIndex() {
 
             <ClientFilters value={filters} onChange={setFilters} count={filteredClients.length} total={clients.length} month={new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'Asia/Baghdad' })} />
             {filteredClients.length === 0 && <div className="empty-state"><Icon name="building" size={36} /><h2 className="empty-state-title">No matching clients</h2><p className="empty-state-text">Try a different search or clear your filters.</p><button className="btn btn-secondary" onClick={() => setFilters({ ...emptyClientFilters })}>Clear filters</button></div>}
-            {/* Client Cards Grid */}
-            <div className="clients-grid">
+            <div className="workspace-client-folders">
                 {filteredClients.map((client: Client) => (
-                    <div key={client.id} className="card client-card">
-                        <div
-                            className="client-card-header"
-                            onClick={() => router.get(`/clients-calendar/clients/${client.id}`)}
-                        >
-                            <div className="client-card-top">
-                                <ClientLogoSet client={client} size="md" />
-                                <span className={`badge client-card-status ${client.is_active ? 'badge-success' : 'badge-danger'} `}>
-                                    {client.is_active ? 'Active' : 'Inactive'}
-                                </span>
-                            </div>
-                            <div className="client-card-copy">
-                                <div className="client-card-title">{client.name}</div>
-                                <div className="client-card-meta">
-                                    {client.tasks_count || 0} tasks
-                                </div>
-                            </div>
-                        </div>
-                        {client.description && (
-                            <p className="client-card-description">
-                                {client.description}
-                            </p>
-                        )}
-                        <div className="client-monthly-targets" aria-label="Monthly planned quantities">
-                            {[
-                                { label: 'Reels', value: client.monthly_reels },
-                                { label: 'Posts', value: client.monthly_posts },
-                                { label: 'Stories', value: client.monthly_stories },
-                            ].map(item => <div key={item.label}><span>{item.label}</span><strong>{item.value ?? 0}</strong></div>)}
-                        </div>
-                        {auth.isSuperAdmin && (
-                            <div className="client-card-actions">
-                                <button className="btn btn-ghost btn-sm" onClick={() => openEdit(client)}><Icon name="edit" /> Edit</button>
-                                <button className="btn btn-ghost btn-sm" onClick={() => handleDelete(client.id)} style={{ color: 'var(--color-danger)' }}><Icon name="trash" /> Delete</button>
-                            </div>
-                        )}
-                    </div>
+                    <article key={client.id} className="workspace-client-folder">
+                        <button type="button" className="workspace-client-open" onClick={() => router.get(`/clients-calendar/clients/${client.id}`)} aria-label={`Open ${client.name}`}>
+                            <svg viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="none"><path d="M 20 58 C 20 47 30 37 42 37 L 112 37 L 136 58 L 278 58 C 290 58 300 67 300 78 L 300 199 C 300 211 290 220 278 220 L 42 220 C 30 220 20 211 20 199 Z" /></svg>
+                            <ClientPrimaryLogo client={client} className="workspace-client-logo" />
+                            <span className="workspace-client-copy">
+                                <strong>{client.name}</strong>
+                                <span>{client.monthly_posts ?? 0} Posts · {client.monthly_reels ?? 0} Reels · {client.monthly_stories ?? 0} Stories</span>
+                                <small>{client.tasks_count ?? 0} tasks · {client.is_active ? 'Active' : 'Inactive'}</small>
+                            </span>
+                        </button>
+                        {auth.isSuperAdmin && <details className="workspace-client-menu"><summary aria-label={`Options for ${client.name}`}>⋮</summary><div><button type="button" onClick={() => openEdit(client)}>Edit client</button><button type="button" onClick={() => handleDelete(client.id)}>Delete client</button></div></details>}
+                    </article>
                 ))}
             </div>
 

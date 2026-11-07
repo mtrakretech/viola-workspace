@@ -24,7 +24,6 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
-import { HomeDashboard } from './components/home/HomeDashboard';
 import { ProfileView } from './components/profile/ProfileView';
 import { ViolaAgencyView } from './components/viola/ViolaAgencyView';
 import { ViolaAIIntegration } from './components/ai/ViolaAIIntegration';
@@ -35,7 +34,6 @@ import { ProductionTeamView } from './components/production/ProductionTeamView';
 // Modals
 import { ClientBriefModal } from './components/tools/ClientBriefModal';
 import { ClientAssetsModal } from './components/tools/ClientAssetsModal';
-import { UDriveView } from './components/udrive/UDriveView';
 import { CalendarReports } from './components/tools/CalendarReports';
 import { RoleWorkspaceView } from './components/roles/RoleWorkspaceView';
 import { CalendarModal } from './components/tools/CalendarModal';
@@ -109,7 +107,7 @@ export default function App() {
     return INITIAL_CALENDAR_EVENTS;
   });
   useEffect(() => { try { localStorage.setItem('viola_calendar_events', JSON.stringify(calendarEvents)); } catch { console.warn('Calendar changes could not be saved to browser storage.'); } }, [calendarEvents]);
-  const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'dashboard', 'production', 'management', 'reports']);
+  const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'production', 'management', 'reports']);
   const [clientBrief, setClientBrief] = useState<ClientBriefData>(INITIAL_CLIENT_BRIEF);
   const [notifications, setNotifications] = useState<ViolaNotification[]>(INITIAL_NOTIFICATIONS);
   const [inspirationItems, setInspirationItems] = useState<InspirationItem[]>(INITIAL_INSPIRATION_ITEMS);
@@ -215,18 +213,6 @@ export default function App() {
     setClientFiles([newFile, ...clientFiles]);
   };
 
-  const handleAddClient = (newClient: ViolaClient) => {
-    setClients((prev) => {
-      const next = [...prev, newClient];
-      try {
-        localStorage.setItem('viola_clients', JSON.stringify(next));
-      } catch {
-        // Keep the new client for the current session when storage is unavailable.
-      }
-      return next;
-    });
-  };
-
   const handleUploadNewVersion = (fileId: string, note: string) => {
     setClientFiles((prev) =>
       prev.map((f) => {
@@ -328,7 +314,7 @@ export default function App() {
 
     if (activeTab === 'feed') {
       return (
-        <HomeDashboard onOpenCalendar={() => { setCalendarSection('calendar'); setActiveTab('calendar'); }} />
+        <ClientsCalendarIntegration section="dashboard" />
       );
     }
 
@@ -385,15 +371,8 @@ export default function App() {
     if (activeTab === 'assets') {
       return (
         <div className="flex-1 h-full relative overflow-hidden">
-          <UDriveView
-            clients={clients}
-            files={clientFiles}
-            onClose={() => setActiveTab('feed')}
-            onUploadFile={handleUploadFile}
-            onUploadNewVersion={handleUploadNewVersion}
-            onToggleArchive={handleToggleArchiveFile}
-            onAddClient={handleAddClient}
-          />
+          <button type="button" onClick={() => setActiveTab('feed')} aria-label="Back to home" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white">←</button>
+          <ClientsCalendarIntegration section="clients" />
         </div>
       );
     }

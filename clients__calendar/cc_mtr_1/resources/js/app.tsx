@@ -7,6 +7,8 @@ import '../css/workspaces.css';
 import '../css/responsive-refresh.css';
 import '../css/calendar-toolbar.css';
 import '../css/telegram-settings.css';
+import '../css/workspace-dashboard.css';
+import '../css/workspace-clients.css';
 import './bootstrap';
 
 import { createInertiaApp } from '@inertiajs/react';

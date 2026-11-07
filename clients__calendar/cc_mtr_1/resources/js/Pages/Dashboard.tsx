@@ -92,6 +92,7 @@ export default function Dashboard() {
         <AuthenticatedLayout title="Dashboard">
             <Head title="Dashboard" />
 
+            <div className="workspace-dashboard">
             <div className="dashboard-welcome">
                 <Link href="/clients-calendar/profile" className="dashboard-profile-avatar" aria-label="View your profile">
                     {auth.user.avatar_url ? <img src={auth.user.avatar_url} alt={`${auth.user.name} profile`} /> : auth.user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
@@ -172,13 +173,14 @@ export default function Dashboard() {
                     </div>
                 </div>
             )}
+            </div>
         </AuthenticatedLayout>
     );
 }
 
 function StatCard({ label, value }: { label: string; value: number }) {
     return (
-        <div className="stat-card">
+        <div className={`stat-card ${label === "Completed" ? "stat-completed" : label === "Pending" ? "stat-pending" : ""}`}>
             <div>
                 <div className="stat-value">{value}</div>
                 <div className="stat-label">{label}</div>

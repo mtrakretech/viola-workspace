@@ -32,6 +32,8 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
 
     const currentPath = window.location.pathname;
     const isCalendarRoute = currentPath.startsWith('/clients-calendar/calendar');
+    const isEmbeddedDashboard = currentPath === '/clients-calendar/dashboard' && window.self !== window.top;
+    const isEmbeddedClients = /^\/clients-calendar\/clients(?:\/|$)/.test(currentPath) && window.self !== window.top;
     const currentYear = new Date().getFullYear();
     const footerText = resolveFooterText(appSettings?.footer_text, currentYear);
 
@@ -83,28 +85,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
         return () => window.removeEventListener('resize', handleResize);
     }, [isCalendarRoute]);
 
-    const mainNav: { name: string; href: string; icon: ReactNode; permission: string | null }[] = auth.isProductionOnly ? [] : [
-        { name: 'Dashboard', href: '/clients-calendar/dashboard', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>, permission: null },
-        { name: 'Calendar', href: '/clients-calendar/calendar', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>, permission: null },
-        ...(!auth.isClient ? [{
-            name: 'Tasks',
-            href: '/clients-calendar/tasks',
-            icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>,
-            permission: null,
-        }] : []),
-    ];
-
-    if (!auth.isClient && (auth.isSuperAdmin || auth.permissions.includes('view-production-team'))) {
-        mainNav.push({ name: 'Production Team', href: '/clients-calendar/production-team', icon: <img className="sidebar-flaticon" src="/clients-calendar/icons/cam-recorder-flaticon.png" alt="" />, permission: 'view-production-team' });
-    }
-
     const adminNav = auth.isClient || auth.isProductionOnly ? [] : [
-        ...(auth.isSuperAdmin ? [{
-            name: 'Reports',
-            href: '/clients-calendar/reports',
-            icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>,
-            permission: null,
-        }] : []),
         ...(auth.isSuperAdmin ? [{
             name: 'Activity Log',
             href: '/clients-calendar/activity-logs',
@@ -112,7 +93,6 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
             permission: null,
         }] : []),
         ...(auth.isSuperAdmin ? [{ name: 'Telegram', href: '/clients-calendar/settings/telegram', icon: <Icon name="send" />, permission: null }] : []),
-        { name: 'Clients', href: '/clients-calendar/clients', icon: <img className="sidebar-flaticon" src="/clients-calendar/icons/briefcase-flaticon.png" alt="" />, permission: 'view-clients' },
         { name: 'Users', href: '/clients-calendar/users', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>, permission: 'view-users' },
         { name: 'Roles', href: '/clients-calendar/roles', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>, permission: 'view-roles' },
         { name: 'Settings', href: '/clients-calendar/settings', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>, permission: 'view-settings' },
@@ -157,7 +137,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     };
 
     return (
-        <div className={`app-layout ${isCalendarRoute ? 'app-layout-calendar-focus' : ''}`}>
+        <div className={`app-layout ${isCalendarRoute ? 'app-layout-calendar-focus' : ''} ${isEmbeddedDashboard ? 'embedded-dashboard-layout' : ''} ${isEmbeddedClients ? 'embedded-clients-layout' : ''}`}>
             {/* Mobile overlay */}
             <div
                 className={`mobile-overlay ${sidebarOpen ? 'show' : ''}`}
@@ -183,19 +163,6 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                 </div>
 
                 <nav className="sidebar-nav">
-                    <div className="sidebar-section-label">Menu</div>
-                    {mainNav.map((item) => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className={`sidebar-nav-item ${isActive(item.href) ? 'active' : ''}`}
-                            title={sidebarCollapsed ? item.name : undefined}
-                        >
-                            <span className="icon">{item.icon}</span>
-                            <span className="sidebar-nav-text">{item.name}</span>
-                        </Link>
-                    ))}
-
                     {filteredAdminNav.length > 0 && (
                         <>
                             <div className="sidebar-section-label">Management</div>

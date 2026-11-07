@@ -141,7 +141,6 @@ export const BottomTabBar: React.FC<{
           <>
             {[
               { id: 'back', icon: ArrowLeft, label: 'Back to main navigation' },
-              { id: 'dashboard', icon: Home, label: 'Calendar dashboard' },
               { id: 'calendar', icon: Calendar, label: 'Calendar' },
               { id: 'production', icon: Clapperboard, label: 'Production team' },
               { id: 'management', icon: ListTodo, label: 'Tasks and team' },
