@@ -25,7 +25,8 @@ import {
   HeartHandshake,
   Timer as TimerIcon,
   KeyRound,
-  History
+  History,
+  ShieldCheck
 } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
@@ -42,6 +43,8 @@ interface ViolaAgencyViewProps {
   onOpenUDrive: () => void;
   onOpenActivityLog: () => void;
   onOpenTelegram: () => void;
+  onOpenUsers: () => void;
+  onOpenRoles: () => void;
 }
 
 type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
@@ -133,11 +136,22 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenUDrive,
   onOpenActivityLog,
   onOpenTelegram,
+  onOpenUsers,
+  onOpenRoles,
 }) => {
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
+  const [canViewUsers, setCanViewUsers] = useState(false);
+  const [canViewRoles, setCanViewRoles] = useState(false);
   useEffect(() => {
     let active = true;
-    workspaceRequest('session').then(session => { if (active) setCanViewActivityLog(session.user?.accountType === 'super-admin'); }).catch(() => { if (active) setCanViewActivityLog(false); });
+    workspaceRequest('session').then(session => {
+      if (!active) return;
+      const user = session.user;
+      const isAdmin = user?.accountType === 'super-admin';
+      setCanViewActivityLog(isAdmin);
+      setCanViewUsers(isAdmin || (user?.accountType === 'employee' && Array.isArray(user.permissions) && user.permissions.includes('view-users')));
+      setCanViewRoles(isAdmin || (user?.accountType === 'employee' && Array.isArray(user.permissions) && user.permissions.includes('view-roles')));
+    }).catch(() => { if (active) { setCanViewActivityLog(false); setCanViewUsers(false); setCanViewRoles(false); } });
     return () => { active = false; };
   }, []);
 
@@ -179,6 +193,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { title: 'Clients & Briefs', description: 'Client partners and strategic briefs', count: `${VIOLA_CLIENTS.length} clients`, icon: Users, onClick: onOpenClients },
     ...(canViewActivityLog ? [{ title: 'Activity Log', description: 'Review workspace activity and sign-ins', count: 'View activity', icon: History, onClick: onOpenActivityLog }] : []),
     ...(canViewActivityLog ? [{ title: 'Telegram', description: 'Manage production alerts and delivery', count: 'Notification settings', icon: Send, onClick: onOpenTelegram }] : []),
+    ...(canViewUsers ? [{ title: 'Users', description: 'Manage workspace users and access', count: 'Manage users', icon: Users, onClick: onOpenUsers }] : []),
+    ...(canViewRoles ? [{ title: 'Roles', description: 'Manage roles and permissions', count: 'Manage roles', icon: ShieldCheck, onClick: onOpenRoles }] : []),
     { title: 'Client Assets', description: 'Client files and creative assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
     { title: 'Viola Social Media', description: 'Official Viola channels and profiles', count: 'Open channels', icon: Globe, onClick: onOpenSocial },
     { title: 'Viola Wedding Package', description: 'Custom creative package for wedding events', count: 'Explore package', icon: HeartHandshake, onClick: () => setActiveModal('packages') },
