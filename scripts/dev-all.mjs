@@ -35,6 +35,8 @@ const services = [
   { name: 'Calendar', port: 3002, script: 'dev:calendar', check: () => checkHttp('http://127.0.0.1:3002/clients-calendar/workspace/session', async (r) => Object.hasOwn(await r.json(), 'user')) },
   { name: 'AI', port: 3001, script: 'dev:ai', check: () => checkHttp('http://127.0.0.1:3001/api/health', async (r) => (await r.json()).status === 'ok') },
   { name: 'Logo', port: 3003, script: 'dev:logo', check: () => checkHttp('http://127.0.0.1:3003/api/health', async (r) => (await r.json()).database === true) },
+  { name: 'Branding', port: 3004, script: 'dev:branding', check: async () => { try { const r = await fetch('http://127.0.0.1:3004/', { signal: AbortSignal.timeout(2000) }); return r.status === 403 && (await r.text()).includes('Viola Workspace super administrators'); } catch { return false; } } },
+  { name: 'Report', port: 3005, script: 'dev:report', check: async () => { try { const r = await fetch('http://127.0.0.1:3005/', { signal: AbortSignal.timeout(2000) }); return r.status === 401 && (await r.text()).includes('Workspace sign-in required'); } catch { return false; } } },
   { name: 'Workspace', port: 3000, script: 'dev:web', check: () => checkHttp('http://127.0.0.1:3000/', async (r) => (await r.text()).includes('Viola Workspace')) },
 ];
 
@@ -82,6 +84,8 @@ try {
   for (const file of ['node_modules/vite/bin/vite.js', 'viola-ai/node_modules/next/dist/bin/next', 'logo-viola/node_modules/better-sqlite3', 'clients__calendar/cc_mtr_1/vendor/autoload.php', '.local-runtime/php/php', '.local-runtime/mysql/bin/mysqld']) {
     if (!existsSync(path.join(root, file))) throw new Error(`Missing ${file}. Install or restore the local dependencies; see CALENDAR_INTEGRATION.md.`);
   }
+  if (!existsSync(path.join(process.env.HOME, 'branding-viola-local-data/branding.sqlite'))) throw new Error('Branding local data missing. Restore it outside the checkout; see branding-viola/README.md.');
+  if (!existsSync(path.join(process.env.HOME, 'viola-report-local-data/report-studio.sqlite'))) throw new Error('Report local data missing. Restore it outside the checkout; see clientreport_violakrd/README.md.');
   console.log('[Logo] Building the logo app…');
   const build = spawnSync('npx', ['-y', '-p', 'node@22', '-c', 'npm run build'], { cwd: path.join(root, 'logo-viola'), stdio: 'inherit' });
   if (build.status !== 0) throw new Error('Logo app build failed. Check the output above.');

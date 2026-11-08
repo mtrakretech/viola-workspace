@@ -51,6 +51,9 @@ interface ViolaAgencyViewProps {
   onOpenCalendarSettings: () => void;
   onOpenLogoBrief: () => void;
   onOpenSocialBrief: () => void;
+  onOpenGoogleMapsReview: () => void;
+  onOpenBrandingPresentation: () => void;
+  onOpenMonthlyReport: () => void;
 }
 
 type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
@@ -85,7 +88,7 @@ const STUDIO_TOOLS: StudioTool[] = [
     { name: 'engagement', label: 'Engagements', type: 'number', placeholder: '0' },
     { name: 'insights', label: 'Insights', type: 'textarea', placeholder: 'What performed well? What should change?' },
   ] },
-  { id: 'google-maps-review', title: 'Review Google Maps', description: 'Track a location review and follow-up', icon: MapPin, fields: [
+  { id: 'google-maps-review', title: 'Review Google Maps', description: 'Open the Viola Google review page', icon: MapPin, fields: [
     { name: 'business', label: 'Business / location', type: 'text', placeholder: 'Business name' },
     { name: 'mapsLink', label: 'Google Maps link', type: 'url', placeholder: 'https://maps.google.com/…' },
     { name: 'rating', label: 'Rating (1–5)', type: 'number', placeholder: '5' },
@@ -165,6 +168,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenCalendarSettings,
   onOpenLogoBrief,
   onOpenSocialBrief,
+  onOpenGoogleMapsReview,
+  onOpenBrandingPresentation,
+  onOpenMonthlyReport,
 }) => {
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
   const [canViewUsers, setCanViewUsers] = useState(false);
@@ -263,6 +269,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const selectedStudioTool = STUDIO_TOOLS.find((tool) => tool.id === activeStudioTool);
 
   const openStudioTool = (toolId: StudioToolId) => {
+    if (toolId === 'monthly-report') { onOpenMonthlyReport(); return; }
+    if (toolId === 'brand-presentation') { onOpenBrandingPresentation(); return; }
+    if (toolId === 'google-maps-review') { onOpenGoogleMapsReview(); return; }
     if (toolId === 'logo-branding-brief') { onOpenLogoBrief(); return; }
     if (toolId === 'social-media-brief') { onOpenSocialBrief(); return; }
     setToolDraft({});

@@ -1,0 +1,9 @@
+[submodule "branding-viola"]
+	path = branding-viola
+	url = https://github.com/mtrakretech/branding-viola.git
+[submodule "clientreport_violakrd"]
+	path = clientreport_violakrd
+	url = https://github.com/mtrakretech/clientreport_violakrd.git
+[submodule "review_viola"]
+	path = review_viola
+	url = https://github.com/mtrakretech/review-viola.git

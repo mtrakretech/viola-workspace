@@ -13,7 +13,7 @@ export default defineConfig(() => {
     server: {
       // Serve the embedded AI app through the workspace origin in local development.
       // Next.js owns these routes; the workspace itself is a single-page Vite app.
-      proxy: { '/clients-calendar': { target: 'http://127.0.0.1:3002' }, '/logo-brief': { target: 'http://127.0.0.1:3003', rewrite: (path) => path.replace(/^\/logo-brief/, '') }, '/flux': { target: 'http://127.0.0.1:3002' }, '/livewire': { target: 'http://127.0.0.1:3002' }, ...Object.fromEntries(
+      proxy: { '/clients-calendar': { target: 'http://127.0.0.1:3002' }, '/logo-brief': { target: 'http://127.0.0.1:3003', rewrite: (path) => path.replace(/^\/logo-brief/, '') }, '/branding-presentation': { target: 'http://127.0.0.1:3004', rewrite: (path) => path.replace(/^\/branding-presentation/, '') || '/' }, '/monthly-report': { target: 'http://127.0.0.1:3005', rewrite: (path) => path.replace(/^\/monthly-report/, '') || '/' }, '/flux': { target: 'http://127.0.0.1:3002' }, '/livewire': { target: 'http://127.0.0.1:3002' }, ...Object.fromEntries(
         ['^/chat(?:/|\\?|$)', '^/login(?:/|\\?|$)', '^/signup(?:/|\\?|$)', '^/pending-approval(?:/|\\?|$)', '^/memory(?:/|\\?|$)', '^/developer(?:/|\\?|$)', '^/admin(?:/|\\?|$)', '^/api(?:/|\\?|$)', '^/mcp(?:/|\\?|$)', '^/_next(?:/|\\?|$)']
           .map((route) => [route, { target: 'http://127.0.0.1:3001', ws: true }]),
       ) },

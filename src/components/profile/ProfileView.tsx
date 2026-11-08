@@ -49,6 +49,8 @@ interface ProfileViewProps {
   onToggleTheme: () => void;
   onSetThemeMode?: (mode: 'system' | 'light' | 'dark') => void;
   onOpenBrief: () => void;
+  onOpenBranding: () => void;
+  onOpenReport: () => void;
   onOpenAssets: () => void;
   onOpenCalendar: () => void;
   onOpenInspiration?: () => void;
@@ -77,6 +79,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onToggleTheme,
   onSetThemeMode,
   onOpenBrief,
+  onOpenBranding,
+  onOpenReport,
   onOpenAssets,
   onOpenCalendar,
   onOpenInspiration,
@@ -499,6 +503,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* GROUP A: GENERAL */}
             <div className="space-y-2">
               <div className="rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/60 shadow-sm">
+                <button type="button" onClick={onOpenBranding} className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white">Branding Presentation access</h4><p className="text-[11px] text-zinc-500">Workspace super admins; clients use presentation links</p></div><ChevronRight size={16} className="text-zinc-400" />
+                </button>
+                <button type="button" onClick={onOpenReport} className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white">Monthly Report access</h4><p className="text-[11px] text-zinc-500">Shared reporting workspace for signed-in users</p></div><ChevronRight size={16} className="text-zinc-400" />
+                </button>
                 {(account?.accountType === 'super-admin' || account?.permissions.includes('view-users') || account?.permissions.includes('view-roles')) && <button type="button" onClick={() => { setBriefAccessPage(null); setActiveSubScreen('social-brief-access'); }} className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
                   <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white">Social Media Brief access</h4><p className="text-[11px] text-zinc-500">Manage users and roles for client briefs</p></div><ChevronRight size={16} className="text-zinc-400" />
                 </button>}
