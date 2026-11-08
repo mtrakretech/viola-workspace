@@ -16,11 +16,21 @@ export async function workspaceRequest(path: string, body?: object) {
   return data;
 }
 
-export async function connectWorkspaceAI() {
-  const { csrfToken } = await fetch('/api/auth/csrf').then(r => r.json());
+let aiConnection: Promise<void> | null = null;
+export function connectWorkspaceAI() {
+  if (aiConnection) return aiConnection;
+  const attempt = connectWorkspaceAIOnce();
+  aiConnection = attempt;
+  void attempt.finally(() => { if (aiConnection === attempt) aiConnection = null; }).catch(() => {});
+  return attempt;
+}
+
+async function connectWorkspaceAIOnce() {
+  const { csrfToken } = await fetch('/api/auth/csrf', { signal: AbortSignal.timeout(12000) }).then(r => { if (!r.ok) throw new Error('AI service is unavailable.'); return r.json(); });
   const response = await fetch('/api/auth/callback/workspace', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Auth-Return-Redirect': '1' },
     body: new URLSearchParams({ csrfToken, callbackUrl: window.location.origin, json: 'true' }),
+    signal: AbortSignal.timeout(12000),
   });
   const result = await response.json();
   if (!response.ok || result.url?.includes('error=')) throw new Error('Your Workspace account has no active matching AI account. Contact your administrator to review the account match.');

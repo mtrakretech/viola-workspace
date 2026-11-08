@@ -1,0 +1,29 @@
+{
+  "resources/css/app.css": {
+    "file": "assets/app-BfkqCAz2.css",
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/fonts/ViolaEng-Light.ttf": {
+    "file": "assets/ViolaEng-Light-Cpc0J0k0.ttf",
+    "src": "resources/fonts/ViolaEng-Light.ttf"
+  },
+  "resources/fonts/ViolaEng-Medium.ttf": {
+    "file": "assets/ViolaEng-Medium-DLcGJcNg.ttf",
+    "src": "resources/fonts/ViolaEng-Medium.ttf"
+  },
+  "resources/fonts/ViolaKrd-Bold.ttf": {
+    "file": "assets/ViolaKrd-Bold-ncY-C_60.ttf",
+    "src": "resources/fonts/ViolaKrd-Bold.ttf"
+  },
+  "resources/fonts/ViolaKrd-Regular.ttf": {
+    "file": "assets/ViolaKrd-Regular-lMwaJfby.ttf",
+    "src": "resources/fonts/ViolaKrd-Regular.ttf"
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-BH_nS5MC.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  }
+}

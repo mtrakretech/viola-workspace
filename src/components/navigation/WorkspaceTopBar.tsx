@@ -17,13 +17,8 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
       
       {/* Left: Viola Brand Monogram + Breadcrumb Title */}
       <div className="flex items-center gap-3 min-w-0">
-        {/* Luxury Gold Monogram */}
-        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-[#f4e8be] via-amber-300 to-[#e8d99f] p-[1.5px] shadow-sm shadow-[#f4e8be]/30 shrink-0">
-          <div className="w-full h-full rounded-[14px] bg-white dark:bg-[#0C0812] flex items-center justify-center">
-            <span className="font-display font-black text-base sm:text-lg text-amber-700 dark:text-[#f4e8be]">
-              V
-            </span>
-          </div>
+        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#f4e8be] flex items-center justify-center shrink-0">
+          <img src="/viola-mark.svg" alt="" className="w-1/2 h-1/2 object-contain" />
         </div>
 
         <div className="min-w-0">

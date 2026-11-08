@@ -10,6 +10,7 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         $permissions = [
+            ['name' => 'Manage Social Media Briefs', 'slug' => 'manage-social-briefs', 'group' => 'Social Media Brief'],
             // User management
             ['name' => 'View Users', 'slug' => 'view-users', 'group' => 'Users'],
             ['name' => 'Create Users', 'slug' => 'create-users', 'group' => 'Users'],

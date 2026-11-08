@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Viola Agency">
+  <rect width="64" height="64" rx="8" fill="#5b2d82"/>
+  <path d="M15 18h8l9 26 9-26h8L36 50h-8L15 18Z" fill="#ffffff"/>
+  <path d="M41 42H29l3-7h10l3 7h-4Z" fill="#c79b45"/>
+</svg>

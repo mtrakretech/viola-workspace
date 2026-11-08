@@ -34,3 +34,20 @@ Route::post('/workspace/logout', function (Request $request) {
 });
 
 Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()]));
+
+Route::middleware('auth')->group(function () {
+    Route::get('/workspace/card-order', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        return response()->json(['order' => $request->user()->workspace_card_order ?? []]);
+    });
+
+    Route::post('/workspace/card-order', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        $validated = $request->validate([
+            'order' => ['required', 'array', 'max:100'],
+            'order.*' => ['required', 'string', 'max:100', 'distinct'],
+        ]);
+        $request->user()->forceFill(['workspace_card_order' => $validated['order']])->save();
+        return response()->json(['order' => $validated['order']]);
+    });
+});

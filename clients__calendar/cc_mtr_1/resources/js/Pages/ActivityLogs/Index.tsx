@@ -86,14 +86,14 @@ export default function ActivityLogsIndex() {
         <Head title="Activity Log" />
         <section className="card activity-filter-card">
             <div className="activity-filter-heading">
-                <div className="activity-filter-intro"><h1 className="card-title">Activity Log</h1><p className="batch-task-help">User actions, sign-ins, time, IP address, and browser/device information. Updates automatically every 5 seconds.</p></div>
+                <div className="activity-filter-intro"><h1 className="card-title">Activity log</h1><p className="batch-task-help">Recent workspace activity, updated automatically.</p></div>
                 <span className="badge badge-success activity-live-status">Live · checked {updatedAt.toLocaleTimeString()}</span>
             </div>
             <div className="activity-filters">
                 <label>From (date &amp; time)<input className="form-input" type="datetime-local" value={filters.from} onChange={event => update('from', event.target.value)} /></label>
                 <label>To (date &amp; time)<input className="form-input" type="datetime-local" value={filters.to} onChange={event => update('to', event.target.value)} /></label>
-                <label>User<select className="form-input" value={filters.user_id} onChange={event => update('user_id', event.target.value)}><option value="">All users</option>{props.users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
-                <label>Category<select className="form-input" value={filters.category} onChange={event => update('category', event.target.value)}><option value="">All categories</option>{props.categories.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
+                <label>User<select className="form-input form-select" value={filters.user_id} onChange={event => update('user_id', event.target.value)}><option value="">All users</option>{props.users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
+                <label>Category<select className="form-input form-select" value={filters.category} onChange={event => update('category', event.target.value)}><option value="">All categories</option>{props.categories.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
                 <label>Search user, IP, action<input className="form-input" type="search" value={filters.search} onChange={event => update('search', event.target.value)} placeholder="Search…" /></label>
             </div>
             <div className="activity-filter-actions"><button className="btn btn-secondary" type="button" onClick={clearFilters}>Reset filters</button></div>

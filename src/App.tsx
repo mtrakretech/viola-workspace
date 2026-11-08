@@ -45,7 +45,9 @@ import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 import { ArrowLeft, PenTool } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'social-brief', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
+  const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
+  useEffect(() => { if (activeTab === 'ai') setAiVisited(true); }, [activeTab]);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('viola_theme_mode');
@@ -312,6 +314,13 @@ export default function App() {
   const renderTabContent = () => {
     if (activeTab === 'calendar') return <ClientsCalendarIntegration section={calendarSection} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
+    if (activeTab === 'social-brief') return <div className="flex flex-col flex-1 min-h-0">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#100e17]">
+        <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10"><ArrowLeft size={20} /></button>
+        <div><h1 className="text-base font-bold">Social Media Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400">Manage client briefs and invitation links</p></div>
+      </header>
+      <iframe title="Social Media Brief" src="/clients-calendar/social-brief/admin/submissions" className="w-full flex-1 min-h-0 border-0 bg-white" />
+    </div>;
     if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
       <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#100e17]">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10"><ArrowLeft size={20} /></button>
@@ -327,36 +336,7 @@ export default function App() {
       );
     }
 
-    if (activeTab === 'viola') {
-      return (
-        <ViolaAgencyView
-          onOpenSearch={() => setShowUniversalSearch(true)}
-          onOpenNotifications={() => setShowNotificationCenter(true)}
-          onOpenSocial={() => setShowSocialModal(true)}
-          unreadNotifCount={totalUnreadNotifs}
-          workspaceProps={{
-            inspirationItems,
-            clientFiles,
-            clientBrief,
-            onOpenInspiration: handleOpenInspiration,
-            onOpenBrief: () => setShowBriefModal(true),
-            onOpenAssets: () => setShowAssetsModal(true),
-          }}
-          onOpenClients={() => setShowBriefModal(true)}
-          onOpenUDrive={() => setActiveTab('assets')}
-          onOpenActivityLog={() => setActiveTab('activity-log')}
-          onOpenTelegram={() => setActiveTab('telegram-settings')}
-          onOpenUsers={() => setActiveTab('users')}
-          onOpenRoles={() => setActiveTab('roles')}
-          onOpenCalendarSettings={() => setActiveTab('calendar-settings')}
-          onOpenLogoBrief={() => setActiveTab('logo-brief')}
-        />
-      );
-    }
-
-    if (activeTab === 'ai') {
-      return <ViolaAIIntegration workspaceClients={clients} />;
-    }
+    if (activeTab === 'ai') return null;
 
     if (activeTab === 'inspiration') {
       return (
@@ -407,7 +387,7 @@ export default function App() {
           isDark={isDark}
           onToggleTheme={handleToggleTheme}
           onSetThemeMode={handleSetThemeMode}
-          onOpenBrief={() => setShowBriefModal(true)}
+          onOpenBrief={() => setActiveTab('social-brief')}
           onOpenAssets={() => setShowAssetsModal(true)}
           onOpenCalendar={() => setShowCalendarModal(true)}
           onOpenInspiration={() => handleOpenInspiration()}
@@ -449,8 +429,26 @@ export default function App() {
       />
 
       {/* Dynamic Viewport */}
-      <main className={`flex-1 overflow-hidden relative flex flex-col ${isDark ? 'bg-[#0A0A0B] text-zinc-100' : 'bg-[#FAF7FC] text-zinc-900'} transition-colors`}>
+      <main className={`flex-1 min-h-0 overflow-hidden relative flex flex-col ${isDark ? 'bg-[#0A0A0B] text-zinc-100' : 'bg-[#FAF7FC] text-zinc-900'} transition-colors`}>
         {renderTabContent()}
+        <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
+          <ViolaAgencyView
+            onOpenSearch={() => setShowUniversalSearch(true)}
+            onOpenNotifications={() => setShowNotificationCenter(true)}
+            onOpenSocial={() => setShowSocialModal(true)}
+            unreadNotifCount={totalUnreadNotifs}
+            workspaceProps={{ inspirationItems, clientFiles, clientBrief, onOpenInspiration: handleOpenInspiration, onOpenBrief: () => setShowBriefModal(true), onOpenAssets: () => setShowAssetsModal(true) }}
+            onOpenUDrive={() => setActiveTab('assets')}
+            onOpenActivityLog={() => setActiveTab('activity-log')}
+            onOpenTelegram={() => setActiveTab('telegram-settings')}
+            onOpenUsers={() => setActiveTab('users')}
+            onOpenRoles={() => setActiveTab('roles')}
+            onOpenCalendarSettings={() => setActiveTab('calendar-settings')}
+            onOpenLogoBrief={() => setActiveTab('logo-brief')}
+            onOpenSocialBrief={() => setActiveTab('social-brief')}
+          />
+        </div>
+        {(aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><ViolaAIIntegration workspaceClients={clients} active={activeTab === 'ai'} /></div>}
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}
@@ -495,7 +493,7 @@ export default function App() {
           files={clientFiles}
           feedItems={feedItems}
           inspirationItems={inspirationItems}
-          onOpenBrief={() => setShowBriefModal(true)}
+          onOpenBrief={() => setActiveTab('social-brief')}
           onOpenAssets={() => setShowAssetsModal(true)}
           onOpenCalendar={() => { setCalendarSection('calendar'); setActiveTab('calendar'); }}
           onOpenProduction={() => { setCalendarSection('production'); setActiveTab('calendar'); }}

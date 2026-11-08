@@ -8,11 +8,76 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\WorkType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class BatchTaskPlanningTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_files_up_to_fifty_megabytes_are_accepted(): void
+    {
+        Storage::fake('local');
+        [$admin, $employee, $client, $type] = $this->setupBatch();
+        $this->actingAs($admin)->post('/tasks/batch', [
+            'user_id' => $employee->id, 'client_id' => $client->id,
+            'tasks' => [['work_type_id' => $type->id, 'task_mode' => 'post', 'scheduled_date' => '2026-10-15', 'files' => [UploadedFile::fake()->create('large.pdf', 50 * 1024, 'application/pdf')]]],
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('task_references', 1);
+    }
+
+    public function test_image_previews_require_the_assignee_or_an_admin(): void
+    {
+        Storage::fake('local');
+        [$admin, $employee, $client, $type] = $this->setupBatch();
+        $other = User::factory()->create();
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aXcAAAAASUVORK5CYII=');
+        $this->actingAs($admin)->post('/tasks/batch', [
+            'user_id' => $employee->id, 'client_id' => $client->id,
+            'tasks' => [['work_type_id' => $type->id, 'task_mode' => 'post', 'scheduled_date' => '2026-10-15', 'files' => [UploadedFile::fake()->createWithContent('reference.png', $png)], 'links' => ['https://example.com/one', 'https://example.com/two']]],
+        ])->assertSessionHasNoErrors();
+        $task = Task::firstOrFail();
+        $this->assertCount(3, $task->references);
+        $file = $task->references->firstWhere('kind', 'file');
+        $path = "/tasks/{$task->id}/references/{$file->id}/preview";
+        $this->actingAs($employee)->get($path)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->actingAs($other)->get($path)->assertForbidden();
+        $this->actingAs($employee)->get("/tasks/{$task->id}/references/".$task->references->firstWhere('kind', 'link')->id.'/preview')->assertNotFound();
+    }
+
+    public function test_references_are_saved_per_task_and_downloads_are_authorized(): void
+    {
+        Storage::fake('local');
+        [$admin, $employee, $client, $type] = $this->setupBatch();
+        $other = User::factory()->create();
+        $this->actingAs($admin)->post('/tasks/batch', [
+            'user_id' => $employee->id, 'client_id' => $client->id,
+            'tasks' => [
+                ['work_type_id' => $type->id, 'task_mode' => 'post', 'scheduled_date' => '2026-10-15', 'files' => [UploadedFile::fake()->create('brief.pdf', 20, 'application/pdf')], 'links' => ['https://example.com/reference']],
+                ['work_type_id' => $type->id, 'task_mode' => 'post', 'scheduled_date' => '2026-10-16'],
+            ],
+        ])->assertSessionHasNoErrors();
+        [$task, $second] = Task::orderBy('id')->get()->all();
+        $this->assertCount(2, $task->references);
+        $this->assertCount(0, $second->references);
+        $file = $task->references->firstWhere('kind', 'file');
+        Storage::disk('local')->assertExists($file->value);
+        $this->actingAs($employee)->get("/tasks/{$task->id}/references/{$file->id}")->assertOk();
+        $this->actingAs($other)->get("/tasks/{$task->id}/references/{$file->id}")->assertForbidden();
+        $this->actingAs($admin)->delete("/tasks/{$task->id}")->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing($file->value);
+    }
+
+    public function test_invalid_reference_rejects_the_whole_batch(): void
+    {
+        [$admin, $employee, $client, $type] = $this->setupBatch();
+        $this->actingAs($admin)->post('/tasks/batch', [
+            'user_id' => $employee->id, 'client_id' => $client->id,
+            'tasks' => [['work_type_id' => $type->id, 'task_mode' => 'post', 'scheduled_date' => '2026-10-15', 'links' => ['javascript:alert(1)']]],
+        ])->assertSessionHasErrors('tasks.0.links.0');
+        $this->assertDatabaseCount('tasks', 0);
+    }
 
     private function setupBatch(): array
     {

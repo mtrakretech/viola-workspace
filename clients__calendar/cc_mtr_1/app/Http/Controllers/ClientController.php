@@ -126,7 +126,7 @@ class ClientController extends Controller
         ]);
 
         foreach (self::REQUIRED_PHASE_LOGO_FIELDS as $input => $column) {
-            if (! $request->hasFile($input) && blank($client->{$column})) {
+            if ($request->has('name') && ! $request->hasFile($input) && blank($client->{$column})) {
                 return back()
                     ->withErrors([$input => 'This phase logo is required.'])
                     ->withInput();

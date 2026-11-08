@@ -121,11 +121,11 @@ export const BottomTabBar: React.FC<{
   onAiAction?: (action: string) => void;
 }> = ({ activeTab, onTabChange, onAiAction, calendarSection, onCalendarSectionChange }) => {
   const tabs = [
-    { id: 'feed' as TabType, icon: Home, ariaLabel: 'Dispatches & Home' },
-    { id: 'calendar' as TabType, icon: Calendar, ariaLabel: 'Editorial & Production Calendar' },
-    { id: 'ai' as TabType, icon: Bot, ariaLabel: 'Viola AI Studio' },
-    { id: 'viola' as TabType, icon: Briefcase, ariaLabel: 'Viola Agency Studio' },
-    { id: 'profile' as TabType, icon: User, ariaLabel: 'Workspace Settings' },
+    { id: 'feed' as TabType, icon: Home, ariaLabel: 'Home' },
+    { id: 'calendar' as TabType, icon: Calendar, ariaLabel: 'Calendar' },
+    { id: 'ai' as TabType, icon: Bot, ariaLabel: 'Viola AI' },
+    { id: 'viola' as TabType, icon: Briefcase, ariaLabel: 'Tools' },
+    { id: 'profile' as TabType, icon: User, ariaLabel: 'Profile' },
   ];
 
   return (
@@ -134,7 +134,7 @@ export const BottomTabBar: React.FC<{
       className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[1000] max-w-[98vw] pointer-events-auto select-none"
     >
       {/* Floating Liquid Glassmorphism Capsule Bar */}
-      <div className="liquid-navigation-glass relative isolate overflow-hidden rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
+      <div className="liquid-navigation-glass relative isolate rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
         
         {activeTab === 'calendar' ? (
           <>
@@ -144,26 +144,26 @@ export const BottomTabBar: React.FC<{
               { id: 'production', icon: Clapperboard, label: 'Production team' },
               { id: 'management', icon: ListTodo, label: 'Tasks and team' },
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
-            ].map(({id, icon: Icon, label}) => <button key={id} type="button" aria-label={label} title={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
+            ].map(({id, icon: Icon, label}) => <button key={id} type="button" aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
               onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}
-              className={`shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[#f4e8be] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/></button>)}
+              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[#f4e8be] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>)}
           </>
         ) : tabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = activeTab === tab.id || (activeTab === 'logo-brief' && tab.id === 'viola');
+          const isActive = activeTab === tab.id || (['logo-brief', 'social-brief'].includes(activeTab) && tab.id === 'viola');
 
           return (
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
               aria-label={tab.ariaLabel}
-              title={tab.ariaLabel}
               className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer relative group ${
                 isActive
                   ? 'bg-[#f4e8be] text-zinc-950 font-bold shadow-sm ring-1 ring-white/40 scale-105'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'
               }`}
             >
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{tab.ariaLabel}</span>
               <Icon 
                 size={18} 
                 strokeWidth={isActive ? 2.5 : 1.9} 

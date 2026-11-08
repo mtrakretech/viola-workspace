@@ -11,6 +11,9 @@
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
+        "livewire/flux": "^2.14",
+        "livewire/volt": "^1.10",
+        "phpoffice/phpspreadsheet": "^5.11",
         "tightenco/ziggy": "^2.0"
     },
     "require-dev": {

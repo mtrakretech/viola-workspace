@@ -9,6 +9,7 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: { sans: ["Viola Eng", "sans-serif"], serif: ["Viola Eng", "sans-serif"], mono: ["Viola Eng", "sans-serif"] },
       colors: {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",

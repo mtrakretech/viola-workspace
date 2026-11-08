@@ -9,6 +9,7 @@ return Application::configure(basePath: dirname(__DIR__))
         using: function () {
             \Illuminate\Support\Facades\Route::middleware('web')->prefix(config('workspace.prefix'))->group(function () {
                 require __DIR__.'/../routes/workspace.php';
+                require __DIR__.'/../routes/social-brief.php';
                 require __DIR__.'/../routes/web.php';
             });
         },

@@ -44,4 +44,15 @@ class WorkspaceAuthTest extends TestCase
         $user = User::factory()->create(['is_active' => false]);
         $this->actingAs($user)->getJson($this->endpoint('session'))->assertUnauthorized();
     }
+    public function test_card_order_is_saved_per_account(): void
+    {
+        $first = User::factory()->create(['is_active' => true]);
+        $second = User::factory()->create(['is_active' => true]);
+        $this->getJson($this->endpoint('card-order'))->assertUnauthorized();
+        $this->actingAs($first)->postJson($this->endpoint('card-order'), ['order' => ['tool:font-name', 'Inspiration']])->assertOk();
+        $this->actingAs($first)->getJson($this->endpoint('card-order'))->assertJsonPath('order.0', 'tool:font-name');
+        $this->actingAs($second)->getJson($this->endpoint('card-order'))->assertJsonPath('order', []);
+        $this->actingAs($first)->postJson($this->endpoint('card-order'), ['order' => ['Inspiration', 'Inspiration']])->assertUnprocessable();
+    }
+
 }

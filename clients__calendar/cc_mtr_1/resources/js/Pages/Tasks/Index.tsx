@@ -39,7 +39,7 @@ interface TasksProps extends PageProps {
 }
 
 const PHASE_FILTER_OPTIONS: Array<{ value: TaskMode; label: string }> = [
-    { value: 'post', label: 'Posting Day' },
+    { value: 'post', label: 'Post date' },
     { value: 'prepare', label: 'Preparing Day' },
     { value: 'both', label: 'Both' },
     { value: 'production', label: 'Production Day' },
@@ -197,17 +197,17 @@ export default function TasksIndex() {
             <Head title="Tasks" />
 
             <section className="task-workspace">
-                <header className="task-workspace-heading"><div><span className="workspace-section-eyebrow">WORKSPACE / TASKS</span><h1>Task workspace</h1><p>{totalCount} matching tasks · {activePhaseLabel}</p></div>
+                <header className="task-workspace-heading"><div><h1>Tasks</h1><p>{totalCount} tasks · {activePhaseLabel}</p></div>
                     {auth.isSuperAdmin && <button className="btn btn-primary" onClick={openCreateModal}><Icon name="plus" /> New Task</button>}
                 </header>
-                <nav className="task-phase-tabs" aria-label="Task schedule type">{PHASE_FILTER_OPTIONS.map(option => <button key={option.value} type="button" className={activePhase === option.value ? 'active' : ''} aria-pressed={activePhase === option.value} onClick={() => handleFilter('phase_filter', option.value)}>{option.label}</button>)}</nav>
                 <div className="task-primary-filters">
+                    <label><span className="form-label">Schedule</span><select aria-label="Task schedule type" className="form-select" value={activePhase} onChange={e => handleFilter('phase_filter', e.target.value)}>{PHASE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                     <label><span className="form-label">Date range</span><select className="form-select" value={filters.date_filter || 'today'} onChange={e => handleFilter('date_filter', e.target.value)}>{DATE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                     <label><span className="form-label">Status</span><select className="form-select" value={filters.status || ''} onChange={e => handleFilter('status', e.target.value)}><option value="">All statuses</option><option value="pending">Pending</option><option value="completed">Completed</option></select></label>
                     <label><span className="form-label">Rows per page</span><select className="form-select" value={filters.per_page || '20'} onChange={e => handleFilter('per_page', e.target.value)}>{PER_PAGE_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}</select></label>
                 </div>
                 <details className="task-extra-filters" open={Boolean(filters.client_id || filters.work_type_id || filters.user_id)}>
-                    <summary>Client, work type & employee filters</summary><div className="task-secondary-filters">
+                    <summary>More filters</summary><div className="task-secondary-filters">
                         <label><span className="form-label">Client</span><select className="form-select" value={filters.client_id || ''} onChange={e => handleFilter('client_id', e.target.value)}><option value="">All clients</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
                         <label><span className="form-label">Work type</span><select className="form-select" value={filters.work_type_id || ''} onChange={e => handleFilter('work_type_id', e.target.value)}><option value="">All types</option>{workTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
                         {auth.isSuperAdmin && <label><span className="form-label">Employee</span><select className="form-select" value={filters.user_id || ''} onChange={e => handleFilter('user_id', e.target.value)}><option value="">All employees</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>}
@@ -504,12 +504,12 @@ function renderTaskDateCell(task: Task, activePhase: TaskMode) {
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <TaskDateLine icon={<PrepareIcon />} label="Preparing Day" date={task.prepare_date} color="#8B5CF6" />
-                <TaskDateLine icon={<PostIcon />} label="Posting Day" date={task.scheduled_date} color="#10B981" />
+                <TaskDateLine icon={<PostIcon />} label="Post date" date={task.scheduled_date} color="#10B981" />
             </div>
         );
     }
 
-    return <TaskDateLine icon={<PostIcon />} label="Posting Day" date={task.scheduled_date} color="#10B981" />;
+    return <TaskDateLine icon={<PostIcon />} label="Post date" date={task.scheduled_date} color="#10B981" />;
 }
 
 function renderTaskStatusCell(task: Task, activePhase: TaskMode) {
@@ -517,7 +517,7 @@ function renderTaskStatusCell(task: Task, activePhase: TaskMode) {
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <StatusBadge label={`Preparing Day: ${getTaskPhaseStatus(task, 'prepare')}`} status={getTaskPhaseStatus(task, 'prepare')} />
-                <StatusBadge label={`Posting Day: ${getTaskPhaseStatus(task, 'post')}`} status={getTaskPhaseStatus(task, 'post')} />
+                <StatusBadge label={`Post date: ${getTaskPhaseStatus(task, 'post')}`} status={getTaskPhaseStatus(task, 'post')} />
             </div>
         );
     }

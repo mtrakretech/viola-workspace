@@ -26,7 +26,7 @@ const SUMMARY = [
   { value: '5', label: "TODAY'S TASKS" },
   { value: '0', label: 'COMPLETED', tone: 'completed' },
   { value: '5', label: 'PENDING', tone: 'pending' },
-  { value: '26', label: 'POSTING DAYS' },
+  { value: '26', label: 'MONTHLY POSTS' },
 ];
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onOpenCalendar }) => (

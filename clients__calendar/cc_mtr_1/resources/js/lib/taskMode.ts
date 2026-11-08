@@ -6,7 +6,7 @@ export type TaskActionType = 'prepare' | 'post' | 'production' | 'cgi';
 export type TaskStatus = 'pending' | 'completed';
 
 export const TASK_MODE_OPTIONS: Array<{ mode: TaskMode; label: string; color: string; icon: IconName }> = [
-    { mode: 'post', label: 'Posting Day', color: '#10B981', icon: 'send' },
+    { mode: 'post', label: 'Post date', color: '#10B981', icon: 'send' },
     { mode: 'prepare', label: 'Preparing Day', color: '#8B5CF6', icon: 'ruler' },
     { mode: 'both', label: 'Both', color: '#F59E0B', icon: 'layers' },
     { mode: 'production', label: 'Production Day', color: '#3B82F6', icon: 'film' },

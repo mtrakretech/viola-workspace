@@ -1,0 +1,13 @@
+/* Keep the indicator and selected text clear of the edges on every brief form. */
+select:not([multiple]):not([size]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%233f3f46' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px 16px;
+    padding-inline-end: 42px;
+}
+
+select:dir(rtl):not([multiple]):not([size]) {
+    background-position: left 14px center;
+}

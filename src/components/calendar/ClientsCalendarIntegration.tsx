@@ -7,5 +7,5 @@ const sections: Record<string, string> = {
 
 export function ClientsCalendarIntegration({ section = 'calendar' }: { section?: string }) {
   return <iframe key={section} title="Clients Calendar" src={`/clients-calendar/${sections[section] || 'calendar'}`}
-    className="h-full min-h-[70vh] w-full flex-1 border-0 bg-[#f8f9fa]" />;
+    className="h-full min-h-0 w-full flex-1 border-0 bg-[#f8f9fa]" />;
 }

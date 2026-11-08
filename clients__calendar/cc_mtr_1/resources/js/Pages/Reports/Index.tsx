@@ -62,37 +62,6 @@ export default function ReportsIndex() {
         router.get('/clients-calendar/reports', { start_date: filterStart, end_date: filterEnd }, { preserveState: true });
     };
 
-    const handleMonthChange = (offset: number) => {
-        // Parse current year/month from filterStart to avoids UTC shifts
-        const parts = filterStart.split('-');
-        let year = parseInt(parts[0]);
-        let month = parseInt(parts[1]) - 1; // 0-indexed for Date constructor
-
-        // Apply offset
-        const date = new Date(year, month + offset, 1);
-        const newYear = date.getFullYear();
-        const newMonth = date.getMonth();
-
-        // Construct local date strings YYYY-MM-DD
-        const firstDay = new Date(newYear, newMonth, 1);
-        const lastDay = new Date(newYear, newMonth + 1, 0);
-
-        const formatDate = (d: Date) => {
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        };
-
-        const newStart = formatDate(firstDay);
-        const newEnd = formatDate(lastDay);
-
-        setFilterStart(newStart);
-        setFilterEnd(newEnd);
-
-        router.get('/clients-calendar/reports', { start_date: newStart, end_date: newEnd }, { preserveState: true });
-    };
-
     // --- Chart Data Setups ---
 
     // 1. Bar Chart (Tasks per Employee)
@@ -251,7 +220,6 @@ export default function ReportsIndex() {
                 </div>
 
                 <div className="reports-toolbar">
-                    <button className="btn btn-ghost btn-sm" onClick={() => handleMonthChange(-1)}>◀ Prev Month</button>
 
                     <form onSubmit={handleFilter} className="reports-filter-form">
                         <label className="reports-date-field"><span>From</span><input type="date" aria-label="Report start date" className="form-input reports-filter-input" value={filterStart} onChange={e => setFilterStart(e.target.value)} required /></label>
@@ -260,7 +228,6 @@ export default function ReportsIndex() {
                         <button type="submit" className="btn btn-primary btn-sm">Filter</button>
                     </form>
 
-                    <button className="btn btn-ghost btn-sm" onClick={() => handleMonthChange(1)}>Next Month ▶</button>
                 </div>
             </div>
 

@@ -1,0 +1,31 @@
+# Local backups and production credentials must never be published.
+/.local-backup/
+.env
+.env.*
+!.env.example
+/env_local
+/just_prod
+*.sql
+*.sql.gz
+*.zip
+*.tar
+*.tar.gz
+*.pem
+*.key
+
+# Installed dependencies and runtime data.
+/vendor/
+/node_modules/
+/storage/**
+!/storage/**/
+!/storage/**/.gitignore
+/bootstrap/cache/*.php
+/public/storage
+/storage-link/
+*.log
+
+# Local editor and OS files.
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db

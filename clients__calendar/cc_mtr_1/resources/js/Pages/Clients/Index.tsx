@@ -208,8 +208,8 @@ export default function ClientsIndex() {
             {/* Create/Edit Modal */}
             {showModal && (
                 <div className="modal-backdrop" onClick={() => setShowModal(false)}>
-                    <div className="modal" onClick={e => e.stopPropagation()}>
-                        <h3 className="modal-title"><Icon name={editClient ? 'edit' : 'plus'} /> {editClient ? 'Edit Client' : 'New Client'}</h3>
+                    <div className="modal client-editor-modal" role="dialog" aria-modal="true" aria-labelledby="client-editor-title" onClick={e => e.stopPropagation()}>
+                        <header className="client-editor-header"><div className="client-editor-heading"><span className="client-editor-icon"><Icon name={editClient ? 'edit' : 'plus'} /></span><div><span className="client-editor-eyebrow">CLIENT FOLDER</span><h3 className="modal-title" id="client-editor-title">{editClient ? 'Edit client' : 'New client'}</h3><p>{editClient ? 'Update client details and print settings.' : 'Add a client to your workspace.'}</p></div></div><button type="button" className="client-editor-close" aria-label="Close" onClick={() => setShowModal(false)}>×</button></header>
                         
                         <div className="modal-tabs">
                             <button 
@@ -289,7 +289,7 @@ export default function ClientsIndex() {
                                                 <div className="client-phase-logo-copy">
                                                     <div className="client-phase-logo-title">Main client logo</div>
                                                     <div className="client-phase-logo-help">
-                                                        Used in the new A4 portrait client print header. Existing clients can leave it empty.
+                                                        Used on the portrait calendar.
                                                     </div>
                                                 </div>
                                             </div>

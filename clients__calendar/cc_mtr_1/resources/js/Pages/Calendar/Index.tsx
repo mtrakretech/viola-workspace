@@ -333,13 +333,13 @@ export default function CalendarIndex() {
 
                     <div className="calendar-desktop-shell">
                         <div className="calendar-weekday-row">
-                            {DEFAULT_DAY_NAMES.map(name => (
-                                <div key={name} className="calendar-weekday-cell">{name}</div>
+                            {DEFAULT_DAY_NAMES.map((name, index) => (
+                                <div key={name} className={`calendar-weekday-cell${index === 5 ? ' calendar-friday-heading' : ''}`}>{name}</div>
                             ))}
                         </div>
 
                         <div className="calendar-desktop-grid">
-                            {calendarDays.map(day => {
+                            {calendarDays.map((day, index) => {
                                 const occurrences = calendarOccurrencesByDate[day.key] || [];
                                 const canOpen = day.isCurrentMonth && ((auth.isSuperAdmin && !isClientPreview) || occurrences.length > 0);
                                 const isToday = day.key === todayStr;
@@ -359,7 +359,7 @@ export default function CalendarIndex() {
                                     <button
                                         key={day.key}
                                         type="button"
-                                        className={['calendar-day-card', day.isCurrentMonth ? '' : 'calendar-day-card-muted', isToday ? 'calendar-day-card-today' : ''].filter(Boolean).join(' ')}
+                                        className={['calendar-day-card', day.isCurrentMonth ? '' : 'calendar-day-card-muted', isToday ? 'calendar-day-card-today' : '', index % 7 === 5 ? 'calendar-day-card-friday' : ''].filter(Boolean).join(' ')}
                                         onClick={() => canOpen && setSelectedDate(day.key)}
                                         disabled={!canOpen}
                                     >
@@ -458,18 +458,18 @@ export default function CalendarIndex() {
 
             {canManageTaskPhases && pendingAction && (
                 <div className="modal-backdrop" onClick={() => setPendingAction(null)}>
-                    <div className="modal" onClick={event => event.stopPropagation()}>
-                        <h3 className="modal-title">Mark {pendingAction.phase === 'prepare' ? 'Prepare' : pendingAction.phase === 'production' ? 'Production' : pendingAction.phase === 'cgi' ? 'CGI' : 'Post'} Done</h3>
+                    <div className="modal task-completion-modal" role="dialog" aria-modal="true" aria-labelledby="task-completion-title" onClick={event => event.stopPropagation()}>
+                        <div className="task-completion-heading"><div className="task-completion-icon">✓</div><div><p>TASK UPDATE</p><h3 className="modal-title" id="task-completion-title">Mark {pendingAction.phase === 'prepare' ? 'Prepare' : pendingAction.phase === 'production' ? 'Production' : pendingAction.phase === 'cgi' ? 'CGI' : 'Post'} Done</h3><span>{pendingAction.task.client?.name || 'Task'}</span></div><button type="button" aria-label="Close" onClick={() => setPendingAction(null)}>×</button></div>
 
                         <form onSubmit={submitPhaseAction}>
                             <div className="form-group">
-                                <label className="form-label">Notes</label>
-                                <textarea className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} />
+                                <label className="form-label" htmlFor="completion-notes">Notes <span>optional</span></label>
+                                <textarea id="completion-notes" className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} placeholder="Add a note…" />
                             </div>
 
                             <div className="modal-actions">
                                 <button type="button" className="btn btn-secondary" onClick={() => setPendingAction(null)}>Cancel</button>
-                                <button type="submit" className="btn btn-primary" style={{ background: getPhaseColor(pendingAction.phase, settings), borderColor: getPhaseColor(pendingAction.phase, settings), color: '#fff' }}>
+                                <button type="submit" className="btn btn-primary">
                                     Confirm
                                 </button>
                             </div>

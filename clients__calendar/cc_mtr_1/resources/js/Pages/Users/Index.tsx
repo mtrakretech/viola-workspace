@@ -169,7 +169,7 @@ export default function UsersIndex() {
             <Head title="Users" />
 
             <div className="management-page-header">
-                <p className="management-page-meta">{users.length} users</p>
+                <div><span className="admin-page-eyebrow">WORKSPACE / ACCESS</span><h1 className="admin-page-title">Users</h1><p className="management-page-meta">{users.length} users</p></div>
                 <div className="management-page-actions">
                     <button className="btn btn-primary" onClick={openCreate}>+ New User</button>
                 </div>
@@ -289,7 +289,7 @@ export default function UsersIndex() {
             {/* Create/Edit Modal */}
             {showModal && (
                 <div className="modal-backdrop" onClick={() => setShowModal(false)}>
-                    <div className="modal" onClick={e => e.stopPropagation()}>
+                    <div className="modal workspace-user-modal" onClick={e => e.stopPropagation()}>
                         <h3 className="modal-title"><Icon name={editUser ? 'edit' : 'plus'} /> {editUser ? 'Edit User' : 'New User'}</h3>
                         <form onSubmit={handleSubmit}>
                             <div className="form-group user-avatar-editor">

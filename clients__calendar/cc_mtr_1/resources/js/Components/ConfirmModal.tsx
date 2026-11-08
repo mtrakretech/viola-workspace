@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { SatisfyingDeleteButton } from './SatisfyingDeleteButton';
 
 interface ConfirmModalProps {
     isOpen: boolean;
@@ -60,7 +61,7 @@ export default function ConfirmModal({
 
     return (
         <div className="modal-backdrop" onClick={onCancel}>
-            <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 24px' }}>
+            <div className="modal workspace-confirm-modal" role="alertdialog" aria-modal="true" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 24px' }}>
                 {getIcon()}
                 <h3 className="modal-title" style={{ marginBottom: 8, fontSize: '20px' }}>{title}</h3>
                 <p style={{ color: 'var(--color-text-secondary)', fontSize: '15px', lineHeight: 1.5, marginBottom: 24, padding: '0 12px' }}>
@@ -77,15 +78,7 @@ export default function ConfirmModal({
                     >
                         {cancelText}
                     </button>
-                    <button
-                        type="button"
-                        className={`btn ${getConfirmButtonClass()}`}
-                        onClick={onConfirm}
-                        style={{ flex: 1, padding: '12px' }}
-                        disabled={isProcessing}
-                    >
-                        {isProcessing ? 'Processing...' : confirmText}
-                    </button>
+                    {type === 'danger' ? <SatisfyingDeleteButton label={confirmText} disabled={isProcessing} onDelete={onConfirm} /> : <button type="button" className={`btn ${getConfirmButtonClass()}`} onClick={onConfirm} style={{ flex: 1, padding: '12px' }} disabled={isProcessing}>{isProcessing ? 'Processing...' : confirmText}</button>}
                 </div>
             </div>
         </div>

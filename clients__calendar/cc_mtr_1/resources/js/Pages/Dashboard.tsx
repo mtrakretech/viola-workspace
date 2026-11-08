@@ -105,7 +105,7 @@ export default function Dashboard() {
                 <StatCard label="Today's Tasks" value={stats.total_today} />
                 <StatCard label="Completed" value={stats.completed_today} />
                 <StatCard label="Pending" value={stats.pending_today} />
-                <StatCard label="Posting Days" value={stats.total_month} />
+                <StatCard label="Monthly posts" value={stats.total_month} />
             </div>
 
 
@@ -241,14 +241,14 @@ function TaskRow({
                                 {task.work_type.name}
                             </span>
                         )}
-                        <span className="badge" style={{
+                        {mode !== 'post' && <span className="badge" style={{
                             background: `${getTaskModeColor(mode)}18`,
                             color: getTaskModeColor(mode),
                             border: `1px solid ${getTaskModeColor(mode)}30`,
                             fontSize: '11px',
                         }}>
                             {getTaskModeLabel(mode)}
-                        </span>
+                        </span>}
                         {renderScheduleBadges(task)}
                     </div>
                 </div>
@@ -304,14 +304,6 @@ function renderScheduleBadges(task: Task) {
                 CGI Day: {new Date(task.cgi_date).toLocaleDateString()}
             </span>
         );
-    }
-
-    if (task.scheduled_date) {
-                badges.push(
-                    <span key="post" className="badge" style={{ fontSize: '10px' }}>
-                        Posting Day: {new Date(task.scheduled_date).toLocaleDateString()}
-                    </span>
-                );
     }
 
     return badges;

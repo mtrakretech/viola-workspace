@@ -10,6 +10,7 @@ import '../css/telegram-settings.css';
 import '../css/workspace-dashboard.css';
 import '../css/workspace-clients.css';
 import '../css/workspace-controls.css';
+import '../css/workspace-refinements.css';
 import './bootstrap';
 
 import { createInertiaApp } from '@inertiajs/react';

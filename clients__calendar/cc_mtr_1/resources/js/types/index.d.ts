@@ -69,6 +69,7 @@ export interface WorkType {
 
 export interface Task {
     id: number;
+    references?: { id: number; kind: 'file' | 'link'; name: string; url: string; preview_url?: string | null }[];
     user_id: number;
     client_id: number;
     work_type_id: number;

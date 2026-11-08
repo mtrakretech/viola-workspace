@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Task;
+use App\Models\TaskReference;
 use App\Models\User;
 use App\Models\WorkType;
 use Carbon\Carbon;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class TaskController extends Controller
@@ -124,6 +126,10 @@ class TaskController extends Controller
             'tasks.*.production_date' => ['nullable', 'date'],
             'tasks.*.cgi_date' => ['nullable', 'date'],
             'tasks.*.notes' => ['nullable', 'string', 'max:1000'],
+            'tasks.*.files' => ['nullable', 'array', 'max:10'],
+            'tasks.*.files.*' => ['file', 'max:51200'],
+            'tasks.*.links' => ['nullable', 'array', 'max:20'],
+            'tasks.*.links.*' => ['nullable', 'url:http,https', 'max:2048'],
         ]);
 
         $validator->after(function ($validator) use ($request) {
@@ -149,21 +155,31 @@ class TaskController extends Controller
         });
 
         $validated = $validator->validate();
-        DB::transaction(function () use ($validated, $request) {
+        $stored = [];
+        try { DB::transaction(function () use ($validated, $request, &$stored) {
             foreach ($validated['tasks'] as $row) {
                 $payload = $this->normalizeTaskPayload(array_merge($row, [
                     'user_id' => $validated['user_id'],
                     'client_id' => $validated['client_id'],
                 ]));
-                Task::create(array_merge($payload, [
+                $task = Task::create(array_merge($payload, [
                     'created_by' => $request->user()->id,
                     'status' => 'pending',
                     'prepare_status' => 'pending',
                     'production_status' => 'pending',
                     'cgi_status' => 'pending',
                 ]));
+                foreach ($row['files'] ?? [] as $file) {
+                    $path = $file->store('task-references', 'local');
+                    if (! $path) throw new \RuntimeException('Unable to store task reference.');
+                    $stored[] = $path;
+                    $task->references()->create(['kind' => 'file', 'name' => mb_substr($file->getClientOriginalName(), 0, 255), 'value' => $path]);
+                }
+                foreach (array_filter($row['links'] ?? []) as $link) {
+                    $task->references()->create(['kind' => 'link', 'name' => mb_substr($link, 0, 255), 'value' => $link]);
+                }
             }
-        });
+        }); } catch (\Throwable $error) { Storage::disk('local')->delete($stored); throw $error; }
 
         return back()->with('success', count($validated['tasks']).' tasks created successfully.');
     }
@@ -173,16 +189,66 @@ class TaskController extends Controller
         $validated = $this->validateTaskPayload($request);
         $payload = $this->normalizeTaskPayload($validated, $task);
 
-        $task->update($payload);
+        $references = $request->validate([
+            'files' => ['nullable', 'array', 'max:10'],
+            'files.*' => ['file', 'max:51200'],
+            'links' => ['nullable', 'array', 'max:20'],
+            'links.*' => ['nullable', 'url:http,https', 'max:2048'],
+            'removed_references' => ['nullable', 'array'],
+            'removed_references.*' => ['integer', Rule::exists('task_references', 'id')->where('task_id', $task->id)],
+        ]);
+        $removedIds = $references['removed_references'] ?? [];
+        $remaining = $task->references()->whereNotIn('id', $removedIds)->get();
+        if ($remaining->where('kind', 'file')->count() + count($references['files'] ?? []) > 10 ||
+            $remaining->where('kind', 'link')->count() + count(array_filter($references['links'] ?? [])) > 20) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['files' => 'A task can have up to 10 files and 20 links.']);
+        }
+        $stored = [];
+        $deletedFiles = [];
+        try {
+            DB::transaction(function () use ($task, $payload, $references, $removedIds, &$stored, &$deletedFiles) {
+                $task->update($payload);
+                $deletedFiles = $task->references()->whereIn('id', $removedIds)->where('kind', 'file')->pluck('value')->all();
+                $task->references()->whereIn('id', $removedIds)->delete();
+                foreach ($references['files'] ?? [] as $file) {
+                    $path = $file->store('task-references', 'local');
+                    if (! $path) throw new \RuntimeException('Unable to store task reference.');
+                    $stored[] = $path;
+                    $task->references()->create(['kind' => 'file', 'name' => mb_substr($file->getClientOriginalName(), 0, 255), 'value' => $path]);
+                }
+                foreach (array_filter($references['links'] ?? []) as $link) {
+                    $task->references()->create(['kind' => 'link', 'name' => mb_substr($link, 0, 255), 'value' => $link]);
+                }
+            });
+        } catch (\Throwable $error) { Storage::disk('local')->delete($stored); throw $error; }
+        Storage::disk('local')->delete($deletedFiles);
 
         return back()->with('success', 'Task updated successfully.');
     }
 
     public function destroy(Task $task)
     {
+        $files = $task->references()->where('kind', 'file')->pluck('value')->all();
         $task->delete();
+        Storage::disk('local')->delete($files);
 
         return back()->with('success', 'Task deleted successfully.');
+    }
+
+    public function reference(Request $request, Task $task, TaskReference $reference)
+    {
+        abort_unless($reference->task_id === $task->id && ($request->user()->isSuperAdmin() || $task->user_id === $request->user()->id), 403);
+        abort_unless($reference->kind === 'file' && Storage::disk('local')->exists($reference->value), 404);
+        return Storage::disk('local')->download($reference->value, $reference->name, ['X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public function referencePreview(Request $request, Task $task, TaskReference $reference)
+    {
+        abort_unless($reference->task_id === $task->id && ($request->user()->isSuperAdmin() || $task->user_id === $request->user()->id), 403);
+        abort_unless($reference->kind === 'file' && Storage::disk('local')->exists($reference->value), 404);
+        $mime = Storage::disk('local')->mimeType($reference->value);
+        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true), 404);
+        return Storage::disk('local')->response($reference->value, null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store', 'Content-Security-Policy' => "default-src 'none'; sandbox"]);
     }
 
     public function complete(Request $request, Task $task)

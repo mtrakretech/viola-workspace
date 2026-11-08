@@ -85,7 +85,7 @@ export default function RolesIndex() {
             <Head title="Roles" />
 
             <div className="management-page-header">
-                <p className="management-page-meta">{roles.length} roles</p>
+                <div><span className="admin-page-eyebrow">WORKSPACE / ACCESS</span><h1 className="admin-page-title">Roles</h1><p className="management-page-meta">{roles.length} roles</p></div>
                 <div className="management-page-actions">
                     <button className="btn btn-primary" onClick={openCreate}>+ New Role</button>
                 </div>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Viola Agency Client Creative Brief">
+  <rect width="1200" height="630" fill="#f8f7fb"/>
+  <rect x="72" y="72" width="1056" height="486" rx="8" fill="#ffffff" stroke="#ded8e6" stroke-width="2"/>
+  <rect x="116" y="116" width="72" height="72" rx="8" fill="#5b2d82"/>
+  <text x="152" y="161" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="900" fill="#ffffff">VA</text>
+  <text x="214" y="140" font-family="Arial, sans-serif" font-size="24" font-weight="800" fill="#5b2d82">Viola Agency</text>
+  <text x="214" y="184" font-family="Arial, sans-serif" font-size="42" font-weight="900" fill="#15121a">Client Creative Brief</text>
+  <text x="116" y="275" font-family="Arial, sans-serif" font-size="68" font-weight="900" fill="#15121a">Business, audience,</text>
+  <text x="116" y="352" font-family="Arial, sans-serif" font-size="68" font-weight="900" fill="#15121a">content, and strategy</text>
+  <text x="116" y="424" font-family="Arial, sans-serif" font-size="30" fill="#635d6b">A guided onboarding brief for Viola Agency clients.</text>
+  <rect x="116" y="478" width="220" height="48" rx="8" fill="#5b2d82"/>
+  <text x="226" y="510" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="800" fill="#ffffff">Start the brief</text>
+  <rect x="820" y="136" width="252" height="356" rx="8" fill="#f4eff8" stroke="#ded8e6"/>
+  <rect x="852" y="170" width="188" height="14" rx="7" fill="#5b2d82"/>
+  <rect x="852" y="212" width="188" height="44" rx="8" fill="#ffffff" stroke="#ded8e6"/>
+  <rect x="852" y="276" width="188" height="44" rx="8" fill="#ffffff" stroke="#ded8e6"/>
+  <rect x="852" y="340" width="188" height="44" rx="8" fill="#ffffff" stroke="#ded8e6"/>
+  <rect x="852" y="416" width="118" height="42" rx="8" fill="#c79b45"/>
+</svg>

@@ -40,6 +40,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'client_id' => 'integer',
             'telegram_usernames' => 'array',
+            'workspace_card_order' => 'array',
         ];
     }
 

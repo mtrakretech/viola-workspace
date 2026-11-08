@@ -2,7 +2,7 @@ import ClientLogoSet from '@/Components/ClientLogoSet';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { getTaskMode, getTaskModeLabel, getTaskModeStatus } from '@/lib/taskMode';
 import { Client, PageProps, Task } from '@/types';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import React, { useState } from 'react';
 
@@ -18,11 +18,11 @@ interface ClientShowProps extends PageProps {
     };
 }
 
-export default function ClientShow({ client, tasks, stats }: ClientShowProps) {
+export default function ClientShow({ client, tasks, stats, auth }: ClientShowProps) {
     const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null);
 
     if (window.self !== window.top) {
-        return <ClientFolder client={client} />;
+        return <ClientFolder client={client} canEdit={auth.isSuperAdmin} />;
     }
 
     return (
@@ -254,7 +254,12 @@ const CLIENT_SECTIONS: { name: ClientSection; description: string; symbol: strin
     { name: 'Brand Assets', description: 'Colors & Guidelines', symbol: '◈', color: '#f59e0b' },
 ];
 
-function ClientFolder({ client }: { client: Client }) {
+function ClientFolder({ client, canEdit }: { client: Client; canEdit: boolean }) {
+    const [showPrintSettings, setShowPrintSettings] = useState(false);
+    const form = useForm({ print_primary_color: client.print_primary_color || '#0F3F35', print_accent_color: client.print_accent_color || '#FFD22E', print_reel_color: client.print_reel_color || '#FF3366', print_text_color: client.print_text_color || '#FFFFFF', main_logo: null as File | null, _method: 'put' });
+    const [preview, setPreview] = useState<string | null>(null);
+    const closeSettings = () => { setShowPrintSettings(false); form.clearErrors(); if (preview) URL.revokeObjectURL(preview); setPreview(null); };
+    const openSettings = () => { form.setData({ print_primary_color: client.print_primary_color || '#0F3F35', print_accent_color: client.print_accent_color || '#FFD22E', print_reel_color: client.print_reel_color || '#FF3366', print_text_color: client.print_text_color || '#FFFFFF', main_logo: null, _method: 'put' }); setShowPrintSettings(true); };
     const [section, setSection] = useState<ClientSection | null>(null);
     const [search, setSearch] = useState('');
     const sections = CLIENT_SECTIONS.filter(item => `${item.name} ${item.description}`.toLowerCase().includes(search.toLowerCase()));
@@ -276,7 +281,7 @@ function ClientFolder({ client }: { client: Client }) {
             </section> : <>
                 <div className="client-folder-overview">
                     <ClientPrimaryLogo client={client} className="client-folder-overview-logo" />
-                    <div><h1>{client.name}</h1><p>{client.is_active ? 'Active client' : 'Inactive client'}</p></div>
+                    <div><h1>{client.name}</h1><p>{client.is_active ? 'Active client' : 'Inactive client'}</p></div>{canEdit && <button type="button" className="client-print-settings-open" onClick={openSettings}>Print settings</button>}
                 </div>
                 <div className="client-folder-heading"><div><h2>Client Assets &amp; Subfolders</h2><p>Organize this client’s brand information and assets.</p></div>
                     <label><span className="client-folder-search-label">Search folders</span><input type="search" placeholder="Search folders..." value={search} onChange={event => setSearch(event.target.value)} /></label>
@@ -291,5 +296,14 @@ function ClientFolder({ client }: { client: Client }) {
                 {sections.length === 0 && <div className="client-folder-empty">No folders match your search.</div>}
             </>}
         </div>
+        {showPrintSettings && <div className="modal-backdrop" onClick={closeSettings}><div className="modal client-profile-print-modal" role="dialog" aria-modal="true" aria-labelledby="client-print-title" onClick={event => event.stopPropagation()}>
+            <h2 id="client-print-title">Print settings</h2><p>Customize this client’s portrait calendar.</p>
+            <form onSubmit={event => { event.preventDefault(); form.post(`/clients-calendar/clients/${client.id}`, { forceFormData: true, preserveScroll: true, onSuccess: closeSettings }); }}>
+                <div className="client-print-profile-logo">{(preview || client.main_logo_url) && <img src={preview || client.main_logo_url || ''} alt="Client logo preview" />}<div><strong>Main client logo</strong><small>Used in the portrait print header.</small><input type="file" aria-label="Main client logo" accept="image/jpeg,image/png,image/gif,image/svg+xml,image/webp" onChange={event => { const file = event.target.files?.[0] || null; if (preview) URL.revokeObjectURL(preview); setPreview(file ? URL.createObjectURL(file) : null); form.setData('main_logo', file); }} /></div></div>
+                <div className="client-print-color-grid">{([{ key: 'print_primary_color', label: 'Main dark color' }, { key: 'print_accent_color', label: 'Month and post color' }, { key: 'print_reel_color', label: 'Reel marker color' }, { key: 'print_text_color', label: 'Text color' }] as const).map(({ key, label }) => <label className="client-print-color-field" key={key}><span className="client-print-color-label">{label}</span><span className="client-print-color-control"><input type="color" aria-label={`${label} picker`} value={/^#[0-9a-f]{6}$/i.test(form.data[key]) ? form.data[key] : '#000000'} onChange={event => form.setData(key, event.target.value.toUpperCase())} /><input className="form-input" aria-label={label} value={form.data[key]} maxLength={7} pattern="#[0-9A-Fa-f]{6}" required onChange={event => form.setData(key, event.target.value.toUpperCase())} /></span>{form.errors[key] && <span className="form-error">{form.errors[key]}</span>}</label>)}</div>
+                {Object.values(form.errors).length > 0 && <div className="form-error" role="alert">{Object.values(form.errors).map((error, index) => <p key={index}>{error}</p>)}</div>}
+                <div className="modal-actions"><button type="button" className="btn btn-secondary" onClick={closeSettings} disabled={form.processing}>Cancel</button><button className="btn btn-primary" type="submit" disabled={form.processing}>{form.processing ? 'Saving...' : 'Save changes'}</button></div>
+            </form>
+        </div></div>}
     </AuthenticatedLayout>;
 }

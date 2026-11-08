@@ -4,7 +4,7 @@ export type ClientLogoPhase = 'prepare' | 'post' | 'production' | 'cgi';
 
 const PHASE_METADATA: Array<{ phase: ClientLogoPhase; label: string; fallback: string }> = [
     { phase: 'prepare', label: 'Preparing Day', fallback: 'PR' },
-    { phase: 'post', label: 'Posting Day', fallback: 'PO' },
+    { phase: 'post', label: 'Post date', fallback: 'PO' },
     { phase: 'production', label: 'Production Day', fallback: 'PD' },
 ];
 

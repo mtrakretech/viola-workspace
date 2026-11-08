@@ -82,6 +82,8 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('permission:create-tasks');
         Route::post('/tasks/batch', [TaskController::class, 'storeBatch'])->name('tasks.batch')
             ->middleware('permission:create-tasks');
+        Route::get('/tasks/{task}/references/{reference}', [TaskController::class, 'reference'])->name('tasks.reference');
+        Route::get('/tasks/{task}/references/{reference}/preview', [TaskController::class, 'referencePreview'])->name('tasks.reference.preview');
         Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update')
             ->middleware('permission:edit-tasks');
         Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy')

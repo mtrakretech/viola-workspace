@@ -69,6 +69,7 @@ type SubScreenType =
   | 'cache' 
   | 'scheduled' 
   | 'people'
+  | 'social-brief-access'
   | 'password-manager';
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -84,9 +85,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenSocial,
 }) => {
   // Navigation
-  const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['appearance', 'language', 'notifications', 'security', 'change-password', 'privacy', 'permissions', 'cache', 'scheduled', 'people', 'password-manager']);
+  const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['appearance', 'language', 'notifications', 'security', 'change-password', 'privacy', 'permissions', 'cache', 'scheduled', 'people', 'password-manager', 'social-brief-access']);
   const activeSubScreen = storedSubScreen as SubScreenType;
   const setActiveSubScreen = (section: SubScreenType) => setStoredSubScreen(section);
+  const [briefAccessPage, setBriefAccessPage] = useState<'users' | 'roles' | null>(null);
 
   // Profile data
   const [profile, setProfile] = useState({
@@ -98,14 +100,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     avatar: '',
     isOnline: true,
   });
-  const [account, setAccount] = useState<{ id: number; accountType: string } | null>(null);
+  const [account, setAccount] = useState<{ id: number; accountType: string; permissions: string[] } | null>(null);
   const [profileError, setProfileError] = useState('');
   const canEditAccount = account?.accountType === 'super-admin' || account?.accountType === 'employee';
   useEffect(() => {
     let active = true;
     workspaceRequest('session').then(({ user }) => {
       if (!active || !user) return;
-      setAccount({ id: user.id, accountType: user.accountType });
+      setAccount({ id: user.id, accountType: user.accountType, permissions: user.permissions || [] });
       let extra: { username?: string; phone?: string; jobTitle?: string } = {};
       try { extra = JSON.parse(localStorage.getItem(`viola_profile_details_${user.id}`) || '{}'); } catch { /* Use empty fields. */ }
       setProfile(prev => ({ ...prev, displayName: user.name, email: user.email, avatar: user.avatar_url || '', username: extra.username || '', phone: extra.phone || '', jobTitle: extra.jobTitle || '' }));
@@ -429,6 +431,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {activeSubScreen === 'cache' && 'Cache & Storage'}
               {activeSubScreen === 'scheduled' && 'Scheduled Deliveries'}
               {activeSubScreen === 'people' && 'People & Access Desk'}
+              {activeSubScreen === 'social-brief-access' && 'Social Media Brief access'}
               {!activeSubScreen && 'Profile & Settings'}
             </h1>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -442,6 +445,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {activeSubScreen === 'cache' && 'Manage local media cache & offline storage'}
               {activeSubScreen === 'scheduled' && 'Pending automated agency dispatches'}
               {activeSubScreen === 'people' && 'Studio members, assigned clients & permissions'}
+              {activeSubScreen === 'social-brief-access' && 'Manage the workspace users and roles who can access briefs'}
               {!activeSubScreen && 'Manage your account and preferences'}
             </p>
           </div>
@@ -495,6 +499,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* GROUP A: GENERAL */}
             <div className="space-y-2">
               <div className="rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/60 shadow-sm">
+                {(account?.accountType === 'super-admin' || account?.permissions.includes('view-users') || account?.permissions.includes('view-roles')) && <button type="button" onClick={() => { setBriefAccessPage(null); setActiveSubScreen('social-brief-access'); }} className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white">Social Media Brief access</h4><p className="text-[11px] text-zinc-500">Manage users and roles for client briefs</p></div><ChevronRight size={16} className="text-zinc-400" />
+                </button>}
                 
                 {/* Row: Language */}
                 <button
@@ -1240,6 +1247,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {/* =========================================================================
             NESTED SCREEN 7: ROLE & PERMISSIONS
         ========================================================================== */}
+        {activeSubScreen === 'social-brief-access' && (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141819] p-5 space-y-3">
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">Give a role the “Manage Social Media Briefs” permission, then assign that role to the appropriate workspace users.</p>
+              <div className="flex flex-wrap gap-2">
+                {(account?.accountType === 'super-admin' || account?.permissions.includes('view-users')) && <button type="button" onClick={() => setBriefAccessPage('users')} className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm font-semibold">Manage users</button>}
+                {(account?.accountType === 'super-admin' || account?.permissions.includes('view-roles')) && <button type="button" onClick={() => setBriefAccessPage('roles')} className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm font-semibold">Manage roles</button>}
+              </div>
+            </div>
+            {briefAccessPage && <iframe key={briefAccessPage} title={briefAccessPage === 'users' ? 'Workspace users' : 'Workspace roles'} src={`/clients-calendar/${briefAccessPage}`} className="w-full h-[65vh] min-h-[360px] border-0 rounded-2xl bg-white" />}
+          </div>
+        )}
         {activeSubScreen === 'permissions' && (
           <div className="space-y-4">
             <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">

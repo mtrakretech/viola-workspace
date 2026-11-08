@@ -1,4 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, useSortable, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { 
   Sparkles, 
   Crown, 
@@ -27,11 +30,11 @@ import {
   KeyRound,
   History,
   ShieldCheck,
-  Settings
+  Settings,
+  GripVertical
 } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
-import { VIOLA_CLIENTS } from '../../data/mockData';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
 interface ViolaAgencyViewProps {
@@ -40,7 +43,6 @@ interface ViolaAgencyViewProps {
   onOpenSocial: () => void;
   unreadNotifCount?: number;
   workspaceProps: CreativeWorkspacePanelProps;
-  onOpenClients: () => void;
   onOpenUDrive: () => void;
   onOpenActivityLog: () => void;
   onOpenTelegram: () => void;
@@ -48,6 +50,7 @@ interface ViolaAgencyViewProps {
   onOpenRoles: () => void;
   onOpenCalendarSettings: () => void;
   onOpenLogoBrief: () => void;
+  onOpenSocialBrief: () => void;
 }
 
 type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
@@ -129,13 +132,31 @@ const formatWorkTimer = (totalSeconds: number) => {
     : `${minutes}:${String(seconds).padStart(2, '0')}`;
 };
 
+type WorkspaceCard = { id: string; title: string; description: string; count?: string; icon: React.ElementType; onClick: () => void };
+
+function SortableWorkspaceCard({ card, timerRunning, timerSeconds }: { card: WorkspaceCard; timerRunning: boolean; timerSeconds: number }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
+  const Icon = card.icon;
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`relative rounded-2xl ${isDragging ? 'opacity-70 shadow-xl' : ''}`}>
+      <button type="button" onClick={card.onClick} aria-pressed={card.id === 'Work Timer' ? timerRunning : undefined}
+        aria-label={card.id === 'Work Timer' ? `${timerRunning ? 'Pause' : 'Start'} work timer, ${formatWorkTimer(timerSeconds)}` : card.title}
+        className="w-full h-full bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-colors group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs">
+        <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]"><Icon size={19} /></div>
+        <div className="w-full"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">{card.title}</h3><ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" /></div>
+          <div className="flex items-center justify-between gap-2 mt-0.5"><p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{card.description}</p>{card.count && <span className="text-[10px] font-mono text-zinc-400 shrink-0">{card.count}</span>}</div></div>
+      </button>
+      <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`Reorder ${card.title}`} title="Drag to reorder" className="absolute top-3 right-3 p-2 rounded-lg text-zinc-400 hover:text-amber-700 dark:hover:text-[#f4e8be] hover:bg-black/5 dark:hover:bg-white/10 cursor-grab active:cursor-grabbing touch-none"><GripVertical size={18} /></button>
+    </div>
+  );
+}
+
 export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenSearch,
   onOpenNotifications,
   onOpenSocial,
   unreadNotifCount = 3,
   workspaceProps,
-  onOpenClients,
   onOpenUDrive,
   onOpenActivityLog,
   onOpenTelegram,
@@ -143,24 +164,12 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenRoles,
   onOpenCalendarSettings,
   onOpenLogoBrief,
+  onOpenSocialBrief,
 }) => {
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
   const [canViewUsers, setCanViewUsers] = useState(false);
   const [canViewRoles, setCanViewRoles] = useState(false);
   const [canViewSettings, setCanViewSettings] = useState(false);
-  useEffect(() => {
-    let active = true;
-    workspaceRequest('session').then(session => {
-      if (!active) return;
-      const user = session.user;
-      const isAdmin = user?.accountType === 'super-admin';
-      setCanViewActivityLog(isAdmin);
-      setCanViewUsers(isAdmin || (user?.accountType === 'employee' && Array.isArray(user.permissions) && user.permissions.includes('view-users')));
-      setCanViewRoles(isAdmin || (user?.accountType === 'employee' && Array.isArray(user.permissions) && user.permissions.includes('view-roles')));
-      setCanViewSettings(isAdmin || (user?.accountType === 'employee' && Array.isArray(user.permissions) && user.permissions.includes('view-settings')));
-    }).catch(() => { if (active) { setCanViewActivityLog(false); setCanViewUsers(false); setCanViewRoles(false); setCanViewSettings(false); } });
-    return () => { active = false; };
-  }, []);
 
   // Modal states
   const [activeModal, setActiveModal] = useState<
@@ -197,7 +206,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
     { title: 'Inspiration', description: 'Creative references and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
-    { title: 'Clients & Briefs', description: 'Client partners and strategic briefs', count: `${VIOLA_CLIENTS.length} clients`, icon: Users, onClick: onOpenClients },
     ...(canViewActivityLog ? [{ title: 'Activity Log', description: 'Review workspace activity and sign-ins', count: 'View activity', icon: History, onClick: onOpenActivityLog }] : []),
     ...(canViewActivityLog ? [{ title: 'Telegram', description: 'Manage production alerts and delivery', count: 'Notification settings', icon: Send, onClick: onOpenTelegram }] : []),
     ...(canViewUsers ? [{ title: 'Users', description: 'Manage workspace users and access', count: 'Manage users', icon: Users, onClick: onOpenUsers }] : []),
@@ -208,10 +216,55 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { title: 'Viola Wedding Package', description: 'Custom creative package for wedding events', count: 'Explore package', icon: HeartHandshake, onClick: () => setActiveModal('packages') },
     { title: 'Work Timer', description: isWorkTimerRunning ? 'Timer running · tap to pause' : 'Track time spent on studio work', count: formatWorkTimer(workTimerSeconds), icon: TimerIcon, onClick: () => setIsWorkTimerRunning((running) => !running) },
   ];
+  const [cardOrder, setCardOrder] = useState<string[]>([]);
+  const [orderReady, setOrderReady] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const saveQueue = useRef(Promise.resolve());
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  useEffect(() => {
+    let active = true;
+    Promise.all([workspaceRequest('session'), workspaceRequest('card-order')]).then(([session, data]) => {
+      if (!active) return;
+      const user = session.user;
+      if (!user) throw new Error('Workspace session is unavailable.');
+      const isAdmin = user.accountType === 'super-admin';
+      const can = (permission: string) => isAdmin || (user.accountType === 'employee' && Array.isArray(user.permissions) && user.permissions.includes(permission));
+      setCanViewActivityLog(isAdmin);
+      setCanViewUsers(can('view-users'));
+      setCanViewRoles(can('view-roles'));
+      setCanViewSettings(can('view-settings'));
+      setCardOrder(Array.isArray(data.order) ? data.order : []);
+      setOrderReady(true);
+    }).catch(() => { if (active) setOrderError('Could not load your workspace tools. Reload to try again.'); });
+    return () => { active = false; };
+  }, []);
+  const allCards: WorkspaceCard[] = [
+    ...workspaceCards.map(card => ({ ...card, id: card.title })),
+    ...STUDIO_TOOLS.map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
+    { id: 'shortcut:services', title: 'Our Services', description: 'What we do best for your brand', icon: Sparkles, onClick: () => setActiveModal('services') },
+    { id: 'shortcut:packages', title: 'Packages', description: 'Choose the best package for you', icon: Crown, onClick: () => setActiveModal('packages') },
+  ];
+  const positions = new Map(cardOrder.map((id, index) => [id, index]));
+  const sortedCards = [...allCards].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id || !orderReady) return;
+    // Keep inaccessible cards in the saved list, so changing permissions doesn't erase their positions.
+    const fullOrder = [...cardOrder, ...sortedCards.map(card => card.id).filter(id => !cardOrder.includes(id))];
+    const from = fullOrder.indexOf(String(active.id));
+    const to = fullOrder.indexOf(String(over.id));
+    fullOrder.splice(to, 0, fullOrder.splice(from, 1)[0]);
+    setCardOrder(fullOrder);
+    setOrderError('');
+    saveQueue.current = saveQueue.current.catch(() => {}).then(async () => {
+      try { await workspaceRequest('card-order', { order: fullOrder }); }
+      catch { setOrderError('Could not save your card order. Move a card to try again.'); }
+    });
+  };
   const selectedStudioTool = STUDIO_TOOLS.find((tool) => tool.id === activeStudioTool);
 
   const openStudioTool = (toolId: StudioToolId) => {
     if (toolId === 'logo-branding-brief') { onOpenLogoBrief(); return; }
+    if (toolId === 'social-media-brief') { onOpenSocialBrief(); return; }
     setToolDraft({});
     setToolFiles({});
     setToolSaved(false);
@@ -267,94 +320,17 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
           <div>
             <h2 className="text-base font-bold text-zinc-950 dark:text-white font-display">Workspace</h2>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
-            {workspaceCards.map(({ title, description, count, icon: Icon, onClick }) => (
-              <button
-                key={title}
-                onClick={onClick}
-                aria-pressed={title === 'Work Timer' ? isWorkTimerRunning : undefined}
-                aria-label={title === 'Work Timer' ? `${isWorkTimerRunning ? 'Pause' : 'Start'} work timer, ${formatWorkTimer(workTimerSeconds)}` : title}
-                className="bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-all group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs"
-              >
-                <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
-                  <Icon size={19} />
-                </div>
-                <div className="w-full">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">{title}</h3>
-                    <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" />
-                  </div>
-                  <div className="flex items-center justify-between gap-2 mt-0.5">
-                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{description}</p>
-                    <span className="text-[10px] font-mono text-zinc-400 shrink-0">{count}</span>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
+          {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
+          {!orderReady && !orderError && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400">Loading workspace tools…</p>}
+          {orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={sortedCards.map(card => card.id)} strategy={rectSortingStrategy}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+                {sortedCards.map(card => <SortableWorkspaceCard key={card.id} card={card} timerRunning={isWorkTimerRunning} timerSeconds={workTimerSeconds} />)}
+              </div>
+            </SortableContext>
+          </DndContext>}
         </section>
 
-        <section aria-label="Studio tools" className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
-            {STUDIO_TOOLS.map(({ id, title, description, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => openStudioTool(id)}
-                className="bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-all group flex flex-col justify-between min-h-[128px] cursor-pointer shadow-xs"
-              >
-                <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
-                  <Icon size={19} />
-                </div>
-                <div className="w-full">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">{title}</h3>
-                    <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" />
-                  </div>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{description}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Responsive Grid Shortcuts (1 col mobile, 2 col tablet, 3 col desktop) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Our Services */}
-          <button
-            onClick={() => setActiveModal('services')}
-            className="bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-all group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs"
-          >
-            <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
-              <Sparkles size={19} />
-            </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Our Services</h3>
-                <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors" />
-              </div>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">What we do best for your brand</p>
-            </div>
-          </button>
-
-          {/* Packages */}
-          <button
-            onClick={() => setActiveModal('packages')}
-            className="bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-all group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs"
-          >
-            <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
-              <Crown size={19} />
-            </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Packages</h3>
-                <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors" />
-              </div>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Choose the best package for you</p>
-            </div>
-          </button>
-
-        </div>
       </div>
 
       {selectedStudioTool && (

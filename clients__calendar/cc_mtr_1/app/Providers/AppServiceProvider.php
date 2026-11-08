@@ -20,6 +20,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\RateLimiter::for('brief-drafts', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(60)->by($request->ip()));
+        \Illuminate\Support\Facades\RateLimiter::for('brief-uploads', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(20)->by($request->ip()));
         if (!config('workspace.telegram_network_enabled')) {
             \Illuminate\Support\Facades\Http::globalRequestMiddleware(function ($request) {
                 if (strtolower($request->getUri()->getHost()) === 'api.telegram.org') {

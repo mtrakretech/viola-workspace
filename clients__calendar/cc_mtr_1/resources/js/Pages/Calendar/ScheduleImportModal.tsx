@@ -522,14 +522,14 @@ function ScheduleDraftRow({
                         return <div className="schedule-import-task" key={`${row.id}-${owner}-${index}`}>
                             <input
                                 aria-label={`${ownerNames[owner]} client name for PDF day ${row.day}`}
-                                className={isUnmatched ? 'is-unmatched' : ''}
+                                className={isUnmatched ? 'form-select is-unmatched' : 'form-select'}
                                 value={task.alias}
                                 onChange={event => onClientNameChange(owner, index, event.target.value)}
                                 placeholder="Client name"
                             />
                             <select
                                 aria-label={`Calendar client match for ${task.alias || 'new client'}`}
-                                className={isUnmatched ? 'is-unmatched' : ''}
+                                className={isUnmatched ? 'form-select is-unmatched' : 'form-select'}
                                 value={clientIds[normalize(task.alias)] || (task.client ? String(task.client.id) : '')}
                                 onChange={event => onClientMatchChange(task.alias, event.target.value)}
                             >

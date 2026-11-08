@@ -71,6 +71,7 @@ class CalendarController extends Controller
 
         if (! $hidePrivateFields) {
             $eagerLoad[] = 'user:id,name';
+            $eagerLoad[] = 'references';
         }
 
         $query = Task::query()
@@ -293,7 +294,13 @@ class CalendarController extends Controller
         $payload = $task->toArray();
 
         if ($hidePrivateFields) {
-            unset($payload['notes'], $payload['user']);
+            unset($payload['notes'], $payload['user'], $payload['references']);
+        } else {
+            $payload['references'] = $task->references->map(fn ($reference) => [
+                'id' => $reference->id, 'kind' => $reference->kind, 'name' => $reference->name,
+                'url' => $reference->kind === 'link' ? $reference->value : route('tasks.reference', [$task, $reference], false),
+                'preview_url' => $reference->kind === 'file' && preg_match('/\.(jpe?g|png|gif|webp)$/i', $reference->name) ? route('tasks.reference.preview', [$task, $reference], false) : null,
+            ])->all();
         }
 
         return $payload;

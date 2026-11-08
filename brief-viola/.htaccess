@@ -1,0 +1,20 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Never expose environment, source, storage, or backup files from the
+    # project-root document root.
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(?:app|bootstrap|config|database|resources|routes|scripts|storage|vendor|node_modules|tests)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:artisan|composer\.(?:json|lock)|package(?:-lock)?\.json|vite\.config\.js|phpunit\.xml(?:\.dist)?|default\.php|env_local|just_prod|.*\.zip)$ - [F,L,NC]
+
+    # Keep explicit public/ URLs on their normal public-directory rules.
+    RewriteRule ^public/ - [L]
+
+    # Serve existing public aliases and other actual static files directly.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Route application URLs (including /admin and /resume/*) through Laravel.
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>

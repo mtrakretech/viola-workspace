@@ -50,7 +50,7 @@ export const DEFAULT_TASK_FORM_LABELS: TaskFormLabels = {
     workType: 'Work Type',
     scheduleType: 'Schedule Type',
     prepareDay: 'Preparing Day',
-    postDay: 'Posting Day',
+    postDay: 'Post date',
     productionDay: 'Production Day',
     cgiDay: 'CGI Day',
     notes: 'Notes',

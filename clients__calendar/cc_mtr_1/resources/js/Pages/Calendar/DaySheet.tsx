@@ -1,4 +1,5 @@
 import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
+import Icon from '@/Components/Icon';
 import { getTaskPhaseStatus, TaskActionType } from '@/lib/taskMode';
 import { Task } from '@/types';
 import { useState } from 'react';
@@ -33,11 +34,11 @@ export function DaySheet({
 }) {
     return (
         <div className="calendar-day-sheet-backdrop" onClick={onClose}>
-            <div className="calendar-day-sheet" onClick={event => event.stopPropagation()}>
+            <div className="calendar-day-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onClick={event => event.stopPropagation()}>
                 <div className="calendar-day-sheet-header">
                     <div>
                         <div className="calendar-day-sheet-kicker">Day Overview</div>
-                        <h3 className="calendar-day-sheet-title">{formatDateNice(dateKey)}</h3>
+                        <h3 id="calendar-day-title" className="calendar-day-sheet-title">{formatDateNice(dateKey)}</h3>
                     </div>
 
                     <div className="calendar-day-sheet-header-actions">
@@ -127,7 +128,7 @@ function DayPhaseSection({
                     ))}
                 </div>
             ) : (
-                <div className="calendar-day-empty-state">No {section.label.toLowerCase()} tasks on this date.</div>
+                <div className="calendar-day-empty-state">No tasks scheduled.</div>
             )}
         </section>
     );
@@ -164,7 +165,7 @@ function DayTaskCard({
 
     return (
         <div className="calendar-task-card" style={{ borderColor: `${accentColor}40` }}>
-            <button type="button" className="calendar-task-card-top" onClick={() => canExpand && setExpanded(value => !value)}>
+            <button type="button" className="calendar-task-card-top" aria-expanded={canExpand ? expanded : undefined} onClick={() => canExpand && setExpanded(value => !value)}>
                 <div className="calendar-task-card-brand">
                     {logoUrl ? (
                         <img src={logoUrl} alt={task.client?.name || 'Client'} className="calendar-task-card-logo" />
@@ -195,6 +196,8 @@ function DayTaskCard({
                 </div>
             </button>
 
+            {!!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
+
             <div className="calendar-task-card-actions">
                 {canManageTaskPhases && !phaseDone && (
                     <button
@@ -203,6 +206,7 @@ function DayTaskCard({
                         onClick={() => onAction(task, phase)}
                         style={{ background: accentColor, borderColor: accentColor, color: '#fff' }}
                     >
+                        <span aria-hidden="true" className="calendar-action-check">✓</span>
                         {phase === 'prepare' && 'Mark Prepare Done'}
                         {phase === 'post' && 'Mark Post Done'}
                         {phase === 'production' && 'Mark Production Done'}
@@ -222,11 +226,12 @@ function DayTaskCard({
                     <div className="calendar-task-card-notes">
                         {task.notes || 'No notes provided for this task.'}
                     </div>
+                    {!!task.references?.length && <div className="calendar-task-references"><strong>References</strong>{task.references.map(reference => <a key={reference.id} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.kind === 'file' ? '↓' : '↗'} {reference.name}</a>)}</div>}
 
                     {isSuperAdmin && (
                         <div className="calendar-task-card-admin">
-                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onEdit(task)}>Edit</button>
-                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onDelete(task)} style={{ color: 'var(--color-danger)' }}>Delete</button>
+                            <button type="button" className="btn btn-secondary btn-sm calendar-task-edit" onClick={() => onEdit(task)}><Icon name="edit" size={14} /> Edit</button>
+                            <button type="button" className="btn btn-secondary btn-sm calendar-task-delete" onClick={() => onDelete(task)}><Icon name="trash" size={14} /> Delete</button>
                         </div>
                     )}
                 </div>

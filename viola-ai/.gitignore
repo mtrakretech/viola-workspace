@@ -7,6 +7,7 @@ _private-backup/
 *.sql.gz
 node_modules/
 .next/
+.next-dev/
 private-uploads/
 *.log
 

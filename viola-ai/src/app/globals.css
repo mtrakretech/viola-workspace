@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-Thin.ttf") format("truetype"); font-style: normal; font-weight: 100; font-display: swap; }
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-ExtraLight.ttf") format("truetype"); font-style: normal; font-weight: 200; font-display: swap; }
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-Light.ttf") format("truetype"); font-style: normal; font-weight: 300; font-display: swap; }
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-Medium.ttf") format("truetype"); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-SemiBold.ttf") format("truetype"); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-Bold.ttf") format("truetype"); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-ExtraBold.ttf") format("truetype"); font-style: normal; font-weight: 800; font-display: swap; }
+@font-face { font-family: "Viola Eng"; src: url("/fonts/ViolaEng-Black.ttf") format("truetype"); font-style: normal; font-weight: 900; font-display: swap; }
+
 @layer base {
   :root {
     --background: 240 10% 3.9%;
@@ -38,6 +48,7 @@
 }
 
 body {
+  font-family: "Viola Eng", sans-serif;
   color: #f4f4f5;
   background: #07060a;
   font-feature-settings: "rlig" 1, "calt" 1;
@@ -126,7 +137,7 @@ button, a { touch-action: manipulation; }
   color: #c4b5fd;
   padding: 0.15em 0.4em;
   border-radius: 0px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: "Viola Eng", sans-serif;
   font-size: 0.85em;
 }
 

@@ -211,7 +211,7 @@ export default function SettingsIndex() {
                     <div className="settings-note-content">
                         <div className="settings-note-title">Client logo note</div>
                         <div className="settings-note-copy">
-                            Each client now has three separate PNG uploads for Preparing Day, Posting Day, and Production Day. Upload the final artwork that should appear for each phase.
+                            Each client now has three separate PNG uploads for Preparing Day, Post date, and Production Day. Upload the final artwork that should appear for each phase.
                         </div>
                     </div>
                 </div>
@@ -245,7 +245,7 @@ function ColorSettingField({
                     className="form-input"
                     value={value}
                     onChange={event => onChange(event.target.value)}
-                    style={{ fontFamily: 'monospace' }}
+                    style={{ fontFamily: 'ViolaEng, sans-serif' }}
                 />
             </div>
             <div className="settings-field-description">{description}</div>
