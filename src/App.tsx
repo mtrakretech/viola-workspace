@@ -1,4 +1,5 @@
 import { ClientsCalendarIntegration } from './components/calendar/ClientsCalendarIntegration';
+import { FontStudio } from './components/fonts/FontStudio';
 import { WorkspaceAuth } from './components/calendar/WorkspaceAuth';
 import React, { useState, useEffect } from 'react';
 import { useSessionNavigation } from './hooks/useSessionNavigation';
@@ -45,7 +46,7 @@ import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 import { ArrowLeft, PenTool } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
   const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
   useEffect(() => { if (activeTab === 'ai') setAiVisited(true); }, [activeTab]);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -312,6 +313,7 @@ export default function App() {
 
   // Content viewport render
   const renderTabContent = () => {
+    if (activeTab === 'font-studio') return <FontStudio onClose={() => setActiveTab('viola')} />;
     if (activeTab === 'monthly-report') return <div className="flex flex-col flex-1 min-h-0">
       <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#100e17]">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10"><ArrowLeft size={20} /></button>
@@ -473,6 +475,7 @@ export default function App() {
             onOpenGoogleMapsReview={() => setActiveTab('google-maps-review')}
             onOpenBrandingPresentation={() => setActiveTab('branding-presentation')}
             onOpenMonthlyReport={() => setActiveTab('monthly-report')}
+            onOpenFontStudio={() => setActiveTab('font-studio')}
           />
         </div>
         {(aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><ViolaAIIntegration workspaceClients={clients} active={activeTab === 'ai'} /></div>}

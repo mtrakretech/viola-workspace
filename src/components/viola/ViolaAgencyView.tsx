@@ -54,6 +54,7 @@ interface ViolaAgencyViewProps {
   onOpenGoogleMapsReview: () => void;
   onOpenBrandingPresentation: () => void;
   onOpenMonthlyReport: () => void;
+  onOpenFontStudio: () => void;
 }
 
 type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
@@ -171,6 +172,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenGoogleMapsReview,
   onOpenBrandingPresentation,
   onOpenMonthlyReport,
+  onOpenFontStudio,
 }) => {
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
   const [canViewUsers, setCanViewUsers] = useState(false);
@@ -269,6 +271,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const selectedStudioTool = STUDIO_TOOLS.find((tool) => tool.id === activeStudioTool);
 
   const openStudioTool = (toolId: StudioToolId) => {
+    if (toolId === 'font-name') { onOpenFontStudio(); return; }
     if (toolId === 'monthly-report') { onOpenMonthlyReport(); return; }
     if (toolId === 'brand-presentation') { onOpenBrandingPresentation(); return; }
     if (toolId === 'google-maps-review') { onOpenGoogleMapsReview(); return; }

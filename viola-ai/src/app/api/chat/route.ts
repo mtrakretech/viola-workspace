@@ -51,7 +51,6 @@ export async function POST(req: NextRequest) {
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    if (user.role !== 'SUPER_ADMIN' && modelId !== 'ag/gemini-3.7-flash-medium') return new Response(JSON.stringify({ error: 'Staff accounts may use only ag/gemini-3.7-flash-medium.' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
     if (!Array.isArray(attachmentIds) || attachmentIds.length > 5 || attachmentIds.some((id) => typeof id !== 'string')) {
       return new Response(JSON.stringify({ error: 'A maximum of five attachment IDs is allowed.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     }
@@ -61,7 +60,7 @@ export async function POST(req: NextRequest) {
 
     const model = await prisma.model.findUnique({ where: { id: modelId } });
     const grant = await prisma.modelGrant.findUnique({ where: { userId_modelId: { userId: user.id, modelId } } });
-    if (!model || (user.role !== 'SUPER_ADMIN' && (!model.isActive || (!grant && modelId !== 'ag/gemini-3.7-flash-medium')))) {
+    if (!model || (user.role !== 'SUPER_ADMIN' && (!model.isActive || !grant))) {
       return new Response(
         JSON.stringify({ error: 'You do not have access to this active model.' }),
         { status: 403, headers: { 'Content-Type': 'application/json' } }

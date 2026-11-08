@@ -20,29 +20,25 @@ export async function GET(req: Request) {
   }
 
   try {
+    // Fetch the provider catalogue on each request so the picker reflects live availability.
+    const liveModels = await listNineRouterModels();
+    const liveIds = liveModels.map((model) => model.id.trim());
     if (user.role === 'SUPER_ADMIN') {
-      const allModels = await prisma.model.findMany({
-        orderBy: { id: 'asc' },
-      });
-
-      const models = allModels.map((m) => ({
-        modelId: m.id,
-        displayName: m.name || m.id,
-        contextSize: m.contextSize,
-        supportsTools: m.supportsTools,
+      // Keep administrator names and access settings intact while registering new models.
+      await Promise.all(liveModels.map((model) => {
+        const id = model.id.trim();
+        const name = (id.split('/').pop() || id).replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+        return prisma.model.upsert({ where: { id }, update: {}, create: { id, name, contextSize: model.context_length || 128000, isActive: true, supportsTools: true } });
       }));
-
-      return NextResponse.json({ models });
+      const allModels = await prisma.model.findMany({ where: { id: { in: liveIds } }, orderBy: { id: 'asc' } });
+      return NextResponse.json({ models: allModels.map((m) => ({ modelId: m.id, displayName: m.name || m.id, contextSize: m.contextSize, supportsTools: m.supportsTools })) });
     }
-
-    // Staff currently use only the designated shared model.
-    const staffModel = await prisma.model.findUnique({ where: { id: 'ag/gemini-3.7-flash-medium' } });
-    if (staffModel?.isActive) return NextResponse.json({ models: [{ modelId: staffModel.id, displayName: staffModel.name || staffModel.id, contextSize: staffModel.contextSize, supportsTools: staffModel.supportsTools }] });
 
     // Return staff user's granted models when the designated model is unavailable.
     const grants = await prisma.modelGrant.findMany({
       where: {
         userId: user.id,
+        modelId: { in: liveIds },
         model: {
           isActive: true,
         },
@@ -63,7 +59,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ models: userModels });
   } catch (err: any) {
     console.error('Error fetching models:', err);
-    return NextResponse.json({ error: 'Failed to fetch models' }, { status: 500 });
+    return NextResponse.json({ error: 'Unable to fetch live models from the configured provider. Check the provider connection and try again.' }, { status: 502 });
   }
 }
 

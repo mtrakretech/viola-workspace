@@ -101,7 +101,7 @@ export function ViolaAIIntegration({ workspaceClients, active = true }: { worksp
     return () => { cancelled = true; };
   }, [session]);
   useEffect(() => { if (section === 'memory' && session?.user) refreshMemory().catch(e => setError(e.message)); }, [section, session]);
-  useEffect(() => { if (section === 'chat' && session?.user) { let cancelled = false; api('/api/models').then(data => { if (!cancelled) { setModels(data.models); setModelId(current => current || data.models[0]?.modelId || ''); } }).catch(e => { if (!cancelled) setError(e.message); }); refreshClients().catch(e => { if (!cancelled) setError(e.message); }); return () => { cancelled = true; }; } }, [section, session]);
+  useEffect(() => { if (section === 'chat' && session?.user) { let cancelled = false; api('/api/models').then(data => { if (!cancelled) { setModels(data.models); setModelId(current => data.models.some((model: Model) => model.modelId === current) ? current : data.models[0]?.modelId || ''); } }).catch(e => { if (!cancelled) setError(e.message); }); refreshClients().catch(e => { if (!cancelled) setError(e.message); }); return () => { cancelled = true; }; } }, [section, session]);
   useEffect(() => { if (session?.user && section === 'admin' && session.user.role !== 'SUPER_ADMIN') setSection('chat'); }, [section, session]);
   useEffect(() => { scrollEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
   useEffect(() => { if (promptInput.current && !prompt) promptInput.current.style.height = ''; }, [prompt]);

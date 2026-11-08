@@ -131,8 +131,11 @@ export async function createNineRouterChatCompletion(options: CompletionOptions,
     payload.max_tokens = options.max_tokens;
   }
 
+  let lastResponse: Response | undefined;
+  let lastError: unknown;
   for (const { baseUrl, apiKey } of endpoints) {
     if (!apiKey) continue;
+    try {
     const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -143,6 +146,12 @@ export async function createNineRouterChatCompletion(options: CompletionOptions,
     signal: signal || AbortSignal.timeout(90_000),
     });
     if (response.ok || response.status < 500) return response;
+    lastResponse = response;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      lastError = error;
+    }
   }
-  throw new Error('No configured 9router endpoint is available.');
+  if (lastResponse) return lastResponse;
+  throw new Error('No configured 9router endpoint is available.', { cause: lastError });
 }
