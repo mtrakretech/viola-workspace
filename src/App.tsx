@@ -29,7 +29,6 @@ import { ProfileView } from './components/profile/ProfileView';
 import { ViolaAgencyView } from './components/viola/ViolaAgencyView';
 import { ViolaAIIntegration } from './components/ai/ViolaAIIntegration';
 import { ViolaAIAuthWrapper } from './components/ai/ViolaAIAuthWrapper';
-import { OnboardingScreen, OnboardingData } from './components/onboarding/OnboardingScreen';
 import { ProductionTeamView } from './components/production/ProductionTeamView';
 
 // Modals
@@ -46,7 +45,7 @@ import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 import { ArrowLeft, PenTool } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
   const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
   useEffect(() => { if (activeTab === 'ai') setAiVisited(true); }, [activeTab]);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -125,37 +124,6 @@ export default function App() {
   const [showUniversalSearch, setShowUniversalSearch] = useState(false);
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [showSocialModal, setShowSocialModal] = useState(false);
-
-  // Onboarding state: first-time visitors see the 5-step onboarding flow
-  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('viola_onboarding_completed') === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  const handleCompleteOnboarding = (data: OnboardingData) => {
-    try {
-      localStorage.setItem('viola_onboarding_completed', 'true');
-      localStorage.setItem('viola_user_persona', data.persona);
-      localStorage.setItem('viola_user_interests', JSON.stringify(data.interests));
-      localStorage.setItem('viola_user_challenge', data.challenge);
-      localStorage.setItem('viola_user_services', JSON.stringify(data.services));
-    } catch (e) {
-      console.warn('LocalStorage not available', e);
-    }
-    setHasCompletedOnboarding(true);
-  };
-
-  const handleSkipOnboarding = () => {
-    try {
-      localStorage.setItem('viola_onboarding_completed', 'true');
-    } catch (e) {
-      console.warn('LocalStorage not available', e);
-    }
-    setHasCompletedOnboarding(true);
-  };
 
   // Dark/Light document class synchronization
   useEffect(() => {
@@ -313,6 +281,13 @@ export default function App() {
 
   // Content viewport render
   const renderTabContent = () => {
+    if (activeTab === 'bio-link') return <div className="flex flex-col flex-1 min-h-0">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#100e17]">
+        <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10"><ArrowLeft size={20} /></button>
+        <div><h1 className="text-base font-bold">Bio Link</h1><p className="text-xs text-zinc-500">Workspace super administrator access</p></div>
+      </header>
+      <iframe title="Bio Link" src={`${window.location.protocol}//${window.location.hostname}:3006/admin`} className="w-full flex-1 min-h-0 border-0 bg-white" />
+    </div>;
     if (activeTab === 'font-studio') return <FontStudio onClose={() => setActiveTab('viola')} />;
     if (activeTab === 'monthly-report') return <div className="flex flex-col flex-1 min-h-0">
       <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#100e17]">
@@ -417,7 +392,6 @@ export default function App() {
           onOpenAssets={() => setShowAssetsModal(true)}
           onOpenCalendar={() => setShowCalendarModal(true)}
           onOpenInspiration={() => handleOpenInspiration()}
-          onRestartOnboarding={() => setHasCompletedOnboarding(false)}
           onOpenSocial={() => setShowSocialModal(true)}
         />
       );
@@ -425,22 +399,6 @@ export default function App() {
 
     return null;
   };
-
-  if (!hasCompletedOnboarding) {
-    return (
-      <WorkspaceAuth>
-        <div className={`h-[100dvh] w-full flex flex-col overflow-hidden ${isDark ? 'dark bg-[#0A0A0B]' : 'bg-[#F6F7FB]'}`}>
-          <ScrollEnhancer />
-          <div className="w-full h-full flex-1 flex flex-col overflow-hidden bg-white dark:bg-[#0C0812]">
-            <OnboardingScreen
-              onComplete={handleCompleteOnboarding}
-              onSkip={handleSkipOnboarding}
-            />
-          </div>
-        </div>
-      </WorkspaceAuth>
-    );
-  }
 
   return (
     <WorkspaceAuth>
@@ -462,6 +420,7 @@ export default function App() {
             onOpenSearch={() => setShowUniversalSearch(true)}
             onOpenNotifications={() => setShowNotificationCenter(true)}
             onOpenSocial={() => setShowSocialModal(true)}
+            onOpenBioLink={() => setActiveTab('bio-link')}
             unreadNotifCount={totalUnreadNotifs}
             workspaceProps={{ inspirationItems, clientFiles, clientBrief, onOpenInspiration: handleOpenInspiration, onOpenBrief: () => setShowBriefModal(true), onOpenAssets: () => setShowAssetsModal(true) }}
             onOpenUDrive={() => setActiveTab('assets')}

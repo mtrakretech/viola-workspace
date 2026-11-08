@@ -36,11 +36,13 @@ import {
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
+import { PasswordManager } from './PasswordManager';
 
 interface ViolaAgencyViewProps {
   onOpenSearch?: () => void;
   onOpenNotifications: () => void;
   onOpenSocial: () => void;
+  onOpenBioLink: () => void;
   unreadNotifCount?: number;
   workspaceProps: CreativeWorkspacePanelProps;
   onOpenUDrive: () => void;
@@ -118,13 +120,7 @@ const STUDIO_TOOLS: StudioTool[] = [
     { name: 'presentationPdf', label: 'Presentation PDF', type: 'file', accept: 'application/pdf' },
     { name: 'soundtrack', label: 'Sound / music file', type: 'file', accept: 'audio/*' },
   ] },
-  { id: 'password-manager', title: 'Password Manager', description: 'Keep agency and client account access organized', icon: KeyRound, fields: [
-    { name: 'service', label: 'Service or platform', type: 'text', placeholder: 'e.g. Instagram, Google Workspace' },
-    { name: 'account', label: 'Account name or email', type: 'text', placeholder: 'Account identifier' },
-    { name: 'vaultRef', label: 'Vault reference', type: 'text', placeholder: 'Reference in your approved password vault' },
-    { name: 'serviceUrl', label: 'Service URL', type: 'url', placeholder: 'https://…' },
-    { name: 'owner', label: 'Access owner', type: 'text', placeholder: 'Team member responsible' },
-  ] },
+  { id: 'password-manager', title: 'Password Manager', description: 'Keep agency and client account access organized', icon: KeyRound, fields: [] },
 ];
 
 const formatWorkTimer = (totalSeconds: number) => {
@@ -159,6 +155,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenSearch,
   onOpenNotifications,
   onOpenSocial,
+  onOpenBioLink,
   unreadNotifCount = 3,
   workspaceProps,
   onOpenUDrive,
@@ -214,6 +211,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
     { title: 'Inspiration', description: 'Creative references and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
+    { title: 'Bio Link', description: 'Browse Viola links and social channels', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     ...(canViewActivityLog ? [{ title: 'Activity Log', description: 'Review workspace activity and sign-ins', count: 'View activity', icon: History, onClick: onOpenActivityLog }] : []),
     ...(canViewActivityLog ? [{ title: 'Telegram', description: 'Manage production alerts and delivery', count: 'Notification settings', icon: Send, onClick: onOpenTelegram }] : []),
     ...(canViewUsers ? [{ title: 'Users', description: 'Manage workspace users and access', count: 'Manage users', icon: Users, onClick: onOpenUsers }] : []),
@@ -345,7 +343,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
       </div>
 
-      {selectedStudioTool && (
+      {activeStudioTool === 'password-manager' && <PasswordManager onClose={closeStudioTool} />}
+      {selectedStudioTool && selectedStudioTool.id !== 'password-manager' && (
         <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeStudioTool(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="studio-tool-title" className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#14121A] shadow-2xl flex flex-col">
             <header className="px-5 py-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between gap-3">

@@ -5,7 +5,7 @@ import {
   BarChart3,
   ListTodo,
   ArrowLeft,
-  Briefcase,
+  BriefcaseBusiness,
   Bot,
   HardDrive,
   User,
@@ -124,7 +124,7 @@ export const BottomTabBar: React.FC<{
     { id: 'feed' as TabType, icon: Home, ariaLabel: 'Home' },
     { id: 'calendar' as TabType, icon: Calendar, ariaLabel: 'Calendar' },
     { id: 'ai' as TabType, icon: Bot, ariaLabel: 'Viola AI' },
-    { id: 'viola' as TabType, icon: Briefcase, ariaLabel: 'Tools' },
+    { id: 'viola' as TabType, icon: BriefcaseBusiness, ariaLabel: 'Tools' },
     { id: 'profile' as TabType, icon: User, ariaLabel: 'Profile' },
   ];
 

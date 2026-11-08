@@ -141,7 +141,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                 </div>
 
                 <div className="sidebar-footer">
-                    <Link href="/clients-calendar/profile" className="sidebar-user">
+                    <div className="sidebar-user">
                         <div className="sidebar-user-avatar">
                             {auth.user.avatar_url ? <img src={auth.user.avatar_url} alt={`${auth.user.name} profile`} /> : userInitials}
                         </div>
@@ -149,7 +149,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                             <div className="sidebar-user-name">{auth.user.name}</div>
                             <div className="sidebar-user-email">{auth.user.email}</div>
                         </div>
-                    </Link>
+                    </div>
                 </div>
             </aside>
 

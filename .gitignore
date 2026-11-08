@@ -14,6 +14,7 @@ viola-ai/.env*
 # Private snapshots, uploads, generated files and local tooling
 *.zip
 *.sql
+link-violakrd/uploads/
 .DS_Store
 **/vendor/
 **/.next/

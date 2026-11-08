@@ -36,6 +36,41 @@ Route::post('/workspace/logout', function (Request $request) {
 Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()]));
 
 Route::middleware('auth')->group(function () {
+    Route::get('/workspace/passwords', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id)->orderByDesc('id')->get();
+        return response()->json(['items' => $items->map(fn ($item) => ['id' => $item->id] + json_decode(\Illuminate\Support\Facades\Crypt::decryptString($item->encrypted_data), true, 512, JSON_THROW_ON_ERROR))])->header('Cache-Control', 'no-store');
+    });
+
+    Route::post('/workspace/passwords', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'], 'delete' => ['sometimes', 'boolean'],
+            'name' => ['required_unless:delete,true', 'nullable', 'string', 'max:200'],
+            'url' => ['nullable', 'url:http,https', 'max:2048'],
+            'email' => ['nullable', 'string', 'max:320'], 'password' => ['nullable', 'string', 'max:4096'],
+            'codes' => ['nullable', 'string', 'max:10000'], 'twoFactor' => ['nullable', 'string', 'max:10000'],
+        ]);
+        $query = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id);
+        if (!empty($data['id'])) {
+            $query->where('id', $data['id']);
+            abort_unless((clone $query)->exists(), 404);
+        } elseif (!empty($data['delete'])) {
+            abort(422);
+        }
+        if (!empty($data['delete'])) {
+            $query->delete();
+        } else {
+            $encrypted = \Illuminate\Support\Facades\Crypt::encryptString(json_encode(\Illuminate\Support\Arr::only($data, ['name', 'url', 'email', 'password', 'codes', 'twoFactor']), JSON_THROW_ON_ERROR));
+            if (!empty($data['id'])) {
+                $query->update(['encrypted_data' => $encrypted, 'updated_at' => now()]);
+            } else {
+                \Illuminate\Support\Facades\DB::table('workspace_passwords')->insert(['user_id' => $request->user()->id, 'encrypted_data' => $encrypted, 'created_at' => now(), 'updated_at' => now()]);
+            }
+        }
+        return response()->json(['ok' => true])->header('Cache-Control', 'no-store');
+    })->middleware('throttle:60,1');
+
     Route::get('/workspace/fonts', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
         $disk = \Illuminate\Support\Facades\Storage::disk('local');

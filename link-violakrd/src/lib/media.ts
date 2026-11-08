@@ -1,0 +1,187 @@
+/**
+ * Pure, environment-free helpers shared by server components and the client
+ * admin editor. Nothing in here may touch `server-only` APIs.
+ *
+ * Both functions are security boundaries: their return values end up inside
+ * `href` and `src` attributes, so anything that is not a plain path, a normal
+ * web URL, or a base64 image is discarded rather than escaped.
+ */
+
+/** Glyphs offered in the admin icon picker. Anything else is a custom image. */
+export const iconPresets = [
+  "location", "instagram", "tiktok", "facebook", "whatsapp", "telegram",
+  "x", "youtube", "spotify", "github", "linkedin", "discord",
+  "snapchat", "threads", "pinterest", "reddit", "apple", "google",
+  "website", "mail", "phone", "link", "star", "heart",
+  "cart", "calendar", "music", "video", "download", "chat",
+] as const;
+
+export type IconPreset = (typeof iconPresets)[number];
+
+const base64ImagePattern = /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/i;
+const safeProtocols = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+/**
+ * Accepts site-relative paths, http(s) URLs and base64 image data URLs.
+ * Rejects `javascript:`, `data:text/html`, protocol-relative `//host`, etc.
+ */
+export function safeImageSource(value: unknown, max = 2048): string {
+  const raw = typeof value === "string" ? value.trim().slice(0, max) : "";
+  if (!raw) return "";
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  if (base64ImagePattern.test(raw)) return raw;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Link destinations are rendered as `href` values, so a `javascript:` URL here
+ * would be a stored XSS against every visitor of the published profile.
+ */
+export function safeLinkUrl(value: unknown): string {
+  const raw = typeof value === "string" ? value.trim().slice(0, 2048) : "";
+  if (!raw) return "";
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  try {
+    const url = new URL(raw);
+    return safeProtocols.has(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+/** True when the value looks like an icon preset rather than an image path. */
+export function isIconPreset(value: string): value is IconPreset {
+  return (iconPresets as readonly string[]).includes(value);
+}
+
+/**
+ * Whether an image is a raster format that every renderer can handle:
+ * browsers, WhatsApp/Telegram/Facebook share cards, and the Satori-based
+ * generator behind /icon, /apple-icon and /opengraph-image.
+ *
+ * SVG and WebP are deliberately excluded. Social apps drop SVG silently, and
+ * Satori cannot rasterise it, so both end up as a blank box rather than an
+ * error. Everything unrecognised therefore falls back to a generated image,
+ * which is always correct.
+ */
+export function isRasterImage(value: string): boolean {
+  const source = safeImageSource(value);
+  return Boolean(source) && /\.(png|jpe?g|jfif)(\?|#|$)/i.test(source!);
+}
+
+/**
+ * Social platforms refuse SVG share images, so the admin editor surfaces a
+ * warning rather than silently producing a preview with no picture.
+ */
+export function shareImageWarning(value: string): string | null {
+  if (!safeImageSource(value)) return "No share image set — previews are generated from your title and links.";
+  if (!isRasterImage(value)) {
+    return "Most social apps only read PNG and JPG for share images. Anything else falls back to the card generated from your profile.";
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ *
+ * Link kinds
+ *
+ * The admin picks *what* a row is (a phone number, a WhatsApp chat, an
+ * email address) and types only the natural value for it. The final URL is
+ * derived by buildLinkUrl so the published href is always well-formed, and
+ * the same function runs on the client (live preview) and on the server
+ * (normalisation), so the two can never disagree.
+ * ------------------------------------------------------------------ */
+
+/**
+ * Placeholders must never contain real details. They sit inside an empty input
+ * and are easy to mistake for the saved value, so a real address or handle
+ * here reads as hardcoded content that the owner cannot edit away.
+ */
+export const linkKinds = [
+  { id: "link", label: "Website or link", placeholder: "https://example.com", icon: "website", valueLabel: "Link or URL", hint: "Any web address, including deep links." },
+  { id: "phone", label: "Phone number", placeholder: "+1 202 555 0147", icon: "phone", valueLabel: "Phone number", hint: "Tapping the card starts a phone call. Include the country code." },
+  { id: "whatsapp", label: "WhatsApp", placeholder: "+1 202 555 0147", icon: "whatsapp", valueLabel: "WhatsApp number", hint: "Opens a chat with this number. Include the country code — wa.me needs it." },
+  { id: "email", label: "Email address", placeholder: "hello@example.com", icon: "mail", valueLabel: "Email address", hint: "Opens the visitor's mail app." },
+  { id: "sms", label: "Text message (SMS)", placeholder: "+1 202 555 0147", icon: "chat", valueLabel: "Mobile number", hint: "Opens a new text message." },
+  { id: "telegram", label: "Telegram", placeholder: "yourhandle", icon: "telegram", valueLabel: "Telegram username", hint: "With or without the leading @." },
+  { id: "maps", label: "Map location", placeholder: "Business name, street, city", icon: "location", valueLabel: "Address or place", hint: "Searches Google Maps for this text." },
+] as const;
+
+export type LinkKind = (typeof linkKinds)[number]["id"];
+
+export const linkKindMeta = (kind: string) => linkKinds.find(k => k.id === kind) ?? linkKinds[0];
+
+export const isLinkKind = (value: unknown): value is LinkKind =>
+  linkKinds.some(k => k.id === value);
+
+/** Strips everything except digits and a single leading plus. */
+function phoneDigits(value: string) {
+  const trimmed = value.trim().replace(/[^\d+]/g, "");
+  const plus = trimmed.startsWith("+") ? "+" : "";
+  return plus + digitsOnly(trimmed);
+}
+
+function digitsOnly(value: string) {
+  return value.replace(/\D/g, "");
+}
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const telegramPattern = /^[A-Za-z0-9_]{4,32}$/;
+
+/**
+ * Derives the href for a link row. Returns "" when the value cannot produce a
+ * usable destination — the public page then hides the row rather than
+ * rendering a dead card.
+ */
+export function buildLinkUrl(kind: string, value: string): string {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!raw) return "";
+
+  switch (kind) {
+    case "phone": {
+      const digits = digitsOnly(raw);
+      return digits.length >= 4 ? `tel:${phoneDigits(raw)}` : "";
+    }
+    case "sms": {
+      const digits = digitsOnly(raw);
+      return digits.length >= 4 ? `sms:${phoneDigits(raw)}` : "";
+    }
+    case "whatsapp": {
+      // wa.me requires a full international number with no + or separators.
+      const digits = digitsOnly(raw);
+      return digits.length >= 8 ? `https://wa.me/${digits}` : "";
+    }
+    case "email": {
+      const candidate = raw.replace(/^mailto:/i, "");
+      return emailPattern.test(candidate) ? `mailto:${candidate}` : "";
+    }
+    case "telegram": {
+      const handle = raw.replace(/^(https?:\/\/)?(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/\/+$/, "");
+      return telegramPattern.test(handle) ? `https://t.me/${handle}` : "";
+    }
+    case "maps": {
+      const query = raw.replace(/^https?:\/\/(www\.)?google\.[a-z.]+\/maps\/(search|place)\/?\?.*query=/i, "");
+      return query.length >= 2 ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : "";
+    }
+    default:
+      return safeLinkUrl(raw);
+  }
+}
+
+/** Human-readable summary of where a link goes, shown under the field. */
+export function describeLink(kind: string, value: string, url: string): string {
+  if (!url) return "";
+  switch (kind) {
+    case "phone": return `Taps open the dialler with ${url.slice("tel:".length)}`;
+    case "whatsapp": return `Taps open a WhatsApp chat with +${url.split("/").pop()}`;
+    case "sms": return `Taps open a new text message to ${url.slice("sms:".length)}`;
+    case "email": return `Taps open a mail draft to ${url.slice("mailto:".length)}`;
+    case "telegram": return `Taps open a Telegram chat with @${url.split("/").pop()}`;
+    case "maps": return `Taps open Google Maps searching “${value.trim()}”`;
+    default: return url;
+  }
+}

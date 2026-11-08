@@ -138,7 +138,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Every signed-in account can edit its own profile and avatar.
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile', fn () => redirect('/clients-calendar/dashboard'))->name('profile.edit');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
 
     Route::middleware(['staff', 'standard-area'])->group(function () {

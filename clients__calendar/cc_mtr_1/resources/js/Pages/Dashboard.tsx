@@ -92,9 +92,9 @@ export default function Dashboard() {
 
             <div className="workspace-dashboard">
             <div className="dashboard-welcome">
-                <Link href="/clients-calendar/profile" className="dashboard-profile-avatar" aria-label="View your profile">
+                <div className="dashboard-profile-avatar">
                     {auth.user.avatar_url ? <img src={auth.user.avatar_url} alt={`${auth.user.name} profile`} /> : auth.user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
-                </Link>
+                </div>
                 <div>
                     <h1 className="dashboard-greeting">{greeting}, {firstName}!</h1>
                     <p className="dashboard-subtitle">Here&apos;s your work overview.</p>

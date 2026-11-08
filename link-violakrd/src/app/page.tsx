@@ -1,0 +1,205 @@
+import { getProfile, safeImageSource, type Profile } from "@/lib/profile";
+import { isRasterImage } from "@/lib/media";
+import { textElements, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
+import type { Metadata, Viewport } from "next";
+import LinkIcon from "@/components/link-icon";
+import ShareButton from "./share-button";
+import ClickTracker from "./click-tracker";
+
+/**
+ * The profile is read straight from MySQL. Without this the route is
+ * prerendered at build time and every later admin edit is silently invisible
+ * on the deployed site.
+ */
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const p = await getProfile();
+  const favicon = safeImageSource(p.seo.favicon, 300);
+  // An image the admin set still wins, but only if social apps can render it.
+  // An SVG or WebP would otherwise publish a preview with no picture at all,
+  // so anything unrenderable falls back to the card generated from the profile.
+  const ogImage = isRasterImage(p.seo.image) ? safeImageSource(p.seo.image) : "";
+  const faviconIsRaster = /\.(png|jpe?g|jfif|webp)$/i.test(favicon);
+  // Falling back to the profile means an empty SEO block can never publish a
+  // blank title, and can never fall through to a placeholder brand name.
+  const seoTitle = p.seo.title || p.title;
+  const seoDescription = p.seo.description || p.description;
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+    title: seoTitle,    description: seoDescription,
+    keywords: p.seo.keywords ? p.seo.keywords.split(",").map(k => k.trim()).filter(Boolean) : [],
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      siteName: p.title,
+      title: seoTitle,
+      description: seoDescription,
+      locale: "en_US",
+      ...(ogImage
+        ? { images: [{ url: ogImage, alt: seoTitle, width: 1200, height: 630 }] }
+        // No usable upload: let the generated opengraph-image render instead, so
+        // previews are correct without the admin hand-making a PNG.
+        : { images: [{ url: "/opengraph-image", alt: seoTitle, width: 1200, height: 630 }] }),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: seoTitle,
+      description: seoDescription,
+      images: [ogImage || "/opengraph-image"],
+    },
+    // The admin's tab icon wins when set. When it is not set these keys are
+    // omitted so the generated app/icon.tsx convention supplies the default.
+    ...(favicon
+      ? {
+          icons: {
+            icon: [favicon],
+            shortcut: [favicon],
+            ...(faviconIsRaster ? { apple: [favicon] } : {}),
+          },
+        }
+      : {}),
+    robots: { index: true, follow: true },
+  };
+}
+
+/** Drives the browser tab / address bar colour on mobile. */
+export async function generateViewport(): Promise<Viewport> {
+  const p = await getProfile();
+  return { width: "device-width", initialScale: 1, themeColor: p.theme.browserTheme };
+}
+
+function safeFontFamily(name: string) { return name.replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "Custom Font"; }
+function safeFontUrl(src: string) {
+  if (/^\/uploads\/fonts\/[a-zA-Z0-9._-]+$/.test(src)) return src;
+  try {
+    const url = new URL(src);
+    return url.protocol === "https:" ? url.href.replace(/[()'"\\\s]/g, char => encodeURIComponent(char)) : "";
+  } catch { return ""; }
+}
+
+export default async function Home() {
+  const p: Profile = await getProfile();
+  const fonts = p.theme.customFonts ?? [];
+
+  const resolveFamily = (family: string): string => {
+    if (family === "serif") return "'Playfair Display', Georgia, serif";
+    if (family === "sans" || !family) return "'DM Sans', Arial, sans-serif";
+    return fonts.some(font => font.family === family && safeFontUrl(font.src))
+      ? `"${safeFontFamily(family)}", 'DM Sans', Arial, sans-serif`
+      : "'DM Sans', Arial, sans-serif";
+  };
+
+  const fontFaces = fonts.flatMap(font => {
+    const src = safeFontUrl(font.src);
+    if (!src || !["woff2", "woff", "ttf", "otf"].includes(font.format)) return [];
+    const weight = /^(100 900|[1-9]00)$/.test(font.weight) ? font.weight : "400";
+    const style = font.style === "italic" ? "italic" : "normal";
+    const format = font.format === "ttf" ? "truetype" : font.format === "otf" ? "opentype" : font.format;
+    return [`@font-face{font-family:"${safeFontFamily(font.family)}";src:url("${src}") format("${format}");font-style:${style};font-weight:${weight};font-display:swap}`];
+  }).join("\n");
+
+  /**
+   * Per-element type settings become CSS custom properties. Font family is
+   * always emitted; the numeric properties are only emitted when the admin
+   * set them, so leaving one blank keeps the responsive CSS default (including
+   * the mobile media-query sizes) rather than pinning a desktop value.
+   */
+  const typographyVars = (typography: Typography): Record<string, string> => {
+    const vars: Record<string, string> = {};
+    for (const { key } of textElements) {
+      const style = typography[key];
+      vars[`--f-${key}`] = resolveFamily(style.font);
+      if (style.size) vars[`--s-${key}`] = `${style.size}px`;
+      if (style.weight) vars[`--w-${key}`] = String(style.weight);
+      if (style.letterSpacing) vars[`--ls-${key}`] = `${style.letterSpacing}em`;
+      if (style.lineHeight) vars[`--lh-${key}`] = String(style.lineHeight);
+      if (style.uppercase) vars[`--tt-${key}`] = "uppercase";
+    }
+    return vars;
+  };
+
+  const t = p.theme;
+  const style = {
+    "--page": t.page, "--panel": t.panel, "--button": t.button,
+    "--text": t.text, "--muted": t.muted, "--accent": t.accent,
+    "--line": t.line, "--icon-bg": t.iconBg, "--icon-text": t.iconText, "--accent-soft": t.accentSoft,
+    "--avatar-bg": t.avatarBg, "--card-border": t.cardBorder,
+    "--glow-1": t.glow1, "--glow-2": t.glow2,
+    "--radius": `${t.radius}px`, "--width": `${t.width}px`,
+    "--link-radius": `${t.linkRadius}px`, "--shadow": String(t.shadow),
+    ...typographyVars(t.typography),
+  } as React.CSSProperties;
+
+  const links = p.visibility.links ? p.links.filter(link => link.url && link.enabled !== false) : [];
+  const style_ = t.typography;
+  const site = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const sameAs = links
+    .filter(link => /^https:\/\//i.test(link.url) && !/wa\.me|t\.me|telegram\.me|maps\./i.test(link.url))
+    .map(link => link.url);
+
+  // JSON-LD lets search engines show the profile as a knowledge panel instead
+  // of a bare page of links. Built from the same data as the visible page.
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    name: p.seo.title || p.title,
+    description: p.seo.description || undefined,
+    url: site,
+    dateModified: undefined,
+    mainEntity: {
+      "@type": "Organization",
+      name: p.title,
+      description: p.description || undefined,
+      image: p.avatar ? new URL(p.avatar, site).href : undefined,
+      ...(sameAs.length ? { sameAs } : {}),
+    },
+  };
+
+  return <main lang={p.language || "en"} dir={p.language === "ar" || p.language === "ckb" ? "rtl" : "ltr"} className={`profile-page${t.deco ? "" : " no-deco"}`} style={style}>{fontFaces && <style>{fontFaces}</style>}
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+    <ClickTracker linkCount={links.length} />
+    <section className="profile-card" aria-label={`${p.title} profile`}>
+      <header className="card-top">
+        {p.visibility.brand || p.visibility.brandTag ? <div className="profile-wordmark">
+          {p.visibility.brand && <span className="wordmark-icon">{(p.copy.brandName || p.title).trim().charAt(0).toUpperCase()}</span>}
+          <span className="wordmark-copy">{p.visibility.brand && <strong>{p.copy.brandName || p.title}</strong>}{p.visibility.brandTag && p.copy.brandTag && <small>{p.copy.brandTag}</small>}</span>
+        </div> : <span />}
+        {p.visibility.shareButton && <ShareButton />}
+      </header>
+
+      <div className="profile-heading">
+        {p.visibility.avatar && <div className="avatar-frame">{p.avatar ? <img className="avatar" src={p.avatar} alt="" /> : <span className="avatar-letter">{p.title.trim().charAt(0).toUpperCase()}</span>}</div>}
+        {p.visibility.kicker && p.copy.kicker && <span className="profile-kicker"><span className="status-dot" />{p.copy.kicker}</span>}
+        {p.visibility.title && <h1>{p.title}</h1>}
+        {p.visibility.bio && p.description && <p>{p.description}</p>}
+      </div>
+
+      {p.visibility.linksHeading && (p.copy.sectionTitle || p.visibility.linkCount) && <div className="links-heading">
+        <span>{p.copy.sectionTitle}</span>
+        {p.visibility.linkCount && <span className="link-count">{String(links.length).padStart(2, "0")} {p.copy.linkCountSuffix}</span>}
+      </div>}
+
+      {links.length === 0
+        ? p.visibility.emptyLinks && p.copy.emptyLinks ? <p className="links-empty">{p.copy.emptyLinks}</p> : null
+        : <nav className="link-list" aria-label="Explore our links">
+          {links.map((link, i) => <a className="profile-link" data-track-key={`id-${link.id}`} href={link.url} key={link.id || i} target="_blank" rel="noopener noreferrer nofollow">
+            <span className="link-icon"><LinkIcon name={link.icon} /></span>
+            <span className="link-copy">
+              <span className="link-title">{link.title}</span>
+              {link.subtitle && <span className="link-subtitle">{link.subtitle}</span>}
+            </span>
+            <span className="link-arrow" aria-hidden="true"><ArrowIcon /></span>
+          </a>)}
+        </nav>}
+
+      {p.visibility.footer && (p.visibility.footerRule || p.copy.footerText || p.visibility.footerBrand) && <footer className="profile-footer">
+        {p.visibility.footerRule && <span className="footer-rule" />}
+        {p.copy.footerText && <span className="footer-message">{p.copy.footerText}</span>}
+        {p.visibility.footerBrand && <span className="footer-mark">{p.copy.footerBrand || p.title}</span>}
+      </footer>}
+    </section>
+  </main>;
+}
+
+function ArrowIcon() { return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>; }
