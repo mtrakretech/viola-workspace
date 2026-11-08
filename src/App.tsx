@@ -327,7 +327,7 @@ export default function App() {
         <span className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-100 dark:bg-[#2d2118] text-amber-900 dark:text-[#f4e8be]"><PenTool size={19} /></span>
         <div><h1 className="text-base font-bold">Logo Branding Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400">Manage client briefs and questionnaire links</p></div>
       </header>
-      <iframe title="Logo Branding Brief" src={`http://${window.location.hostname}:3003/login?workspace=1`} className="w-full flex-1 min-h-0 border-0 bg-[#f8f7f4]" />
+      <iframe title="Logo Branding Brief" src="/logo-brief/login?workspace=1" className="w-full flex-1 min-h-0 border-0 bg-[#f8f7f4]" />
     </div>;
 
     if (activeTab === 'feed') {

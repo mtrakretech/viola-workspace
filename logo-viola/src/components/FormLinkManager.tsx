@@ -1,3 +1,4 @@
+import { appPath, basePath } from '../base';
 import React, { useEffect, useState } from 'react';
 import { Link2, Plus, Copy, Pencil, Ban, Trash2, ShieldCheck, Clock3 } from 'lucide-react';
 import { baghdadDateTime, baghdadDeadline, baghdadInput } from '../time';
@@ -18,10 +19,10 @@ export function FormLinkManager() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const url = (link: Link) => `${window.location.origin}/form/${link.slug || link.token}`;
+  const url = (link: Link) => `${window.location.origin}${basePath}/form/${link.slug || link.token}`;
 
   useEffect(() => {
-    fetch('/api/admin/form-links', { credentials: 'same-origin' })
+    fetch(appPath('/api/admin/form-links'), { credentials: 'same-origin' })
       .then((response) => response.json()).then((result) => setLinks(result.links || []))
       .catch(() => setError('Could not load private links.'));
     const timer = setInterval(() => setClock(Date.now()), 30000);
@@ -41,7 +42,7 @@ export function FormLinkManager() {
     setError('');
     setBusy(true);
     try {
-      const response = await fetch(editing ? `/api/admin/form-links/${editing.token}` : '/api/admin/form-links', {
+      const response = await fetch(appPath(editing ? `/api/admin/form-links/${editing.token}` : '/api/admin/form-links'), {
         method: editing ? 'PATCH' : 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ label, slug, pin, pinExpiresAt: baghdadDeadline(pinExpiry), linkExpiresAt: baghdadDeadline(linkExpiry) }),
       });
@@ -59,7 +60,7 @@ export function FormLinkManager() {
     setBusy(true); setError('');
     const { type, link } = confirming;
     try {
-      const response = await fetch(`/api/admin/form-links/${link.token}${type === 'delete' ? '/permanent' : ''}`, { method: 'DELETE', credentials: 'same-origin' });
+      const response = await fetch(appPath(`/api/admin/form-links/${link.token}${type === 'delete' ? '/permanent' : ''}`), { method: 'DELETE', credentials: 'same-origin' });
       if (!response.ok) throw new Error((await response.json()).error || 'Action failed');
       setLinks((current) => type === 'delete' ? current.filter((item) => item.token !== link.token) : current.map((item) => item.token === link.token ? { ...item, revoked_at: new Date().toISOString() } : item));
       setConfirming(null);
@@ -94,7 +95,7 @@ export function FormLinkManager() {
     </div></div></div>)}</div></div>
     {confirming && <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4" role="presentation" onClick={() => setConfirming(null)}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="link-dialog-title" className="w-full max-w-md bg-[#191620] text-white border border-white/10 rounded-2xl p-6 shadow-2xl space-y-4" onClick={(event) => event.stopPropagation()}>
-        <img src="/Viola-Logo.png" alt="" className="w-12 h-12 object-contain" />
+        <img src={appPath('/Viola-Logo.png')} alt="" className="w-12 h-12 object-contain" />
         <h3 id="link-dialog-title" className="text-xl font-serif font-bold">{confirming.type === 'delete' ? 'Delete this link permanently?' : 'Revoke access to this link?'}</h3>
         <p className="text-zinc-400 text-sm">{confirming.type === 'delete' ? `“${confirming.link.label}” and its saved draft will be removed. Submitted briefs stay safe.` : `“${confirming.link.label}” will stop opening immediately; its saved draft remains until you delete the link.`}</p>
         <div className="flex justify-end gap-2"><button type="button" onClick={() => setConfirming(null)} className="rounded-lg border px-4 py-2">Cancel</button><button type="button" disabled={busy} onClick={execute} className="rounded-lg bg-red-700 text-white px-4 py-2 disabled:opacity-50">{busy ? 'Working…' : confirming.type === 'delete' ? 'Delete link' : 'Revoke link'}</button></div>

@@ -38,6 +38,7 @@ if (process.env.SEED_DEMO !== 'false' && db.prepare('SELECT COUNT(*) AS count FR
 }
 
 const app = express();
+if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 'loopback');
 const port = Number(process.env.PORT) || 3000;
 const workspaceSessionUrl = process.env.WORKSPACE_SESSION_URL;
 const dist = path.join(root, 'dist');

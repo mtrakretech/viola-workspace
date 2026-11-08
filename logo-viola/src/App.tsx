@@ -1,3 +1,4 @@
+import { appPath, basePath } from './base';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -52,14 +53,14 @@ const normalizeSubmission = (submission: SubmittedBrief): SubmittedBrief => {
 };
 
 export default function App() {
-  if (window.location.pathname.startsWith('/share/')) return <ShareView />;
+  if (window.location.pathname.startsWith(appPath('/share/'))) return <ShareView />;
   return <AppShell />;
 }
 
 function AppShell() {
-  const inWorkspace = new URLSearchParams(window.location.search).get('workspace') === '1' && window.location.pathname === '/login';
-  const formToken = window.location.pathname.match(/^\/form\/([^/]+)/)?.[1] || '';
-  const loginPath = window.location.pathname === '/login';
+  const inWorkspace = new URLSearchParams(window.location.search).get('workspace') === '1' && window.location.pathname === appPath('/login');
+  const formToken = window.location.pathname.slice(basePath.length).match(/^\/form\/([^/]+)/)?.[1] || '';
+  const loginPath = window.location.pathname === appPath('/login');
   const [formUnlocked, setFormUnlocked] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [loggingOutForm, setLoggingOutForm] = useState(false);
@@ -68,9 +69,9 @@ function AppShell() {
   const draftSave = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     if (!formToken) return;
-    fetch(`/api/form-access/${formToken}/status`, { credentials: 'same-origin' }).then((response) => response.json()).then((result) => setFormUnlocked(Boolean(result.unlocked)));
+    fetch(appPath(`/api/form-access/${formToken}/status`), { credentials: 'same-origin' }).then((response) => response.json()).then((result) => setFormUnlocked(Boolean(result.unlocked)));
   }, [formToken]);
-  if (!formToken && !loginPath) return <main className="min-h-screen flex items-center justify-center bg-[#fdfaf0] px-4"><div className="max-w-md bg-white rounded-2xl shadow-xl p-8 text-center border border-viola-gold/30"><img src="/Viola-Logo.png" alt="Viola" className="w-24 h-24 object-contain mx-auto rounded-2xl" /><h1 className="text-3xl font-serif font-bold mt-4">Private questionnaire</h1><p className="mt-3 text-stone-500">This form is available only through a private Viola link and 6-digit PIN.</p><button onClick={() => { window.history.pushState({}, '', '/login'); window.location.reload(); }} className="mt-6 text-sm underline">Designer Portal</button></div></main>;
+  if (!formToken && !loginPath) return <main className="min-h-screen flex items-center justify-center bg-[#fdfaf0] px-4"><div className="max-w-md bg-white rounded-2xl shadow-xl p-8 text-center border border-viola-gold/30"><img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-24 h-24 object-contain mx-auto rounded-2xl" /><h1 className="text-3xl font-serif font-bold mt-4">Private questionnaire</h1><p className="mt-3 text-stone-500">This form is available only through a private Viola link and 6-digit PIN.</p><button onClick={() => { window.history.pushState({}, '', appPath('/login')); window.location.reload(); }} className="mt-6 text-sm underline">Designer Portal</button></div></main>;
   const [admin, setAdmin] = useState<{ email: string; role: string; workspace?: boolean } | null>(null);
   const [workspaceAuth, setWorkspaceAuth] = useState(false);
   const [checkingAdmin, setCheckingAdmin] = useState(loginPath);
@@ -101,7 +102,7 @@ function AppShell() {
   const [shareUrl, setShareUrl] = useState('');
   useEffect(() => {
     if (!loginPath) return;
-    fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' })
+    fetch(appPath('/api/auth/session'), { credentials: 'same-origin', cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((result) => { setWorkspaceAuth(Boolean(result?.workspace)); if (result?.admin) setAdmin(result.admin); })
       .catch(() => {})
@@ -110,7 +111,7 @@ function AppShell() {
 
   useEffect(() => {
     if (!admin) return;
-    fetch('/api/admin/submissions').then((response) => response.json()).then((result) => {
+    fetch(appPath('/api/admin/submissions')).then((response) => response.json()).then((result) => {
       if (Array.isArray(result.submissions)) setSubmissions(result.submissions.map(normalizeSubmission));
     });
   }, [admin]);
@@ -118,7 +119,7 @@ function AppShell() {
   useEffect(() => {
     if (!formToken || !formUnlocked) return;
     setDraftReady(false);
-    fetch(`/api/form-drafts/${formToken}`, { credentials: 'same-origin' }).then((response) => {
+    fetch(appPath(`/api/form-drafts/${formToken}`), { credentials: 'same-origin' }).then((response) => {
       if (!response.ok) throw new Error('Could not restore draft');
       return response.json();
     }).then((result) => {
@@ -137,7 +138,7 @@ function AppShell() {
     setDraftStatus('saving');
     const timer = setTimeout(() => {
       if (logoutStarted.current) return;
-      draftSave.current = fetch(`/api/form-drafts/${formToken}`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) })
+      draftSave.current = fetch(appPath(`/api/form-drafts/${formToken}`), { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) })
         .then((response) => { if (!response.ok) throw new Error('Could not save draft'); setDraftStatus('saved'); })
         .catch(() => { setDraftStatus('error'); });
     }, 600);
@@ -152,10 +153,10 @@ function AppShell() {
     try {
       await draftSave.current;
       if (viewMode === 'fill-form' && draftReady) {
-        const saved = await fetch(`/api/form-drafts/${formToken}`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) });
+        const saved = await fetch(appPath(`/api/form-drafts/${formToken}`), { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) });
         if (!saved.ok) throw new Error('Your draft could not be saved. Please try again before logging out.');
       }
-      const response = await fetch(`/api/form-access/${formToken}/logout`, { method: 'POST', credentials: 'same-origin' });
+      const response = await fetch(appPath(`/api/form-access/${formToken}/logout`), { method: 'POST', credentials: 'same-origin' });
       if (!response.ok) throw new Error('Could not log out. Please try again.');
       setFormUnlocked(false);
       setDraftReady(false);
@@ -230,7 +231,7 @@ function AppShell() {
 
   const handleResetForm = () => {
     if (confirm('Are you sure you want to discard your draft and start over?')) {
-      if (formToken) fetch(`/api/form-drafts/${formToken}`, { method: 'DELETE', credentials: 'same-origin' });
+      if (formToken) fetch(appPath(`/api/form-drafts/${formToken}`), { method: 'DELETE', credentials: 'same-origin' });
       setFormData(INITIAL_FORM_DATA);
       setCurrentStep(1);
       setValidationErrors({});
@@ -241,7 +242,7 @@ function AppShell() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateStep(5)) return;
-    fetch('/api/submissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) })
+    fetch(appPath('/api/submissions'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Submission failed');
@@ -258,7 +259,7 @@ function AppShell() {
   };
 
   const handleDeleteSubmission = (id: string) => {
-    fetch(`/api/admin/submissions/${id}`, { method: 'DELETE' }).then((response) => {
+    fetch(appPath(`/api/admin/submissions/${id}`), { method: 'DELETE' }).then((response) => {
       if (response.ok) setSubmissions((prev) => prev.filter((s) => s.id !== id));
     });
   };
@@ -266,7 +267,7 @@ function AppShell() {
   const handleLogin = (event: React.FormEvent) => {
     event.preventDefault();
     setLoginError('');
-    fetch('/api/auth/login', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: loginEmail.trim(), password: loginPassword }) })
+    fetch(appPath('/api/auth/login'), { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: loginEmail.trim(), password: loginPassword }) })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Login failed');
@@ -282,7 +283,7 @@ function AppShell() {
     if (!admin) return (
       <div className="min-h-screen flex items-center justify-center bg-[#fdfaf0] px-4">
         <form onSubmit={handleLogin} className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-xl border border-viola-gold/30 space-y-4">
-          <img src="/Viola-Logo.png" alt="Viola" className="w-20 h-20 object-contain mx-auto rounded-2xl" />
+          <img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-20 h-20 object-contain mx-auto rounded-2xl" />
           <h1 className="text-2xl font-serif font-bold text-stone-900">Designer Portal</h1>
           <p className="text-sm text-stone-500">Administrator login required. Use username <strong>admin</strong>.</p>
           <input aria-label="Email or username" autoComplete="username" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} placeholder="Email or username" className="w-full rounded-xl border p-3" />
@@ -338,7 +339,7 @@ function AppShell() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 border-b border-viola-gold/40 pb-6">
           {/* Brand logo */}
           <div className="text-center sm:text-left flex items-center gap-3 group">
-            <img src="/Viola-Logo.png" alt="Viola" className="w-10 h-10 object-contain rounded-xl bg-white/70 group-hover:scale-105 transition-transform duration-300" />
+            <img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-10 h-10 object-contain rounded-xl bg-white/70 group-hover:scale-105 transition-transform duration-300" />
             <div>
             <h1 className="text-2xl font-serif font-bold tracking-wide text-slate-900 flex items-center gap-1.5">
                 Viola <span className="text-[9px] font-sans font-extrabold text-[#d5c38c] uppercase tracking-widest bg-slate-950/5 px-2 py-0.5 rounded-full">Studio</span>
@@ -365,7 +366,7 @@ function AppShell() {
               Logo Questionnaire
             </button>}
             <a
-              href="/login"
+              href={appPath('/login')}
               className={`px-5 py-2.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-300 flex items-center gap-2 ${
                 viewMode === 'dashboard' || viewMode === 'view-brief'
                   ? 'bg-slate-900 text-[#f4e8be] shadow-lg shadow-slate-900/10'
@@ -381,7 +382,7 @@ function AppShell() {
               )}
             </a>
             {formToken && <button type="button" disabled={loggingOutForm} onClick={handleFormLogout} className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-red-700 disabled:opacity-50">{loggingOutForm ? 'Saving draft…' : 'Log out of form'}</button>}
-            {admin && !admin.workspace && <button onClick={() => fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => { setAdmin(null); setSubmissions([]); setViewMode('dashboard'); })} className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-red-700">Log out</button>}
+            {admin && !admin.workspace && <button onClick={() => fetch(appPath('/api/auth/logout'), { method: 'POST', credentials: 'same-origin' }).finally(() => { setAdmin(null); setSubmissions([]); setViewMode('dashboard'); })} className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-red-700">Log out</button>}
           </div>
         </div>
       </header>
@@ -422,13 +423,13 @@ function AppShell() {
             >
               <>
                 <div className="max-w-4xl mx-auto mb-4 bg-white rounded-xl border border-viola-gold/30 p-4 flex flex-wrap gap-2 items-center print:hidden">
-                  <select value={activeBrief.status || 'new'} onChange={(event) => fetch(`/api/admin/submissions/${activeBrief.id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: event.target.value }) }).then((response) => response.json()).then((result) => { if (result.submission) { setActiveBrief(result.submission); setSubmissions((items) => items.map((item) => item.id === result.submission.id ? result.submission : item)); } })} className="rounded-lg border p-2 text-sm">
+                  <select value={activeBrief.status || 'new'} onChange={(event) => fetch(appPath(`/api/admin/submissions/${activeBrief.id}/status`), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: event.target.value }) }).then((response) => response.json()).then((result) => { if (result.submission) { setActiveBrief(result.submission); setSubmissions((items) => items.map((item) => item.id === result.submission.id ? result.submission : item)); } })} className="rounded-lg border p-2 text-sm">
                     {['new', 'reviewing', 'contacted', 'in_progress', 'awaiting_client', 'approved', 'completed', 'archived', 'rejected'].map((status) => <option key={status}>{status}</option>)}
                   </select>
                   <input value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder="Internal note" className="rounded-lg border p-2 text-sm flex-1 min-w-[180px]" />
-                  <button onClick={() => { fetch(`/api/admin/submissions/${activeBrief.id}/notes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: noteText }) }).then((response) => { if (response.ok) setNoteText(''); }); }} className="rounded-lg bg-slate-900 text-white px-3 py-2 text-sm">Add note</button>
+                  <button onClick={() => { fetch(appPath(`/api/admin/submissions/${activeBrief.id}/notes`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: noteText }) }).then((response) => { if (response.ok) setNoteText(''); }); }} className="rounded-lg bg-slate-900 text-white px-3 py-2 text-sm">Add note</button>
                   <input type="password" value={sharePassword} onChange={(event) => setSharePassword(event.target.value)} placeholder="Customer link password" className="rounded-lg border p-2 text-sm" />
-                  <button onClick={() => fetch(`/api/admin/submissions/${activeBrief.id}/share-link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: sharePassword }) }).then((response) => response.json()).then((result) => result.url && setShareUrl(result.url))} className="rounded-lg bg-viola-gold px-3 py-2 text-sm">Create link</button>
+                  <button onClick={() => fetch(appPath(`/api/admin/submissions/${activeBrief.id}/share-link`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: sharePassword }) }).then((response) => response.json()).then((result) => result.url && setShareUrl(result.url))} className="rounded-lg bg-viola-gold px-3 py-2 text-sm">Create link</button>
                   {shareUrl && <input readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} className="basis-full rounded-lg border p-2 text-xs" />}
                 </div>
                 <SubmissionDetail submission={activeBrief} onBack={() => setViewMode('dashboard')} />
@@ -520,7 +521,7 @@ function AppShell() {
                     {/* Floating subtle radial glare */}
                     <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#f4e8be]/15 rounded-full blur-2xl pointer-events-none" />
 
-                     <img src="/Viola-Logo.png" alt="Viola" className="w-12 h-12 object-contain rounded-2xl shadow-md mx-auto mb-6" />
+                     <img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-12 h-12 object-contain rounded-2xl shadow-md mx-auto mb-6" />
 
                     <span className="text-[10px] tracking-[0.3em] uppercase font-extrabold text-[#d5c38c] block mb-3">
                       Viola Studio Protocol
@@ -610,7 +611,7 @@ function AppShell() {
                   <div className="lg:col-span-4 hidden lg:flex flex-col gap-6 sticky top-6">
                     <aside className="bg-white/40 backdrop-blur-md border border-white/60 rounded-[32px] p-8 flex flex-col shadow-xl shadow-stone-900/5">
                       <div className="mb-10 flex items-center gap-2.5">
-                         <img src="/Viola-Logo.png" alt="" className="w-8 h-8 rounded-lg object-contain shadow-sm" />
+                         <img src={appPath('/Viola-Logo.png')} alt="" className="w-8 h-8 rounded-lg object-contain shadow-sm" />
                         <div>
                           <h1 className="text-lg font-serif font-bold tracking-wide text-slate-900 leading-none">Viola</h1>
                           <p className="text-[8px] tracking-widest uppercase opacity-50 font-extrabold text-slate-600 mt-0.5">Design Brief</p>
