@@ -20,6 +20,16 @@ const paths = {
     close: 'M6 6l12 12M18 6L6 18',
     menu: 'M3 6h18M3 12h18M3 18h18',
     collapse: 'M4 3v18M20 12H8M12 8l-4 4 4 4',
+    pointer: 'M5 3l14 10-7 1-3 6z',
+    hand: 'M8 12V5a2 2 0 0 1 4 0v5-6a2 2 0 0 1 4 0v7-4a2 2 0 0 1 4 0v7c0 5-3 8-8 8H9c-2 0-4-1-5-3l-2-4a2 2 0 0 1 3-2z',
+    text: 'M4 4h16v16H4zM8 8h8M12 8v8M10 16h4',
+    image: 'M3 4h18v16H3zM7 14l3-3 3 3 2-2 4 4M8 8h.01',
+    note: 'M4 3h16v13l-5 5H4zM15 21v-5h5',
+    comment: 'M4 4h16v13H9l-5 4z',
+    scissors: 'M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6M8 7l12 13M8 17L20 4',
+    undo: 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10',
+    redo: 'M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 10',
+    list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
 } as const;
 
 export type IconName = keyof typeof paths;

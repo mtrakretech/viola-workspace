@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Task extends Model
 {
     public function references(): HasMany { return $this->hasMany(TaskReference::class); }
+    public function spaceNodes(): HasMany { return $this->hasMany(SpaceNode::class); }
     protected $appends = [
         'task_mode',
         'effective_status',

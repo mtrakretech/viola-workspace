@@ -17,6 +17,7 @@ import {
   Calendar,
   Sparkles,
   Clapperboard,
+  Workflow,
   MessageSquare, Brain, KeyRound, ShieldCheck, History,
 } from 'lucide-react';
 
@@ -141,6 +142,7 @@ export const BottomTabBar: React.FC<{
             {[
               { id: 'back', icon: ArrowLeft, label: 'Back to main navigation' },
               { id: 'calendar', icon: Calendar, label: 'Calendar' },
+              { id: 'spaces', icon: Workflow, label: 'Spaces' },
               { id: 'production', icon: Clapperboard, label: 'Production team' },
               { id: 'management', icon: ListTodo, label: 'Tasks and team' },
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },

@@ -121,7 +121,7 @@ export default function App() {
     return INITIAL_CALENDAR_EVENTS;
   });
   useEffect(() => { try { localStorage.setItem('viola_calendar_events', JSON.stringify(calendarEvents)); } catch { console.warn('Calendar changes could not be saved to browser storage.'); } }, [calendarEvents]);
-  const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'production', 'management', 'reports']);
+  const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'spaces', 'production', 'management', 'reports']);
   const [clientBrief, setClientBrief] = useState<ClientBriefData>(INITIAL_CLIENT_BRIEF);
   const [notifications, setNotifications] = useState<ViolaNotification[]>(INITIAL_NOTIFICATIONS);
   const [inspirationItems, setInspirationItems] = useState<InspirationItem[]>(INITIAL_INSPIRATION_ITEMS);

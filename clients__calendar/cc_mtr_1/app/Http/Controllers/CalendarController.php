@@ -72,6 +72,7 @@ class CalendarController extends Controller
         if (! $hidePrivateFields) {
             $eagerLoad[] = 'user:id,name';
             $eagerLoad[] = 'references';
+            $eagerLoad[] = 'spaceNodes';
         }
 
         $query = Task::query()
@@ -294,8 +295,24 @@ class CalendarController extends Controller
         $payload = $task->toArray();
 
         if ($hidePrivateFields) {
-            unset($payload['notes'], $payload['user'], $payload['references']);
+            unset($payload['notes'], $payload['user'], $payload['references'], $payload['space_nodes']);
         } else {
+            $spaceNodes = $task->spaceNodes;
+            $allNodes = \App\Models\SpaceNode::whereIn('space_id', $spaceNodes->pluck('space_id')->filter())->get()->keyBy('id');
+            $connections = DB::table('space_connections')->whereIn('source_id', $allNodes->keys())->get();
+            $ids = $spaceNodes->pluck('id')->all();
+            do {
+                $before = count($ids);
+                foreach ($connections as $connection) {
+                    if (in_array($connection->source_id, $ids) && !in_array($connection->target_id, $ids)) $ids[] = $connection->target_id;
+                    if (in_array($connection->target_id, $ids) && !in_array($connection->source_id, $ids)) $ids[] = $connection->source_id;
+                }
+            } while (count($ids) !== $before);
+            $payload['space_nodes'] = $allNodes->only($ids)->map(fn ($node) => [
+                'id' => $node->id, 'kind' => $node->kind, 'content' => $node->content,
+                'file_name' => $node->file_name, 'url' => $node->file_path ? url('/clients-calendar/spaces/files/'.$node->id) : ($node->kind === 'link' ? $node->content : null),
+                'assets' => DB::table('space_assets')->where('space_node_id', $node->id)->get()->map(fn ($asset) => ['id' => $asset->id, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? url('/clients-calendar/spaces/assets/'.$asset->id) : $asset->value])->all(),
+            ])->values()->all();
             $payload['references'] = $task->references->map(fn ($reference) => [
                 'id' => $reference->id, 'kind' => $reference->kind, 'name' => $reference->name,
                 'url' => $reference->kind === 'link' ? $reference->value : route('tasks.reference', [$task, $reference], false),
