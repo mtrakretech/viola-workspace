@@ -19,6 +19,8 @@ Route::prefix('social-brief')->group(function () {
     Route::get('b/{slug}', [BriefDraftController::class, 'resumeSlug'])->name('brief.slug');
 
     Route::middleware(['auth', 'staff', 'permission:manage-social-briefs'])->group(function () {
+        Route::get('admin/questionnaire', [BriefDraftController::class, 'workspaceQuestionnaire'])->name('admin.brief.questionnaire');
+        Route::post('drafts', [BriefDraftController::class, 'create'])->middleware('throttle:brief-drafts')->name('admin.brief.drafts.create');
         Route::get('admin/brief-links/create', [AdminBriefLinkController::class, 'createInvitation'])->name('admin.brief-links.create');
         Route::post('admin/brief-links', [AdminBriefLinkController::class, 'storeInvitation'])->name('admin.brief-links.store');
         Route::get('admin/submissions', [AdminSubmissionController::class, 'index'])->name('admin.submissions.index');

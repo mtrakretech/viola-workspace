@@ -88,7 +88,7 @@ try {
   if (!existsSync(path.join(process.env.HOME, 'branding-viola-local-data/branding.sqlite'))) throw new Error('Branding local data missing. Restore it outside the checkout; see branding-viola/README.md.');
   if (!existsSync(path.join(process.env.HOME, 'viola-report-local-data/report-studio.sqlite'))) throw new Error('Report local data missing. Restore it outside the checkout; see clientreport_violakrd/README.md.');
   console.log('[Logo] Building the logo app…');
-  const build = spawnSync('npx', ['-y', '-p', 'node@22', '-c', 'npm run build'], { cwd: path.join(root, 'logo-viola'), stdio: 'inherit' });
+  const build = spawnSync('npx', ['-y', '-p', 'node@22', '-c', 'npm run build'], { cwd: path.join(root, 'logo-viola'), stdio: 'inherit', env: { ...process.env, LOGO_BASE_PATH: '/logo-brief/' } });
   if (build.status !== 0) throw new Error('Logo app build failed. Check the output above.');
   if (!existsSync(path.join(root, 'clients__calendar/cc_mtr_1/public/build/manifest.json'))) {
     console.log('[Calendar] Building missing frontend assets…');

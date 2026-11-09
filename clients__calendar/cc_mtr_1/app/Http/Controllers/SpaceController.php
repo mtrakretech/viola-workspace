@@ -37,6 +37,20 @@ class SpaceController extends Controller
         return redirect('/clients-calendar/spaces/'.$space->id);
     }
 
+    public function rename(Request $request, Space $space)
+    {
+        abort_unless($this->canEdit($request), 403);
+        $space->update($request->validate(['name' => ['required', 'string', 'max:255']]));
+        return back();
+    }
+
+    public function deleteSpace(Request $request, Space $space)
+    {
+        abort_unless($this->canEdit($request), 403);
+        $space->delete();
+        return back();
+    }
+
     public function show(Request $request, Space $space)
     {
         return Inertia::render('Spaces/Show', [
@@ -153,6 +167,19 @@ class SpaceController extends Controller
             ->where('x', $data['expected_x'])->where('y', $data['expected_y'])
             ->update(['x' => $data['x'], 'y' => $data['y']]);
         if (!$updated) return back()->withErrors(['history' => 'Undo cancelled: this node moved since your edit.']);
+        return back();
+    }
+
+    public function historyTask(Request $request, Space $space, SpaceNode $node)
+    {
+        abort_unless($this->canEdit($request) && $node->space_id === $space->id && $node->kind !== 'task', 403);
+        $data = $request->validate([
+            'expected' => ['present', 'nullable', 'integer'],
+            'task_id' => ['present', 'nullable', 'integer', Rule::exists('tasks', 'id')],
+        ]);
+        $query = SpaceNode::whereKey($node->id)->where('space_id', $space->id);
+        $data['expected'] === null ? $query->whereNull('task_id') : $query->where('task_id', $data['expected']);
+        if (!$query->update(['task_id' => $data['task_id']])) return back()->withErrors(['history' => 'Undo cancelled: this task connection changed.']);
         return back();
     }
 

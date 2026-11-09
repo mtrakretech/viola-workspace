@@ -55,12 +55,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto animate-fade-in">
+    <div className="brief-inbox space-y-6 max-w-5xl mx-auto animate-fade-in">
       {/* Dashboard Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-serif text-stone-900 font-bold tracking-tight" data-ui-copy="copy-d31adaff1dfb">Designer Inbox</h1>
-          <p className="text-stone-500 text-sm mt-1" data-ui-copy="copy-e1499847d68b">Review, manage, and inspect logo briefing dossiers from clients</p>
+          <h1 className="text-3xl font-serif text-stone-900 font-bold tracking-tight" data-ui-copy="copy-d31adaff1dfb">Logo briefs</h1>
+          <p className="text-stone-500 text-sm mt-1" data-ui-copy="copy-e1499847d68b">All your client briefs, in one place.</p>
         </div>
 
       </div>
@@ -70,15 +70,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {/* Stats Column */}
         <div className="md:col-span-4 grid grid-cols-2 gap-4">
           <GlassCard className="!p-5 flex flex-col justify-between">
-            <span className="text-stone-400 text-[10px] font-bold tracking-wider uppercase" data-ui-copy="copy-59e7ff45360f">Total Briefs</span>
+            <span className="text-stone-400 text-[10px] font-bold tracking-wider uppercase" data-ui-copy="copy-59e7ff45360f">All briefs</span>
             <div>
               <span className="text-4xl font-serif font-bold text-stone-900">{submissions.length}</span>
-              <span className="text-xs text-stone-500 block mt-1" data-ui-copy="copy-3d72447b39e2">submitted dossiers</span>
+              <span className="text-xs text-stone-500 block mt-1" data-ui-copy="copy-3d72447b39e2">client submissions</span>
             </div>
           </GlassCard>
 
           <GlassCard className="!p-5 flex flex-col justify-between">
-            <span className="text-stone-400 text-[10px] font-bold tracking-wider uppercase" data-ui-copy="copy-0a58fd7d2819">Active Inquiries</span>
+            <span className="text-stone-400 text-[10px] font-bold tracking-wider uppercase" data-ui-copy="copy-0a58fd7d2819">With references</span>
             <div>
               <span className="text-4xl font-serif font-bold text-stone-900">
                 {submissions.filter((s) => s.data.uploadedLogos && s.data.uploadedLogos.length > 0).length}
@@ -94,7 +94,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 w-4.5 h-4.5" />
             <input
               type="text"
-              placeholder="Search by brand name, client, or company..."
+              aria-label="Search briefs"
+              placeholder="Search briefs..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-viola-gold/50 bg-white/50 text-sm focus:bg-white focus:outline-none focus:border-viola-gold-dark" data-ui-placeholder="copy-081c502fc644"
@@ -104,6 +105,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="relative w-full sm:w-1/3 flex items-center gap-2">
             <Filter className="w-4.5 h-4.5 text-stone-400 shrink-0" />
             <select
+              aria-label="Filter by industry"
               value={industryFilter}
               onChange={(e) => setIndustryFilter(e.target.value)}
               className="w-full py-2.5 px-3 rounded-xl border border-viola-gold/50 bg-white/50 text-sm focus:outline-none focus:border-viola-gold-dark"
@@ -190,7 +192,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         onSelect(sub);
                       }}
                       className="p-2 bg-viola-gold-light hover:bg-viola-gold text-stone-700 hover:text-stone-900 border border-viola-gold/30 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1.5"
-                    ><span data-ui-copy="copy-147b395ad6c3">Inspect
+                    ><span data-ui-copy="copy-147b395ad6c3">View brief
                       </span><ExternalLink className="w-3.5 h-3.5" />
                     </button>
 
@@ -216,11 +218,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
       ) : (
         <GlassCard className="py-16 text-center border-dashed bg-white/20">
           <FolderKanban className="w-12 h-12 text-stone-400 mx-auto mb-4 stroke-[1.2]" />
-          <h3 className="text-lg font-serif font-semibold text-stone-800" data-ui-copy="copy-f6f7df0bd68d">No briefings found</h3>
+          <h3 className="text-lg font-serif font-semibold text-stone-800" data-ui-copy="copy-f6f7df0bd68d">No briefs found</h3>
           <p className="text-stone-500 text-sm mt-1 max-w-sm mx-auto">
             {searchTerm || industryFilter !== 'All'
-              ? <span data-ui-copy="copy-cb20dab3ede2">{"Try modifying your search or filter options to find specific briefs."}</span>
-              : <span data-ui-copy="copy-f9e281db7e11">{"Clients can fill out the logo questionnaire, and their submissions will appear here."}</span>}
+              ? <span data-ui-copy="copy-cb20dab3ede2">{"Try a different search or filter."}</span>
+              : <span data-ui-copy="copy-f9e281db7e11">{"Client submissions will appear here."}</span>}
           </p>
           {(searchTerm || industryFilter !== 'All') && (
             <button

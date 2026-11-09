@@ -55,6 +55,16 @@ function DeferredLoading() {
   return visible ? <div role="status" className="flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">Loading Font Studio…</div> : null;
 }
 
+function SocialBriefWorkspace() {
+  const [view, setView] = useState<'questionnaire' | 'dashboard'>('questionnaire');
+  const [dashboardOpened, setDashboardOpened] = useState(false);
+  return <div className="flex flex-col flex-1 min-h-0 bg-[#0d0b14]">
+    <nav aria-label="Social brief views" className="social-brief-switch"><button type="button" aria-pressed={view === 'questionnaire'} onClick={() => setView('questionnaire')}>Questionnaire</button><button type="button" aria-pressed={view === 'dashboard'} onClick={() => { setDashboardOpened(true); setView('dashboard'); }}>Designer dashboard</button></nav>
+    <iframe title="Social media questionnaire" src="/clients-calendar/social-brief/admin/questionnaire" className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />
+    {dashboardOpened && <iframe title="Social brief designer dashboard" src="/clients-calendar/social-brief/admin/submissions" className={view === 'dashboard' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
+  </div>;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings']);
   const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
@@ -329,7 +339,7 @@ export default function App() {
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-bb352c8bdc4b"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-bcb75a363681">Social Media Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-685529a91113">Manage client briefs and invitation links</p></div>
       </header>
-      <iframe title="Social Media Brief" src="/clients-calendar/social-brief/admin/submissions" className="w-full flex-1 min-h-0 border-0 bg-white" data-ui-title="copy-2fe72777718d" />
+      <SocialBriefWorkspace />
     </div>;
     if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
       <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#100e17)]">

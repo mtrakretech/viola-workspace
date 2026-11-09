@@ -245,17 +245,22 @@ app.delete('/api/admin/form-links/:token/permanent', requireAdmin, (request, res
   response.json({ ok: true });
 });
 
-app.post('/api/submissions', (request, response) => {
-  if (!formLinkFromRequest(request)) return response.status(403).json({ error: 'A valid client form link is required' });
+function createSubmission(request, response) {
   const data = request.body?.data;
   if (!data?.brandNameEnglish || !data?.fullName || !data?.email) return response.status(422).json({ error: 'Brand name, name, and email are required' });
   if (data.audienceGender && !['Male', 'Female', 'Both'].includes(data.audienceGender)) return response.status(422).json({ error: 'Choose Male, Female, or Both for audience gender' });
   const id = crypto.randomUUID();
   const timestamp = now();
   db.prepare('INSERT INTO submissions (id,status,payload,created_at,updated_at) VALUES (?, ?, ?, ?, ?)').run(id, 'new', JSON.stringify(data), timestamp, timestamp);
-  db.prepare('DELETE FROM form_drafts WHERE form_token=?').run(formLinkFromRequest(request).token);
+  const link = formLinkFromRequest(request);
+  if (link) db.prepare('DELETE FROM form_drafts WHERE form_token=?').run(link.token);
   response.status(201).json({ submission: { id, status: 'new', submittedAt: timestamp, data } });
+}
+app.post('/api/submissions', (request, response) => {
+  if (!formLinkFromRequest(request)) return response.status(403).json({ error: 'A valid client form link is required' });
+  return createSubmission(request, response);
 });
+app.post('/api/admin/submissions', requireAdmin, createSubmission);
 app.get('/api/admin/submissions', requireAdmin, (request, response) => {
   const search = `%${String(request.query.search || '').toLowerCase()}%`;
   const rows = db.prepare("SELECT * FROM submissions WHERE deleted_at IS NULL AND lower(payload) LIKE ? ORDER BY created_at DESC").all(search);

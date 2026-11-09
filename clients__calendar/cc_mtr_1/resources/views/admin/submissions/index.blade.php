@@ -204,13 +204,13 @@
         </div>
 
         {{-- Page heading --}}
-        <header class="admin-page-enter flex flex-col gap-5 rounded-3xl border border-amber-100 bg-gradient-to-br from-white via-white to-amber-50/70 p-5 shadow-sm shadow-amber-950/[0.03] sm:p-7 xl:flex-row xl:items-end xl:justify-between">
+        <header class="social-brief-hero admin-page-enter flex flex-col gap-5 rounded-3xl border border-amber-100 bg-gradient-to-br from-white via-white to-amber-50/70 p-5 shadow-sm shadow-amber-950/[0.03] sm:p-7 xl:flex-row xl:items-end xl:justify-between">
             <div class="min-w-0">
                 <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800">
-                    <span class="size-1.5 rounded-full bg-amber-600"></span> Client workspace
+                    <span class="size-1.5 rounded-full bg-amber-600"></span> SOCIAL MEDIA BRIEF
                 </div>
                 <h1 class="text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">Submissions</h1>
-                <p class="mt-1.5 max-w-xl text-sm leading-6 text-zinc-600">Review client briefs, manage secure share links, and follow each submission from draft to delivery.</p>
+                <p class="mt-1.5 max-w-xl text-sm leading-6 text-zinc-600">Your client briefs, all in one place.</p>
                 <div class="mt-5 flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-600" aria-label="Submission summary">
                     <span class="rounded-full border border-zinc-200 bg-white px-3 py-1.5"><strong class="text-zinc-950">{{ $totalCount }}</strong> total</span>
                     <span class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5"><strong class="text-emerald-800">{{ $submittedCount }}</strong> submitted</span>
@@ -244,7 +244,7 @@
         @endif
 
         {{-- Responsive filters --}}
-        <form method="GET" x-ref="filterForm" class="admin-page-enter rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-950/[0.025] sm:p-5" x-data="{ filtering: false }" @submit="filtering = true" :aria-busy="filtering">
+        <form method="GET" x-ref="filterForm" class="social-brief-filters admin-page-enter rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-950/[0.025] sm:p-5" x-data="{ filtering: false }" @submit="filtering = true" :aria-busy="filtering">
             <div class="mb-3 flex items-center gap-2 text-sm font-bold text-zinc-800">
                 <svg class="size-4 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg>
                 Find a brief
@@ -324,7 +324,7 @@
             </div>
         </form>
 
-        <section class="admin-page-enter rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-950/[0.025] sm:p-5" aria-label="Table controls">
+        <section class="social-brief-controls admin-page-enter rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-950/[0.025] sm:p-5" aria-label="Table controls">
             <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" @click="togglePage()" class="admin-button-secondary whitespace-nowrap">Select this page</button>

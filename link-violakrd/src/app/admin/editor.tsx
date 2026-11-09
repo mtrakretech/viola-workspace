@@ -23,12 +23,12 @@ const navigation: { id: Section; label: string; icon: string; group: string }[] 
 
 const descriptions: Record<Section, string> = {
   tools: "Language, backups and password settings.",
-  overview: "Your profile at a glance. Changes save automatically.",
-  profile: "Make your profile yours. Your updates save automatically.",
-  links: "Add, organize, and switch your links on or off.",
+  overview: "Your links, profile and appearance in one place.",
+  profile: "Update your public profile.",
+  links: "Add and organize your links.",
   insights: "See how many people visit your page and which links they tap.",
-  appearance: "Choose every colour, shape, and font that feel like you.",
-  browser: "Control your tab icon, tab colour, search results, and link previews.",
+  appearance: "Choose colors, shapes and fonts.",
+  browser: "Manage search and sharing details.",
 };
 
 export default function AdminEditor({ initial }: { initial: Profile }) {
@@ -178,7 +178,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
             <div className="section-heading">
               <div>
                 <p className="section-eyebrow">{selected.group}</p>
-                <h1>{section === "overview" ? `Welcome back, ${profile.title.split(" ")[0] || "there"}` : selected.label}</h1>
+                <h1>{section === "overview" ? "Bio link" : selected.label}</h1>
                 <p>{descriptions[section]}</p>
               </div>
             </div>

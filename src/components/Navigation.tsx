@@ -142,8 +142,8 @@ export const BottomTabBar: React.FC<{
             {[
               { id: 'back', icon: ArrowLeft, label: 'Back to main navigation' },
               { id: 'calendar', icon: Calendar, label: 'Calendar' },
-              { id: 'spaces', icon: Workflow, label: 'Spaces' },
               { id: 'production', icon: Clapperboard, label: 'Production team' },
+              { id: 'spaces', icon: Workflow, label: 'Spaces' },
               { id: 'management', icon: ListTodo, label: 'Tasks and team' },
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
             ].map(({id, icon: Icon, label}) => <button key={id} type="button" aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}

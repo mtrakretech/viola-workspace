@@ -118,7 +118,7 @@ export default function CalendarIndex() {
         '--calendar-day-hover-bg-color': settings.calendar_day_hover_bg_color,
         '--calendar-today-bg-color': settings.calendar_today_bg_color,
         '--calendar-today-badge-bg-color': settings.calendar_today_badge_bg_color,
-        '--calendar-today-badge-text-color': 'var(--workspace-primary, #f4e8be)',
+        '--calendar-today-badge-text-color': settings.calendar_today_badge_text_color,
         '--calendar-date-badge-bg-color': settings.calendar_date_badge_bg_color,
         '--calendar-date-badge-text-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-date-badge-muted-bg-color': settings.calendar_date_badge_muted_bg_color,

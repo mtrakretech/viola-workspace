@@ -49,6 +49,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/spaces/files/{node}', [\App\Http\Controllers\SpaceController::class, 'file']);
         Route::get('/spaces/assets/{asset}', [\App\Http\Controllers\SpaceController::class, 'assetFile']);
         Route::get('/spaces/{space}', [\App\Http\Controllers\SpaceController::class, 'show']);
+        Route::put('/spaces/{space}', [\App\Http\Controllers\SpaceController::class, 'rename']);
+        Route::delete('/spaces/{space}', [\App\Http\Controllers\SpaceController::class, 'deleteSpace']);
         Route::post('/spaces/{space}/nodes', [\App\Http\Controllers\SpaceController::class, 'store']);
         Route::post('/spaces/{space}/connections', [\App\Http\Controllers\SpaceController::class, 'connect']);
         Route::put('/spaces/{space}/connections/history', [\App\Http\Controllers\SpaceController::class, 'historyConnection']);
@@ -56,6 +58,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/spaces/{space}/nodes/{node}', [\App\Http\Controllers\SpaceController::class, 'update']);
         Route::put('/spaces/{space}/nodes/{node}/history-content', [\App\Http\Controllers\SpaceController::class, 'historyContent']);
         Route::put('/spaces/{space}/nodes/{node}/history-position', [\App\Http\Controllers\SpaceController::class, 'historyPosition']);
+        Route::put('/spaces/{space}/nodes/{node}/history-task', [\App\Http\Controllers\SpaceController::class, 'historyTask']);
         Route::post('/spaces/{space}/nodes/{node}/duplicate', [\App\Http\Controllers\SpaceController::class, 'duplicate']);
         Route::post('/spaces/{space}/nodes/{node}/library', [\App\Http\Controllers\SpaceController::class, 'saveLibrary']);
         Route::post('/spaces/{space}/library/{item}', [\App\Http\Controllers\SpaceController::class, 'insertLibrary']);

@@ -88,11 +88,11 @@ function AppShell() {
 
   // View state
   const [viewMode, setViewMode] = useState<'fill-form' | 'dashboard' | 'success-view' | 'view-brief'>(() => {
-    return loginPath ? 'dashboard' : 'fill-form';
+    return loginPath && !inWorkspace ? 'dashboard' : 'fill-form';
   });
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [hasStartedBrief, setHasStartedBrief] = useState(false);
+  const [hasStartedBrief, setHasStartedBrief] = useState(inWorkspace);
   const [activeBrief, setActiveBrief] = useState<SubmittedBrief | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [draftStatus, setDraftStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -242,7 +242,7 @@ function AppShell() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateStep(5)) return;
-    fetch(appPath('/api/submissions'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) })
+    fetch(appPath(inWorkspace ? '/api/admin/submissions' : '/api/submissions'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Submission failed');
@@ -278,7 +278,7 @@ function AppShell() {
   };
 
   if (checkingAdmin && loginPath) return <main className="min-h-screen grid place-items-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)]">Restoring your admin session…</main>;
-  if (viewMode === 'dashboard' || viewMode === 'view-brief') {
+  if (loginPath && (inWorkspace || viewMode === 'dashboard' || viewMode === 'view-brief')) {
     if (!admin && workspaceAuth) return <main className="min-h-screen grid place-items-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)] px-4"><p className="text-center text-stone-600" data-ui-copy="copy-328f8a98820a">A signed-in Viola Workspace super admin account is required to access logo briefs.</p></main>;
     if (!admin) return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)] px-4">
@@ -320,16 +320,9 @@ function AppShell() {
     { num: 5, title: 'Finalize & Contact', desc: 'Add competitors, slogans, and submit your contact details.' },
   ];
 
-  const STEP_TIPS = [
-    "Clear language requirements help designers map out cohesive localized wordmarks.",
-    "Your brand voice and traits dictate the weight, rounding, and spacing of custom typography.",
-    "Focusing on custom logotypes gives our design team ample freedom to sculpt iconic motifs.",
-    "Upload 2–10 visual examples of logos you like to align the aesthetic and art direction.",
-    "Double check your contact details so we can present concepts without any delay."
-  ];
 
   return (
-    <div className={`relative min-h-screen overflow-x-hidden px-4 md:px-8 selection:bg-viola-gold-dark selection:text-viola-dark ${inWorkspace ? 'workspace-embedded pt-7 pb-32' : 'py-10'}`}>
+    <div className={`relative min-h-screen overflow-x-hidden px-4 md:px-8 selection:bg-viola-gold-dark selection:text-viola-dark ${inWorkspace ? `workspace-embedded pt-7 pb-32 ${viewMode === 'dashboard' ? 'workspace-brief-dashboard' : viewMode === 'fill-form' ? 'workspace-brief-form' : viewMode === 'view-brief' ? 'workspace-brief-detail' : viewMode === 'success-view' ? 'workspace-brief-success' : ''}` : 'py-10'}`}>
       {/* Absolute Ambient Background Blobs for Glassmorphism pop */}
       <div className="absolute top-10 right-[-10%] w-[45vw] h-[45vw] rounded-full bg-gradient-to-tr from-[var(--ui-color-24afd39ef2,#f4e8be)]/40 to-[var(--ui-color-8eaa6a33ab,#d5c38c)]/15 blur-[120px] pointer-events-none animate-pulse-slow" />
       <div className="absolute bottom-10 left-[-15%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-tr from-[var(--ui-color-8eaa6a33ab,#d5c38c)]/20 to-[var(--ui-color-b09f2430b8,#fdfaf0)]/40 blur-[140px] pointer-events-none animate-pulse-slow-reverse" />
@@ -386,6 +379,8 @@ function AppShell() {
       </header>
       {formLogoutError && <p role="alert" className="max-w-5xl mx-auto mb-4 text-sm text-red-700 relative z-10">{formLogoutError}</p>}
 
+      {inWorkspace && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); setHasStartedBrief(true); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
+      {inWorkspace && viewMode === 'fill-form' && <p className="workspace-brief-draft-note">Your answers stay in this page until you submit.</p>}
       {/* Main Content Stage */}
       <main className="relative z-10 max-w-5xl mx-auto">
         <AnimatePresence mode="wait">
@@ -420,7 +415,7 @@ function AppShell() {
               transition={{ duration: 0.3 }}
             >
               <>
-                <div className="max-w-4xl mx-auto mb-4 bg-white rounded-xl border border-viola-gold/30 p-4 flex flex-wrap gap-2 items-center print:hidden">
+                <div className="brief-detail-toolbar max-w-4xl mx-auto mb-4 bg-white rounded-xl border border-viola-gold/30 p-4 flex flex-wrap gap-2 items-center print:hidden">
                   <select value={activeBrief.status || 'new'} onChange={(event) => fetch(appPath(`/api/admin/submissions/${activeBrief.id}/status`), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: event.target.value }) }).then((response) => response.json()).then((result) => { if (result.submission) { setActiveBrief(result.submission); setSubmissions((items) => items.map((item) => item.id === result.submission.id ? result.submission : item)); } })} className="rounded-lg border p-2 text-sm">
                     {['new', 'reviewing', 'contacted', 'in_progress', 'awaiting_client', 'approved', 'completed', 'archived', 'rejected'].map((status) => <option key={status}>{status}</option>)}
                   </select>
@@ -444,56 +439,14 @@ function AppShell() {
               exit={{ opacity: 0 }}
               className="max-w-2xl mx-auto"
             >
-              <GlassCard className="text-center py-12 relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1.5 bg-viola-gold" />
-                <div className="w-16 h-16 bg-viola-gold-light border border-viola-gold rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
-                  <CheckCircle2 className="w-8 h-8 text-viola-charcoal" />
-                </div>
-
-                <span className="text-[10px] tracking-[0.2em] uppercase font-bold text-viola-gold-dark block mb-2" data-ui-copy="copy-cba9c0fc2c55">
-                  Dossier Submitted Successfully
-                </span>
-                <h1 className="text-3xl font-serif font-bold text-stone-900 tracking-tight" data-ui-copy="copy-9409cb8e360b">
-                  Thank You!
-                </h1>
-                <p className="text-stone-600 text-sm max-w-md mx-auto mt-3"><span data-ui-copy="copy-d47f25ef0587">Your logo design brief for </span><strong className="text-stone-800 font-semibold">{activeBrief.data.brandNameEnglish}</strong><span data-ui-copy="copy-77ef1ed30132">has been successfully received by the Viola Agency creative team.
-                </span></p>
-
-                <div className="mt-8 bg-viola-gold-light/40 border border-viola-gold/30 rounded-xl p-4 text-left max-w-sm mx-auto space-y-2 text-xs text-stone-700">
-                  <div className="flex justify-between">
-                    <span className="font-semibold uppercase text-[10px] text-stone-500" data-ui-copy="copy-f822a1b8cb0c">Contact:</span>
-                    <span className="font-medium text-stone-900">{activeBrief.data.fullName}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold uppercase text-[10px] text-stone-500" data-ui-copy="copy-81f5fa2210e9">WhatsApp:</span>
-                    <span className="font-medium text-stone-900">{activeBrief.data.phoneWhatsApp}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold uppercase text-[10px] text-stone-500" data-ui-copy="copy-7b5f87cb0cf6">Email:</span>
-                    <span className="font-medium text-stone-900">{activeBrief.data.email}</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mt-10">
-                  <button
-                    onClick={() => setViewMode('view-brief')}
-                    className="w-full sm:w-auto px-6 py-2.5 bg-viola-dark hover:bg-viola-charcoal text-white rounded-xl text-sm font-bold shadow-md tracking-wide transition-all border border-viola-gold/25"
-                   data-ui-copy="copy-b494105dc795">
-                    View Completed Brief
-                  </button>
-                  <button
-                    onClick={() => {
-                      setFormData(INITIAL_FORM_DATA);
-                      setCurrentStep(1);
-                      setHasStartedBrief(false);
-                      setViewMode('fill-form');
-                    }}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-600 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <RotateCcw className="w-4 h-4" /><span data-ui-copy="copy-8e21287909ff">Fill Another Brief
-                  </span></button>
-                </div>
-              </GlassCard>
+              <div className="brief-success-card">
+                <div className="brief-success-icon"><CheckCircle2 size={28} /></div>
+                <span className="brief-success-kicker">BRIEF SUBMITTED</span>
+                <h1>Thank you.</h1>
+                <p>The logo brief for <strong>{activeBrief.data.brandNameEnglish}</strong> is ready for the design team.</p>
+                <div className="brief-success-details"><div><span>Contact</span><strong>{activeBrief.data.fullName}</strong></div><div><span>WhatsApp</span><strong>{activeBrief.data.phoneWhatsApp}</strong></div><div><span>Email</span><strong>{activeBrief.data.email}</strong></div></div>
+                <div className="brief-success-actions"><button type="button" onClick={() => setViewMode('view-brief')}>View brief ↗</button><button type="button" onClick={() => { setFormData(INITIAL_FORM_DATA); setCurrentStep(1); setHasStartedBrief(inWorkspace); setViewMode('fill-form'); }}>Start another</button></div>
+              </div>
             </motion.div>
           )}
 
@@ -585,7 +538,7 @@ function AppShell() {
                       Logo Questionnaire
                     </span>
                     <h2 className="text-2xl md:text-3xl font-serif text-stone-900 font-semibold tracking-tight" data-ui-copy="copy-7ae4679ac498">
-                      Brand Identity Brief
+                      Logo design brief
                     </h2>
                   </div>
 
@@ -595,7 +548,7 @@ function AppShell() {
                     </span>
                     <span className="text-[10px] text-slate-400 flex items-center gap-1 font-semibold uppercase tracking-wider">
                       <Save className="w-3.5 h-3.5 text-slate-400" />
-                       {draftStatus === 'saving' ? <span data-ui-copy="copy-ef98c33d76bd">{"Saving…"}</span> : draftStatus === 'error' ? <span data-ui-copy="copy-3c0bf0ef7a69">{"Save failed"}</span> : draftStatus === 'saved' ? <span data-ui-copy="copy-b6baf7329338">{"Saved"}</span> : <span data-ui-copy="copy-c273fedc5a72">{"Draft"}</span>}
+                       {!formToken ? <span>Not saved yet</span> : draftStatus === 'saving' ? <span data-ui-copy="copy-ef98c33d76bd">{"Saving…"}</span> : draftStatus === 'error' ? <span data-ui-copy="copy-3c0bf0ef7a69">{"Save failed"}</span> : draftStatus === 'saved' ? <span data-ui-copy="copy-b6baf7329338">{"Saved"}</span> : <span data-ui-copy="copy-c273fedc5a72">{"Draft"}</span>}
                     </span>
                   </div>
 
@@ -663,13 +616,13 @@ function AppShell() {
                         {/* Autosave on sidebar */}
                         <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase tracking-wider mt-4">
                           <Save className="w-3.5 h-3.5 text-slate-400" />
-                           <span className="font-semibold">{draftStatus === 'saving' ? <span data-ui-copy="copy-ef98c33d76bd">{"Saving…"}</span> : draftStatus === 'error' ? <span data-ui-copy="copy-3c0bf0ef7a69">{"Save failed"}</span> : draftStatus === 'saved' ? <span data-ui-copy="copy-b6baf7329338">{"Saved"}</span> : <span data-ui-copy="copy-c273fedc5a72">{"Draft"}</span>}</span>
+                           <span className="font-semibold">{!formToken ? <span>Not saved yet</span> : draftStatus === 'saving' ? <span data-ui-copy="copy-ef98c33d76bd">{"Saving…"}</span> : draftStatus === 'error' ? <span data-ui-copy="copy-3c0bf0ef7a69">{"Save failed"}</span> : draftStatus === 'saved' ? <span data-ui-copy="copy-b6baf7329338">{"Saved"}</span> : <span data-ui-copy="copy-c273fedc5a72">{"Draft"}</span>}</span>
                         </div>
                       </div>
                     </aside>
 
                     {/* Live Creative Sandbox Preview Widget */}
-                    <BrandboardSandbox formData={formData} />
+                    <div className="brief-sandbox"><BrandboardSandbox formData={formData} /></div>
                   </div>
 
                   {/* Right Content Area */}
@@ -689,15 +642,15 @@ function AppShell() {
                       <div className="bg-gradient-to-br from-white/50 to-white/30 backdrop-blur-md border border-white/60 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--ui-color-24afd39ef2,#f4e8be)]/10 rounded-full blur-xl pointer-events-none" />
                         <div className="flex items-center gap-3 mb-3">
-                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-d7bd01df63ed">Protocol Step 01</span>
+                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-d7bd01df63ed">Step 01</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-bf72d31ac09c">Anchor Stage</span>
+                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-bf72d31ac09c">Business</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-a9b4fa368b44">
-                          The Identity Foundation & Lexicon
+                          Tell us about your business
                         </h3>
                         <p className="text-xs md:text-sm text-slate-500 mt-2 max-w-2xl leading-relaxed" data-ui-copy="copy-03260162f607">
-                          Every timeless brand mark begins with a robust linguistic foundation. Here, we outline your brand names across English, Kurdish, and Arabic scripts. This allows our typographic designers to establish proper visual balance, character alignment, and phonics across languages, tailored specifically to your business sector.
+                          Start with your brand name, language and industry.
                         </p>
                       </div>
 
@@ -863,15 +816,15 @@ function AppShell() {
                       <div className="bg-gradient-to-br from-white/50 to-white/30 backdrop-blur-md border border-white/60 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--ui-color-24afd39ef2,#f4e8be)]/10 rounded-full blur-xl pointer-events-none" />
                         <div className="flex items-center gap-3 mb-3">
-                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-92b84660b77d">Protocol Step 02</span>
+                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-92b84660b77d">Step 02</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-7602082a3f55">Aesthetic Voice</span>
+                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-7602082a3f55">Personality</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-bc8616f7abc7">
-                          The Persona & Market Resonance
+                          Define your brand
                         </h3>
                         <p className="text-xs md:text-sm text-slate-500 mt-2 max-w-2xl leading-relaxed" data-ui-copy="copy-c3ee8472bd94">
-                          A brand mark is a direct translation of personality. Choosing traits like "Elegant" or "Heritage" directs our team to utilize fluid serifs, while "Modern" and "Bold" point us to pure geometry and high-contrast forms. Aligning these traits with your target customer guarantees immediate subconscious recognition.
+                          Tell us about your personality and audience.
                         </p>
                       </div>
 
@@ -1025,15 +978,15 @@ function AppShell() {
                       <div className="bg-gradient-to-br from-white/50 to-white/30 backdrop-blur-md border border-white/60 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--ui-color-24afd39ef2,#f4e8be)]/10 rounded-full blur-xl pointer-events-none" />
                         <div className="flex items-center gap-3 mb-3">
-                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-0aac9cd5ad32">Protocol Step 03</span>
+                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-0aac9cd5ad32">Step 03</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
                           <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-7b92c5017207">Architecture Stage</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-eb48c7736d2b">
-                          The Structural Archetypes
+                          Choose your direction
                         </h3>
                         <p className="text-xs md:text-sm text-slate-500 mt-2 max-w-2xl leading-relaxed" data-ui-copy="copy-118cb860b824">
-                          Visual composition governs brand memorability. Here, you specify the structural configuration of your brand’s seal. Whether choosing a classic Wordmark (typographic purity), a majestic Monogram (distilled initials), or a responsive Combination Mark, you configure the spatial geometry and style grid that guides our sketchpad.
+                          Tell us what kind of logo you have in mind.
                         </p>
                       </div>
 
@@ -1198,15 +1151,15 @@ function AppShell() {
                       <div className="bg-gradient-to-br from-white/50 to-white/30 backdrop-blur-md border border-white/60 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--ui-color-24afd39ef2,#f4e8be)]/10 rounded-full blur-xl pointer-events-none" />
                         <div className="flex items-center gap-3 mb-3">
-                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-d9cfb006262e">Protocol Step 04</span>
+                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-d9cfb006262e">Step 04</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-fe68cd4afe5d">Chroma Stage</span>
+                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-fe68cd4afe5d">Colors</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-c222191d3a04">
-                          The Color Psychology & Aesthetics
+                          Colors and inspiration
                         </h3>
                         <p className="text-xs md:text-sm text-slate-500 mt-2 max-w-2xl leading-relaxed" data-ui-copy="copy-e249d2b284a6">
-                          Color speaks to human emotion instantly, bypassing rational thoughts. Choosing warm slate-blacks, cosmic golds, or crisp off-whites conveys trust, authority, or creative elegance respectively. Here, you define your brand’s chromatic direction and upload custom reference imagery so our artists can capture your visual frequency.
+                          Share the colors and references you like.
                         </p>
                       </div>
 
@@ -1344,15 +1297,15 @@ function AppShell() {
                       <div className="bg-gradient-to-br from-white/50 to-white/30 backdrop-blur-md border border-white/60 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--ui-color-24afd39ef2,#f4e8be)]/10 rounded-full blur-xl pointer-events-none" />
                         <div className="flex items-center gap-3 mb-3">
-                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-22c1cbe2e5ba">Protocol Step 05</span>
+                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-22c1cbe2e5ba">Step 05</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-9503ebcaa5ab">Synthesis Stage</span>
+                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-9503ebcaa5ab">Details</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-06313064fcb7">
-                          The Competitive Moat & Contact
+                          Final details
                         </h3>
                         <p className="text-xs md:text-sm text-slate-500 mt-2 max-w-2xl leading-relaxed" data-ui-copy="copy-9cabd4a8a38c">
-                          Contrast is the definition of visual clarity. By identifying your close competitors, our design laboratory maps out their color palettes and font styles to construct a completely distinct visual moat for your brand. Provide your slogans and secure contact details so we can transfer your complete identity dossier and coordinate sketches.
+                          Add competitors and contact information.
                         </p>
                       </div>
 
@@ -1566,140 +1519,11 @@ function AppShell() {
                   )}
                 </AnimatePresence>
 
-                {/* 100% High-Fidelity Custom Bottom Progress Card Dashboard (Exact replica of reference) */}
-                <motion.div
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
-                  className="bg-white/80 border border-slate-200/50 backdrop-blur-md rounded-[32px] p-6 md:p-8 shadow-xl shadow-stone-900/5 mt-8 mb-6 select-none"
-                >
-                  <div className="flex flex-col md:flex-row justify-between items-center gap-3 mb-5">
-                    <div>
-                      <h4 className="text-base md:text-lg font-bold text-slate-900 tracking-tight text-center md:text-left" data-ui-copy="copy-8dfe4f345caa">
-                        You're almost there!
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-0.5 text-center md:text-left" data-ui-copy="copy-36c05d925c4e">
-                        Your questionnaire progress is tracked in real-time.
-                      </p>
-                    </div>
-                    {/* Status Pill matching the reference */}
-                    <div className="flex items-center gap-2 bg-[var(--ui-color-b09f2430b8,#fdfaf0)]/90 border border-viola-gold/25 rounded-2xl px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-sm">
-                      <span className="w-2 h-2 rounded-full bg-viola-gold-dark animate-pulse" />
-                      <span><span data-ui-copy="copy-3d485b44704c">Active: </span>{stepMeta[currentStep - 1]?.title}</span>
-                    </div>
-                  </div>
-
-                  {/* Horizontal Capsule Progress Bar (Exact replica of reference) */}
-                  <div className="relative w-full h-12 bg-slate-100 rounded-full flex items-center p-1 border border-slate-200/50 shadow-inner">
-                    {/* Progress Fill (Uses beautiful Slate color as requested instead of green) */}
-                    <motion.div
-                      className="absolute left-1 top-1 bottom-1 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 rounded-full shadow-md"
-                      initial={{ width: '16%' }}
-                      animate={{
-                        width: `${
-                          currentStep === 1
-                            ? 16
-                            : currentStep === 2
-                            ? 38
-                            : currentStep === 3
-                            ? 60
-                            : currentStep === 4
-                            ? 82
-                            : 100
-                        }%`,
-                      }}
-                      transition={{ type: 'spring', stiffness: 90, damping: 14 }}
-                    />
-
-                    {/* Step Circles Distributed Across Bar */}
-                    <div className="flex justify-between items-center w-full px-2 md:px-6 relative z-10">
-                      {stepMeta.map((s) => {
-                        const isDone = s.num < currentStep;
-                        const isActive = s.num === currentStep;
-                        return (
-                          <motion.button
-                            key={s.num}
-                            type="button"
-                            whileHover={{ scale: 1.08 }}
-                            whileTap={{ scale: 0.94 }}
-                            transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-                            onClick={() => {
-                              if (s.num < currentStep) {
-                                setCurrentStep(s.num);
-                              } else if (s.num > currentStep) {
-                                if (validateStep(currentStep)) {
-                                  setCurrentStep(s.num);
-                                }
-                              }
-                            }}
-                            className={`w-7 h-7 md:w-9 md:h-9 rounded-full flex items-center justify-center font-bold text-xs md:text-sm transition-all duration-300 ${
-                              isDone
-                                ? 'bg-white text-slate-950 shadow-md border border-slate-200'
-                                : isActive
-                                ? 'bg-[var(--ui-color-24afd39ef2,#f4e8be)] border-2 border-slate-950 text-slate-950 shadow-lg ring-4 ring-[var(--ui-color-b09f2430b8,#fdfaf0)] scale-110'
-                                : 'bg-slate-200/50 border border-slate-300/30 text-slate-400'
-                            }`}
-                            title={s.title}
-                          >
-                            {isDone ? (
-                              <motion.span
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                transition={{ type: 'spring', stiffness: 350, damping: 12 }}
-                                className="font-extrabold text-[11px] md:text-xs"
-                              >
-                                ✓
-                              </motion.span>
-                            ) : s.num === 5 ? (
-                              <span data-ui-copy="copy-d55ffd3a116c">+</span>
-                            ) : (
-                              <span>{s.num}</span>
-                            )}
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Labels Row */}
-                  <div className="flex justify-between w-full text-[9px] md:text-xs font-semibold mt-3 px-1 md:px-4">
-                    {stepMeta.map((s) => {
-                      const isActive = s.num === currentStep;
-                      const isDone = s.num < currentStep;
-                      return (
-                        <div
-                          key={s.num}
-                          className={`text-center w-16 md:w-24 transition-colors duration-300 ${
-                            isActive
-                              ? 'text-slate-950 font-extrabold scale-105'
-                              : isDone
-                              ? 'text-slate-700 font-medium'
-                              : 'text-slate-400 font-normal'
-                          }`}
-                        >
-                          {isActive ? `(${s.title})` : s.title}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Interactive Helpful Tip pill */}
-                  <div className="flex items-center gap-2 justify-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)] border border-viola-gold/20 rounded-full px-4 py-2 mt-5 max-w-xl mx-auto text-[10px] md:text-xs font-medium text-slate-700 shadow-sm overflow-hidden">
-                    <span className="text-viola-gold-dark font-bold text-sm" data-ui-copy="copy-ae13f75e286e">✦</span>
-                    <AnimatePresence mode="wait">
-                      <motion.span
-                        key={currentStep}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
-                        transition={{ duration: 0.18 }}
-                        className="italic text-center leading-normal"
-                      >
-                        <strong data-ui-copy="copy-5869fbe06517">Design Tip:</strong> {STEP_TIPS[currentStep - 1]}
-                      </motion.span>
-                    </AnimatePresence>
-                  </div>
-                </motion.div>
+                <section className="brief-progress" aria-label="Questionnaire progress">
+                  <div className="brief-progress-header"><div><span className="brief-progress-kicker">YOUR PROGRESS</span><h4>Step {currentStep} of {stepMeta.length}</h4><p>{stepMeta[currentStep - 1]?.title}</p></div><span className="brief-progress-percent">{Math.round(currentStep / stepMeta.length * 100)}%</span></div>
+                  <div className="brief-progress-track" aria-hidden="true"><span style={{width: `${currentStep / stepMeta.length * 100}%`}} /></div>
+                  <nav className="brief-progress-steps" aria-label="Questionnaire steps">{stepMeta.map(step => <button key={step.num} type="button" aria-current={step.num === currentStep ? 'step' : undefined} className={step.num === currentStep ? 'active' : step.num < currentStep ? 'done' : ''} onClick={() => { if (step.num < currentStep || (step.num > currentStep && validateStep(currentStep))) setCurrentStep(step.num); }}><span>{step.num < currentStep ? '✓' : step.num}</span><span>{step.title}</span></button>)}</nav>
+                </section>
 
                 {/* Form Nav Buttons bar */}
                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-viola-gold/30">
@@ -1717,7 +1541,7 @@ function AppShell() {
                       <button
                         type="button"
                         onClick={handlePrev}
-                        className="w-1/2 sm:w-auto px-6 py-3.5 bg-white/60 hover:bg-white/80 border border-white/80 rounded-full text-xs font-bold uppercase tracking-widest text-slate-600 transition-all flex items-center justify-center gap-1.5"
+                        className="brief-previous w-1/2 sm:w-auto px-6 py-3.5 bg-white/60 hover:bg-white/80 border border-white/80 rounded-full text-xs font-bold uppercase tracking-widest text-slate-600 transition-all flex items-center justify-center gap-1.5"
                       >
                         <ChevronLeft className="w-4 h-4" /><span data-ui-copy="copy-9fdcd3cfd369">Previous
                       </span></button>

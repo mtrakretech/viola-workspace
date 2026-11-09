@@ -311,7 +311,7 @@ class CalendarController extends Controller
             $payload['space_nodes'] = $allNodes->only($ids)->map(fn ($node) => [
                 'id' => $node->id, 'kind' => $node->kind, 'content' => $node->content,
                 'file_name' => $node->file_name, 'url' => $node->file_path ? url('/clients-calendar/spaces/files/'.$node->id) : ($node->kind === 'link' ? $node->content : null),
-                'assets' => DB::table('space_assets')->where('space_node_id', $node->id)->get()->map(fn ($asset) => ['id' => $asset->id, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? url('/clients-calendar/spaces/assets/'.$asset->id) : $asset->value])->all(),
+                'assets' => DB::table('space_assets')->where('space_node_id', $node->id)->get()->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? url('/clients-calendar/spaces/assets/'.$asset->id) : $asset->value])->all(),
             ])->values()->all();
             $payload['references'] = $task->references->map(fn ($reference) => [
                 'id' => $reference->id, 'kind' => $reference->kind, 'name' => $reference->name,

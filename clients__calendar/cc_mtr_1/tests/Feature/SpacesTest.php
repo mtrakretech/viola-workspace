@@ -42,4 +42,17 @@ class SpacesTest extends TestCase
         $this->put($url, ['expected_x' => 30, 'expected_y' => 40, 'x' => 0, 'y' => 0])->assertSessionHasErrors('history');
         $this->assertDatabaseHas('space_nodes', ['id' => $node->id, 'x' => 10, 'y' => 20]);
     }
+
+    public function test_task_connection_history_checks_permissions_and_expected_value(): void
+    {
+        $writer = User::factory()->create(['is_active' => true]);
+        $writer->roles()->attach(Role::where('slug', 'content-writer')->firstOrFail());
+        $staff = User::factory()->create(['is_active' => true]);
+        $space = Space::create(['name' => 'Example']);
+        $node = SpaceNode::create(['space_id' => $space->id, 'kind' => 'text', 'x' => 10, 'y' => 10]);
+        $url = '/spaces/'.$space->id.'/nodes/'.$node->id.'/history-task';
+        $this->actingAs($staff)->put($url, ['expected' => null, 'task_id' => null])->assertForbidden();
+        $this->actingAs($writer)->put($url, ['expected' => 999999, 'task_id' => null])->assertSessionHasErrors('history');
+        $this->assertDatabaseHas('space_nodes', ['id' => $node->id, 'task_id' => null]);
+    }
 }

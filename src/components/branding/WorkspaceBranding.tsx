@@ -52,10 +52,9 @@ export function BrandingSettings() {
     catch (e) { setMessage(e instanceof Error ? e.message : 'Save failed.'); }
     finally { setBusy(false); }
   }
-  return <section className="rounded-3xl border border-zinc-500/30 p-5 space-y-4" aria-label="Workspace branding">
-    <h3 className="text-lg font-bold">Workspace branding & theme</h3>
-    <p className="text-sm text-zinc-400">Shared workspace branding. Preview changes below, then save for everyone.</p>
-    <label className="block text-sm">Shared logo (PNG, JPEG, WebP; maximum 2 MB)<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} className="block mt-2" onChange={async event => {
+  return <details className="settings-panel branding-settings" aria-label="Workspace branding">
+    <summary className="branding-summary"><span className="settings-entry-icon" aria-hidden="true">✳</span><span className="settings-entry-copy"><strong>Workspace branding</strong><small>Logo, name and shared theme</small></span><span className="branding-chevron" aria-hidden="true">⌄</span></summary><div className="branding-settings-content space-y-5">
+    <label className="block text-sm">Workspace logo<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} className="block mt-2" onChange={async event => {
       const file = event.target.files?.[0]; if (!file) return;
       setBusy(true); setMessage('');
       try {
@@ -66,7 +65,7 @@ export function BrandingSettings() {
     }} /></label>
     <form onSubmit={save} className="space-y-4">
       <fieldset className="space-y-4 rounded-xl border border-zinc-500/30 p-4"><legend className="px-2 text-sm font-semibold">Dashboard welcome</legend>
-        <p className="text-xs text-zinc-400">Use {'{greeting}'} for the time-based greeting and {'{name}'} for the signed-in user's first name.</p>
+        <p className="text-xs text-zinc-400">Use {'{greeting}'} and {'{name}'} to personalize the welcome.</p>
         {(['dashboard_title','dashboard_subtitle'] as const).map(key => <label key={key} className="block text-sm">{key === 'dashboard_title' ? 'Heading' : 'Subtitle'}<input maxLength={255} value={draft[key]} onChange={event => setDraft({...draft,[key]:event.target.value})} className="mt-2 block w-full rounded-xl border border-zinc-500/40 bg-transparent p-3" /></label>)}
         <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={draft.dashboard_use_primary === '1'} onChange={event => setDraft({...draft,dashboard_use_primary:event.target.checked ? '1':'0'})} />Use primary color for heading</label>
         {(['dashboard_title_color','dashboard_subtitle_color'] as const).map(key => <label key={key} className="flex items-center justify-between text-sm">{key === 'dashboard_title_color' ? 'Custom heading color' : 'Subtitle color'}<input type="color" value={draft[key]} disabled={key === 'dashboard_title_color' && draft.dashboard_use_primary === '1'} onChange={event => setDraft({...draft,[key]:event.target.value})} /></label>)}
@@ -84,6 +83,6 @@ export function BrandingSettings() {
       <div className="rounded-xl border border-zinc-500/30 p-4" aria-label="Theme preview"><strong style={{ color: draft.primary_color }}>{draft.app_name}</strong><p>{draft.app_tagline}</p><span className="inline-block mt-3 rounded-lg px-4 py-2 text-black" style={{ background: draft.primary_color }}>Primary</span><span className="inline-block ml-3 rounded-lg px-4 py-2 text-black" style={{ background: draft.secondary_color }}>Secondary</span><p className="mt-3 text-xs">{draft.footer_text}</p></div>
       <p role="status" className="text-sm">{message}</p>
       <div className="flex flex-wrap gap-3"><button disabled={busy} className="rounded-xl bg-primary px-4 py-3 text-black disabled:opacity-50">{busy ? 'Saving…' : 'Save for everyone'}</button><button disabled={busy} type="button" onClick={() => setDraft(branding)} className="rounded-xl border border-zinc-500/40 px-4 py-3">Discard changes</button><button disabled={busy} type="button" onClick={() => setDraft({ ...defaults, logo: branding.logo })} className="rounded-xl border border-zinc-500/40 px-4 py-3">Reset defaults</button></div>
-    </form>
-  </section>;
+    </form></div>
+  </details>;
 }

@@ -15,6 +15,22 @@ use Illuminate\View\View;
 
 class BriefDraftController extends Controller
 {
+    public function workspaceQuestionnaire(): HttpResponse
+    {
+        return response()->view('brief.wizard', [
+            'submission' => null,
+            'workspaceMode' => true,
+            'initialData' => [],
+            'attachments' => [],
+            'wasSubmitted' => false,
+            'linkToken' => '',
+            'resumeUrl' => '',
+            'showExpiryCountdown' => false,
+            'expiresAtIso' => null,
+            'expiryLabel' => null,
+        ])->withHeaders(['Cache-Control' => 'private, no-store, max-age=0', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
     public function create(): JsonResponse
     {
         $draft = BriefSubmission::createDraft();

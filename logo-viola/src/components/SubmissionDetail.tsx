@@ -58,7 +58,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto animate-fade-in print:p-0">
+    <div className="brief-detail space-y-6 max-w-4xl mx-auto animate-fade-in print:p-0">
       <dialog ref={previewDialog} aria-label={preview?.name || 'Image preview'} onClose={() => setPreview(null)} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }} className="w-[min(96vw,1100px)] max-h-[95vh] rounded-2xl border-0 bg-white p-4 shadow-2xl backdrop:bg-black/80 print:hidden">
         <div className="flex items-center justify-between gap-4 pb-3">
           <span className="truncate text-sm font-medium text-stone-700">{preview?.name}</span>
@@ -72,7 +72,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
           onClick={onBack}
           className="flex items-center gap-2 px-4 py-2 text-stone-600 hover:text-stone-900 bg-white/60 hover:bg-white border border-stone-200 rounded-lg transition-all text-sm font-medium"
         >
-          <ArrowLeft className="w-4 h-4" /><span data-ui-copy="copy-81b0610b7dfb">Back to Submissions
+          <ArrowLeft className="w-4 h-4" /><span data-ui-copy="copy-81b0610b7dfb">Back to briefs
         </span></button>
 
         <div className="flex gap-2">
@@ -98,7 +98,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
         <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4">
           <div>
             <span className="text-xs font-semibold tracking-widest text-viola-gold-dark uppercase block mb-1" data-ui-copy="copy-2fa68c512b0b">
-              Viola Agency Briefing Dossier
+              Logo design brief
             </span>
             <h1 className="text-3xl md:text-4xl font-serif text-stone-900 font-semibold tracking-tight">
               {data.brandNameEnglish || <span data-ui-copy="copy-c4f057d96686">{"Untitled Brand"}</span>}

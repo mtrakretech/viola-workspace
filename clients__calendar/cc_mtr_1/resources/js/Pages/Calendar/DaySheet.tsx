@@ -5,6 +5,8 @@ import { Task } from '@/types';
 import { useState } from 'react';
 import { CalendarPhase, CalendarSettings, formatDateNice, getPhaseColor } from './calendarConfig';
 
+const isImageFile = (name: string | null) => /\.(?:png|jpe?g|gif|webp|avif)$/i.test(name || '');
+
 export function DaySheet({
     dateKey,
     settings,
@@ -227,7 +229,7 @@ function DayTaskCard({
                         {task.notes || <span data-ui-copy="copy-f8de45c5b939">{"No notes provided for this task."}</span>}
                     </div>
                     {!!task.references?.length && <div className="calendar-task-references"><strong data-ui-copy="copy-eab583cc9262">References</strong>{task.references.map(reference => <a key={reference.id} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.kind === 'file' ? '↓' : '↗'} {reference.name}</a>)}</div>}
-                    {!!(task as Task & { space_nodes?: { id: number; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; name: string; url: string }[] }[] }).space_nodes?.length && <div className="calendar-task-references"><strong>Space ideas</strong>{(task as Task & { space_nodes: { id: number; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; name: string; url: string }[] }[] }).space_nodes.map(node => <div key={node.id}>{node.kind === 'text' ? <p style={{ whiteSpace: 'pre-wrap' }}>{node.content}</p> : <>{node.url && <a href={node.url} target="_blank" rel="noopener noreferrer">↗ {node.file_name || node.content}</a>}{node.assets?.map(asset => <a key={asset.id} href={asset.url} target="_blank" rel="noopener noreferrer">↗ {asset.name}</a>)}{node.kind === 'reference' && node.content && <a href={node.content} target="_blank" rel="noopener noreferrer">↗ {node.content}</a>}</>}</div>)}</div>}
+                    {!!(task as Task & { space_nodes?: { id: number; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; kind: string; name: string; url: string }[] }[] }).space_nodes?.length && <div className="calendar-task-references"><strong>Space ideas</strong>{(task as Task & { space_nodes: { id: number; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; kind: string; name: string; url: string }[] }[] }).space_nodes.map(node => <div key={node.id}>{node.kind === 'text' ? <p style={{ whiteSpace: 'pre-wrap' }}>{node.content}</p> : <>{node.url && (node.kind === 'file' && isImageFile(node.file_name) ? <a className="calendar-space-image" href={node.url} target="_blank" rel="noopener noreferrer" aria-label="Open uploaded image"><img src={node.url} alt="Uploaded reference" loading="lazy" /></a> : <a href={node.url} target="_blank" rel="noopener noreferrer">↗ {node.file_name || node.content}</a>)}{node.assets?.map(asset => asset.kind === 'file' && isImageFile(asset.name) ? <a key={asset.id} className="calendar-space-image" href={asset.url} target="_blank" rel="noopener noreferrer" aria-label="Open uploaded image"><img src={asset.url} alt="Uploaded reference" loading="lazy" /></a> : <a key={asset.id} href={asset.url} target="_blank" rel="noopener noreferrer">↗ {asset.name}</a>)}{node.kind === 'reference' && node.content && <a href={node.content} target="_blank" rel="noopener noreferrer">↗ {node.content}</a>}</>}</div>)}</div>}
 
                     {isSuperAdmin && (
                         <div className="calendar-task-card-admin">

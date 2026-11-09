@@ -36,9 +36,6 @@ export default function RichText({ value, editable, onSave }: { value: string; e
         if (result !== value) onSave(result);
     };
     return <div className="space-rich-text">
-        {editable && <div className="space-format" role="toolbar" aria-label="Text formatting">
-            {(['bold', 'italic'] as const).map(command => <button key={command} type="button" aria-label={command === 'bold' ? 'Bold' : 'Italic'} onMouseDown={event => event.preventDefault()} onClick={() => { editor.current?.focus(); document.execCommand(command); save(); }}>{command === 'bold' ? <b>B</b> : <i>I</i>}</button>)}
-        </div>}
         <div ref={editor} className="space-rich-editor" role="textbox" aria-label="Content idea" aria-multiline="true" contentEditable={editable} suppressContentEditableWarning onBlur={save} onPaste={event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); }} />
     </div>;
 }
