@@ -11,7 +11,7 @@ Route::get('/workspace/session', function (Request $request) {
         return response()->json(['user' => null]);
     }
     return response()->json(['user' => [
-        'id' => $user->id, 'email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url,
+        'id' => $user->id, 'email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url, 'username' => $user->username, 'phone' => $user->phone, 'jobTitle' => $user->job_title,
         'permissions' => $user->getAllPermissions(), 'accountType' => $user->accountType(),
     ]]);
 })->middleware('throttle:120,1');
@@ -115,3 +115,13 @@ Route::middleware('auth')->group(function () {
         return response()->json(['order' => $validated['order']]);
     });
 });
+
+Route::get('/workspace/branding', [\App\Http\Controllers\WorkspaceBrandingController::class, 'show']);
+Route::post('/workspace/branding', [\App\Http\Controllers\WorkspaceBrandingController::class, 'update'])->middleware('auth');
+Route::get('/workspace/search', \App\Http\Controllers\WorkspaceSearchController::class)->middleware(['auth', 'throttle:60,1']);
+
+Route::post('/workspace/branding/logo', [\App\Http\Controllers\WorkspaceBrandingController::class, 'logo'])->middleware('auth');
+
+Route::post('/workspace/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->middleware('auth');
+Route::get('/workspace/appearance', [\App\Http\Controllers\SectionAppearanceController::class, 'index']);
+Route::post('/workspace/appearance', [\App\Http\Controllers\SectionAppearanceController::class, 'update'])->middleware('auth');

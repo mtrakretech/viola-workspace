@@ -44,24 +44,24 @@ export default function AnalyticsPanel({ profile }: { profile: Profile }) {
   return (
     <div className="appearance-stack">
       <div className="panel settings-panel">
-        <PanelHeading title="Performance" description="Anonymous counts of page views and link taps. No IP address, device, or personal data is stored." />
+        <PanelHeading title="Performance" description="Anonymous counts of page views and link taps. No IP address, device, or personal data is stored." data-ui-title="copy-8f4f6afa19f7" />
 
         <div className="analytics-toolbar">
           <div className="analytics-ranges">
             {ranges.map(range => (
               <button key={range} className={days === range ? "active" : ""} onClick={() => setDays(range)}>
-                {range} days
-              </button>
+                {range}<span data-ui-copy="copy-9f468f5e0f8a">days
+              </span></button>
             ))}
           </div>
           <button className="color-reset-button" onClick={() => void load(days)} disabled={loading}>
-            {loading ? "Loading…" : "Refresh"}
+            {loading ? <span data-ui-copy="copy-fe5020fe683c">{"Loading…"}</span> : <span data-ui-copy="copy-1a30463ebd4f">{"Refresh"}</span>}
           </button>
         </div>
 
         <div className="analytics-stats">
-          <div className="stat-card"><span className="stat-icon stat-icon-purple">◉</span><span><small>PAGE VIEWS</small><strong>{totals.views.toLocaleString()}</strong></span><em>Last {days} days</em></div>
-          <div className="stat-card"><span className="stat-icon stat-icon-green">↗</span><span><small>LINK TAPS</small><strong>{totals.clicks.toLocaleString()}</strong></span><em>Last {days} days</em></div>
+          <div className="stat-card"><span className="stat-icon stat-icon-purple" data-ui-copy="copy-a43a43ff16ae">◉</span><span><small data-ui-copy="copy-154c0a84cca7">PAGE VIEWS</small><strong>{totals.views.toLocaleString()}</strong></span><em>Last {days} days</em></div>
+          <div className="stat-card"><span className="stat-icon stat-icon-green" data-ui-copy="copy-cf40f685e2f9">↗</span><span><small data-ui-copy="copy-817f8993ac4e">LINK TAPS</small><strong>{totals.clicks.toLocaleString()}</strong></span><em>Last {days} days</em></div>
         </div>
 
         {data?.error && (
@@ -69,18 +69,18 @@ export default function AnalyticsPanel({ profile }: { profile: Profile }) {
         )}
 
         {!data?.error && rows.length > 0 && (
-          <div className="analytics-table" role="table" aria-label="Clicks per link">
+          <div className="analytics-table" role="table" aria-label="Clicks per link" data-ui-aria-label="copy-4963caed2eb4">
             <div className="analytics-row analytics-head" role="row">
-              <span role="columnheader">Link</span>
-              <span role="columnheader">Taps</span>
-              <span role="columnheader">Share</span>
-              <span role="columnheader">Status</span>
+              <span role="columnheader" data-ui-copy="copy-7319459264eb">Link</span>
+              <span role="columnheader" data-ui-copy="copy-74a29d399657">Taps</span>
+              <span role="columnheader" data-ui-copy="copy-44be9afa0665">Share</span>
+              <span role="columnheader" data-ui-copy="copy-694271484ee0">Status</span>
             </div>
             {rows.map(row => (
               <div className="analytics-row" role="row" key={row.index}>
                 <span className="analytics-name" role="cell">
                   <strong>{row.link.title}</strong>
-                  <small>{row.link.kind === "link" ? "Website" : row.link.kind}</small>
+                  <small>{row.link.kind === "link" ? <span data-ui-copy="copy-f9f627292705">{"Website"}</span> : row.link.kind}</small>
                 </span>
                 <span className="analytics-count" role="cell">{row.clicks.toLocaleString()}</span>
                 <span className="analytics-bar" role="cell">
@@ -98,14 +98,14 @@ export default function AnalyticsPanel({ profile }: { profile: Profile }) {
 
         {!data?.error && rows.length === 0 && (
           <div className="font-empty">
-            <span>↗</span>
-            <p><strong>No links yet</strong><br />Add a link in My links and taps will be counted here.</p>
+            <span data-ui-copy="copy-cf40f685e2f9">↗</span>
+            <p><strong data-ui-copy="copy-7bcab63bc463">No links yet</strong><br /><span data-ui-copy="copy-fa9cb4103cef">Add a link in My links and taps will be counted here.</span></p>
           </div>
         )}
 
         <div className="design-tip">
-          <span>✦</span>
-          <p><strong>Counts start from deploy.</strong> There is no backfill of past visits — the table begins recording once this page is live.</p>
+          <span data-ui-copy="copy-044dcdcf839a">✦</span>
+          <p><strong data-ui-copy="copy-8e411270f609">Counts start from deploy.</strong><span data-ui-copy="copy-e02a3e79ec62">There is no backfill of past visits — the table begins recording once this page is live.</span></p>
         </div>
       </div>
     </div>

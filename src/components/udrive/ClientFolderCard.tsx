@@ -64,8 +64,8 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
             d="M 20 58 C 20 47 30 37 42 37 L 112 37 L 136 58 L 278 58 C 290 58 300 67 300 78 L 300 199 C 300 211 290 220 278 220 L 42 220 C 30 220 20 211 20 199 Z"
             className={
               isSelected
-                ? 'fill-[#7026ED] stroke-[#8B5CF6] stroke-[1.2]'
-                : 'fill-[#13111D] dark:fill-[#13111D] stroke-[#272338] dark:stroke-[#272338] stroke-[1.2] group-hover:stroke-violet-500/60 transition-colors'
+                ? 'fill-[var(--ui-color-38078b1381,#7026ED)] stroke-[var(--ui-color-97b1caaa7b,#8B5CF6)] stroke-[1.2]'
+                : 'fill-[var(--ui-color-698eb89163,#13111D)] dark:fill-[var(--ui-color-698eb89163,#13111D)] stroke-[var(--ui-color-488676966d,#272338)] dark:stroke-[var(--ui-color-488676966d,#272338)] stroke-[1.2] group-hover:stroke-violet-500/60 transition-colors'
             }
           />
         </svg>
@@ -112,7 +112,7 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
                   setShowMenu((prev) => !prev);
                 }}
                 className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                title="Folder Options"
+                title="Folder Options" data-ui-title="copy-a5b66dfb99d0"
               >
                 <MoreVertical size={16} />
               </button>
@@ -121,7 +121,7 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
               {showMenu && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-1 w-44 py-1.5 bg-[#1C1829] border border-white/10 rounded-xl shadow-xl z-30 text-xs text-zinc-200 backdrop-blur-md animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute right-0 top-full mt-1 w-44 py-1.5 bg-[var(--ui-color-574640308d,#1C1829)] border border-white/10 rounded-xl shadow-xl z-30 text-xs text-zinc-200 backdrop-blur-md animate-in fade-in zoom-in-95 duration-150"
                 >
                   <button
                     onClick={() => {
@@ -131,7 +131,7 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
                     className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                   >
                     <FolderOpen size={14} className="text-violet-400" />
-                    <span>Open Folder</span>
+                    <span data-ui-copy="copy-f8e7bbb96192">Open Folder</span>
                   </button>
                   {onOpenInfo && (
                     <button
@@ -142,7 +142,7 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
                       className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                     >
                       <Info size={14} className="text-cyan-400" />
-                      <span>Client Details</span>
+                      <span data-ui-copy="copy-7a6060b77bbd">Client Details</span>
                     </button>
                   )}
                   {onUpload && (
@@ -154,7 +154,7 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
                       className="w-full px-3 py-2 text-left hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                     >
                       <UploadCloud size={14} className="text-emerald-400" />
-                      <span>Upload Assets</span>
+                      <span data-ui-copy="copy-d808cfaee3f6">Upload Assets</span>
                     </button>
                   )}
                 </div>
@@ -196,8 +196,8 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
                   isSelected ? 'text-purple-200' : 'text-zinc-400 dark:text-zinc-500'
                 }`}
               >
-                {displayAssetsCount} assets
-              </span>
+                {displayAssetsCount}<span data-ui-copy="copy-ae7940ac5a44">assets
+              </span></span>
             </div>
           </div>
         </div>

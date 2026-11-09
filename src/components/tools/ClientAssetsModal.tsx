@@ -25,9 +25,11 @@ export const ClientAssetsModal: React.FC<ClientAssetsModalProps> = ({
   return (
     <div 
       id="client-assets-modal"
+      data-appearance-shell="assets"
+      data-appearance-owner="assets"
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex flex-col animate-in fade-in duration-200"
     >
-      <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-zinc-50 dark:bg-[#0A0A0B]">
+      <div className="flex-1 h-full w-full overflow-hidden flex flex-col bg-zinc-50 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)]">
         <UDriveView
           clients={VIOLA_CLIENTS}
           files={files}

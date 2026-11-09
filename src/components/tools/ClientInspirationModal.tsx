@@ -147,9 +147,9 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   };
 
   return (
-    <div className={embedded ? "w-full h-full flex flex-col bg-white dark:bg-[#101314] text-zinc-900 dark:text-white transition-colors overflow-hidden relative" : "fixed inset-0 z-50 flex items-center justify-center p-0 bg-white dark:bg-[#101314] text-zinc-900 dark:text-white animate-in fade-in duration-200 transition-colors"}>
+    <div data-appearance-shell="inspiration" data-appearance-owner="inspiration" className={embedded ? "w-full h-full flex flex-col bg-white dark:bg-[var(--ui-color-e49c766b3c,#101314)] text-zinc-900 dark:text-white transition-colors overflow-hidden relative" : "fixed inset-0 z-50 flex items-center justify-center p-0 bg-white dark:bg-[var(--ui-color-e49c766b3c,#101314)] text-zinc-900 dark:text-white animate-in fade-in duration-200 transition-colors"}>
       <div 
-        className="w-full h-full rounded-none bg-white dark:bg-[#101314] text-zinc-900 dark:text-white border-0 shadow-none flex flex-col overflow-hidden relative"
+        className="w-full h-full rounded-none bg-white dark:bg-[var(--ui-color-e49c766b3c,#101314)] text-zinc-900 dark:text-white border-0 shadow-none flex flex-col overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ========================================================================= */}
@@ -160,7 +160,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             {/* Minimal Top Header */}
             <div className="flex items-center justify-between px-6 pt-6 pb-4">
               <div>
-                <h2 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-zinc-900 dark:text-white">
+                <h2 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-zinc-900 dark:text-white" data-ui-copy="copy-fbd527d2195f">
                   Inspirations
                 </h2>
               </div>
@@ -168,7 +168,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               <button
                 onClick={onClose}
                 className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                title="Close"
+                title="Close" data-ui-title="copy-09631b3dcb28"
               >
                 <X size={20} />
               </button>
@@ -186,7 +186,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                       onClick={() => {
                         setSelectedPlaylistId(pl.id);
                       }}
-                      className="group relative rounded-2xl sm:rounded-3xl bg-zinc-50 dark:bg-[#141819] border border-zinc-200/90 dark:border-zinc-800/80 hover:border-[#f4e8be] dark:hover:border-[#f4e8be]/60 transition-all duration-200 p-3 flex flex-col cursor-pointer hover:shadow-lg hover:-translate-y-0.5 active:scale-98"
+                      className="group relative rounded-2xl sm:rounded-3xl bg-zinc-50 dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200/90 dark:border-zinc-800/80 hover:border-[var(--workspace-primary,#f4e8be)] dark:hover:border-[var(--workspace-primary,#f4e8be)]/60 transition-all duration-200 p-3 flex flex-col cursor-pointer hover:shadow-lg hover:-translate-y-0.5 active:scale-98"
                     >
                       {/* Top Cover Image Thumbnail */}
                       <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 mb-2.5">
@@ -199,22 +199,22 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                         
                         {/* Count Badge */}
                         <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-sm text-[9px] font-mono font-bold text-white border border-white/10">
-                          {count} {count === 1 ? 'idea' : 'ideas'}
+                          {count} {count === 1 ? <span data-ui-copy="copy-146d02ddffab">{"idea"}</span> : <span data-ui-copy="copy-2a92a17181eb">{"ideas"}</span>}
                         </div>
                       </div>
 
                       {/* Bottom Row: Circular Icon + Section Name */}
                       <div className="flex items-center justify-between px-1">
                         <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 flex items-center justify-center text-zinc-700 dark:text-zinc-200 group-hover:bg-[#f4e8be] group-hover:text-zinc-950 group-hover:border-[#f4e8be] transition-colors shrink-0 font-bold">
+                          <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 flex items-center justify-center text-zinc-700 dark:text-zinc-200 group-hover:bg-[var(--workspace-primary,#f4e8be)] group-hover:text-zinc-950 group-hover:border-[var(--workspace-primary,#f4e8be)] transition-colors shrink-0 font-bold">
                             {getSectionIcon(pl.icon, 15)}
                           </div>
-                          <h3 className="font-display font-bold text-sm text-zinc-900 dark:text-white group-hover:text-amber-800 dark:group-hover:text-[#f4e8be] transition-colors truncate">
+                          <h3 className="font-display font-bold text-sm text-zinc-900 dark:text-white group-hover:text-amber-800 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] transition-colors truncate">
                             {pl.name}
                           </h3>
                         </div>
 
-                        <div className="w-5 h-5 rounded-full text-zinc-400 group-hover:text-amber-800 dark:group-hover:text-[#f4e8be] flex items-center justify-center transition-colors">
+                        <div className="w-5 h-5 rounded-full text-zinc-400 group-hover:text-amber-800 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] flex items-center justify-center transition-colors">
                           <ChevronRight size={14} />
                         </div>
                       </div>
@@ -234,7 +234,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               <button
                 onClick={() => setSelectedPlaylistId(null)}
                 className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                title="Back to all sections"
+                title="Back to all sections" data-ui-title="copy-76078de46457"
               >
                 <ArrowLeft size={20} />
               </button>
@@ -243,8 +243,8 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                 {/* Minimal Add Image & Note/Link Button */}
                 <button
                   onClick={() => setIsFormOpen(true)}
-                  className="w-10 h-10 rounded-full bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold flex items-center justify-center transition-transform active:scale-95 shadow-md shadow-[#f4e8be]/30 cursor-pointer"
-                  title="Add image"
+                  className="w-10 h-10 rounded-full bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold flex items-center justify-center transition-transform active:scale-95 shadow-md shadow-[var(--workspace-primary,#f4e8be)]/30 cursor-pointer"
+                  title="Add image" data-ui-title="copy-5ce6ddc6b699"
                 >
                   <Plus size={22} className="stroke-[2.5]" />
                 </button>
@@ -253,7 +253,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                 <button
                   onClick={onClose}
                   className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                  title="Close"
+                  title="Close" data-ui-title="copy-09631b3dcb28"
                 >
                   <X size={20} />
                 </button>
@@ -275,7 +275,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                   {activePlaylist?.name}
                 </h1>
                 <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">
-                  {activePlaylist?.description || 'Food ideas, menu, and inspirations'}
+                  {activePlaylist?.description || <span data-ui-copy="copy-6fae8b3c4970">{"Food ideas, menu, and inspirations"}</span>}
                 </p>
               </div>
             </div>
@@ -297,14 +297,14 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                 </div>
               ) : (
                 <div className="h-64 flex flex-col items-center justify-center text-center p-6 text-zinc-500">
-                  <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">No items found in this section</p>
-                  <p className="text-xs mt-1">Click the + button at top to add an image</p>
+                  <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300" data-ui-copy="copy-941d06db03f8">No items found in this section</p>
+                  <p className="text-xs mt-1" data-ui-copy="copy-4a614fac76f3">Click the + button at top to add an image</p>
                   <button
                     onClick={() => setIsFormOpen(true)}
-                    className="mt-4 flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs shadow-md cursor-pointer"
+                    className="mt-4 flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs shadow-md cursor-pointer"
                   >
                     <Plus size={14} />
-                    <span>Add Image</span>
+                    <span data-ui-copy="copy-38aad17ff350">Add Image</span>
                   </button>
                 </div>
               )}

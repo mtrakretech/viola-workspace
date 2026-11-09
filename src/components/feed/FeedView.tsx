@@ -399,7 +399,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#FAF7FC] dark:bg-[#0C0812] overflow-y-auto pb-28 text-[#2B124C] dark:text-[#E8E1F0] font-sans antialiased selection:bg-[#E25496]/20">
+    <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#FAF7FC)] dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] overflow-y-auto pb-28 text-[var(--ui-color-9d049d9317,#2B124C)] dark:text-[var(--ui-color-2b48d6ffed,#E8E1F0)] font-sans antialiased selection:bg-[var(--ui-color-c15d565f26,#E25496)]/20">
       
       {/* 1. TOP HEADER (Add post button on left + Centered Search + Notifications on right - Mobile only) */}
       <div className="md:hidden">
@@ -433,7 +433,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                       className="w-full h-full rounded-full object-cover shadow-sm group-hover:scale-105 transition-transform"
                     />
                     {/* Plus Badge */}
-                    <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#f4e8be] text-zinc-950 flex items-center justify-center border-2 border-white dark:border-[#0C0812] shadow-sm font-bold">
+                    <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 flex items-center justify-center border-2 border-white dark:border-[var(--ui-color-3666b5f0c6,#0C0812)] shadow-sm font-bold">
                       <Plus size={12} strokeWidth={3} />
                     </div>
                   </div>
@@ -450,7 +450,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 onClick={() => setActiveStory(story)}
                 className="flex flex-col items-center flex-shrink-0 group cursor-pointer"
               >
-                <div className="p-[2.5px] rounded-full ring-[2px] ring-[#f4e8be] ring-offset-2 ring-offset-[#FAF7FC] dark:ring-offset-[#0C0812] group-hover:scale-105 transition-transform">
+                <div className="p-[2.5px] rounded-full ring-[2px] ring-[var(--workspace-primary,#f4e8be)] ring-offset-2 ring-offset-[var(--ui-color-9a527891ad,#FAF7FC)] dark:ring-offset-[var(--ui-color-3666b5f0c6,#0C0812)] group-hover:scale-105 transition-transform">
                   <img
                     src={story.avatar}
                     alt={story.name}
@@ -470,7 +470,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
       <section className="px-4 sm:px-6 lg:px-8 my-3 max-w-7xl mx-auto w-full flex items-center justify-between gap-4">
         <div 
           id="feed_segmented_pill_control"
-          className="bg-[#F2E8F6] dark:bg-zinc-900/90 p-1.5 rounded-full flex items-center shadow-inner border border-[#EBE0EF] dark:border-zinc-800 w-full max-w-xs sm:max-w-sm"
+          className="bg-[var(--ui-color-aca997d3a3,#F2E8F6)] dark:bg-zinc-900/90 p-1.5 rounded-full flex items-center shadow-inner border border-[var(--ui-color-1ccd1ac346,#EBE0EF)] dark:border-zinc-800 w-full max-w-xs sm:max-w-sm"
         >
           {/* Left Button: Viola */}
           <button
@@ -478,10 +478,10 @@ export const FeedView: React.FC<FeedViewProps> = ({
             onClick={() => setActiveSegment('viola')}
             className={`flex-1 py-2 px-5 sm:px-6 rounded-full font-bold text-xs sm:text-sm transition-all duration-200 text-center cursor-pointer ${
               activeSegment === 'viola'
-                ? 'bg-[#f4e8be] text-zinc-950 font-bold shadow-sm'
+                ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 font-bold shadow-sm'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
             }`}
-          >
+           data-ui-copy="copy-bae3adddb54e">
             Viola Drops
           </button>
 
@@ -491,10 +491,10 @@ export const FeedView: React.FC<FeedViewProps> = ({
             onClick={() => setActiveSegment('explore')}
             className={`flex-1 py-2 px-5 sm:px-6 rounded-full font-bold text-xs sm:text-sm transition-all duration-200 text-center cursor-pointer ${
               activeSegment === 'explore'
-                ? 'bg-[#f4e8be] text-zinc-950 font-bold shadow-sm'
+                ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 font-bold shadow-sm'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
             }`}
-          >
+           data-ui-copy="copy-146b0138aac9">
             Public Community
           </button>
         </div>
@@ -502,10 +502,10 @@ export const FeedView: React.FC<FeedViewProps> = ({
         {/* Desktop Create Dispatch Action */}
         <button
           onClick={() => setShowCreateModal(true)}
-          className="hidden md:flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#f4e8be] hover:bg-[#ebdca8] text-zinc-950 font-bold text-xs uppercase tracking-wider transition-all shadow-sm hover:shadow-md cursor-pointer shrink-0"
+          className="hidden md:flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-5e452923ca,#ebdca8)] text-zinc-950 font-bold text-xs uppercase tracking-wider transition-all shadow-sm hover:shadow-md cursor-pointer shrink-0"
         >
           <Plus size={16} strokeWidth={2.5} />
-          <span>New Dispatch</span>
+          <span data-ui-copy="copy-04eff63a965a">New Dispatch</span>
         </button>
       </section>
 
@@ -517,7 +517,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
             <article
               key={card.id}
               id={`feed_card_${card.id}`}
-              className="relative rounded-[36px] overflow-hidden aspect-[9/13] sm:aspect-[4/5] shadow-xl shadow-[#2B124C]/10 border border-black/5 select-none transition-transform duration-200 hover:shadow-2xl"
+              className="relative rounded-[36px] overflow-hidden aspect-[9/13] sm:aspect-[4/5] shadow-xl shadow-[var(--ui-color-9d049d9317,#2B124C)]/10 border border-black/5 select-none transition-transform duration-200 hover:shadow-2xl"
             >
               {/* Full-bleed high-res background image */}
               <img
@@ -533,7 +533,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
               {/* Floating Right-side Action Bar (Vertical frosted glass pill) */}
               <aside 
                 className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-3.5 bg-white/25 dark:bg-black/40 backdrop-blur-md border border-white/25 rounded-full py-4 px-2 shadow-xl"
-                aria-label="Card actions"
+                aria-label="Card actions" data-ui-aria-label="copy-f386038ef7a6"
               >
                 {/* 1. Heart / Like Button */}
                 <button
@@ -542,9 +542,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   aria-label="Like post"
                   className={`w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-80 shadow-sm ${
                     card.viewerLiked
-                      ? 'bg-[#f4e8be] text-zinc-950 shadow-md shadow-[#f4e8be]/30'
+                      ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 shadow-md shadow-[var(--workspace-primary,#f4e8be)]/30'
                       : 'bg-white/40 dark:bg-white/20 hover:bg-white/60 text-white'
-                  }`}
+                  }`} data-ui-aria-label="copy-c9bb376c6138"
                 >
                   <Heart size={18} strokeWidth={2.2} className={card.viewerLiked ? 'fill-zinc-950 text-zinc-950' : ''} />
                 </button>
@@ -554,7 +554,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   id={`card_share_${card.id}`}
                   onClick={() => handleCopyCard(card)}
                   aria-label="Share post"
-                  className="w-10 h-10 rounded-full bg-white/40 dark:bg-white/20 hover:bg-white/60 text-white flex items-center justify-center transition-transform active:scale-80 shadow-sm"
+                  className="w-10 h-10 rounded-full bg-white/40 dark:bg-white/20 hover:bg-white/60 text-white flex items-center justify-center transition-transform active:scale-80 shadow-sm" data-ui-aria-label="copy-43fa8491fc2f"
                 >
                   <Send size={18} strokeWidth={2.2} />
                 </button>
@@ -592,7 +592,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
             <article
               key={card.id}
               id={`feed_card_${card.id}`}
-              className="relative rounded-[36px] overflow-hidden aspect-[9/13] sm:aspect-[4/5] shadow-xl shadow-[#2B124C]/10 border border-black/5 select-none transition-transform duration-200 hover:shadow-2xl"
+              className="relative rounded-[36px] overflow-hidden aspect-[9/13] sm:aspect-[4/5] shadow-xl shadow-[var(--ui-color-9d049d9317,#2B124C)]/10 border border-black/5 select-none transition-transform duration-200 hover:shadow-2xl"
             >
               {/* Full-bleed high-res background image */}
               <img
@@ -608,7 +608,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
               {/* Floating Right-side Action Bar (Vertical frosted glass pill) */}
               <aside 
                 className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-3.5 bg-white/25 dark:bg-black/40 backdrop-blur-md border border-white/25 rounded-full py-4 px-2 shadow-xl"
-                aria-label="Card actions"
+                aria-label="Card actions" data-ui-aria-label="copy-f386038ef7a6"
               >
                 {/* 1. Heart / Like Button */}
                 <button
@@ -617,9 +617,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   aria-label="Like post"
                   className={`w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-80 shadow-sm ${
                     card.viewerLiked
-                      ? 'bg-[#f4e8be] text-zinc-950 shadow-md shadow-[#f4e8be]/30'
+                      ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 shadow-md shadow-[var(--workspace-primary,#f4e8be)]/30'
                       : 'bg-white/40 dark:bg-white/20 hover:bg-white/60 text-white'
-                  }`}
+                  }`} data-ui-aria-label="copy-c9bb376c6138"
                 >
                   <Heart size={18} strokeWidth={2.2} className={card.viewerLiked ? 'fill-zinc-950 text-zinc-950' : ''} />
                 </button>
@@ -629,7 +629,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   id={`card_share_${card.id}`}
                   onClick={() => handleCopyCard(card)}
                   aria-label="Share post"
-                  className="w-10 h-10 rounded-full bg-white/40 dark:bg-white/20 hover:bg-white/60 text-white flex items-center justify-center transition-transform active:scale-80 shadow-sm"
+                  className="w-10 h-10 rounded-full bg-white/40 dark:bg-white/20 hover:bg-white/60 text-white flex items-center justify-center transition-transform active:scale-80 shadow-sm" data-ui-aria-label="copy-43fa8491fc2f"
                 >
                   <Send size={18} strokeWidth={2.2} />
                 </button>
@@ -697,9 +697,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
             <img src={activeStory.storyImage} alt="" className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30 pointer-events-none" />
             <div className="absolute bottom-10 inset-x-6 text-center text-white">
-              <p className="text-sm font-semibold drop-shadow-md">
-                Captured with Viola Agency Lens · {activeStory.name}'s highlights
-              </p>
+              <p className="text-sm font-semibold drop-shadow-md"><span data-ui-copy="copy-1ccacc438566">Captured with Viola Agency Lens · </span>{activeStory.name}<span data-ui-copy="copy-43638b6cda64">'s highlights
+              </span></p>
             </div>
           </div>
         </div>
@@ -712,15 +711,15 @@ export const FeedView: React.FC<FeedViewProps> = ({
           onClick={() => setShowCreateModal(false)}
         >
           <div
-            className="bg-white dark:bg-[#140F1D] w-full max-w-md rounded-[32px] border border-[#E9E1F0] dark:border-zinc-800 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white dark:bg-[var(--ui-color-a40cfeef2a,#140F1D)] w-full max-w-md rounded-[32px] border border-[var(--ui-color-ac895e2361,#E9E1F0)] dark:border-zinc-800 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Close Button */}
-            <div className="flex items-center justify-end pb-1 border-b border-[#F0E6F4] dark:border-zinc-800">
+            <div className="flex items-center justify-end pb-1 border-b border-[var(--ui-color-1e93f02eaa,#F0E6F4)] dark:border-zinc-800">
               <button
                 onClick={() => setShowCreateModal(false)}
                 className="p-1.5 rounded-full text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                aria-label="Close"
+                aria-label="Close" data-ui-aria-label="copy-a567835cf1c2"
               >
                 <X size={20} />
               </button>
@@ -730,7 +729,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
               {/* 1. Gallery Mobile or Uploaded Image Section */}
               <div className="space-y-2.5">
                 {/* Image Preview */}
-                <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-[#E9E1F0] dark:border-zinc-700 shadow-inner group">
+                <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-[var(--ui-color-ac895e2361,#E9E1F0)] dark:border-zinc-700 shadow-inner group">
                   <img
                     src={newCardImage}
                     alt="Selected preview"
@@ -744,7 +743,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                     className="absolute bottom-3 right-3 px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg hover:bg-black/80 active:scale-95 transition-all"
                   >
                     <Upload size={14} />
-                    <span>Upload Photo</span>
+                    <span data-ui-copy="copy-ddc5af214829">Upload Photo</span>
                   </button>
                 </div>
 
@@ -760,7 +759,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
 
               {/* 2. Text (Add Caption) Section */}
               <div>
-                <label className="block text-xs font-bold text-[#755D8B] dark:text-zinc-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-[var(--ui-color-63b1f6fd77,#755D8B)] dark:text-zinc-400 uppercase tracking-wider mb-1.5" data-ui-copy="copy-878dde72b29a">
                   Add Caption
                 </label>
                 <textarea
@@ -768,7 +767,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   onChange={(e) => setNewCardQuestion(e.target.value)}
                   placeholder="Add Caption..."
                   rows={3}
-                  className="w-full p-3.5 rounded-2xl bg-[#F2E8F6] dark:bg-zinc-800/90 border border-transparent focus:border-[#f4e8be] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#f4e8be]/40 text-[#2B124C] dark:text-white placeholder:text-zinc-400 shadow-inner"
+                  className="w-full p-3.5 rounded-2xl bg-[var(--ui-color-aca997d3a3,#F2E8F6)] dark:bg-zinc-800/90 border border-transparent focus:border-[var(--workspace-primary,#f4e8be)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary,#f4e8be)]/40 text-[var(--ui-color-9d049d9317,#2B124C)] dark:text-white placeholder:text-zinc-400 shadow-inner" data-ui-placeholder="copy-c28c32c4f80a"
                 />
               </div>
 
@@ -779,14 +778,14 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   id="create_post_cancel_button"
                   onClick={() => setShowCreateModal(false)}
                   className="flex-1 py-3 rounded-2xl font-bold text-xs bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                >
+                 data-ui-copy="copy-37d8fa94ec1c">
                   Cancel
                 </button>
                 <button
                   type="submit"
                   id="create_post_share_button"
-                  className="flex-1 py-3 rounded-2xl font-bold text-xs bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 shadow-md active:scale-98 transition-all"
-                >
+                  className="flex-1 py-3 rounded-2xl font-bold text-xs bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 shadow-md active:scale-98 transition-all"
+                 data-ui-copy="copy-c1113459ae71">
                   Share
                 </button>
               </div>
@@ -798,8 +797,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
       {/* Copy notification toast */}
       {copiedNotification && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-zinc-950 dark:bg-zinc-900 border border-zinc-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg flex items-center gap-2">
-          <Check size={14} className="text-[#f4e8be]" />
-          <span>Link copied to clipboard</span>
+          <Check size={14} className="text-[var(--workspace-primary,#f4e8be)]" />
+          <span data-ui-copy="copy-2a206ad00c4e">Link copied to clipboard</span>
         </div>
       )}
     </div>

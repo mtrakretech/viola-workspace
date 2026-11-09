@@ -65,8 +65,8 @@ export const StepTransitionScreen: React.FC<StepTransitionScreenProps> = ({
           transition={{ delay: 0.3 }}
           className="mt-6"
         >
-          <h2 className="text-xl font-medium tracking-wide mb-1">This is your journey</h2>
-          <p className="text-[11px] font-medium text-white/80 uppercase tracking-widest">Every step you take matters</p>
+          <h2 className="text-xl font-medium tracking-wide mb-1" data-ui-copy="copy-cdefaeccd07c">This is your journey</h2>
+          <p className="text-[11px] font-medium text-white/80 uppercase tracking-widest" data-ui-copy="copy-460c31a56352">Every step you take matters</p>
         </motion.div>
 
         {/* Middle Stage (Path & Day/Step Info) */}
@@ -124,7 +124,7 @@ export const StepTransitionScreen: React.FC<StepTransitionScreenProps> = ({
                     initial={{ rotate: -previousRotationDegrees }}
                     animate={{ rotate: -rotationDegrees }}
                     transition={{ duration: 1.2, type: "spring", bounce: 0.25 }}
-                    className={dot.isActive ? 'text-[#ff9a9e] text-xl font-light' : 'text-white text-sm opacity-60 font-light'}
+                    className={dot.isActive ? 'text-[var(--ui-color-93125a5114,#ff9a9e)] text-xl font-light' : 'text-white text-sm opacity-60 font-light'}
                   >
                     +
                   </motion.div>
@@ -140,8 +140,8 @@ export const StepTransitionScreen: React.FC<StepTransitionScreenProps> = ({
             transition={{ delay: 0.6 }}
             className="mb-8"
           >
-            <h1 className="text-6xl font-bold mb-3 tracking-tight">Day {stepNumber}</h1>
-            <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-white/90">
+            <h1 className="text-6xl font-bold mb-3 tracking-tight"><span data-ui-copy="copy-56bcca29c84c">Day </span>{stepNumber}</h1>
+            <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-white/90" data-ui-copy="copy-2ac9c175182e">
               YOUR JOURNEY CONTINUES
             </p>
           </motion.div>
@@ -152,8 +152,7 @@ export const StepTransitionScreen: React.FC<StepTransitionScreenProps> = ({
             transition={{ delay: 0.8 }}
             className="mb-12 text-center"
           >
-            <p className="text-sm font-medium leading-relaxed max-w-[240px] mx-auto text-white/90">
-              You've completed the previous step. Your path to creating a timeless brand continues with <span className="font-bold">"{stepTitle}"</span>.
+            <p className="text-sm font-medium leading-relaxed max-w-[240px] mx-auto text-white/90"><span data-ui-copy="copy-c863254adf3c">You've completed the previous step. Your path to creating a timeless brand continues with </span><span className="font-bold">"{stepTitle}"</span>.
             </p>
           </motion.div>
         </div>
@@ -191,7 +190,7 @@ export const StepTransitionScreen: React.FC<StepTransitionScreenProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2 }}
-            className="text-[11px] text-[#db2777] font-medium mb-6"
+            className="text-[11px] text-[var(--ui-color-bd0813e3b5,#db2777)] font-medium mb-6"
           >
             Every choice lights up your journey
           </motion.p>
@@ -201,7 +200,7 @@ export const StepTransitionScreen: React.FC<StepTransitionScreenProps> = ({
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 1.3 }}
             onClick={onContinue}
-            className="w-full max-w-[280px] bg-[#1c1c1e] text-white py-3.5 rounded-3xl text-sm font-medium tracking-wide hover:bg-black transition-all duration-300 shadow-xl shadow-[#1c1c1e]/20 active:scale-95 mb-4"
+            className="w-full max-w-[280px] bg-[var(--ui-color-95b1a96659,#1c1c1e)] text-white py-3.5 rounded-3xl text-sm font-medium tracking-wide hover:bg-black transition-all duration-300 shadow-xl shadow-[var(--ui-color-95b1a96659,#1c1c1e)]/20 active:scale-95 mb-4"
           >
             Start my journey
           </motion.button>

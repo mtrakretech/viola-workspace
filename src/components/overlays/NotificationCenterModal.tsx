@@ -39,18 +39,18 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4">
-      <div className="bg-white dark:bg-[#141819] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
+    <div data-appearance-shell="notifications" className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4">
+      <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
         {/* Header */}
         <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50/50 dark:bg-transparent">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[#f4e8be]/30 dark:bg-[#f4e8be]/20 text-amber-800 dark:text-[#f4e8be]">
+            <div className="p-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--workspace-primary,#f4e8be)]/20 text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]">
               <Bell size={18} />
             </div>
             <div>
-              <h3 className="font-display font-black text-base text-zinc-900 dark:text-white">Agency Notices</h3>
+              <h3 className="font-display font-black text-base text-zinc-900 dark:text-white" data-ui-copy="copy-e060d8bee774">Agency Notices</h3>
               <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">
-                {unreadCount > 0 ? `${unreadCount} UNREAD ALERTS` : 'ALL CLEAR'}
+                {unreadCount > 0 ? `${unreadCount} UNREAD ALERTS` : <span data-ui-copy="copy-70deb4213938">{"ALL CLEAR"}</span>}
               </p>
             </div>
           </div>
@@ -59,8 +59,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             {unreadCount > 0 && (
               <button
                 onClick={onMarkAllRead}
-                className="px-2.5 py-1 rounded-lg bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 text-xs font-bold transition-colors cursor-pointer shadow-xs"
-              >
+                className="px-2.5 py-1 rounded-lg bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 text-xs font-bold transition-colors cursor-pointer shadow-xs"
+               data-ui-copy="copy-a67e58c59313">
                 Mark all
               </button>
             )}
@@ -76,7 +76,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
         {/* Notices List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
           {notifications.length === 0 ? (
-            <div className="py-16 text-center text-zinc-400 dark:text-zinc-500 text-xs">
+            <div className="py-16 text-center text-zinc-400 dark:text-zinc-500 text-xs" data-ui-copy="copy-a46dff6471cf">
               No recent notifications.
             </div>
           ) : (
@@ -90,7 +90,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
                     isRead 
                       ? 'bg-zinc-50 dark:bg-zinc-900/40 border-zinc-200/70 dark:border-zinc-800/80 opacity-75' 
-                      : 'bg-white dark:bg-zinc-900 border-[#f4e8be]/60 dark:border-[#f4e8be]/40 shadow-sm'
+                      : 'bg-white dark:bg-zinc-900 border-[var(--workspace-primary,#f4e8be)]/60 dark:border-[var(--workspace-primary,#f4e8be)]/40 shadow-sm'
                   }`}
                 >
                   <div className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 shrink-0 mt-0.5">
@@ -101,7 +101,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                     <div className="flex items-center justify-between mb-0.5">
                       <h4 className="font-bold text-xs text-zinc-900 dark:text-white truncate">{n.title}</h4>
                       {!isRead && (
-                        <span className="w-2 h-2 rounded-full bg-[#f4e8be] shrink-0 ring-1 ring-amber-400" />
+                        <span className="w-2 h-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] shrink-0 ring-1 ring-amber-400" />
                       )}
                     </div>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">{n.body}</p>

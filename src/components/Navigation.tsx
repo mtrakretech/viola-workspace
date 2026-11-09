@@ -44,11 +44,11 @@ export const TopHeader: React.FC<{
   onToggleFrame,
 }) => {
   return (
-    <header className="h-16 px-4 sm:px-6 flex items-center justify-between border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-[#0A0A0B]/90 backdrop-blur-md sticky top-0 z-30 transition-colors">
+    <header className="h-16 px-4 sm:px-6 flex items-center justify-between border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)]/90 backdrop-blur-md sticky top-0 z-30 transition-colors">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#f4e8be] via-amber-300 to-[#e8d99f] p-[1.5px] shadow-sm shadow-[#f4e8be]/25">
-          <div className="w-full h-full rounded-[14px] bg-white dark:bg-[#0A0A0B] flex items-center justify-center">
-            <span className="font-display font-black text-lg text-amber-600 dark:text-[#f4e8be]">
+        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[var(--workspace-primary,#f4e8be)] via-amber-300 to-[var(--ui-color-04f61fea99,#e8d99f)] p-[1.5px] shadow-sm shadow-[var(--workspace-primary,#f4e8be)]/25">
+          <div className="w-full h-full rounded-[14px] bg-white dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] flex items-center justify-center">
+            <span className="font-display font-black text-lg text-amber-600 dark:text-[var(--workspace-primary,#f4e8be)]" data-ui-copy="copy-b224cf2ef5d5">
               V
             </span>
           </div>
@@ -58,7 +58,7 @@ export const TopHeader: React.FC<{
             <h1 className="font-display font-extrabold text-base tracking-tight text-zinc-950 dark:text-white">
               {title}
             </h1>
-            <span className="px-1.5 py-0.5 rounded-full bg-[#f4e8be]/25 border border-[#f4e8be]/50 text-amber-800 dark:text-[#f4e8be] font-mono text-[9px] font-bold uppercase tracking-wider">
+            <span className="px-1.5 py-0.5 rounded-full bg-[var(--workspace-primary,#f4e8be)]/25 border border-[var(--workspace-primary,#f4e8be)]/50 text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] font-mono text-[9px] font-bold uppercase tracking-wider" data-ui-copy="copy-9a9b8375fdbf">
               PRO
             </span>
           </div>
@@ -74,9 +74,9 @@ export const TopHeader: React.FC<{
           onClick={onToggleTheme}
           title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
           className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors cursor-pointer"
-          aria-label="Toggle theme"
+          aria-label="Toggle theme" data-ui-aria-label="copy-8106fef2835d"
         >
-          {isDark ? <Sun size={18} className="text-[#f4e8be]" /> : <Moon size={18} className="text-zinc-700" />}
+          {isDark ? <Sun size={18} className="text-[var(--workspace-primary,#f4e8be)]" /> : <Moon size={18} className="text-zinc-700" />}
         </button>
 
         <button
@@ -90,11 +90,11 @@ export const TopHeader: React.FC<{
         <button
           onClick={onOpenNotifications}
           title="Notices & Activity"
-          className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors relative cursor-pointer"
+          className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors relative cursor-pointer" data-ui-title="copy-4b68f9daf20f"
         >
           <Bell size={18} />
           {unreadNotifCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#f4e8be] ring-2 ring-white dark:ring-[#0A0A0B]" />
+            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-2 ring-white dark:ring-[var(--ui-color-0345b83006,#0A0A0B)]" />
           )}
         </button>
 
@@ -102,7 +102,7 @@ export const TopHeader: React.FC<{
           <button
             onClick={onOpenCalendar}
             title="Daily Routine & Calendar Deadlines"
-            className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors cursor-pointer" data-ui-title="copy-6ef5bd0a225d"
           >
             <Calendar size={18} />
           </button>
@@ -129,9 +129,9 @@ export const BottomTabBar: React.FC<{
   ];
 
   return (
-    <nav 
+    <nav data-appearance-shell="navigation" 
       aria-label="Main Navigation" 
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[1000] max-w-[98vw] pointer-events-auto select-none"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[1000] max-w-[98vw] pointer-events-auto select-none" data-ui-aria-label="copy-a59c839b3fb2"
     >
       {/* Floating Liquid Glassmorphism Capsule Bar */}
       <div className="liquid-navigation-glass relative isolate rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
@@ -146,7 +146,7 @@ export const BottomTabBar: React.FC<{
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
             ].map(({id, icon: Icon, label}) => <button key={id} type="button" aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
               onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}
-              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[#f4e8be] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>)}
+              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>)}
           </>
         ) : tabs.map((tab) => {
           const Icon = tab.icon;
@@ -159,7 +159,7 @@ export const BottomTabBar: React.FC<{
               aria-label={tab.ariaLabel}
               className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer relative group ${
                 isActive
-                  ? 'bg-[#f4e8be] text-zinc-950 font-bold shadow-sm ring-1 ring-white/40 scale-105'
+                  ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 font-bold shadow-sm ring-1 ring-white/40 scale-105'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'
               }`}
             >

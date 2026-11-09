@@ -109,7 +109,7 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
     );
 
     return (
-      <div className="flex-1 h-full flex flex-col bg-zinc-50 dark:bg-[#0A0A0B] overflow-hidden">
+      <div className="flex-1 h-full flex flex-col bg-zinc-50 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-hidden">
         <FolderFilesView
           client={currentClient}
           folderName={selectedFolderName}
@@ -155,7 +155,7 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
     const clientFiles = files.filter((f) => f.clientId === currentClient.id);
 
     return (
-      <div className="flex-1 h-full flex flex-col bg-zinc-50 dark:bg-[#0A0A0B] overflow-hidden">
+      <div className="flex-1 h-full flex flex-col bg-zinc-50 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-hidden">
         <ClientDetailView
           client={currentClient}
           files={clientFiles}
@@ -190,15 +190,15 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
 
   // 3. Root directory: all client folders overview
   return (
-    <div className="flex-1 h-full flex flex-col bg-zinc-50 dark:bg-[#0A0A0B] overflow-hidden text-zinc-900 dark:text-white">
+    <div className="flex-1 h-full flex flex-col bg-zinc-50 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-hidden text-zinc-900 dark:text-white">
       {/* Top Bar */}
-      <div className="px-4 sm:px-6 py-3.5 border-b border-zinc-200 dark:border-white/10 bg-white/80 dark:bg-[#120E1C]/90 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+      <div className="px-4 sm:px-6 py-3.5 border-b border-zinc-200 dark:border-white/10 bg-white/80 dark:bg-[var(--ui-color-544dcf9a77,#120E1C)]/90 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
           {onClose && (
             <button
               onClick={onClose}
               className="p-2 rounded-xl bg-zinc-100 dark:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:text-white hover:bg-violet-600 transition-all cursor-pointer"
-              title="Close UDrive"
+              title="Close UDrive" data-ui-title="copy-428a1abfd8f4"
             >
               <ArrowLeft size={18} />
             </button>
@@ -214,7 +214,7 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search clients, industries, packages..."
             aria-label="Search clients"
-            className="w-full pl-9 pr-9 py-2 rounded-xl bg-zinc-100 dark:bg-[#161324] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-violet-500"
+            className="w-full pl-9 pr-9 py-2 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-a618fa4370,#161324)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-violet-500" data-ui-aria-label="copy-1b6b3365e76e" data-ui-placeholder="copy-7531cff4aa8c"
           />
           {searchQuery && (
             <button
@@ -222,7 +222,7 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
               onClick={() => setSearchQuery('')}
               aria-label="Clear client search"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white text-xs"
-            >
+             data-ui-copy="copy-1176354bfa1f" data-ui-aria-label="copy-4ee517a97872">
               ✕
             </button>
           )}
@@ -232,10 +232,10 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <button
             onClick={() => setShowAddClientModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shadow-[#f4e8be]/20 cursor-pointer whitespace-nowrap"
+            className="px-3.5 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shadow-[var(--workspace-primary,#f4e8be)]/20 cursor-pointer whitespace-nowrap"
           >
             <UserRoundPlus size={14} />
-            <span>Add New Client</span>
+            <span data-ui-copy="copy-a3c376a1e39b">Add New Client</span>
           </button>
         </div>
       </div>
@@ -246,8 +246,8 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
           {filteredClients.length === 0 ? (
             <div className="text-center py-16 text-zinc-400">
               <FolderOpen size={40} className="mx-auto mb-3 text-zinc-600" />
-              <p className="font-semibold text-sm">No client folders found</p>
-              <p className="text-xs text-zinc-500 mt-1">Try another search or select "All Clients"</p>
+              <p className="font-semibold text-sm" data-ui-copy="copy-294ab5042529">No client folders found</p>
+              <p className="text-xs text-zinc-500 mt-1" data-ui-copy="copy-8149f7a69c26">Try another search or select "All Clients"</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4 lg:gap-6">
@@ -281,20 +281,20 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
       )}
       {showAddClientModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setShowAddClientModal(false)}>
-          <form onSubmit={handleAddClient} onClick={(event) => event.stopPropagation()} className="w-full max-w-md rounded-3xl border border-white/10 bg-[#15121d] p-6 text-white shadow-2xl">
+          <form onSubmit={handleAddClient} onClick={(event) => event.stopPropagation()} className="w-full max-w-md rounded-3xl border border-white/10 bg-[var(--ui-color-46b7ce0f65,#15121d)] p-6 text-white shadow-2xl">
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Add New Client</h2>
-              <button type="button" onClick={() => setShowAddClientModal(false)} aria-label="Close" className="rounded-full p-2 text-zinc-400 hover:bg-white/10 hover:text-white"><X size={18} /></button>
+              <h2 className="text-lg font-bold" data-ui-copy="copy-a3c376a1e39b">Add New Client</h2>
+              <button type="button" onClick={() => setShowAddClientModal(false)} aria-label="Close" className="rounded-full p-2 text-zinc-400 hover:bg-white/10 hover:text-white" data-ui-aria-label="copy-7c918698a225"><X size={18} /></button>
             </div>
-            <label className="mb-4 block text-xs font-semibold text-zinc-300">Client name
-              <input autoFocus value={newClientName} onChange={(event) => setNewClientName(event.target.value)} required className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-[#f4e8be]/50" placeholder="e.g. North Star Studio" />
+            <label className="mb-4 block text-xs font-semibold text-zinc-300"><span data-ui-copy="copy-b9355471caa3">Client name
+              </span><input autoFocus value={newClientName} onChange={(event) => setNewClientName(event.target.value)} required className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-[var(--workspace-primary,#f4e8be)]/50" placeholder="e.g. North Star Studio" data-ui-placeholder="copy-f3a6aed4502c" />
             </label>
-            <label className="block text-xs font-semibold text-zinc-300">Industry
-              <input value={newClientIndustry} onChange={(event) => setNewClientIndustry(event.target.value)} required className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-[#f4e8be]/50" placeholder="e.g. Hospitality" />
+            <label className="block text-xs font-semibold text-zinc-300"><span data-ui-copy="copy-6df6aac5b4a3">Industry
+              </span><input value={newClientIndustry} onChange={(event) => setNewClientIndustry(event.target.value)} required className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-[var(--workspace-primary,#f4e8be)]/50" placeholder="e.g. Hospitality" data-ui-placeholder="copy-80120d484e25" />
             </label>
             <div className="mt-6 flex justify-end gap-2">
-              <button type="button" onClick={() => setShowAddClientModal(false)} className="rounded-xl px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-white/5">Cancel</button>
-              <button type="submit" className="rounded-xl bg-[#f4e8be] px-4 py-2 text-xs font-bold text-zinc-950">Create client</button>
+              <button type="button" onClick={() => setShowAddClientModal(false)} className="rounded-xl px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-white/5" data-ui-copy="copy-b97e4fa8b501">Cancel</button>
+              <button type="submit" className="rounded-xl bg-[var(--workspace-primary,#f4e8be)] px-4 py-2 text-xs font-bold text-zinc-950" data-ui-copy="copy-ea821de410d7">Create client</button>
             </div>
           </form>
         </div>
@@ -323,34 +323,33 @@ const UploadSimpleModal: React.FC<UploadSimpleModalProps> = ({
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Upload size={20} className="text-violet-400" />
-            <h3 className="text-lg font-bold">Upload to {folder}</h3>
+            <h3 className="text-lg font-bold"><span data-ui-copy="copy-83623cffa9c8">Upload to </span>{folder}</h3>
           </div>
           <button onClick={onClose} className="text-zinc-400 hover:text-white p-1">
             <X size={18} />
           </button>
         </div>
 
-        <p className="text-sm text-zinc-400 mb-5">
-          Attach creative vectors, high-res masters, or review documents to <span className="text-white font-medium">{clientName}</span>.
+        <p className="text-sm text-zinc-400 mb-5"><span data-ui-copy="copy-66bd2353b957">Attach creative vectors, high-res masters, or review documents to </span><span className="text-white font-medium">{clientName}</span>.
         </p>
 
         <div className="border-2 border-dashed border-white/20 hover:border-violet-400/60 rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-white/[0.02]">
           <Upload size={32} className="text-zinc-400 mb-2" />
-          <p className="text-sm font-semibold text-zinc-200">Drag & drop files here</p>
-          <p className="text-xs text-zinc-500 mt-1">PNG, JPG, SVG, MP4, PDF up to 500MB</p>
+          <p className="text-sm font-semibold text-zinc-200" data-ui-copy="copy-15dad9571bbf">Drag & drop files here</p>
+          <p className="text-xs text-zinc-500 mt-1" data-ui-copy="copy-e577653a0159">PNG, JPG, SVG, MP4, PDF up to 500MB</p>
         </div>
 
         <div className="flex items-center justify-end gap-3 mt-6">
           <button
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-white"
-          >
+           data-ui-copy="copy-b97e4fa8b501">
             Cancel
           </button>
           <button
             onClick={onConfirm}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/30 transition-all cursor-pointer"
-          >
+           data-ui-copy="copy-83524b808ff8">
             Confirm Upload
           </button>
         </div>

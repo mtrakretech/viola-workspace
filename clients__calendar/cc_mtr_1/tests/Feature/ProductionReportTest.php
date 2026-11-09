@@ -91,4 +91,20 @@ class ProductionReportTest extends TestCase
     {
         $this->actingAs($this->admin())->get('/reports/production-team?month=not-a-month&client_id=999999&status=invalid')->assertSessionHasErrors(['month', 'client_id', 'status']);
     }
+
+    public function test_report_pagination_uses_a_stable_tie_breaker(): void
+    {
+        $admin = $this->admin();
+        $ids = [];
+        for ($i = 0; $i < 21; $i++) {
+            $client = Client::create(['name' => 'Same name', 'monthly_reels' => 1]);
+            $plan = ProductionPlan::create(['client_id' => $client->id, 'month' => '2026-10', 'source_count' => 1]);
+            $ids[] = $plan->entries()->create(['position' => 1])->id;
+        }
+
+        $this->actingAs($admin)->get('/reports/production-team?month=2026-10')
+            ->assertInertia(fn (Assert $page) => $page->has('entries.data', 20)->where('entries.data.19.id', $ids[19]));
+        $this->get('/reports/production-team?month=2026-10&page=2')
+            ->assertInertia(fn (Assert $page) => $page->has('entries.data', 1)->where('entries.data.0.id', $ids[20]));
+    }
 }

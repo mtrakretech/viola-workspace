@@ -83,12 +83,12 @@ export function ModelSelector({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-1.5 bg-[#0e0d14] hover:bg-[#151320] border border-white/15 text-xs text-white transition disabled:opacity-50 disabled:cursor-not-allowed group"
+        className="flex items-center gap-2 px-3 py-1.5 bg-[var(--ui-color-29686f75bd,#0e0d14)] hover:bg-[var(--ui-color-e2c052dc42,#151320)] border border-white/15 text-xs text-white transition disabled:opacity-50 disabled:cursor-not-allowed group"
       >
         <div className="w-2 h-2 bg-viola-400" />
-        <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">MODEL:</span>
+        <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground" data-ui-copy="copy-f71cc26fe16d">MODEL:</span>
         <span className="font-medium text-white tracking-tight">
-          {selectedModel?.displayName || selectedModelId || 'Select Model'}
+          {selectedModel?.displayName || selectedModelId || <span data-ui-copy="copy-ca492ce93c70">{"Select Model"}</span>}
         </span>
         <span className="font-mono text-[10px] text-viola-400/80 px-1 border border-viola-500/30 bg-viola-950/40 truncate max-w-[140px]">
           {selectedModel?.modelId || ''}
@@ -102,9 +102,9 @@ export function ModelSelector({
 
       {/* Dropdown Command Palette */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 w-96 bg-[#0c0b12] border border-white/20 shadow-2xl z-50 animate-fade-up font-mono">
+        <div className="absolute left-0 top-full mt-1 w-96 bg-[var(--ui-color-34bb727e5b,#0c0b12)] border border-white/20 shadow-2xl z-50 animate-fade-up font-mono">
           {/* Search Box */}
-          <div className="p-2 border-b border-white/10 bg-[#07060a]">
+          <div className="p-2 border-b border-white/10 bg-[var(--ui-color-99caaa3535,#07060a)]">
             <div className="relative flex items-center">
               <Search className="w-3.5 h-3.5 absolute left-2.5 text-muted-foreground" />
               <input
@@ -113,13 +113,13 @@ export function ModelSelector({
                 placeholder="SEARCH 89+ 9ROUTER MODELS (e.g. gpt-5.6, sonnet)..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-2 py-1.5 bg-[#12101a] border border-white/10 text-xs text-white placeholder-muted-foreground/50 focus:outline-none focus:border-viola-500"
+                className="w-full pl-8 pr-2 py-1.5 bg-[var(--ui-color-ca89e549de,#12101a)] border border-white/10 text-xs text-white placeholder-muted-foreground/50 focus:outline-none focus:border-viola-500" data-ui-placeholder="copy-b570a35a837c"
               />
             </div>
           </div>
 
           {/* Quick Category Filter Bar */}
-          <div className="p-1.5 border-b border-white/10 bg-[#090810] flex items-center gap-1 overflow-x-auto text-[9px]">
+          <div className="p-1.5 border-b border-white/10 bg-[var(--ui-color-8b969826d8,#090810)] flex items-center gap-1 overflow-x-auto text-[9px]">
             {PROVIDER_TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -139,7 +139,7 @@ export function ModelSelector({
           {/* Model List */}
           <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
             {filteredModels.length === 0 ? (
-              <div className="p-4 text-center text-xs text-muted-foreground">
+              <div className="p-4 text-center text-xs text-muted-foreground" data-ui-copy="copy-c6fd2b1ce3f2">
                 NO MODELS MATCHING FILTER
               </div>
             ) : (
@@ -176,7 +176,7 @@ export function ModelSelector({
                           </span>
                         )}
                         {model.supportsTools !== false && (
-                          <span className="text-viola-400">TOOLS</span>
+                          <span className="text-viola-400" data-ui-copy="copy-3c28df914255">TOOLS</span>
                         )}
                       </div>
                     </div>
@@ -187,9 +187,9 @@ export function ModelSelector({
           </div>
 
           {/* Footer Bar */}
-          <div className="p-2 bg-[#07060a] border-t border-white/10 flex items-center justify-between text-[10px] text-muted-foreground">
-            <span>{filteredModels.length} MODELS DISPLAYED</span>
-            <span className="text-viola-400">9ROUTER LIVE GATEWAY</span>
+          <div className="p-2 bg-[var(--ui-color-99caaa3535,#07060a)] border-t border-white/10 flex items-center justify-between text-[10px] text-muted-foreground">
+            <span>{filteredModels.length}<span data-ui-copy="copy-11466d0e5c7f">MODELS DISPLAYED</span></span>
+            <span className="text-viola-400" data-ui-copy="copy-d200587f0537">9ROUTER LIVE GATEWAY</span>
           </div>
         </div>
       )}

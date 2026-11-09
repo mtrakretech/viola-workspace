@@ -53,11 +53,11 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
   // Exact background hex colors matching the reference images
   const stepBackgrounds: Record<number, string> = {
-    1: 'bg-[#054d42]', // Deep Emerald Teal
-    2: 'bg-[#2e112d]', // Midnight Amethyst / Purple
-    3: 'bg-[#121e36]', // Deep Navy / Royal Blue
-    4: 'bg-[#3d1a11]', // Burnt Terracotta / Rust
-    5: 'bg-[#1a2e1d]'  // Forest Moss Green
+    1: 'bg-[var(--ui-color-4b87447a9d,#054d42)]', // Deep Emerald Teal
+    2: 'bg-[var(--ui-color-7e035ed73e,#2e112d)]', // Midnight Amethyst / Purple
+    3: 'bg-[var(--ui-color-e6e040ea92,#121e36)]', // Deep Navy / Royal Blue
+    4: 'bg-[var(--ui-color-b3504c6d88,#3d1a11)]', // Burnt Terracotta / Rust
+    5: 'bg-[var(--ui-color-ca9bd34abf,#1a2e1d)]'  // Forest Moss Green
   };
 
   // Step 2 Personas
@@ -198,19 +198,18 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
   return (
     <div 
-      className={`relative flex flex-col h-full w-full overflow-hidden select-none text-white transition-colors duration-500 ${stepBackgrounds[currentStep] || 'bg-[#054d42]'}`}
+      className={`relative flex flex-col h-full w-full overflow-hidden select-none text-white transition-colors duration-500 ${stepBackgrounds[currentStep] || 'bg-[var(--ui-color-4b87447a9d,#054d42)]'}`}
     >
       <div className="w-full max-w-4xl lg:max-w-5xl mx-auto flex-1 flex flex-col h-full justify-between overflow-hidden relative px-4 sm:px-8 py-2 sm:py-4">
         {/* Top Header Bar */}
         <div className="pt-2 sm:pt-4 px-2 sm:px-4 flex items-center justify-between z-20 shrink-0">
           <span className="text-[11px] sm:text-xs font-mono font-bold tracking-widest text-white/60 uppercase flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#f4e8be] animate-pulse" />
-            VIOLA WORKSPACE ONBOARDING
-          </span>
+            <span className="w-2 h-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] animate-pulse" /><span data-ui-copy="copy-98ae87c4542c">VIOLA WORKSPACE ONBOARDING
+          </span></span>
           <button 
             onClick={onSkip}
             className="text-[11px] sm:text-xs font-semibold px-4 py-1.5 rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-sm"
-          >
+           data-ui-copy="copy-029bcef85474">
             Skip
           </button>
         </div>
@@ -272,7 +271,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                           {item.icon}
                         </div>
                         <div className="text-left">
-                          <p className="text-sm font-bold text-white leading-snug">{item.label}</p>
+                          <p className="text-sm font-bold text-white leading-snug" data-ui-label={item.label}>{item.label}</p>
                           <p className="text-xs text-white/70 mt-1 leading-snug">{item.desc}</p>
                         </div>
                       </motion.div>
@@ -346,8 +345,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                         );
                       })}
                     </div>
-                    <p className="text-xs text-white/70 font-mono text-center leading-none">
-                      Selected topics: {selectedInterests.length} / {interests.length}
+                    <p className="text-xs text-white/70 font-mono text-center leading-none"><span data-ui-copy="copy-5ebbe8db3550">Selected topics: </span>{selectedInterests.length} / {interests.length}
                     </p>
                   </div>
                 )}
@@ -443,7 +441,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                 <div 
                   key={idx}
                   className={`transition-all duration-300 rounded-full
-                    ${isActive ? 'w-6 h-1.5 bg-[#f4e8be]' : 'w-1.5 h-1.5 bg-white/30'}`}
+                    ${isActive ? 'w-6 h-1.5 bg-[var(--workspace-primary,#f4e8be)]' : 'w-1.5 h-1.5 bg-white/30'}`}
                 />
               );
             })}
@@ -457,7 +455,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
               disabled={currentStep === 1}
               className={`w-11 h-11 rounded-full border border-white/20 bg-white/5 flex items-center justify-center text-white/90 transition-all hover:bg-white/10 active:scale-90
                 ${currentStep === 1 ? 'opacity-20 pointer-events-none' : 'cursor-pointer'}`}
-              aria-label="Previous step"
+              aria-label="Previous step" data-ui-aria-label="copy-093233a9b7b8"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -465,9 +463,9 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
             {/* Primary Action Button */}
             <button
               onClick={handleNext}
-              className="flex-1 mx-3 rounded-full py-3.5 bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer shadow-md shadow-[#f4e8be]/30"
+              className="flex-1 mx-3 rounded-full py-3.5 bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer shadow-md shadow-[var(--workspace-primary,#f4e8be)]/30"
             >
-              <span>{currentStep === totalSteps ? 'Complete Onboarding' : 'Next'}</span>
+              <span>{currentStep === totalSteps ? <span data-ui-copy="copy-7c6125fe7b2c">{"Complete Onboarding"}</span> : <span data-ui-copy="copy-675a8617fd2a">{"Next"}</span>}</span>
               <ChevronRight className="w-4 h-4 stroke-[2.5]" />
             </button>
 
@@ -477,7 +475,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
               disabled={currentStep === totalSteps}
               className={`w-11 h-11 rounded-full border border-white/20 bg-white/5 flex items-center justify-center text-white/90 transition-all hover:bg-white/10 active:scale-90
                 ${currentStep === totalSteps ? 'opacity-20 pointer-events-none' : 'cursor-pointer'}`}
-              aria-label="Next step"
+              aria-label="Next step" data-ui-aria-label="copy-9bdb33418d54"
             >
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -486,7 +484,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
           {/* Step Index Label */}
           <div className="text-center shrink-0 mt-2">
             <span className="text-[10px] font-mono font-bold text-white/50 tracking-widest uppercase">
-              {currentStep} OF {totalSteps}
+              {currentStep}<span data-ui-copy="copy-2656c28413df">OF </span>{totalSteps}
             </span>
           </div>
         </div>

@@ -1,61 +1,61 @@
 /* Shared control surfaces in the embedded workspace. */
-.embedded-work-area { --control-surface: #101723; --control-border: rgba(210, 222, 240, .12); --control-muted: #94a5bd; }
-.embedded-work-area .workspace-section-eyebrow { display: block; margin-bottom: 9px; color: #d9b456; font-size: 10px; font-weight: 800; letter-spacing: .14em; line-height: 1.2; }
+.embedded-work-area { --control-surface: var(--ui-color-c90de6eb37, #101723); --control-border: var(--ui-color-5216685eb4, rgba(210, 222, 240, .12)); --control-muted: var(--ui-color-a900cb1949, #94a5bd); }
+.embedded-work-area .workspace-section-eyebrow { display: block; margin-bottom: 9px; color: var(--ui-color-a1fe3b602a, #d9b456); font-size: 10px; font-weight: 800; letter-spacing: .14em; line-height: 1.2; }
 .embedded-work-area .reports-hero,
 .embedded-work-area .task-workspace,
 .embedded-work-area .production-page-header,
-.embedded-work-area .calendar-redesign-header { position: relative; min-width: 0; border: 1px solid var(--control-border); border-radius: 22px; background: linear-gradient(135deg, #151d2c 0%, #0d1420 72%); box-shadow: 0 14px 32px rgba(0,0,0,.13), inset 0 1px rgba(255,255,255,.025); }
+.embedded-work-area .calendar-redesign-header { position: relative; min-width: 0; border: 1px solid var(--control-border); border-radius: 22px; background: linear-gradient(135deg, var(--ui-color-68854ea9a6, #151d2c) 0%, var(--ui-color-9a0174855f, #0d1420) 72%); box-shadow: 0 14px 32px var(--ui-color-5dc6d0ca07, rgba(0,0,0,.13)), inset 0 1px var(--ui-color-99cc84676c, rgba(255,255,255,.025)); }
 .embedded-work-area .reports-hero::before,
 .embedded-work-area .task-workspace::before,
 .embedded-work-area .production-page-header::before,
-.embedded-work-area .calendar-redesign-header::before { content: ''; position: absolute; top: 0; left: 26px; width: 58px; height: 2px; border-radius: 0 0 4px 4px; background: #d5ad49; }
+.embedded-work-area .calendar-redesign-header::before { content: ''; position: absolute; top: 0; left: 26px; width: 58px; height: 2px; border-radius: 0 0 4px 4px; background: var(--ui-color-9ebe6a76c9, #d5ad49); }
 .embedded-work-area .reports-hero { padding: 24px 26px; gap: 24px; }
 .embedded-work-area .reports-hero-title,
 .embedded-work-area .task-workspace-heading h1,
-.embedded-work-area .production-page-title { color: #f3f5fa; font-size: clamp(24px, 2.1vw, 30px); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
+.embedded-work-area .production-page-title { color: var(--ui-color-09f59b0681, #f3f5fa); font-size: clamp(24px, 2.1vw, 30px); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
 .embedded-work-area .reports-hero-subtitle,
 .embedded-work-area .task-workspace-heading p { color: var(--control-muted); font-size: 13px; line-height: 1.5; }
 .embedded-work-area .reports-toolbar { gap: 10px; justify-content: flex-end; }
-.embedded-work-area .reports-toolbar > .btn { min-height: 42px; padding: 8px 12px; border: 1px solid var(--control-border); border-radius: 12px; color: #c1cee0; background: #151f2d; }
-.embedded-work-area .reports-filter-form { gap: 10px; align-items: end; padding: 10px; border: 1px solid var(--control-border); border-radius: 16px; background: #0b111b; }
+.embedded-work-area .reports-toolbar > .btn { min-height: 42px; padding: 8px 12px; border: 1px solid var(--control-border); border-radius: 12px; color: var(--ui-color-05fbf4d98c, #c1cee0); background: var(--ui-color-c3b61574b9, #151f2d); }
+.embedded-work-area .reports-filter-form { gap: 10px; align-items: end; padding: 10px; border: 1px solid var(--control-border); border-radius: 16px; background: var(--ui-color-8659edcb9b, #0b111b); }
 .embedded-work-area .reports-date-field { display: grid; gap: 5px; color: var(--control-muted); font-size: 10px; font-weight: 700; }
-.embedded-work-area .reports-filter-input { width: 145px; min-height: 38px; margin: 0; border-radius: 10px; background: #151f2d; border-color: var(--control-border); color: #f1f5f9; }
+.embedded-work-area .reports-filter-input { width: 145px; min-height: 38px; margin: 0; border-radius: 10px; background: var(--ui-color-c3b61574b9, #151f2d); border-color: var(--control-border); color: var(--ui-color-4702b16c05, #f1f5f9); }
 .embedded-work-area .reports-filter-separator { padding-bottom: 10px; }
 .embedded-work-area .reports-filter-form .btn { min-height: 38px; border-radius: 10px; padding-inline: 18px; }
 .embedded-work-area .task-workspace { padding: 24px 26px 18px; }
 .embedded-work-area .task-workspace-heading { margin-bottom: 22px; }
 .embedded-work-area .task-workspace-heading .btn { min-height: 44px; border-radius: 13px; padding-inline: 20px; }
-.embedded-work-area .task-phase-tabs { display: flex; gap: 6px; margin: 0 0 20px; padding: 5px; border: 1px solid var(--control-border); border-radius: 15px; background: #0a101a; }
-.embedded-work-area .task-phase-tabs button { min-height: 42px; border-radius: 10px; color: #a6b5ca; }
-.embedded-work-area .task-phase-tabs button:hover { color: #f5e4ac; background: rgba(235,194,89,.06); }
-.embedded-work-area .task-phase-tabs button.active { color: #f5d581; background: rgba(225,177,55,.14); box-shadow: inset 0 0 0 1px rgba(230,183,64,.18); }
+.embedded-work-area .task-phase-tabs { display: flex; gap: 6px; margin: 0 0 20px; padding: 5px; border: 1px solid var(--control-border); border-radius: 15px; background: var(--ui-color-fe3db78e51, #0a101a); }
+.embedded-work-area .task-phase-tabs button { min-height: 42px; border-radius: 10px; color: var(--ui-color-fbb225a108, #a6b5ca); }
+.embedded-work-area .task-phase-tabs button:hover { color: var(--ui-color-9703dea9f8, #f5e4ac); background: var(--ui-color-7f2f6d3838, rgba(235,194,89,.06)); }
+.embedded-work-area .task-phase-tabs button.active { color: var(--ui-color-f565a7fd2e, #f5d581); background: var(--ui-color-07b2a1df33, rgba(225,177,55,.14)); box-shadow: inset 0 0 0 1px var(--ui-color-26dcdc8134, rgba(230,183,64,.18)); }
 .embedded-work-area .task-primary-filters { max-width: none; gap: 12px; }
 .embedded-work-area .task-primary-filters label,
 .embedded-work-area .task-secondary-filters label { min-width: 0; }
 .embedded-work-area .task-primary-filters .form-select,
-.embedded-work-area .task-secondary-filters .form-select { width: 100%; min-height: 44px; border-radius: 12px; background: #151f2d; border-color: var(--control-border); }
-.embedded-work-area .task-extra-filters { margin-top: 16px; padding: 13px 15px; border: 1px solid var(--control-border); border-radius: 12px; background: #0d1420; }
-.embedded-work-area .task-extra-filters summary { color: #aebdd0; font-weight: 600; }
+.embedded-work-area .task-secondary-filters .form-select { width: 100%; min-height: 44px; border-radius: 12px; background: var(--ui-color-c3b61574b9, #151f2d); border-color: var(--control-border); }
+.embedded-work-area .task-extra-filters { margin-top: 16px; padding: 13px 15px; border: 1px solid var(--control-border); border-radius: 12px; background: var(--ui-color-9a0174855f, #0d1420); }
+.embedded-work-area .task-extra-filters summary { color: var(--ui-color-1d8fcde9a6, #aebdd0); font-weight: 600; }
 .embedded-work-area .task-result-summary { margin-top: 14px; color: var(--control-muted); }
 .embedded-work-area .production-page-header { padding: 22px 26px; align-items: center; }
 .embedded-work-area .production-page-title { display: flex; align-items: center; gap: 12px; }
-.embedded-work-area .production-page-title .app-icon { color: #e1bb56; }
-.embedded-work-area .production-date-range { align-items: end; gap: 10px; padding: 9px; border: 1px solid var(--control-border); border-radius: 16px; background: #0b111b; }
+.embedded-work-area .production-page-title .app-icon { color: var(--ui-color-2624d18e1e, #e1bb56); }
+.embedded-work-area .production-date-range { align-items: end; gap: 10px; padding: 9px; border: 1px solid var(--control-border); border-radius: 16px; background: var(--ui-color-8659edcb9b, #0b111b); }
 .embedded-work-area .production-date-range label { gap: 4px; padding-left: 2px; font-weight: 700; }
-.embedded-work-area .production-date-range .form-input { height: 40px; border-radius: 10px; border-color: var(--control-border); background: #151f2d; }
+.embedded-work-area .production-date-range .form-input { height: 40px; border-radius: 10px; border-color: var(--control-border); background: var(--ui-color-c3b61574b9, #151f2d); }
 .embedded-work-area .production-date-range .btn { min-height: 40px; border-radius: 10px; }
-.embedded-work-area .calendar-redesign-header { padding: 22px 24px; margin-bottom: 16px; background: linear-gradient(135deg, #172338 0%, #0d192a 75%); }
+.embedded-work-area .calendar-redesign-header { padding: 22px 24px; margin-bottom: 16px; background: linear-gradient(135deg, var(--ui-color-5e5a09f1d3, #172338) 0%, var(--ui-color-9693999de6, #0d192a) 75%); }
 .embedded-work-area .calendar-compact-toolbar { gap: 19px; }
 .embedded-work-area .calendar-compact-top { gap: 18px; }
 .embedded-work-area .calendar-month-nav { align-items: center; }
-.embedded-work-area .calendar-nav-button { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 12px; border-color: rgba(212,172,70,.2); background: rgba(212,172,70,.07); }
+.embedded-work-area .calendar-nav-button { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 12px; border-color: var(--ui-color-30cc3462c6, rgba(212,172,70,.2)); background: var(--ui-color-972ab785c3, rgba(212,172,70,.07)); }
 .embedded-work-area .calendar-month-heading-number,
 .embedded-work-area .calendar-month-heading-name { font-size: clamp(24px, 2vw, 32px); }
 .embedded-work-area .calendar-compact-buttons .btn { min-height: 42px; border-radius: 12px; padding-inline: 17px; }
-.embedded-work-area .calendar-compact-filters { gap: 12px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.07); }
+.embedded-work-area .calendar-compact-filters { gap: 12px; padding-top: 16px; border-top: 1px solid var(--ui-color-0d923d3819, rgba(255,255,255,.07)); }
 .embedded-work-area .calendar-compact-filters label > span { color: var(--control-muted); font-size: 11px; }
-.embedded-work-area .calendar-compact-filters .form-select { min-height: 44px; border-radius: 12px; border-color: var(--control-border); background-color: #142238; }
-.embedded-work-area :is(.reports-hero, .task-workspace, .production-page-header, .calendar-redesign-header) :is(button, input, select, summary):focus-visible { outline: 2px solid #f2cf73; outline-offset: 2px; }
+.embedded-work-area .calendar-compact-filters .form-select { min-height: 44px; border-radius: 12px; border-color: var(--control-border); background-color: var(--ui-color-1411f07e41, #142238); }
+.embedded-work-area :is(.reports-hero, .task-workspace, .production-page-header, .calendar-redesign-header) :is(button, input, select, summary):focus-visible { outline: 2px solid var(--ui-color-d12971045e, #f2cf73); outline-offset: 2px; }
 @media (max-width: 900px) {
     .embedded-work-area .reports-hero, .embedded-work-area .production-page-header { align-items: stretch; }
     .embedded-work-area .reports-toolbar { justify-content: flex-start; }

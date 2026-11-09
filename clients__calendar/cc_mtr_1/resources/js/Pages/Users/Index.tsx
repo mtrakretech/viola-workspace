@@ -165,13 +165,13 @@ export default function UsersIndex() {
     };
 
     return (
-        <AuthenticatedLayout title="Users">
-            <Head title="Users" />
+        <AuthenticatedLayout title="Users" data-ui-title="copy-f401915964e4">
+            <Head title="Users" data-ui-title="copy-f401915964e4" />
 
             <div className="management-page-header">
-                <div><span className="admin-page-eyebrow">WORKSPACE / ACCESS</span><h1 className="admin-page-title">Users</h1><p className="management-page-meta">{users.length} users</p></div>
+                <div><span className="admin-page-eyebrow" data-ui-copy="copy-7d2280628e51">WORKSPACE / ACCESS</span><h1 className="admin-page-title" data-ui-copy="copy-2231c70d54f2">Users</h1><p className="management-page-meta">{users.length}<span data-ui-copy="copy-8d6e7583d0be">users</span></p></div>
                 <div className="management-page-actions">
-                    <button className="btn btn-primary" onClick={openCreate}>+ New User</button>
+                    <button className="btn btn-primary" onClick={openCreate} data-ui-copy="copy-29bdd37960c4">+ New User</button>
                 </div>
             </div>
 
@@ -179,12 +179,12 @@ export default function UsersIndex() {
                 <table>
                     <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Linked Client</th>
-                            <th>Roles</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                            <th data-ui-copy="copy-1d26f61b91e7">Name</th>
+                            <th data-ui-copy="copy-44467752bbb9">Email</th>
+                            <th data-ui-copy="copy-ab5fcd167703">Linked Client</th>
+                            <th data-ui-copy="copy-4f9e8fe8088e">Roles</th>
+                            <th data-ui-copy="copy-c4de0a5d076c">Status</th>
+                            <th data-ui-copy="copy-efdb989e5b53">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -215,7 +215,7 @@ export default function UsersIndex() {
                                 </td>
                                 <td>
                                     <span className={`badge ${user.is_active ? 'badge-success' : 'badge-danger'}`}>
-                                        {user.is_active ? 'Active' : 'Inactive'}
+                                        {user.is_active ? <span data-ui-copy="copy-69e1c6697943">{"Active"}</span> : <span data-ui-copy="copy-721754136485">{"Inactive"}</span>}
                                     </span>
                                 </td>
                                 <td>
@@ -246,17 +246,17 @@ export default function UsersIndex() {
                                 </div>
                             </div>
                             <span className={`badge ${user.is_active ? 'badge-success' : 'badge-danger'}`}>
-                                {user.is_active ? 'Active' : 'Inactive'}
+                                {user.is_active ? <span data-ui-copy="copy-69e1c6697943">{"Active"}</span> : <span data-ui-copy="copy-721754136485">{"Inactive"}</span>}
                             </span>
                         </div>
 
                         <div className="management-mobile-card-section">
-                            <div className="management-mobile-card-label">Linked Client</div>
-                            <div className="management-mobile-card-subtitle">{user.client?.name || 'No linked client'}</div>
+                            <div className="management-mobile-card-label" data-ui-copy="copy-ab5fcd167703">Linked Client</div>
+                            <div className="management-mobile-card-subtitle">{user.client?.name || <span data-ui-copy="copy-6f9506d1e811">{"No linked client"}</span>}</div>
                         </div>
 
                         <div className="management-mobile-card-section">
-                            <div className="management-mobile-card-label">Roles</div>
+                            <div className="management-mobile-card-label" data-ui-copy="copy-4f9e8fe8088e">Roles</div>
                             <div className="management-inline-badges">
                                 {user.roles?.map(role => (
                                     <span key={role.id} className="badge" style={{
@@ -271,15 +271,15 @@ export default function UsersIndex() {
                         </div>
 
                         <div className="management-action-row management-action-row-mobile">
-                            <button className="btn btn-ghost btn-sm" onClick={() => openEdit(user)}><Icon name="edit" /> Edit</button>
+                            <button className="btn btn-ghost btn-sm" onClick={() => openEdit(user)}><Icon name="edit" /><span data-ui-copy="copy-3ab5eb685040">Edit</span></button>
                             {!user.roles?.some(r => r.slug === 'super-admin') && (
                                 <button
                                     className="btn btn-ghost btn-sm"
                                     onClick={() => handleDelete(user.id)}
                                     style={{ color: 'var(--color-danger)' }}
                                 >
-                                    <Icon name="trash" /> Delete
-                                </button>
+                                    <Icon name="trash" /><span data-ui-copy="copy-397f502cd0a4">Delete
+                                </span></button>
                             )}
                         </div>
                     </div>
@@ -290,7 +290,7 @@ export default function UsersIndex() {
             {showModal && (
                 <div className="modal-backdrop" onClick={() => setShowModal(false)}>
                     <div className="modal workspace-user-modal" onClick={e => e.stopPropagation()}>
-                        <h3 className="modal-title"><Icon name={editUser ? 'edit' : 'plus'} /> {editUser ? 'Edit User' : 'New User'}</h3>
+                        <h3 className="modal-title"><Icon name={editUser ? 'edit' : 'plus'} /> {editUser ? <span data-ui-copy="copy-7247e3094985">{"Edit User"}</span> : <span data-ui-copy="copy-ee30d73dc26d">{"New User"}</span>}</h3>
                         <form onSubmit={handleSubmit}>
                             <div className="form-group user-avatar-editor">
                                 <div className="sidebar-user-avatar user-avatar-editor-preview">
@@ -299,43 +299,43 @@ export default function UsersIndex() {
                                         : form.data.name.trim().split(/\s+/).map(part => part[0]).join('').toUpperCase().slice(0, 2) || 'U'}
                                 </div>
                                 <div className="user-avatar-editor-fields">
-                                    <label className="form-label" htmlFor="user-avatar">Profile picture</label>
+                                    <label className="form-label" htmlFor="user-avatar" data-ui-copy="copy-f1b46ac9906a">Profile picture</label>
                                     <input id="user-avatar" type="file" accept="image/jpeg,image/png,image/webp" className="form-input" onChange={event => form.setData('avatar', event.target.files?.[0] ?? null)} />
-                                    <small className="batch-task-help">JPG, PNG, or WebP · max 2 MB</small>
+                                    <small className="batch-task-help" data-ui-copy="copy-69cd03f9a768">JPG, PNG, or WebP · max 2 MB</small>
                                     {form.errors.avatar && <div className="form-error">{form.errors.avatar}</div>}
                                 </div>
                             </div>
                             <div className="form-group">
-                                <label className="form-label">Name</label>
+                                <label className="form-label" data-ui-copy="copy-1d26f61b91e7">Name</label>
                                 <input className="form-input" value={form.data.name}
                                     onChange={e => form.setData('name', e.target.value)} required />
                                 {form.errors.name && <div className="form-error">{form.errors.name}</div>}
                             </div>
                             <div className="form-group">
-                                <label className="form-label">Email</label>
+                                <label className="form-label" data-ui-copy="copy-44467752bbb9">Email</label>
                                 <input type="email" className="form-input" value={form.data.email}
                                     onChange={e => form.setData('email', e.target.value)} required />
                                 {form.errors.email && <div className="form-error">{form.errors.email}</div>}
                             </div>
                             <div className="form-group">
-                                <label className="form-label">Telegram usernames (optional)</label>
-                                <input className="form-input" value={form.data.telegram_usernames} onChange={e => form.setData('telegram_usernames', e.target.value)} placeholder="@ahmed_1, @another_user" />
-                                <small className="batch-task-help">Separate multiple public Telegram usernames with commas or spaces. They will be mentioned in the selected Production Team Telegram groups when this user changes a status.</small>
+                                <label className="form-label" data-ui-copy="copy-594b90c74f8c">Telegram usernames (optional)</label>
+                                <input className="form-input" value={form.data.telegram_usernames} onChange={e => form.setData('telegram_usernames', e.target.value)} placeholder="@ahmed_1, @another_user" data-ui-placeholder="copy-042762045b3e" />
+                                <small className="batch-task-help" data-ui-copy="copy-96a4badc3b1c">Separate multiple public Telegram usernames with commas or spaces. They will be mentioned in the selected Production Team Telegram groups when this user changes a status.</small>
                                 {form.errors.telegram_usernames && <div className="form-error">{form.errors.telegram_usernames}</div>}
                                 {Object.entries(form.errors).filter(([key]) => key.startsWith('telegram_usernames.')).map(([key, error]) => <div className="form-error" key={key}>{error}</div>)}
                             </div>
                             <div className="form-group">
-                                <label className="form-label">{editUser ? 'New Password (leave blank to keep)' : 'Password'}</label>
+                                <label className="form-label">{editUser ? <span data-ui-copy="copy-a0c84d1655d0">{"New Password (leave blank to keep)"}</span> : <span data-ui-copy="copy-6f53507d8cc4">{"Password"}</span>}</label>
                                 <input type="password" className="form-input" value={form.data.password}
                                     onChange={e => form.setData('password', e.target.value)}
                                     required={!editUser} minLength={6} />
                                 {form.errors.password && <div className="form-error">{form.errors.password}</div>}
                             </div>
                             <div className="form-group">
-                                <label className="form-label">Roles</label>
+                                <label className="form-label" data-ui-copy="copy-4f9e8fe8088e">Roles</label>
                                 {productionRoleId !== null && <label className="production-access-toggle">
                                     <input type="checkbox" checked={form.data.roles.includes(productionRoleId)} onChange={() => toggleRole(productionRoleId)} />
-                                    <div><strong><Icon name="film" /> Production-only access</strong><span>Built-in permission preset: view clients and fill production forms only. Selecting this replaces other roles.</span></div>
+                                    <div><strong><Icon name="film" /><span data-ui-copy="copy-68c8d84cc0e3">Production-only access</span></strong><span data-ui-copy="copy-0e2282e3db93">Built-in permission preset: view clients and fill production forms only. Selecting this replaces other roles.</span></div>
                                 </label>}
                                 <div className="management-role-picker">
                                     {roles.map(role => (
@@ -348,18 +348,18 @@ export default function UsersIndex() {
                                     ))}
                                 </div>
                                 {form.errors.roles && <div className="form-error">{form.errors.roles}</div>}
-                                {productionRoleId !== null && form.data.roles.includes(productionRoleId) && <p className="batch-task-help">Production-only account: can fill production tracking forms, but cannot access other screens or change monthly row counts.</p>}
+                                {productionRoleId !== null && form.data.roles.includes(productionRoleId) && <p className="batch-task-help" data-ui-copy="copy-1f4f3411d88a">Production-only account: can fill production tracking forms, but cannot access other screens or change monthly row counts.</p>}
                             </div>
                             {isClientRoleSelected && (
                                 <div className="form-group">
-                                    <label className="form-label">Linked Client</label>
+                                    <label className="form-label" data-ui-copy="copy-ab5fcd167703">Linked Client</label>
                                     <select
                                         className="form-select"
                                         value={form.data.client_id}
                                         onChange={e => form.setData('client_id', e.target.value)}
                                         required
                                     >
-                                        <option value="">Select active client</option>
+                                        <option value="" data-ui-copy="copy-76f3c3b210aa">Select active client</option>
                                         {clients.map(client => (
                                             <option key={client.id} value={client.id}>{client.name}</option>
                                         ))}
@@ -371,13 +371,13 @@ export default function UsersIndex() {
                                 <label className="management-checkbox-row">
                                     <input type="checkbox" checked={form.data.is_active}
                                         onChange={e => form.setData('is_active', e.target.checked)} />
-                                    <span className="form-label" style={{ marginBottom: 0 }}>Active</span>
+                                    <span className="form-label" style={{ marginBottom: 0 }} data-ui-copy="copy-4005a10c8378">Active</span>
                                 </label>
                             </div>
                             <div className="modal-actions">
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
+                                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} data-ui-copy="copy-8d2fff6e9a13">Cancel</button>
                                 <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                                    {form.processing ? 'Saving...' : editUser ? 'Update' : 'Create'}
+                                    {form.processing ? <span data-ui-copy="copy-b06bdf3d351c">{"Saving..."}</span> : editUser ? <span data-ui-copy="copy-2c8ac619792e">{"Update"}</span> : <span data-ui-copy="copy-e18053e48b3e">{"Create"}</span>}
                                 </button>
                             </div>
                         </form>
@@ -391,7 +391,7 @@ export default function UsersIndex() {
                 message="Are you sure you want to delete this user? This action cannot be undone."
                 type="danger"
                 onConfirm={executeDelete}
-                onCancel={() => setConfirmDelete(null)}
+                onCancel={() => setConfirmDelete(null)} data-ui-title="copy-50ab62ed4bff"
             />
         </AuthenticatedLayout>
     );

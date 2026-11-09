@@ -206,7 +206,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#08070b] text-white font-sans antialiased relative overflow-hidden select-none">
+    <div className="flex flex-col h-full bg-[var(--ui-color-0e8539ee14,#08070b)] text-white font-sans antialiased relative overflow-hidden select-none">
 
       {/* Main Viewport */}
       <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto z-10">
@@ -223,17 +223,17 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -16 }}
                 transition={{ duration: 0.3 }}
-                className="bg-[#111016]/90 border border-white/[0.09] rounded-[28px] p-6 sm:p-8 shadow-xl backdrop-blur-xl relative"
+                className="bg-[var(--ui-color-f194555aaa,#111016)]/90 border border-white/[0.09] rounded-[28px] p-6 sm:p-8 shadow-xl backdrop-blur-xl relative"
               >
                 {/* AI studio emblem */}
                 <div className="flex flex-col items-center text-center mb-6">
-                  <div className="w-12 h-12 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#f4e8be] mb-4">
+                  <div className="w-12 h-12 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-[var(--workspace-primary,#f4e8be)] mb-4">
                     <Bot size={22} />
                   </div>
-                  <h2 className="text-2xl font-bold text-white font-display tracking-tight">
+                  <h2 className="text-2xl font-bold text-white font-display tracking-tight" data-ui-copy="copy-6ec1acd00bc3">
                     Sign in to Viola
                   </h2>
-                  <p className="text-xs text-zinc-400 mt-1.5 max-w-xs leading-relaxed">
+                  <p className="text-xs text-zinc-400 mt-1.5 max-w-xs leading-relaxed" data-ui-copy="copy-539a52111dd9">
                     Demo workspace sign-in. Credentials are not validated and this does not sign you into Viola AI.
                   </p>
                 </div>
@@ -252,7 +252,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   {/* Email field */}
                   <div className="space-y-1.5 text-left">
-                    <label className="text-[11px] font-semibold tracking-wider text-zinc-300 uppercase font-mono">
+                    <label className="text-[11px] font-semibold tracking-wider text-zinc-300 uppercase font-mono" data-ui-copy="copy-4178a1ad5735">
                       Email Address
                     </label>
                     <div className="relative">
@@ -265,7 +265,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="agency@viola.com"
                         required
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.035] border border-white/10 text-white text-sm placeholder-zinc-500 focus:outline-none focus:border-[#f4e8be]/50 focus:ring-2 focus:ring-[#f4e8be]/10 transition-all"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.035] border border-white/10 text-white text-sm placeholder-zinc-500 focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]/50 focus:ring-2 focus:ring-[var(--workspace-primary,#f4e8be)]/10 transition-all" data-ui-placeholder="copy-037ee5e0656a"
                       />
                     </div>
                   </div>
@@ -273,10 +273,10 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                   {/* Password field */}
                   <div className="space-y-1.5 text-left">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-semibold tracking-wider text-zinc-300 uppercase font-mono">
+                      <label className="text-[11px] font-semibold tracking-wider text-zinc-300 uppercase font-mono" data-ui-copy="copy-3a621886dfac">
                         Password
                       </label>
-                      <span className="text-[11px] text-zinc-500">Preview only</span>
+                      <span className="text-[11px] text-zinc-500" data-ui-copy="copy-c22451021466">Preview only</span>
                     </div>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
@@ -288,7 +288,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
                         required
-                        className="w-full pl-10 pr-11 py-3 rounded-xl bg-white/[0.035] border border-white/10 text-white text-sm placeholder-zinc-500 focus:outline-none focus:border-[#f4e8be]/50 focus:ring-2 focus:ring-[#f4e8be]/10 transition-all"
+                        className="w-full pl-10 pr-11 py-3 rounded-xl bg-white/[0.035] border border-white/10 text-white text-sm placeholder-zinc-500 focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]/50 focus:ring-2 focus:ring-[var(--workspace-primary,#f4e8be)]/10 transition-all" data-ui-placeholder="copy-a22d35512549"
                       />
                       <button
                         type="button"
@@ -304,16 +304,16 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                   <button
                     type="submit"
                     disabled={isSubmittingLogin}
-                    className="w-full py-3.5 px-4 mt-2 rounded-xl bg-[#f4e8be] hover:bg-[#f8edce] active:scale-[0.99] text-[#17130b] font-bold text-sm tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                    className="w-full py-3.5 px-4 mt-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-c2a8eab30c,#f8edce)] active:scale-[0.99] text-[var(--ui-color-91ec057bd7,#17130b)] font-bold text-sm tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isSubmittingLogin ? (
                       <>
                         <RefreshCw size={16} className="animate-spin" />
-                        <span>Authenticating...</span>
+                        <span data-ui-copy="copy-1bfc38bc2a4a">Authenticating...</span>
                       </>
                     ) : (
                       <>
-                        <span>Continue to Verification</span>
+                        <span data-ui-copy="copy-2faaf2687faf">Continue to Verification</span>
                         <ArrowRight size={16} />
                       </>
                     )}
@@ -333,7 +333,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.25 }}
-                className="bg-[#0b0814] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative flex flex-col items-center text-center overflow-hidden min-h-[460px] justify-between"
+                className="bg-[var(--ui-color-a2846314cb,#0b0814)] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative flex flex-col items-center text-center overflow-hidden min-h-[460px] justify-between"
               >
                 {/* Notch indicator at top (matching the phone card in reference video) */}
                 <div className="w-16 h-1 rounded-full bg-white/20 -mt-1" />
@@ -349,14 +349,12 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                         transition={{ duration: 0.2 }}
                         className="space-y-2 mb-8 mt-2"
                       >
-                        <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-sans">
+                        <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-sans" data-ui-copy="copy-8dcc37daaa95">
                           Verify your email
                         </h2>
-                        <p className="text-xs sm:text-sm text-zinc-400 max-w-xs mx-auto leading-relaxed">
-                          Enter any 4-digit demo code to continue. No email is sent in this preview.
-                          <br />
-                          It will verify automatically when complete.
-                        </p>
+                        <p className="text-xs sm:text-sm text-zinc-400 max-w-xs mx-auto leading-relaxed"><span data-ui-copy="copy-5253b277dca6">Enter any 4-digit demo code to continue. No email is sent in this preview.
+                          </span><br /><span data-ui-copy="copy-68a6a1394d95">It will verify automatically when complete.
+                        </span></p>
                       </motion.div>
                     ) : (
                       <motion.div
@@ -366,10 +364,10 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                         transition={{ duration: 0.3 }}
                         className="space-y-2 mb-8 mt-2"
                       >
-                        <h2 className="text-2xl sm:text-3xl font-bold text-emerald-400 tracking-tight font-sans">
+                        <h2 className="text-2xl sm:text-3xl font-bold text-emerald-400 tracking-tight font-sans" data-ui-copy="copy-48e3f2799169">
                           Verified Successfully
                         </h2>
-                        <p className="text-xs sm:text-sm text-zinc-400 max-w-xs mx-auto leading-relaxed">
+                        <p className="text-xs sm:text-sm text-zinc-400 max-w-xs mx-auto leading-relaxed" data-ui-copy="copy-b44891cf786e">
                           You can now continue to your workspace.
                         </p>
                       </motion.div>
@@ -397,7 +395,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                               }}
                               className={`relative rounded-2xl transition-all duration-200 w-14 h-16 sm:w-16 sm:h-18 flex items-center justify-center cursor-pointer select-none overflow-hidden ${
                                 isActive
-                                  ? 'bg-white/[0.06] border-2 border-[#f4e8be]/70'
+                                  ? 'bg-white/[0.06] border-2 border-[var(--workspace-primary,#f4e8be)]/70'
                                   : 'bg-white/[0.03] border border-white/10 hover:border-white/20'
                               }`}
                             >
@@ -423,7 +421,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                                 <motion.div
                                   animate={{ opacity: [1, 0.45, 1] }}
                                   transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }}
-                                  className="absolute w-0.5 h-7 bg-[#f4e8be] rounded-full pointer-events-none"
+                                  className="absolute w-0.5 h-7 bg-[var(--workspace-primary,#f4e8be)] rounded-full pointer-events-none"
                                 />
                               )}
                             </div>
@@ -480,7 +478,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                                 scale: [1, 1.08, 0.95],
                               }}
                               transition={{ duration: 0.4, ease: 'easeOut' }}
-                              className="w-13 h-13 rounded-xl bg-white/[0.06] border border-[#f4e8be]/40 flex items-center justify-center text-white text-xl font-bold"
+                              className="w-13 h-13 rounded-xl bg-white/[0.06] border border-[var(--workspace-primary,#f4e8be)]/40 flex items-center justify-center text-white text-xl font-bold"
                             >
                               {digit || '4'}
                             </motion.div>
@@ -531,7 +529,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                           initial={{ scale: 0.4, rotate: 45, opacity: 0 }}
                           animate={{ scale: 1, rotate: 0, opacity: 1 }}
                           transition={{ type: 'spring', stiffness: 450, damping: 25 }}
-                          className="w-18 h-18 rounded-2xl bg-[#092617] border-2 border-emerald-400 flex items-center justify-center text-emerald-400 shadow-[0_0_35px_rgba(16,185,129,0.5)] z-20"
+                          className="w-18 h-18 rounded-2xl bg-[var(--ui-color-0ce0beda8a,#092617)] border-2 border-emerald-400 flex items-center justify-center text-emerald-400 shadow-[0_0_35px_rgba(16,185,129,0.5)] z-20"
                         >
                           <motion.div
                             initial={{ pathLength: 0, scale: 0.5 }}
@@ -553,7 +551,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                         className="flex flex-col items-center justify-center"
                       >
                         {/* Verified badge with checkmark */}
-                        <div className="w-18 h-18 rounded-2xl bg-[#0a2c1b] border-2 border-emerald-400 flex items-center justify-center text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.4)] mb-4">
+                        <div className="w-18 h-18 rounded-2xl bg-[var(--ui-color-37ac48e703,#0a2c1b)] border-2 border-emerald-400 flex items-center justify-center text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.4)] mb-4">
                           <Check size={32} strokeWidth={3.5} />
                         </div>
 
@@ -564,7 +562,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                           className="flex items-center gap-2 text-sm text-emerald-400 font-semibold"
                         >
                           <Lock size={15} className="text-emerald-400" />
-                          <span>Demo verification complete</span>
+                          <span data-ui-copy="copy-d62a3ec3cbe1">Demo verification complete</span>
                         </motion.div>
                       </motion.div>
                     )}
@@ -574,8 +572,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                 {/* BOTTOM FOOTER: Resend or Back (Matches Video 00:00 - 00:01) */}
                 {phase === 'idle' ? (
                   <div className="w-full pt-4 space-y-3">
-                    <p className="text-xs text-zinc-400">
-                      Didn't receive the code?{' '}
+                    <p className="text-xs text-zinc-400"><span data-ui-copy="copy-93802c496c52">Didn't receive the code?</span>{' '}
                       <button
                         type="button"
                         onClick={handleResend}
@@ -599,13 +596,13 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                         setPhase('idle');
                       }}
                       className="text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
-                    >
+                     data-ui-copy="copy-5ad83772147b">
                       ← Back to email login
                     </button>
                   </div>
                 ) : (
                   <div className="w-full pt-4 text-center">
-                    <span className="text-xs text-zinc-500 font-mono">Opening Viola AI Studio...</span>
+                    <span className="text-xs text-zinc-500 font-mono" data-ui-copy="copy-dfc048217575">Opening Viola AI Studio...</span>
                   </div>
                 )}
               </motion.div>

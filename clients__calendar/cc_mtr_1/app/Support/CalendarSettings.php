@@ -31,6 +31,7 @@ class CalendarSettings
             'calendar_grid_bg_color' => '#07111E',
             'calendar_grid_border_color' => '#172D4B',
             'calendar_weekday_bg_color' => '#091728',
+            'calendar_weekday_opacity' => '100',
             'calendar_weekday_text_color' => '#F0B90B',
             'calendar_day_bg_color' => '#071833',
             'calendar_day_hover_bg_color' => '#0C2347',
@@ -339,6 +340,7 @@ class CalendarSettings
                 : ['nullable', 'string', 'max:255'];
         }
 
+        $rules['calendar_weekday_opacity'] = ['nullable', 'integer', 'between:0,100'];
         return $rules;
     }
 

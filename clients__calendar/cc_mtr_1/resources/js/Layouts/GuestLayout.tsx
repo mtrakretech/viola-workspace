@@ -21,10 +21,10 @@ export default function Guest({ children }: PropsWithChildren) {
                             className="auth-logo-img"
                         />
                     ) : (
-                        <div className="auth-logo-fallback">V</div>
+                        <div className="auth-logo-fallback" data-ui-copy="copy-5a686929ad3f">V</div>
                     )}
-                    <h2 className="auth-title">{appSettings?.app_name || 'Viola Calendar'}</h2>
-                    <p className="auth-subtitle">{appSettings?.app_tagline || 'Marketing and Technology Agency'}</p>
+                    <h2 className="auth-title">{appSettings?.app_name || <span data-ui-copy="copy-25205dc729a2">{"Viola Calendar"}</span>}</h2>
+                    <p className="auth-subtitle">{appSettings?.app_tagline || <span data-ui-copy="copy-40337dcaaf3a">{"Marketing and Technology Agency"}</span>}</p>
                 </div>
                 
                 <div className="auth-content">

@@ -109,9 +109,9 @@ export default function AdminSettingsPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a] font-mono">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-mono">
       {/* Header */}
-      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[#0b0a12] flex-shrink-0">
+      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-viola-400" />
           <span className="font-bold text-xs text-white uppercase tracking-wider">
@@ -141,7 +141,7 @@ export default function AdminSettingsPage() {
 
         <form onSubmit={handleSave} className="space-y-4">
           {/* 9router Endpoint Card */}
-          <div className="border border-white/15 bg-[#090810] p-4 space-y-3">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
             <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2">
               <Globe className="w-3.5 h-3.5 text-viola-400" />
               <span>// 9ROUTER_BASE_URL</span>
@@ -157,7 +157,7 @@ export default function AdminSettingsPage() {
                 value={ninerouterBaseUrl}
                 onChange={(e) => setNinerouterBaseUrl(e.target.value)}
                 placeholder="https://9router.mtrsoft.work/v1"
-                className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
+                className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
               />
               <p className="mt-1 text-[10px] text-muted-foreground">
                 OpenAI-compatible gateway endpoint for inference models.
@@ -166,7 +166,7 @@ export default function AdminSettingsPage() {
           </div>
 
           {/* 9router API Key Card */}
-          <div className="border border-white/15 bg-[#090810] p-4 space-y-3">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
             <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2">
               <Key className="w-3.5 h-3.5 text-viola-400" />
               <span>// 9ROUTER_API_KEY (AES-256-GCM ENCRYPTED AT REST)</span>
@@ -190,21 +190,21 @@ export default function AdminSettingsPage() {
                 value={ninerouterApiKey}
                 onChange={(e) => setNinerouterApiKey(e.target.value)}
                 placeholder="sk-..."
-                className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
+                className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
               />
             </div>
           </div>
 
           {/* Workspace Branding */}
-          <div className="border border-white/15 bg-[#090810] p-4 space-y-3">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
             <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2"><span>// FILE_UPLOAD_LIMIT</span></div>
             <label className="block text-[10px] text-muted-foreground uppercase">Maximum file size in MB</label>
-            <input type="number" min="1" max="100" value={maxUploadMb} onChange={(e) => setMaxUploadMb(Number(e.target.value))} className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white" />
+            <input type="number" min="1" max="100" value={maxUploadMb} onChange={(e) => setMaxUploadMb(Number(e.target.value))} className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white" />
             <p className="text-[10px] text-muted-foreground">Default 40 MB. JPEG, PNG, WebP, GIF, PDF. Local OCR converts files to text before any model request.</p>
           </div>
 
           {/* Workspace Branding */}
-          <div className="border border-white/15 bg-[#090810] p-4 space-y-3">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
             <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2">
               <Settings className="w-3.5 h-3.5 text-viola-400" />
               <span>// WORKSPACE_IDENTITY</span>
@@ -220,7 +220,7 @@ export default function AdminSettingsPage() {
                 value={appName}
                 onChange={(e) => setAppName(e.target.value)}
                 placeholder="Viola AI"
-                className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
+                className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
               />
             </div>
           </div>

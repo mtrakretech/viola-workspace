@@ -27,7 +27,7 @@ export interface CalendarSettings {
     calendar_legend_chip_border_color: string;
     calendar_grid_bg_color: string;
     calendar_grid_border_color: string;
-    calendar_weekday_bg_color: string;
+    calendar_weekday_bg_color: string; calendar_weekday_opacity?: string;
     calendar_weekday_text_color: string;
     calendar_day_bg_color: string;
     calendar_day_hover_bg_color: string;

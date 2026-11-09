@@ -67,7 +67,7 @@ export default function AppearanceSettings({
       {fontFaces && <style>{fontFaces}</style>}
 
       <div className="panel settings-panel">
-        <PanelHeading title="Colours" description="Every colour on your profile is editable. Use the swatch picker or type a hex value." />
+        <PanelHeading title="Colours" description="Every colour on your profile is editable. Use the swatch picker or type a hex value." data-ui-title="copy-5ca83ffef651" />
         {colorGroups.map(group => (
           <ColorGroup
             key={group.title}
@@ -82,7 +82,7 @@ export default function AppearanceSettings({
       </div>
 
       <div className="panel settings-panel">
-        <PanelHeading title="Shape & depth" description="Change the outline, spacing, and elevation of your card." />
+        <PanelHeading title="Shape & depth" description="Change the outline, spacing, and elevation of your card." data-ui-title="copy-e4c102fd9bc8" />
         <div className="range-settings">
           <RangeField label="Card corner roundness" value={profile.theme.radius} min={0} max={64} suffix="px" onChange={value => update("radius", value)} />
           <RangeField label="Link corner roundness" value={profile.theme.linkRadius} min={0} max={48} suffix="px" onChange={value => update("linkRadius", value)} />
@@ -96,72 +96,72 @@ export default function AppearanceSettings({
           onChange={value => update("deco", value)}
         />
         <div className="design-tip">
-          <span>✦</span>
-          <p><strong>Keep it easy on the eyes.</strong> Strong contrast makes your links easier to read on every screen.</p>
+          <span data-ui-copy="copy-18e78e6442d0">✦</span>
+          <p><strong data-ui-copy="copy-bb7fb66d1156">Keep it easy on the eyes.</strong><span data-ui-copy="copy-18286ecb91a8">Strong contrast makes your links easier to read on every screen.</span></p>
         </div>
       </div>
 
       <div className="panel settings-panel font-manager">
-        <PanelHeading title="Fonts & typography" description="Upload font files, then set the type for each piece of text individually." />
+        <PanelHeading title="Fonts & typography" description="Upload font files, then set the type for each piece of text individually." data-ui-title="copy-ab59e8bb9eaf" />
         <div className="font-list-header">
-          <div><strong>Your font library</strong><small>WOFF2, WOFF, TTF, OTF · up to 10 MB each</small></div>
-          <button className="add-link-button" onClick={addFont}>＋ Add font</button>
+          <div><strong data-ui-copy="copy-682f71abde33">Your font library</strong><small data-ui-copy="copy-962c5d5ffd3a">WOFF2, WOFF, TTF, OTF · up to 10 MB each</small></div>
+          <button className="add-link-button" onClick={addFont} data-ui-copy="copy-3a58605706c6">＋ Add font</button>
         </div>
 
         {fonts.length === 0 && (
           <div className="font-empty">
-            <span>Aa</span>
-            <p><strong>No custom fonts yet</strong><br />Add a font file or paste a secure font URL, then assign it to any text below.</p>
+            <span data-ui-copy="copy-33f3eff1037c">Aa</span>
+            <p><strong data-ui-copy="copy-8a132601c050">No custom fonts yet</strong><br /><span data-ui-copy="copy-d1a38be1d160">Add a font file or paste a secure font URL, then assign it to any text below.</span></p>
           </div>
         )}
 
         {fonts.map(font => (
           <article className="font-card" key={font.id}>
             <div className="font-card-top">
-              <span className="font-preview-sample" style={{ fontFamily: `"${font.family.replace(/[^a-zA-Z0-9 _-]/g, "")}", serif` }}>Aa</span>
+              <span className="font-preview-sample" style={{ fontFamily: `"${font.family.replace(/[^a-zA-Z0-9 _-]/g, "")}", serif` }} data-ui-copy="copy-33f3eff1037c">Aa</span>
               <div className="font-card-meta">
-                <strong>{font.family || "Unnamed font"}</strong>
-                <small>{safeFontSource(font.src) ? `${font.format.toUpperCase()} · ready to use` : "Add a file or secure URL to enable this font"}</small>
+                <strong>{font.family || <span data-ui-copy="copy-8c3eb8f296f8">{"Unnamed font"}</span>}</strong>
+                <small>{safeFontSource(font.src) ? `${font.format.toUpperCase()} · ready to use` : <span data-ui-copy="copy-341497aba90c">{"Add a file or secure URL to enable this font"}</span>}</small>
               </div>
-              <button className="remove-font" onClick={() => removeFont(font.id)} aria-label={`Remove ${font.family}`}>×</button>
+              <button className="remove-font" onClick={() => removeFont(font.id)} aria-label={`Remove ${font.family}`} data-ui-copy="copy-694ae39a58a7">×</button>
             </div>
 
             <div className="font-config-grid">
               <label className="form-field">
-                <span className="field-label">Font family name</span>
-                <input className="text-input" value={font.family} onChange={event => changeFont(font.id, { family: event.target.value })} placeholder="e.g. Editorial Sans" />
+                <span className="field-label" data-ui-copy="copy-01d819f22d9b">Font family name</span>
+                <input className="text-input" value={font.family} onChange={event => changeFont(font.id, { family: event.target.value })} placeholder="e.g. Editorial Sans" data-ui-placeholder="copy-2ee60fa3ae0d" />
               </label>
               <label className="form-field">
-                <span className="field-label">File type</span>
+                <span className="field-label" data-ui-copy="copy-460d96269393">File type</span>
                 <select className="text-input" value={font.format} onChange={event => changeFont(font.id, { format: event.target.value as FontFormat })}>
-                  <option value="woff2">WOFF2</option><option value="woff">WOFF</option>
-                  <option value="ttf">TTF</option><option value="otf">OTF</option>
+                  <option value="woff2" data-ui-copy="copy-59b12fe202c9">WOFF2</option><option value="woff" data-ui-copy="copy-77e542018de7">WOFF</option>
+                  <option value="ttf" data-ui-copy="copy-5d4294060d12">TTF</option><option value="otf" data-ui-copy="copy-246c7ee403ca">OTF</option>
                 </select>
               </label>
               <label className="form-field">
-                <span className="field-label">Weight</span>
+                <span className="field-label" data-ui-copy="copy-b2ce2d3e08e6">Weight</span>
                 <select className="text-input" value={font.weight} onChange={event => changeFont(font.id, { weight: event.target.value })}>
-                  <option value="100 900">Variable (100–900)</option>
+                  <option value="100 900" data-ui-copy="copy-f02da7bdd9c4">Variable (100–900)</option>
                   {[100, 200, 300, 400, 500, 600, 700, 800, 900].map(weight => <option value={String(weight)} key={weight}>{weight}</option>)}
                 </select>
               </label>
               <label className="form-field">
-                <span className="field-label">Style</span>
+                <span className="field-label" data-ui-copy="copy-186f465ab99c">Style</span>
                 <select className="text-input" value={font.style} onChange={event => changeFont(font.id, { style: event.target.value as "normal" | "italic" })}>
-                  <option value="normal">Regular</option><option value="italic">Italic</option>
+                  <option value="normal" data-ui-copy="copy-6cda3528c0ba">Regular</option><option value="italic" data-ui-copy="copy-177cfe4a6d49">Italic</option>
                 </select>
               </label>
             </div>
 
             <div className="font-source-row">
               <label className="form-field">
-                <span className="field-label">Secure font URL or uploaded file path</span>
-                <input className="text-input" value={font.src} onChange={event => changeFont(font.id, { src: event.target.value })} placeholder="https://… or /uploads/fonts/…" spellCheck={false} />
-                <span className="field-hint">External font hosts must allow cross-origin font loading.</span>
+                <span className="field-label" data-ui-copy="copy-49d2ff6ab928">Secure font URL or uploaded file path</span>
+                <input className="text-input" value={font.src} onChange={event => changeFont(font.id, { src: event.target.value })} placeholder="https://… or /uploads/fonts/…" spellCheck={false} data-ui-placeholder="copy-c81cb19fbed2" />
+                <span className="field-hint" data-ui-copy="copy-8c7b5cf4128e">External font hosts must allow cross-origin font loading.</span>
               </label>
               <label className="font-upload-button">
                 <input type="file" accept=".woff2,.woff,.ttf,.otf,.eot,font/woff2,font/woff,font/ttf,font/otf" disabled={uploading === font.id} onChange={event => { const file = event.currentTarget.files?.[0]; if (file) void uploadFont(font, file); event.currentTarget.value = ""; }} />
-                <span>{uploading === font.id ? "Uploading…" : "↑ Upload font"}</span>
+                <span>{uploading === font.id ? <span data-ui-copy="copy-a9343207f73d">{"Uploading…"}</span> : <span data-ui-copy="copy-6bc571c4c248">{"↑ Upload font"}</span>}</span>
               </label>
             </div>
           </article>
@@ -171,12 +171,12 @@ export default function AppearanceSettings({
 
         <div className="text-style-head-block">
           <div>
-            <strong>Text styling</strong>
-            <small>Blank numeric fields keep the built-in responsive sizes. Set a value to override it.</small>
+            <strong data-ui-copy="copy-4bdd5d3abb5b">Text styling</strong>
+            <small data-ui-copy="copy-fcc83eb05db4">Blank numeric fields keep the built-in responsive sizes. Set a value to override it.</small>
           </div>
           <button type="button" className="color-reset-button" onClick={() => {
             textElements.forEach(({ key }) => update("typography", { ...profile.theme.typography, [key]: emptyTextStyle(profile.theme.typography[key].font) }));
-          }}>Reset all text</button>
+          }} data-ui-copy="copy-51a6d7830589">Reset all text</button>
         </div>
 
         <div className="text-style-list">

@@ -42,14 +42,14 @@ class ProductionReportController extends Controller
             if ($filters['status'] === 'editing') $query->where('entries.editing', true);
             if ($filters['status'] === 'posted') $query->where('entries.posted', true);
         }
-        return $query->orderBy('clients.name')->orderBy('entries.position');
+        return $query->orderBy('clients.name')->orderBy('entries.position')->orderBy('entries.id');
     }
 
     public function index(Request $request)
     {
         $filters = $this->filters($request);
         $clients = Client::orderBy('name')->get(['id', 'name', 'monthly_reels']);
-        $plans = ProductionPlan::where('month', $filters['month'])->get()->keyBy('client_id');
+        $plans = ProductionPlan::where('month', $filters['month'])->get(['client_id', 'source_count', 'override_count'])->keyBy('client_id');
         $counts = DB::table('production_entries as entries')->join('production_plans as plans', 'plans.id', '=', 'entries.production_plan_id')
             ->where('plans.month', $filters['month'])->groupBy('plans.client_id')->select('plans.client_id')
             ->selectRaw('SUM(CASE WHEN entries.position <= COALESCE(plans.override_count, plans.source_count) THEN 1 ELSE 0 END) AS saved')

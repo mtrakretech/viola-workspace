@@ -92,16 +92,16 @@ export function CodeBlock({ language = 'text', value }: CodeBlockProps) {
   };
 
   return (
-    <div dir="ltr" className="my-4 border border-white/20 bg-[#090812] shadow-2xl overflow-hidden font-mono text-xs not-prose">
+    <div dir="ltr" className="my-4 border border-white/20 bg-[var(--ui-color-c4017279c0,#090812)] shadow-2xl overflow-hidden font-mono text-xs not-prose">
       {/* Code Header Bar */}
-      <div className="h-8 bg-[#0e0d18] border-b border-white/10 px-3 flex items-center justify-between select-none">
+      <div className="h-8 bg-[var(--ui-color-cd862e8b7a,#0e0d18)] border-b border-white/10 px-3 flex items-center justify-between select-none">
         <div className="flex items-center gap-2">
           <Code2 className="w-3.5 h-3.5 text-viola-400" />
           <span className="text-[11px] font-bold text-white uppercase tracking-wider">
-            {cleanLang || 'CODE'}
+            {cleanLang || <span data-ui-copy="copy-ea342813d25e">{"CODE"}</span>}
           </span>
           <span className="text-[9px] text-muted-foreground px-1 border border-white/10 bg-white/5">
-            {lines.length} {lines.length === 1 ? 'LINE' : 'LINES'}
+            {lines.length} {lines.length === 1 ? <span data-ui-copy="copy-ceb6175f7389">{"LINE"}</span> : <span data-ui-copy="copy-a09af410e825">{"LINES"}</span>}
           </span>
         </div>
 
@@ -109,17 +109,17 @@ export function CodeBlock({ language = 'text', value }: CodeBlockProps) {
           type="button"
           onClick={handleCopy}
           className="px-2 py-0.5 border border-white/15 hover:border-white/40 hover:bg-white/5 text-muted-foreground hover:text-white transition flex items-center gap-1.5 text-[10px] uppercase font-bold"
-          title="Copy code to clipboard"
+          title="Copy code to clipboard" data-ui-title="copy-55ff8c379f9e"
         >
           {copied ? (
             <>
               <Check className="w-3 h-3 text-emerald-400" />
-              <span className="text-emerald-400">COPIED</span>
+              <span className="text-emerald-400" data-ui-copy="copy-c1e14664ae7f">COPIED</span>
             </>
           ) : (
             <>
               <Copy className="w-3 h-3 text-viola-400" />
-              <span>COPY CODE</span>
+              <span data-ui-copy="copy-7939b0ad7d08">COPY CODE</span>
             </>
           )}
         </button>

@@ -26,9 +26,9 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request)
     {
-        $request->user()->fill($request->validated());
+        $request->user()->forceFill($request->validated());
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = now();
@@ -36,6 +36,7 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
+        if ($request->expectsJson()) return response()->json(['ok' => true]);
         return Redirect::route('profile.edit');
     }
 
@@ -54,6 +55,7 @@ class ProfileController extends Controller
             Storage::disk('public')->delete($oldAvatar);
         }
 
+        if ($request->expectsJson()) return response()->json(['ok' => true]);
         return Redirect::route('profile.edit');
     }
 

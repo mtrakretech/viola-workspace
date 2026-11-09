@@ -86,9 +86,9 @@ export default function AdminUsagePage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a] font-mono">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-mono">
       {/* Header */}
-      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[#0b0a12] flex-shrink-0">
+      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-viola-400" />
           <span className="font-bold text-xs text-white uppercase tracking-wider">
@@ -100,7 +100,7 @@ export default function AdminUsagePage() {
           <select
             value={days}
             onChange={(e) => setDays(parseInt(e.target.value))}
-            className="p-1 bg-[#06050a] border border-white/15 text-xs text-white focus:outline-none focus:border-viola-500"
+            className="p-1 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-viola-500"
           >
             <option value="7">LAST 7 DAYS</option>
             <option value="30">LAST 30 DAYS</option>
@@ -122,28 +122,28 @@ export default function AdminUsagePage() {
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-5">
         {/* KPI Top Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div className="p-3 bg-[#090810] border border-white/15">
+          <div className="p-3 bg-[var(--ui-color-8b969826d8,#090810)] border border-white/15">
             <div className="text-[10px] text-muted-foreground uppercase font-bold">TOTAL REQUESTS</div>
             <div className="text-xl font-bold text-white mt-1">
               {summary?.totalRequests.toLocaleString() || '0'}
             </div>
           </div>
 
-          <div className="p-3 bg-[#090810] border border-white/15">
+          <div className="p-3 bg-[var(--ui-color-8b969826d8,#090810)] border border-white/15">
             <div className="text-[10px] text-muted-foreground uppercase font-bold">PROMPT TOKENS</div>
             <div className="text-xl font-bold text-viola-300 mt-1">
               {summary?.totalPromptTokens.toLocaleString() || '0'}
             </div>
           </div>
 
-          <div className="p-3 bg-[#090810] border border-white/15">
+          <div className="p-3 bg-[var(--ui-color-8b969826d8,#090810)] border border-white/15">
             <div className="text-[10px] text-muted-foreground uppercase font-bold">OUTPUT TOKENS</div>
             <div className="text-xl font-bold text-emerald-400 mt-1">
               {summary?.totalCompletionTokens.toLocaleString() || '0'}
             </div>
           </div>
 
-          <div className="p-3 bg-[#090810] border border-white/15">
+          <div className="p-3 bg-[var(--ui-color-8b969826d8,#090810)] border border-white/15">
             <div className="text-[10px] text-muted-foreground uppercase font-bold">ESTIMATED SPEND</div>
             <div className="text-xl font-bold text-amber-400 mt-1">
               ${summary?.totalCost.toFixed(4) || '0.0000'}
@@ -152,8 +152,8 @@ export default function AdminUsagePage() {
         </div>
 
         {/* Breakdown by Model */}
-        <div className="border border-white/15 bg-[#090810]">
-          <div className="p-2.5 bg-[#0c0b14] border-b border-white/10 text-xs font-bold text-white uppercase flex items-center justify-between">
+        <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)]">
+          <div className="p-2.5 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border-b border-white/10 text-xs font-bold text-white uppercase flex items-center justify-between">
             <span>// USAGE BY MODEL</span>
             <span className="text-[10px] text-muted-foreground">{byModel.length} MODELS</span>
           </div>
@@ -187,8 +187,8 @@ export default function AdminUsagePage() {
         </div>
 
         {/* Breakdown by User */}
-        <div className="border border-white/15 bg-[#090810]">
-          <div className="p-2.5 bg-[#0c0b14] border-b border-white/10 text-xs font-bold text-white uppercase flex items-center justify-between">
+        <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)]">
+          <div className="p-2.5 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border-b border-white/10 text-xs font-bold text-white uppercase flex items-center justify-between">
             <span>// USAGE BY USER</span>
             <span className="text-[10px] text-muted-foreground">{byUser.length} USERS</span>
           </div>

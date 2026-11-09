@@ -1,3 +1,7 @@
+import { lazy, Suspense } from 'react';
+const SectionAppearanceEditor = lazy(() => import('../branding/SectionAppearanceEditor').then(module => ({default:module.SectionAppearanceEditor})));
+import { BannerCrop } from './BannerCrop';
+import { BrandingSettings } from '../branding/WorkspaceBranding';
 import React, { useState, useRef, useEffect } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
@@ -50,6 +54,8 @@ interface ProfileViewProps {
   onSetThemeMode?: (mode: 'system' | 'light' | 'dark') => void;
   onOpenBrief: () => void;
   onOpenBranding: () => void;
+  onOpenAIAdmin: () => void;
+  onOpenWorkspaceAdmin: (section: 'users' | 'roles' | 'telegram-settings' | 'calendar-settings' | 'activity-log') => void;
   onOpenReport: () => void;
   onOpenAssets: () => void;
   onOpenCalendar: () => void;
@@ -80,6 +86,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onSetThemeMode,
   onOpenBrief,
   onOpenBranding,
+  onOpenAIAdmin,
+  onOpenWorkspaceAdmin,
   onOpenReport,
   onOpenAssets,
   onOpenCalendar,
@@ -114,7 +122,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setAccount({ id: user.id, accountType: user.accountType, permissions: user.permissions || [] });
       let extra: { username?: string; phone?: string; jobTitle?: string } = {};
       try { extra = JSON.parse(localStorage.getItem(`viola_profile_details_${user.id}`) || '{}'); } catch { /* Use empty fields. */ }
-      setProfile(prev => ({ ...prev, displayName: user.name, email: user.email, avatar: user.avatar_url || '', username: extra.username || '', phone: extra.phone || '', jobTitle: extra.jobTitle || '' }));
+      setProfile(prev => ({ ...prev, displayName: user.name, email: user.email, avatar: user.avatar_url || '', username: user.username ?? extra.username ?? '', phone: user.phone ?? extra.phone ?? '', jobTitle: user.jobTitle ?? extra.jobTitle ?? '' }));
     }).catch(() => { if (active) setProfileError('Could not load your account.'); });
     return () => { active = false; };
   }, []);
@@ -143,6 +151,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
+  const [bannerCrop, setBannerCrop] = useState<string | null>(null);
 
   // Logout Modal
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -223,6 +233,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleStartEdit = () => {
     setEditForm({ ...profile });
+    setProfileError('');
     setIsEditing(true);
   };
 
@@ -236,8 +247,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setIsSaving(true);
     setProfileError('');
     try {
-      if (canEditAccount) await accountRequest('profile', 'PATCH', { name: editForm.displayName, email: editForm.email.trim().toLowerCase() });
-      localStorage.setItem(`viola_profile_details_${account.id}`, JSON.stringify({ username: editForm.username, phone: editForm.phone, jobTitle: editForm.jobTitle }));
+      if (canEditAccount) await accountRequest('workspace/profile', 'POST', { name: editForm.displayName.trim(), email: editForm.email.trim().toLowerCase(), username: editForm.username.trim(), phone: editForm.phone.trim(), job_title: editForm.jobTitle.trim() });
       setProfile({ ...editForm, email: editForm.email.trim().toLowerCase() });
       setIsEditing(false);
       setSaveToast('Profile updated successfully');
@@ -269,30 +279,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       return;
     }
 
-    const image = new Image();
+    if (file.size > 15 * 1024 * 1024) { setSaveToast('Choose an image smaller than 15 MB.'); return; }
     const reader = new FileReader();
-    reader.onerror = () => {
-      setSaveToast('This image could not be opened.');
-      setTimeout(() => setSaveToast(null), 3000);
-    };
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-      image.onerror = () => {
-        setSaveToast('This image could not be opened.');
-        setTimeout(() => setSaveToast(null), 3000);
-      };
-      image.onload = () => {
-        const scale = Math.min(1, 1800 / image.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const context = canvas.getContext('2d');
-        if (!context) return;
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        handleBannerChange(canvas.toDataURL('image/jpeg', 0.78));
-      };
-      image.src = reader.result;
-    };
+    reader.onerror = () => setSaveToast('This image could not be opened.');
+    reader.onload = () => { if (typeof reader.result === 'string') setBannerCrop(reader.result); };
     reader.readAsDataURL(file);
   };
 
@@ -371,7 +361,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const activeNotificationCount = Object.values(notifications).filter(Boolean).length;
 
   return (
-    <div className="flex flex-col h-full bg-[#F8F9FC] dark:bg-[#0A0A0B] overflow-y-auto pb-32 transition-colors">
+    <div className="flex flex-col h-full bg-[var(--ui-color-b646516228,#F8F9FC)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
       {/* Hidden file inputs for avatar upload */}
       <input
         type="file"
@@ -405,7 +395,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {/* TOP HEADER */}
-      <div className="sticky top-0 z-30 px-5 sm:px-8 py-3.5 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-[#0A0A0B]/90 backdrop-blur-md flex items-center justify-between">
+      <div className="sticky top-0 z-30 px-5 sm:px-8 py-3.5 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)]/90 backdrop-blur-md flex items-center justify-between">
         <div className="flex items-center gap-3">
           {activeSubScreen && (
             <button
@@ -417,7 +407,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }
               }}
               className="w-9 h-9 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors"
-              aria-label="Back"
+              aria-label="Back" data-ui-aria-label="copy-87f503f96500"
             >
               <ArrowLeft size={18} />
             </button>
@@ -425,32 +415,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           <div>
             <h1 className="font-display font-extrabold text-base sm:text-lg tracking-tight text-zinc-950 dark:text-white">
-              {activeSubScreen === 'appearance' && 'Appearance'}
-              {activeSubScreen === 'language' && 'Language'}
-              {activeSubScreen === 'notifications' && 'Notifications'}
-              {activeSubScreen === 'security' && 'Security'}
-              {activeSubScreen === 'change-password' && 'Change Password'}
-              {activeSubScreen === 'privacy' && 'Privacy'}
-              {activeSubScreen === 'permissions' && 'Role & Permissions'}
-              {activeSubScreen === 'cache' && 'Cache & Storage'}
-              {activeSubScreen === 'scheduled' && 'Scheduled Deliveries'}
-              {activeSubScreen === 'people' && 'People & Access Desk'}
-              {activeSubScreen === 'social-brief-access' && 'Social Media Brief access'}
-              {!activeSubScreen && 'Profile & Settings'}
+              {activeSubScreen === 'appearance' && <span data-ui-copy="copy-a56794e13aee">{"Appearance"}</span>}
+              {activeSubScreen === 'language' && <span data-ui-copy="copy-1b5ee3ae096c">{"Language"}</span>}
+              {activeSubScreen === 'notifications' && <span data-ui-copy="copy-f91a922a98ed">{"Notifications"}</span>}
+              {activeSubScreen === 'security' && <span data-ui-copy="copy-4d1d907eee17">{"Security"}</span>}
+              {activeSubScreen === 'change-password' && <span data-ui-copy="copy-1c5db35f4097">{"Change Password"}</span>}
+              {activeSubScreen === 'privacy' && <span data-ui-copy="copy-e20fcbc950af">{"Privacy"}</span>}
+              {activeSubScreen === 'permissions' && <span data-ui-copy="copy-6b04e80adeda">{"Role & Permissions"}</span>}
+              {activeSubScreen === 'cache' && <span data-ui-copy="copy-a66795fcb643">{"Cache & Storage"}</span>}
+              {activeSubScreen === 'scheduled' && <span data-ui-copy="copy-f75cf5433edc">{"Scheduled Deliveries"}</span>}
+              {activeSubScreen === 'people' && <span data-ui-copy="copy-2b25476e9ef7">{"People & Access Desk"}</span>}
+              {activeSubScreen === 'social-brief-access' && <span data-ui-copy="copy-70b5921afc6e">{"Social Media Brief access"}</span>}
+              {!activeSubScreen && <span data-ui-copy="copy-0506e7f4a8eb">{"Profile & Settings"}</span>}
             </h1>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              {activeSubScreen === 'appearance' && 'Customize theme & visual display mode'}
-              {activeSubScreen === 'language' && 'Select your preferred studio interface language'}
-              {activeSubScreen === 'notifications' && 'Configure alerts for briefs & deadlines'}
-              {activeSubScreen === 'security' && 'Manage passwords, active sessions & node encryption'}
-              {activeSubScreen === 'change-password' && 'Update your account access credentials'}
-              {activeSubScreen === 'privacy' && 'Control online presence and read receipt visibility'}
-              {activeSubScreen === 'permissions' && 'View your verified studio authorization matrix'}
-              {activeSubScreen === 'cache' && 'Manage local media cache & offline storage'}
-              {activeSubScreen === 'scheduled' && 'Pending automated agency dispatches'}
-              {activeSubScreen === 'people' && 'Studio members, assigned clients & permissions'}
-              {activeSubScreen === 'social-brief-access' && 'Manage the workspace users and roles who can access briefs'}
-              {!activeSubScreen && 'Manage your account and preferences'}
+              {activeSubScreen === 'appearance' && <span data-ui-copy="copy-c56220cbbb48">{"Customize theme & visual display mode"}</span>}
+              {activeSubScreen === 'language' && <span data-ui-copy="copy-4000af47437a">{"Select your preferred studio interface language"}</span>}
+              {activeSubScreen === 'notifications' && <span data-ui-copy="copy-79ada28a6409">{"Configure alerts for briefs & deadlines"}</span>}
+              {activeSubScreen === 'security' && <span data-ui-copy="copy-825677c39afd">{"Manage passwords, active sessions & node encryption"}</span>}
+              {activeSubScreen === 'change-password' && <span data-ui-copy="copy-5e782f20337a">{"Update your account access credentials"}</span>}
+              {activeSubScreen === 'privacy' && <span data-ui-copy="copy-351876da015c">{"Control online presence and read receipt visibility"}</span>}
+              {activeSubScreen === 'permissions' && <span data-ui-copy="copy-4a5c12a1c1f6">{"View your verified studio authorization matrix"}</span>}
+              {activeSubScreen === 'cache' && <span data-ui-copy="copy-19860cc908a6">{"Manage local media cache & offline storage"}</span>}
+              {activeSubScreen === 'scheduled' && <span data-ui-copy="copy-ebfe4a857f53">{"Pending automated agency dispatches"}</span>}
+              {activeSubScreen === 'people' && <span data-ui-copy="copy-1aee496062e0">{"Studio members, assigned clients & permissions"}</span>}
+              {activeSubScreen === 'social-brief-access' && <span data-ui-copy="copy-1e4aa48e31d9">{"Manage the workspace users and roles who can access briefs"}</span>}
+              {!activeSubScreen && <span data-ui-copy="copy-8b505a901691">{"Manage your account and preferences"}</span>}
             </p>
           </div>
         </div>
@@ -466,9 +456,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {!activeSubScreen && (
           <>
             {/* 1. PROFILE HEADER CARD (Inspired by Reference Layout) */}
-            <div className="relative rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] overflow-hidden shadow-sm">
+            <div className="relative rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] overflow-hidden shadow-sm">
               {/* Top Curved Banner with Viola Brand Aesthetic */}
-              <div className="h-28 sm:h-32 w-full relative flex items-center justify-center overflow-hidden" style={profileBanner.startsWith('data:image/') ? { backgroundImage: `url("${profileBanner}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : { background: profileBanner }}>
+              <div ref={coverRef} className="h-28 sm:h-32 w-full relative flex items-center justify-center overflow-hidden" style={profileBanner.startsWith('data:image/') ? { backgroundImage: `url("${profileBanner}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : { background: profileBanner }}>
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent opacity-70" />
                 <div className="absolute -top-10 -right-10 w-40 h-40 bg-violet-500/20 rounded-full blur-2xl" />
                 <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-amber-500/20 rounded-full blur-2xl" />
@@ -477,13 +467,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {/* Overlapping Profile Photo & Info */}
               <div className="relative px-6 pb-6 pt-0 flex flex-col items-center text-center -mt-14 sm:-mt-16">
                 <div className="relative inline-block mb-3">
-                  {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white dark:border-[#141819] shadow-xl shadow-black/10" /> : <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-zinc-800 text-white grid place-items-center text-2xl font-bold border-4 border-white dark:border-[#141819]">{profile.displayName.slice(0, 1).toUpperCase()}</div>}
+                  {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)] shadow-xl shadow-black/10" /> : <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-zinc-800 text-white grid place-items-center text-2xl font-bold border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]">{profile.displayName.slice(0, 1).toUpperCase()}</div>}
                   {/* Pen button that opens Personal Information edit modal */}
                   <button
                     onClick={handleStartEdit}
                     title="Edit Personal Information"
-                    className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all border-2 border-white dark:border-[#141819]"
-                    aria-label="Edit personal information"
+                    className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all border-2 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]"
+                    aria-label="Edit personal information" data-ui-aria-label="copy-26b24c665b1d" data-ui-title="copy-594ec869e128"
                   >
                     <Edit3 size={14} />
                   </button>
@@ -500,17 +490,30 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             {/* 2. SETTINGS GROUPS (Grouped Minimal Layout from Reference) */}
             
+            {account?.accountType === 'super-admin' && <><Suspense fallback={<p role="status" data-ui-copy="copy-cc999377ac0a">Loading appearance controls…</p>}><SectionAppearanceEditor /></Suspense><BrandingSettings /><button type="button" onClick={onOpenAIAdmin} className="w-full rounded-3xl border border-zinc-500/30 p-5 text-left"><h3 className="font-bold" data-ui-copy="copy-52323b05d0e3">AI administration & models</h3><p className="mt-1 text-sm text-zinc-400" data-ui-copy="copy-cec1d66a59e1">Models, visibility, user grants, memory, clients, usage and provider settings. Requires AI super-admin access.</p></button></>}
+            {account && (() => {
+              const isAdmin = account.accountType === 'super-admin';
+              const can = (permission: string) => isAdmin || (account.accountType === 'employee' && account.permissions.includes(permission));
+              const sections = [
+                { id: 'users' as const, title: 'Users', description: 'Workspace accounts and access', visible: can('view-users'), icon: UsersRound },
+                { id: 'roles' as const, title: 'Roles', description: 'Roles and permissions', visible: can('view-roles'), icon: ShieldCheck },
+                { id: 'telegram-settings' as const, title: 'Telegram', description: 'Production alerts and recipients', visible: isAdmin, icon: Bell },
+                { id: 'calendar-settings' as const, title: 'Calendar Settings', description: 'Calendar text and appearance', visible: can('view-settings'), icon: Calendar },
+                { id: 'activity-log' as const, title: 'Activity Log', description: 'Workspace activity and sign-ins', visible: isAdmin, icon: Clock },
+              ].filter(section => section.visible);
+              return sections.length > 0 && <section aria-label="Workspace administration" className="space-y-3" data-ui-aria-label="copy-8001ed782c5c"><h3 className="px-1 text-sm font-semibold" data-ui-copy="copy-2abc1790b0bc">Workspace administration</h3><div className="overflow-hidden rounded-2xl border border-zinc-500/20 divide-y divide-zinc-500/15">{sections.map(section => <button key={section.id} type="button" onClick={() => onOpenWorkspaceAdmin(section.id)} className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-zinc-500/10"><section.icon size={18} className="shrink-0 text-zinc-400"/><div className="flex-1"><span className="block text-sm font-medium" data-ui-label={section.title}>{section.title}</span><span className="text-xs text-zinc-500" data-ui-label={section.description}>{section.description}</span></div><ChevronRight size={16} className="text-zinc-500"/></button>)}</div></section>;
+            })()}
             {/* GROUP A: GENERAL */}
             <div className="space-y-2">
-              <div className="rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/60 shadow-sm">
+              <div className="rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/60 shadow-sm">
                 <button type="button" onClick={onOpenBranding} className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white">Branding Presentation access</h4><p className="text-[11px] text-zinc-500">Workspace super admins; clients use presentation links</p></div><ChevronRight size={16} className="text-zinc-400" />
+                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-973d30742dc6">Branding Presentation access</h4><p className="text-[11px] text-zinc-500" data-ui-copy="copy-d054b4891c2c">Workspace super admins; clients use presentation links</p></div><ChevronRight size={16} className="text-zinc-400" />
                 </button>
                 <button type="button" onClick={onOpenReport} className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white">Monthly Report access</h4><p className="text-[11px] text-zinc-500">Shared reporting workspace for signed-in users</p></div><ChevronRight size={16} className="text-zinc-400" />
+                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-0209ebfdd72a">Monthly Report access</h4><p className="text-[11px] text-zinc-500" data-ui-copy="copy-b5ba5f0aa344">Shared reporting workspace for signed-in users</p></div><ChevronRight size={16} className="text-zinc-400" />
                 </button>
                 {(account?.accountType === 'super-admin' || account?.permissions.includes('view-users') || account?.permissions.includes('view-roles')) && <button type="button" onClick={() => { setBriefAccessPage(null); setActiveSubScreen('social-brief-access'); }} className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white">Social Media Brief access</h4><p className="text-[11px] text-zinc-500">Manage users and roles for client briefs</p></div><ChevronRight size={16} className="text-zinc-400" />
+                  <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-688044b2c14f">Social Media Brief access</h4><p className="text-[11px] text-zinc-500" data-ui-copy="copy-59746dc5d2ac">Manage users and roles for client briefs</p></div><ChevronRight size={16} className="text-zinc-400" />
                 </button>}
                 
                 {/* Row: Language */}
@@ -523,13 +526,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <Globe size={17} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Language</h4>
-                      <p className="text-[11px] text-zinc-500">Studio interface localization</p>
+                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-6659c6b734f0">Language</h4>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-b5ebf341cc21">Studio interface localization</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-medium text-zinc-400">
-                      {language === 'en' ? 'English (US)' : language === 'ku_sorani' ? 'کوردی' : language === 'ku_badini' ? 'بادینی' : 'العربية'}
+                      {language === 'en' ? <span data-ui-copy="copy-0fb17f5efe43">{"English (US)"}</span> : language === 'ku_sorani' ? 'کوردی' : language === 'ku_badini' ? 'بادینی' : 'العربية'}
                     </span>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
@@ -545,14 +548,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <Bell size={17} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Notifications</h4>
-                      <p className="text-[11px] text-zinc-500">Calendar deadlines & agency dispatches</p>
+                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-410d87c24823">Notifications</h4>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-a2b004317748">Calendar deadlines & agency dispatches</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-mono font-bold">
-                      {activeNotificationCount} Active
-                    </span>
+                      {activeNotificationCount}<span data-ui-copy="copy-ccddfeffdc63">Active
+                    </span></span>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
@@ -561,7 +564,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             {/* GROUP B: ACCOUNT & SECURITY */}
             <div className="space-y-2">
-              <div className="rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/60 shadow-sm">
+              <div className="rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/60 shadow-sm">
                 
                 {/* Row: Security */}
                 <button
@@ -573,12 +576,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <Lock size={17} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Security</h4>
-                      <p className="text-[11px] text-zinc-500">Password, active sessions & TLS status</p>
+                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-ac711d92f2f5">Security</h4>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-3bd1435fd4e3">Password, active sessions & TLS status</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono text-emerald-500 font-bold">VERIFIED</span>
+                    <span className="text-[10px] font-mono text-emerald-500 font-bold" data-ui-copy="copy-dd68f4d2e9f8">VERIFIED</span>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
@@ -593,12 +596,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <ShieldCheck size={17} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Privacy</h4>
-                      <p className="text-[11px] text-zinc-500">Online status, read receipts & visibility</p>
+                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-fda39951d1c2">Privacy</h4>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-6188f6b1ca03">Online status, read receipts & visibility</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-zinc-400">Configured</span>
+                    <span className="text-[11px] font-medium text-zinc-400" data-ui-copy="copy-b429953bd5b4">Configured</span>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
@@ -613,12 +616,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <KeyRound size={17} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Role & Permissions</h4>
-                      <p className="text-[11px] text-zinc-500">Staff owner authorization matrix</p>
+                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-4e2dbb09f2fa">Role & Permissions</h4>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-89c78b93bfb1">Staff owner authorization matrix</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-mono font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-mono font-bold" data-ui-copy="copy-6318b71dcd22">
                       OWNER
                     </span>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
@@ -629,7 +632,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             {/* GROUP C: VIOLA WORKSPACE */}
             <div className="space-y-2">
-              <div className="rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/60 shadow-sm">
+              <div className="rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/60 shadow-sm">
                 
                 {/* Row: People & Access Desk */}
                 <button
@@ -641,8 +644,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <UsersRound size={17} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white">People & Access Desk</h4>
-                      <p className="text-[11px] text-zinc-500">Manage user roles, overrides & group memberships</p>
+                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-d6a9042e78d1">People & Access Desk</h4>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-712a3eaa81bc">Manage user roles, overrides & group memberships</p>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
@@ -654,7 +657,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center"><KeyRound size={17} /></div>
-                    <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white">Password Manager</h4><p className="text-[11px] text-zinc-500">Open saved vault references for studio accounts</p></div>
+                    <div><h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-3b5fdfece8df">Password Manager</h4><p className="text-[11px] text-zinc-500" data-ui-copy="copy-4b29f9c2da06">Open saved vault references for studio accounts</p></div>
                   </div>
                   <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
                 </button>
@@ -669,12 +672,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <CalendarClock size={17} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Scheduled Deliveries</h4>
-                      <p className="text-[11px] text-zinc-500">Pending automated delivery queue</p>
+                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-fce02e0ce3d5">Scheduled Deliveries</h4>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-0f73f77a909b">Pending automated delivery queue</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-zinc-400">1 Pending</span>
+                    <span className="text-[11px] font-medium text-zinc-400" data-ui-copy="copy-4cd4c9c8e025">1 Pending</span>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
@@ -691,12 +694,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <Calendar size={17} />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Daily Routine & Calendar</h4>
-                        <p className="text-[11px] text-zinc-500">Scheduled studio agenda, deadlines & milestones</p>
+                        <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-9210cec39cd8">Daily Routine & Calendar</h4>
+                        <p className="text-[11px] text-zinc-500" data-ui-copy="copy-1824382c7270">Scheduled studio agenda, deadlines & milestones</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md" data-ui-copy="copy-0b7d10912d3f">
                         AGENDA
                       </span>
                       <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
@@ -714,13 +717,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <Database size={17} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Cache & Offline Storage</h4>
-                      <p className="text-[11px] text-zinc-500">Downloaded media, local SQLite cache</p>
+                      <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-a1c6c6fa422a">Cache & Offline Storage</h4>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-9fcb6b0f1989">Downloaded media, local SQLite cache</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-[11px] text-zinc-400">
-                      {cacheCleared ? '0 KB' : '61.7 MB'}
+                      {cacheCleared ? <span data-ui-copy="copy-872eaf963ccc">{"0 KB"}</span> : <span data-ui-copy="copy-67b543b68162">{"61.7 MB"}</span>}
                     </span>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
@@ -737,8 +740,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <Sparkles size={17} />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Viola Onboarding Experience</h4>
-                        <p className="text-[11px] text-zinc-500">Replay the 5-step guided setup & domain selection</p>
+                        <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-bad60032f41b">Viola Onboarding Experience</h4>
+                        <p className="text-[11px] text-zinc-500" data-ui-copy="copy-c39fbeaadbc8">Replay the 5-step guided setup & domain selection</p>
                       </div>
                     </div>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
@@ -754,9 +757,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="w-full p-4 rounded-2xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 active:bg-rose-500/15 text-rose-500 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
               >
                 <LogOut size={16} />
-                <span>Log Out</span>
+                <span data-ui-copy="copy-2842ef6eabb2">Log Out</span>
               </button>
             </div>
+            {onOpenSocial && <button type="button" onClick={onOpenSocial} className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white p-4 text-left transition-colors hover:bg-zinc-50 dark:border-zinc-800/80 dark:bg-[var(--ui-color-bc254dc297,#141819)] dark:hover:bg-zinc-800/50">
+              <Globe size={18} className="shrink-0 text-zinc-400" />
+              <div className="flex-1"><span className="block text-sm font-semibold" data-ui-copy="copy-ec7ab5cd7185">Viola Social Media</span><span className="text-xs text-zinc-500" data-ui-copy="copy-b98d3bf48375">Official channels and profiles</span></div>
+              <ChevronRight size={16} className="text-zinc-400" />
+            </button>}
           </>
         )}
 
@@ -765,12 +773,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'appearance' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-48b893725beb">
                   Theme Preference
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500" data-ui-copy="copy-7ed71df34ad0">
                   Choose your interface theme. System default automatically adapts with your OS setting.
                 </p>
               </div>
@@ -804,19 +812,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       onClick={() => handleThemeChange(item.id)}
                       className={`w-full p-4 rounded-2xl border text-left flex items-start justify-between transition-all ${
                         isSelected
-                          ? 'border-[#f4e8be] bg-[#f4e8be]/10 dark:bg-[#f4e8be]/15 shadow-sm'
+                          ? 'border-[var(--workspace-primary,#f4e8be)] bg-[var(--workspace-primary,#f4e8be)]/10 dark:bg-[var(--workspace-primary,#f4e8be)]/15 shadow-sm'
                           : 'border-zinc-200/80 dark:border-zinc-800/80 hover:bg-zinc-50 dark:hover:bg-zinc-800/40'
                       }`}
                     >
                       <div className="flex items-start gap-3.5">
-                        <div className={`p-2.5 rounded-xl ${isSelected ? 'bg-[#f4e8be] text-zinc-950 font-bold' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'}`}>
+                        <div className={`p-2.5 rounded-xl ${isSelected ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 font-bold' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'}`}>
                           <Icon size={18} />
                         </div>
                         <div>
                           <h4 className="text-xs font-bold text-zinc-950 dark:text-white flex items-center gap-2">
                             {item.title}
                             {isSelected && (
-                              <span className="px-2 py-0.5 rounded-md bg-[#f4e8be]/30 text-amber-900 dark:text-[#f4e8be] text-[10px] font-mono font-bold">
+                              <span className="px-2 py-0.5 rounded-md bg-[var(--workspace-primary,#f4e8be)]/30 text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)] text-[10px] font-mono font-bold" data-ui-copy="copy-01489bf50452">
                                 ACTIVE
                               </span>
                             )}
@@ -828,7 +836,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       </div>
                       <div className={`w-5 h-5 rounded-full border flex items-center justify-center mt-0.5 ${
                         isSelected
-                          ? 'border-[#f4e8be] bg-[#f4e8be] text-zinc-950'
+                          ? 'border-[var(--workspace-primary,#f4e8be)] bg-[var(--workspace-primary,#f4e8be)] text-zinc-950'
                           : 'border-zinc-300 dark:border-zinc-700'
                       }`}>
                         {isSelected && <Check size={12} strokeWidth={3} />}
@@ -846,12 +854,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'language' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-41de922bbee4">
                   Interface Language
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500" data-ui-copy="copy-d668c7f81326">
                   Select your primary language for studio menus, client briefs, and typography displays.
                 </p>
               </div>
@@ -905,12 +913,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'notifications' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-5">
               <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-b5c17b7d6479">
                   Notification Delivery Settings
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500" data-ui-copy="copy-ff93eff83470">
                   Control push notifications and alert sounds across your active devices.
                 </p>
               </div>
@@ -950,7 +958,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       className="p-3.5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-zinc-50/50 dark:bg-zinc-900/40 flex items-center justify-between gap-4"
                     >
                       <div className="space-y-0.5">
-                        <h4 className="text-xs font-bold text-zinc-950 dark:text-white">{item.title}</h4>
+                        <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-label={item.title}>{item.title}</h4>
                         <p className="text-[11px] text-zinc-500 leading-relaxed">{item.desc}</p>
                       </div>
 
@@ -985,15 +993,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {activeSubScreen === 'security' && (
           <div className="space-y-4">
             {/* Change Password Card */}
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
                     <KeyRound size={18} />
                   </div>
                   <div>
-                    <h3 className="text-xs font-bold text-zinc-950 dark:text-white">Account Password</h3>
-                    <p className="text-[11px] text-zinc-500">Update your account password</p>
+                    <h3 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-d82258233c0d">Account Password</h3>
+                    <p className="text-[11px] text-zinc-500" data-ui-copy="copy-6444b53b69f8">Update your account password</p>
                   </div>
                 </div>
                 <button
@@ -1002,7 +1010,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   className="px-3.5 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm"
                 >
                   <Lock size={13} />
-                  <span>Change Password</span>
+                  <span data-ui-copy="copy-f7927bab0dfd">Change Password</span>
                 </button>
               </div>
             </div>
@@ -1012,31 +1020,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                   <ShieldCheck size={20} />
-                  <h3 className="font-bold text-xs uppercase tracking-wider font-mono">
+                  <h3 className="font-bold text-xs uppercase tracking-wider font-mono" data-ui-copy="copy-504bae7e745c">
                     Zero-Knowledge Node Security
                   </h3>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold" data-ui-copy="copy-01489bf50452">
                   ACTIVE
                 </span>
               </div>
-              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed" data-ui-copy="copy-cff6b154a4d8">
                 Sessions use cryptographically signed ephemeral tokens. Agency data and client briefs travel over TLS 1.3 with AES-256-GCM symmetric ciphers.
               </p>
               <div className="p-3 rounded-xl bg-black/5 dark:bg-black/30 border border-emerald-500/10 text-[10px] font-mono text-zinc-500 dark:text-zinc-400 space-y-1">
-                <div>PROTOCOL: TLS 1.3 / ECDHE-RSA-AES256-GCM-SHA384</div>
-                <div>NODE VERIFICATION: verified_mesh_erbil_01</div>
-                <div>KEY ROTATION: Automated 72h cycle</div>
+                <div data-ui-copy="copy-9a443a7c49a6">PROTOCOL: TLS 1.3 / ECDHE-RSA-AES256-GCM-SHA384</div>
+                <div data-ui-copy="copy-a74218a3a1c9">NODE VERIFICATION: verified_mesh_erbil_01</div>
+                <div data-ui-copy="copy-9f211b08a43d">KEY ROTATION: Automated 72h cycle</div>
               </div>
             </div>
 
             {/* Active Sessions */}
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-3">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400" data-ui-copy="copy-640d8f714aad">
                   Active Sessions
                 </h3>
-                <span className="text-[10px] font-mono text-zinc-400">2 Devices Connected</span>
+                <span className="text-[10px] font-mono text-zinc-400" data-ui-copy="copy-080b8c4ca907">2 Devices Connected</span>
               </div>
 
               <div className="space-y-2.5">
@@ -1053,7 +1061,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <div className="flex items-center gap-2">
                           <h4 className="text-xs font-bold text-zinc-950 dark:text-white">{sess.device}</h4>
                           {sess.isCurrent && (
-                            <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-mono font-bold">
+                            <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-mono font-bold" data-ui-copy="copy-d3dc65d2a83c">
                               THIS DEVICE
                             </span>
                           )}
@@ -1073,12 +1081,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'change-password' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-f7927bab0dfd">
                   Change Password
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500" data-ui-copy="copy-90956cbdfd87">
                   Enter your current password followed by a secure new password of at least 8 characters.
                 </p>
               </div>
@@ -1093,14 +1101,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {passwordSuccess && (
                 <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 text-xs font-medium flex items-center gap-2">
                   <CheckCircle2 size={16} className="flex-shrink-0" />
-                  <span>Password updated successfully! Redirecting...</span>
+                  <span data-ui-copy="copy-70fb58c4b858">Password updated successfully! Redirecting...</span>
                 </div>
               )}
 
               <form onSubmit={handleChangePasswordSubmit} className="space-y-3.5">
                 {/* Current Password */}
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-fd897c1b1a56">
                     Current Password
                   </label>
                   <div className="relative">
@@ -1109,7 +1117,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       value={passwordForm.currentPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
                       placeholder="••••••••••••"
-                      className="w-full px-4 py-2.5 pr-10 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                      className="w-full px-4 py-2.5 pr-10 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30" data-ui-placeholder="copy-02171b30b99f"
                     />
                     <button
                       type="button"
@@ -1123,7 +1131,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
                 {/* New Password */}
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-f67cc14f2a99">
                     New Password (min 8 characters)
                   </label>
                   <div className="relative">
@@ -1132,7 +1140,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       value={passwordForm.newPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
                       placeholder="••••••••••••"
-                      className="w-full px-4 py-2.5 pr-10 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                      className="w-full px-4 py-2.5 pr-10 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30" data-ui-placeholder="copy-02171b30b99f"
                     />
                     <button
                       type="button"
@@ -1149,7 +1157,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <div className={`h-1 flex-1 rounded-full ${passwordForm.newPassword.length >= 12 ? 'bg-emerald-500' : 'bg-zinc-200 dark:bg-zinc-800'}`} />
                       <div className={`h-1 flex-1 rounded-full ${passwordForm.newPassword.length >= 14 ? 'bg-emerald-500' : 'bg-zinc-200 dark:bg-zinc-800'}`} />
                       <span className="text-[10px] font-mono text-zinc-400 ml-1">
-                        {passwordForm.newPassword.length >= 12 ? 'Strong' : passwordForm.newPassword.length >= 8 ? 'Good' : 'Too short'}
+                        {passwordForm.newPassword.length >= 12 ? <span data-ui-copy="copy-a349c43a5e06">{"Strong"}</span> : passwordForm.newPassword.length >= 8 ? <span data-ui-copy="copy-0e8856b2b881">{"Good"}</span> : <span data-ui-copy="copy-884544704949">{"Too short"}</span>}
                       </span>
                     </div>
                   )}
@@ -1157,7 +1165,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
                 {/* Confirm New Password */}
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-c91dbea35481">
                     Confirm New Password
                   </label>
                   <div className="relative">
@@ -1166,7 +1174,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       value={passwordForm.confirmPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
                       placeholder="••••••••••••"
-                      className="w-full px-4 py-2.5 pr-10 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                      className="w-full px-4 py-2.5 pr-10 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30" data-ui-placeholder="copy-02171b30b99f"
                     />
                     <button
                       type="button"
@@ -1183,7 +1191,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     type="button"
                     onClick={() => setActiveSubScreen('security')}
                     className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                  >
+                   data-ui-copy="copy-da646145f809">
                     Cancel
                   </button>
                   <button
@@ -1194,12 +1202,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     {isChangingPassword ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
-                        <span>Updating Password...</span>
+                        <span data-ui-copy="copy-eafb9f3b851b">Updating Password...</span>
                       </>
                     ) : (
                       <>
                         <Lock size={14} />
-                        <span>Change Password</span>
+                        <span data-ui-copy="copy-f7927bab0dfd">Change Password</span>
                       </>
                     )}
                   </button>
@@ -1214,12 +1222,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'privacy' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-96b1ec16087d">
                   Privacy Settings
                 </h3>
-                <p className="text-xs text-zinc-500 leading-relaxed">
+                <p className="text-xs text-zinc-500 leading-relaxed" data-ui-copy="copy-2ae5d3a1ec8f">
                   Control how your activity and profile information appear to other Viola users across the studio.
                 </p>
               </div>
@@ -1228,8 +1236,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {/* Online Status Toggle */}
                 <div className="p-3.5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-zinc-50/50 dark:bg-zinc-900/40 flex items-center justify-between gap-4">
                   <div className="space-y-0.5">
-                    <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Online Status</h4>
-                    <p className="text-[11px] text-zinc-500">
+                    <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-493657fe69e2">Online Status</h4>
+                    <p className="text-[11px] text-zinc-500" data-ui-copy="copy-cd0be4ae218c">
                       Show green active dot when you are actively inside Viola
                     </p>
                   </div>
@@ -1239,7 +1247,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 cursor-pointer p-0.5 ${
                       privacy.onlineStatus ? 'bg-amber-500' : 'bg-zinc-300 dark:bg-zinc-700'
                     }`}
-                    aria-label="Online Status"
+                    aria-label="Online Status" data-ui-aria-label="copy-2f7cb2e9816a"
                   >
                     <span
                       className={`block w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
@@ -1259,11 +1267,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'social-brief-access' && (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141819] p-5 space-y-3">
-              <p className="text-sm text-zinc-600 dark:text-zinc-300">Give a role the “Manage Social Media Briefs” permission, then assign that role to the appropriate workspace users.</p>
+            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 space-y-3">
+              <p className="text-sm text-zinc-600 dark:text-zinc-300" data-ui-copy="copy-a8f016d461f4">Give a role the “Manage Social Media Briefs” permission, then assign that role to the appropriate workspace users.</p>
               <div className="flex flex-wrap gap-2">
-                {(account?.accountType === 'super-admin' || account?.permissions.includes('view-users')) && <button type="button" onClick={() => setBriefAccessPage('users')} className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm font-semibold">Manage users</button>}
-                {(account?.accountType === 'super-admin' || account?.permissions.includes('view-roles')) && <button type="button" onClick={() => setBriefAccessPage('roles')} className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm font-semibold">Manage roles</button>}
+                {(account?.accountType === 'super-admin' || account?.permissions.includes('view-users')) && <button type="button" onClick={() => setBriefAccessPage('users')} className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm font-semibold" data-ui-copy="copy-a34d3e4f4e79">Manage users</button>}
+                {(account?.accountType === 'super-admin' || account?.permissions.includes('view-roles')) && <button type="button" onClick={() => setBriefAccessPage('roles')} className="px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm font-semibold" data-ui-copy="copy-5be16de9a4e4">Manage roles</button>}
               </div>
             </div>
             {briefAccessPage && <iframe key={briefAccessPage} title={briefAccessPage === 'users' ? 'Workspace users' : 'Workspace roles'} src={`/clients-calendar/${briefAccessPage}`} className="w-full h-[65vh] min-h-[360px] border-0 rounded-2xl bg-white" />}
@@ -1271,22 +1279,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
         {activeSubScreen === 'permissions' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/80 pb-3.5">
                 <div>
-                  <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400">
+                  <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400" data-ui-copy="copy-da4293990d1e">
                     Staff Owner Matrix
                   </h3>
-                  <p className="text-xs text-zinc-500 mt-0.5">Full Studio Administrative Rights</p>
+                  <p className="text-xs text-zinc-500 mt-0.5" data-ui-copy="copy-bef70657e925">Full Studio Administrative Rights</p>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold">
+                <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold" data-ui-copy="copy-3dc7d24d2212">
                   CREATIVE DIRECTOR
                 </span>
               </div>
 
               <div className="space-y-3 pt-1">
                 <div className="space-y-2">
-                  <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider">
+                  <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider" data-ui-copy="copy-19cb08e29c27">
                     Authorized Scope
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1311,7 +1319,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                <div className="p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed" data-ui-copy="copy-8036419bc6f8">
                   Permissions are determined by the agency master node. Regular studio members cannot modify their own authorization tier.
                 </div>
               </div>
@@ -1324,12 +1332,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'cache' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-d1d72f5e308d">
                   Cache & Local Storage
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500" data-ui-copy="copy-9a4b2bbbb495">
                   Manage locally cached media files and cloud UDrive buffers.
                 </p>
               </div>
@@ -1337,46 +1345,46 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {cacheToast && (
                 <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 text-xs font-medium flex items-center gap-2">
                   <CheckCircle2 size={16} />
-                  <span>Local storage and offline media cache successfully cleared!</span>
+                  <span data-ui-copy="copy-cc282d20f462">Local storage and offline media cache successfully cleared!</span>
                 </div>
               )}
 
               <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-3">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-zinc-600 dark:text-zinc-400">Offline Cached Assets</span>
+                  <span className="text-zinc-600 dark:text-zinc-400" data-ui-copy="copy-23ec4448b8e3">Offline Cached Assets</span>
                   <span className="font-mono text-zinc-950 dark:text-white font-bold">
-                    {cacheCleared ? '0 KB' : '1.2 MB'}
+                    {cacheCleared ? <span data-ui-copy="copy-872eaf963ccc">{"0 KB"}</span> : <span data-ui-copy="copy-4f338d3c93af">{"1.2 MB"}</span>}
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-zinc-600 dark:text-zinc-400">Downloaded 4K Production Media</span>
+                  <span className="text-zinc-600 dark:text-zinc-400" data-ui-copy="copy-0eb241914fa7">Downloaded 4K Production Media</span>
                   <span className="font-mono text-zinc-950 dark:text-white font-bold">
-                    {cacheCleared ? '0 MB' : '48.5 MB'}
+                    {cacheCleared ? <span data-ui-copy="copy-2c1a6230d452">{"0 MB"}</span> : <span data-ui-copy="copy-ae4eff5b2b7d">{"48.5 MB"}</span>}
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-zinc-600 dark:text-zinc-400">Cloud UDrive Chunk Buffers</span>
+                  <span className="text-zinc-600 dark:text-zinc-400" data-ui-copy="copy-bf4caa29ce75">Cloud UDrive Chunk Buffers</span>
                   <span className="font-mono text-zinc-950 dark:text-white font-bold">
-                    {cacheCleared ? '0 MB' : '12.0 MB'}
+                    {cacheCleared ? <span data-ui-copy="copy-2c1a6230d452">{"0 MB"}</span> : <span data-ui-copy="copy-d4e4ea239a91">{"12.0 MB"}</span>}
                   </span>
                 </div>
                 <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 flex justify-between items-center text-xs font-bold">
-                  <span className="text-zinc-800 dark:text-zinc-200">Total Storage Consumed</span>
+                  <span className="text-zinc-800 dark:text-zinc-200" data-ui-copy="copy-b6fb3655735a">Total Storage Consumed</span>
                   <span className="font-mono text-amber-500">
-                    {cacheCleared ? '0 KB' : '61.7 MB'}
+                    {cacheCleared ? <span data-ui-copy="copy-872eaf963ccc">{"0 KB"}</span> : <span data-ui-copy="copy-67b543b68162">{"61.7 MB"}</span>}
                   </span>
                 </div>
               </div>
 
               <div className="pt-2 flex flex-col items-center justify-center gap-2.5">
                 <span className="text-[11px] text-zinc-500">
-                  {cacheCleared ? 'Storage flushed successfully' : 'Tap below to trigger satisfying deletion:'}
+                  {cacheCleared ? <span data-ui-copy="copy-29bfe1d4bfdc">{"Storage flushed successfully"}</span> : <span data-ui-copy="copy-49cff967ba4d">{"Tap below to trigger satisfying deletion:"}</span>}
                 </span>
 
                 {cacheCleared ? (
                   <div className="w-full py-2.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-400 font-bold text-xs flex items-center justify-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-500" />
-                    <span>Cache is Clean (0 KB)</span>
+                    <span data-ui-copy="copy-ee47e43b15a0">Cache is Clean (0 KB)</span>
                   </div>
                 ) : (
                   <SatisfyingDeleteButton
@@ -1391,25 +1399,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             {/* Satisfying Delete Animation Sandbox Card */}
-            <div className="rounded-[28px] border border-purple-500/20 bg-purple-500/5 dark:bg-[#120B1F] p-5 sm:p-6 shadow-sm space-y-3">
+            <div className="rounded-[28px] border border-purple-500/20 bg-purple-500/5 dark:bg-[var(--ui-color-cbc8c1c34b,#120B1F)] p-5 sm:p-6 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-purple-400">
+                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-purple-400" data-ui-copy="copy-d3a5e0349af3">
                     Satisfying Delete Animation
                   </h4>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5" data-ui-copy="copy-0c24f7dda355">
                     Matches the video animation: lid tilts, text gets sucked in, morphs to circle with tracing ring &amp; checkmark pop.
                   </p>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30" data-ui-copy="copy-b97f376dc61a">
                   INTERACTIVE
                 </span>
               </div>
 
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-black/40 border border-white/10">
                 <div className="text-left space-y-1">
-                  <div className="text-xs font-bold text-white">Interactive Test Button</div>
-                  <div className="text-[11px] text-zinc-400">Tap to test the animation sequence anytime.</div>
+                  <div className="text-xs font-bold text-white" data-ui-copy="copy-d952c79fdd17">Interactive Test Button</div>
+                  <div className="text-[11px] text-zinc-400" data-ui-copy="copy-3b002d988426">Tap to test the animation sequence anytime.</div>
                 </div>
                 <SatisfyingDeleteButton
                   label="Delete"
@@ -1423,25 +1431,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             {/* Satisfying Download Animation Showcase Card (Matching the user video) */}
-            <div className="rounded-[28px] border border-sky-500/20 bg-sky-500/5 dark:bg-[#0C1520] p-5 sm:p-6 shadow-sm space-y-3">
+            <div className="rounded-[28px] border border-sky-500/20 bg-sky-500/5 dark:bg-[var(--ui-color-dbf8d6bc5d,#0C1520)] p-5 sm:p-6 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-sky-400">
+                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-sky-400" data-ui-copy="copy-fc749c9eab6e">
                     Satisfying Asset Download Animation
                   </h4>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5" data-ui-copy="copy-a02a8895c6d2">
                     Matches the video reference: Dark capsule with blue knob, expanding liquid progress bar with live percentage, arrow rider, and green checkmark &quot;Done&quot; finish.
                   </p>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30" data-ui-copy="copy-0b2022252717">
                   NEW INTERACTION
                 </span>
               </div>
 
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-black/40 border border-white/10">
                 <div className="text-left space-y-1">
-                  <div className="text-xs font-bold text-white">Interactive Download Button</div>
-                  <div className="text-[11px] text-zinc-400">Tap to test the exact download animation anytime.</div>
+                  <div className="text-xs font-bold text-white" data-ui-copy="copy-df2cbd474ec2">Interactive Download Button</div>
+                  <div className="text-[11px] text-zinc-400" data-ui-copy="copy-0511c76614cf">Tap to test the exact download animation anytime.</div>
                 </div>
                 <SatisfyingDownloadButton
                   fileName="Viola_Brand_Package_2026.zip"
@@ -1462,12 +1470,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'scheduled' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-0696cc318412">
                   Scheduled Automated Queue
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500" data-ui-copy="copy-73f8fe06bc2e">
                   Client deliverables queued for automatic dispatch.
                 </p>
               </div>
@@ -1475,13 +1483,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="space-y-3">
                 <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-start justify-between gap-4">
                   <div className="space-y-1">
-                    <span className="text-[10px] font-mono font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded" data-ui-copy="copy-6158da5362b0">
                       DISPATCH: SEP 22, 11:00 AM
                     </span>
-                    <h4 className="text-xs font-bold text-zinc-900 dark:text-white mt-1">
+                    <h4 className="text-xs font-bold text-zinc-900 dark:text-white mt-1" data-ui-copy="copy-9d2b9611887a">
                       Smart City billboard lighting & print approval checklist
                     </h4>
-                    <p className="text-[11px] text-zinc-500 font-mono">
+                    <p className="text-[11px] text-zinc-500 font-mono" data-ui-copy="copy-d8941767a935">
                       Delivery: Smart City client workspace
                     </p>
                   </div>
@@ -1491,7 +1499,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       setTimeout(() => setSaveToast(null), 2500);
                     }}
                     className="text-zinc-400 hover:text-rose-500 p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                    title="Cancel scheduled dispatch"
+                    title="Cancel scheduled dispatch" data-ui-title="copy-e756135ac0e2"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -1506,12 +1514,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'people' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#141819] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
               <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-d6a9042e78d1">
                   People & Access Desk
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500" data-ui-copy="copy-8177ea42bea5">
                   Owner control plane: team members, assigned clients & feature permissions.
                 </p>
               </div>
@@ -1550,9 +1558,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* =========================================================================
           EDIT PERSONAL INFORMATION POPUP MODAL ("OPEN THE BOX")
       ========================================================================== */}
+      {bannerCrop && <BannerCrop source={bannerCrop} ratio={coverRef.current ? coverRef.current.clientWidth / coverRef.current.clientHeight : 8} onCancel={() => setBannerCrop(null)} onApply={image => { handleBannerChange(image); setBannerCrop(null); }} />}
       {isEditing && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141819] border border-zinc-200/80 dark:border-zinc-800/80 rounded-[28px] w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
+          <div className="profile-edit-dialog bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/80 pb-3.5">
               <div className="flex items-center gap-3">
@@ -1560,16 +1569,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <Edit3 size={18} />
                 </div>
                 <div>
-                  <h3 className="font-display font-extrabold text-base text-zinc-950 dark:text-white">
-                    Edit Personal Information
+                  <h3 className="font-display font-extrabold text-base text-zinc-950 dark:text-white" data-ui-copy="copy-09377cd08b41">
+                    Edit profile
                   </h3>
-                  <p className="text-[11px] text-zinc-500">Update your agency credentials & public contact info</p>
+                  <p className="text-[11px] text-zinc-500" data-ui-copy="copy-10ae1b048a5b">Your name and contact details.</p>
                 </div>
               </div>
               <button
                 onClick={handleCancelEdit}
                 className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                aria-label="Close dialog"
+                aria-label="Close dialog" data-ui-aria-label="copy-4a7f908cc78a"
               >
                 <X size={16} />
               </button>
@@ -1577,21 +1586,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             <div className="space-y-2 rounded-2xl border border-zinc-200/60 dark:border-zinc-800/60 p-3.5">
               <div className="flex items-center justify-between gap-3">
-                <h4 className="text-xs font-bold text-zinc-900 dark:text-white">Profile background</h4>
-                <button type="button" onClick={() => bannerInputRef.current?.click()} className="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-200/70 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold transition-colors">
+                <h4 className="text-xs font-bold text-zinc-900 dark:text-white" data-ui-copy="copy-62cd6be4e1fd">Profile background</h4>
+                <button type="button" onClick={() => bannerInputRef.current?.click()} className="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-200/70 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold transition-colors" data-ui-copy="copy-af862e45fd7d">
                   Upload image
                 </button>
               </div>
-              <div className="grid grid-cols-4 gap-2" role="group" aria-label="Choose profile background">
-                {[
-                  ['linear-gradient(120deg, #302041 0%, #17151d 54%, #4c3518 100%)', 'Violet & gold'],
-                  ['linear-gradient(120deg, #102b3f 0%, #17202c 55%, #315d66 100%)', 'Ocean'],
-                  ['linear-gradient(120deg, #34251b 0%, #1c1918 55%, #71502c 100%)', 'Warm'],
-                  ['linear-gradient(120deg, #17372e 0%, #151e1b 55%, #395b42 100%)', 'Forest'],
-                ].map(([background, label]) => (
-                  <button key={label} type="button" onClick={() => handleBannerChange(background)} aria-label={label} title={label} className={`h-10 rounded-xl border-2 transition-transform hover:scale-[1.03] ${profileBanner === background ? 'border-amber-400' : 'border-white/10'}`} style={{ background }} />
-                ))}
-              </div>
+
             </div>
 
             {profileError && <p role="alert" className="text-xs text-rose-500">{profileError}</p>}
@@ -1605,15 +1605,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-zinc-900 dark:text-white">Profile Photo</h4>
-                  <p className="text-[11px] text-zinc-500">Visible to team members & clients</p>
+                  <h4 className="text-xs font-bold text-zinc-900 dark:text-white" data-ui-copy="copy-d77706c97ad7">Profile Photo</h4>
+                  <p className="text-[11px] text-zinc-500" data-ui-copy="copy-94eef64e7486">Visible to team members & clients</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAvatarModal(true)}
                 className="px-3 py-1.5 rounded-xl bg-zinc-200/70 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold transition-colors"
-              >
+               data-ui-copy="copy-b3553a85a37b">
                 Change Photo
               </button>
             </div>
@@ -1627,7 +1627,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               className="space-y-3.5"
             >
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-8447712bd9b8">
                   Display Name
                 </label>
                 <input
@@ -1636,45 +1636,45 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   disabled={!canEditAccount}
                   value={editForm.displayName}
                   onChange={(e) => setEditForm({ ...editForm, displayName: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                  placeholder="Your name"
+                  className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary)]/30 focus:border-[var(--workspace-primary)] transition-all"
+                  placeholder="Your name" data-ui-placeholder="copy-6138371c6cfb"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-7aa7e44f38ea">
                     Username
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-zinc-400">@</span>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-zinc-400" data-ui-copy="copy-79f6450bc3a4">@</span>
                     <input
                       type="text"
                       value={editForm.username}
                       onChange={(e) => setEditForm({ ...editForm, username: e.target.value.replace(/^@/, '') })}
-                      className="w-full pl-8 pr-4 py-2.5 rounded-2xl text-xs font-mono font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                      placeholder="Username"
+                      className="w-full pl-8 pr-4 py-2.5 rounded-2xl text-xs font-mono font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary)]/30 focus:border-[var(--workspace-primary)] transition-all"
+                      placeholder="Username" data-ui-placeholder="copy-bc05d1b17ae0"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-9c875cfba763">
                     Job Title
                   </label>
                   <input
                     type="text"
                     value={editForm.jobTitle}
                     onChange={(e) => setEditForm({ ...editForm, jobTitle: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                    placeholder="Job title"
+                    className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary)]/30 focus:border-[var(--workspace-primary)] transition-all"
+                    placeholder="Job title" data-ui-placeholder="copy-586a58411438"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-d05379740a1d">
                     Email Address
                   </label>
                   <input
@@ -1683,27 +1683,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     disabled={!canEditAccount}
                     value={editForm.email}
                     onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                    placeholder="Email address"
+                    className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary)]/30 focus:border-[var(--workspace-primary)] transition-all"
+                    placeholder="Email address" data-ui-placeholder="copy-0c2627fc0cdf"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-e0748ac05e56">
                     Phone Number
                   </label>
                   <input
                     type="text"
                     value={editForm.phone}
                     onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                    placeholder="Phone number"
+                    className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary)]/30 focus:border-[var(--workspace-primary)] transition-all"
+                    placeholder="Phone number" data-ui-placeholder="copy-5c1725773f95"
                   />
                 </div>
               </div>
 
-              <p className="text-[11px] text-zinc-500">Username, job title, phone and background are saved on this device.</p>
-              {!canEditAccount && <p className="text-[11px] text-zinc-500">Your account type can update its photo; contact an administrator to change your name or email.</p>}
+              <p className="text-[11px] text-zinc-500" data-ui-copy="copy-f5748b78f5ca">Profile details sync to your account. Background stays on this device.</p>
+              {!canEditAccount && <p className="text-[11px] text-zinc-500" data-ui-copy="copy-76306aeccb73">Your account type can update its photo; contact an administrator to change your name or email.</p>}
               {/* Action Buttons */}
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
                 <button
@@ -1711,23 +1711,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   onClick={handleCancelEdit}
                   disabled={isSaving}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                >
+                 data-ui-copy="copy-da646145f809">
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs active:scale-95 transition-all flex items-center gap-2 shadow-md shadow-amber-500/20"
+                  className="px-5 py-2 rounded-xl bg-[var(--workspace-primary)] hover:brightness-105 text-zinc-950 font-bold text-xs active:scale-95 transition-all flex items-center gap-2 shadow-sm"
                 >
                   {isSaving ? (
                     <>
                       <div className="w-3.5 h-3.5 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
-                      <span>Saving...</span>
+                      <span data-ui-copy="copy-445a5e1cc3e5">Saving...</span>
                     </>
                   ) : (
                     <>
                       <Check size={14} strokeWidth={2.5} />
-                      <span>Save Changes</span>
+                      <span data-ui-copy="copy-8a487fa5198d">Save Changes</span>
                     </>
                   )}
                 </button>
@@ -1742,9 +1742,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       ========================================================================== */}
       {showAvatarModal && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141819] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
-              <h3 className="font-display font-bold text-sm text-zinc-950 dark:text-white">
+              <h3 className="font-display font-bold text-sm text-zinc-950 dark:text-white" data-ui-copy="copy-b114e7a92024">
                 Change Profile Photo
               </h3>
               <button
@@ -1762,7 +1762,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="w-full p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white text-xs font-bold flex items-center gap-3 transition-colors"
               >
                 <Camera size={18} className="text-amber-500" />
-                <span>Take Photo</span>
+                <span data-ui-copy="copy-cd1077b38473">Take Photo</span>
               </button>
 
               <button
@@ -1770,7 +1770,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="w-full p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white text-xs font-bold flex items-center gap-3 transition-colors"
               >
                 <Folder size={18} className="text-indigo-500" />
-                <span>Choose From Library</span>
+                <span data-ui-copy="copy-494efa0aaf21">Choose From Library</span>
               </button>
 
             </div>
@@ -1778,7 +1778,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               onClick={() => setShowAvatarModal(false)}
               className="w-full py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 dark:hover:text-white text-xs font-semibold"
-            >
+             data-ui-copy="copy-da646145f809">
               Cancel
             </button>
           </div>
@@ -1790,16 +1790,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       ========================================================================== */}
       {showLogoutModal && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141819] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-2xl text-center animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-2xl text-center animate-in fade-in zoom-in-95 duration-150">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
               <LogOut size={22} />
             </div>
 
             <div>
-              <h3 className="font-display font-extrabold text-base text-zinc-950 dark:text-white">
+              <h3 className="font-display font-extrabold text-base text-zinc-950 dark:text-white" data-ui-copy="copy-0710a6b88de9">
                 Log out of Viola?
               </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 leading-relaxed">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 leading-relaxed" data-ui-copy="copy-06dea2008b5b">
                 You will need to sign in again to access your workspace and client communication channels.
               </p>
             </div>
@@ -1808,7 +1808,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 onClick={() => setShowLogoutModal(false)}
                 className="py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 font-bold text-xs text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
-              >
+               data-ui-copy="copy-da646145f809">
                 Cancel
               </button>
               <button
@@ -1822,7 +1822,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   }
                 }}
                 className="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow-md shadow-rose-500/20 transition-all"
-              >
+               data-ui-copy="copy-2842ef6eabb2">
                 Log Out
               </button>
             </div>

@@ -63,46 +63,46 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
         <div className="modal-backdrop" onClick={() => !form.processing && onClose()}>
             <div ref={modalRef} className="modal batch-task-modal" role="dialog" aria-modal="true" aria-labelledby="batch-task-title" onClick={event => event.stopPropagation()}>
                 <header className="batch-task-header">
-                    <div className="batch-title-group"><div className="batch-title-icon"><Icon name="layers" size={21} /></div><div><p className="batch-eyebrow">CALENDAR / PLANNING</p><h3 className="modal-title" id="batch-task-title">Add tasks</h3><p className="batch-task-help">Plan work for your team.</p></div></div>
-                    <button type="button" className="btn btn-ghost" aria-label="Close" onClick={onClose} disabled={form.processing}><Icon name="close" /></button>
+                    <div className="batch-title-group"><div className="batch-title-icon"><Icon name="layers" size={21} /></div><div><p className="batch-eyebrow" data-ui-copy="copy-efd9b011c8ca">CALENDAR / PLANNING</p><h3 className="modal-title" id="batch-task-title" data-ui-copy="copy-e0ad4cff77de">Add tasks</h3><p className="batch-task-help" data-ui-copy="copy-8b703b53dbc4">Plan work for your team.</p></div></div>
+                    <button type="button" className="btn btn-ghost" aria-label="Close" onClick={onClose} disabled={form.processing} data-ui-aria-label="copy-fb1381a6cde7"><Icon name="close" /></button>
                 </header>
                 <form onSubmit={submit}>
                     <fieldset disabled={form.processing} className="batch-task-fields">
-                        <div className="batch-section-heading"><div><span className="batch-section-number">01</span><div><h4>Assignment</h4><p>Applies to every task below</p></div></div></div>
+                        <div className="batch-section-heading"><div><span className="batch-section-number" data-ui-copy="copy-365e1b86923f">01</span><div><h4 data-ui-copy="copy-4263c696e279">Assignment</h4><p data-ui-copy="copy-7ac8e0cb61f8">Applies to every task below</p></div></div></div>
                         <div className="batch-task-shared">
-                            <label className="form-group"><span className="form-label">Client</span>
+                            <label className="form-group"><span className="form-label" data-ui-copy="copy-30a102b1bf68">Client</span>
                                 <select autoFocus className="form-select" value={form.data.client_id} onChange={e => form.setData('client_id', e.target.value)} required>
-                                    <option value="">Select client</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
+                                    <option value="" data-ui-copy="copy-3dc0722bfa6b">Select client</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
                                 </select>{errors.client_id && <span className="form-error">{errors.client_id}</span>}
                             </label>
-                            <label className="form-group"><span className="form-label">Employee</span>
+                            <label className="form-group"><span className="form-label" data-ui-copy="copy-0980a2efa458">Employee</span>
                                 <select className="form-select" value={form.data.user_id} onChange={e => form.setData('user_id', e.target.value)} required>
-                                    <option value="">Select employee</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
+                                    <option value="" data-ui-copy="copy-f95de53f50a6">Select employee</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
                                 </select>{errors.user_id && <span className="form-error">{errors.user_id}</span>}
                             </label>
                         </div>
                         {errors.tasks && <p className="form-error" role="alert">{errors.tasks}</p>}
                         {referenceError && <p className="form-error" role="alert">{referenceError}</p>}
-                        <div className="batch-section-heading batch-work-heading"><div><span className="batch-section-number">02</span><div><h4>Tasks</h4><p>Add the details for each task</p></div></div><span className="batch-count">{form.data.tasks.length} {form.data.tasks.length === 1 ? 'task' : 'tasks'}</span></div>
+                        <div className="batch-section-heading batch-work-heading"><div><span className="batch-section-number" data-ui-copy="copy-214499a244d0">02</span><div><h4 data-ui-copy="copy-a65ab9fed5ab">Tasks</h4><p data-ui-copy="copy-7ebd1514cc2d">Add the details for each task</p></div></div><span className="batch-count">{form.data.tasks.length} {form.data.tasks.length === 1 ? <span data-ui-copy="copy-cdae6997c5c5">{"task"}</span> : <span data-ui-copy="copy-4f76427d49eb">{"tasks"}</span>}</span></div>
                         <div className="batch-task-rows">
                             {form.data.tasks.map((row, index) => (
                                 <section key={index} className="batch-task-row" aria-label={`Task ${index + 1}`}>
-                                    <div className="batch-task-row-heading"><h4>Task {String(index + 1).padStart(2, '0')}</h4>
+                                    <div className="batch-task-row-heading"><h4><span data-ui-copy="copy-97f56062b2de">Task </span>{String(index + 1).padStart(2, '0')}</h4>
                                         <button type="button" className="btn btn-ghost btn-sm" disabled={form.data.tasks.length === 1} aria-label={`Remove task ${index + 1}`} onClick={() => {
                                             form.setData(current => ({ ...current, tasks: current.tasks.filter((_, i) => i !== index) })); form.clearErrors();
-                                        }}><Icon name="trash" /> Remove</button></div>
+                                        }}><Icon name="trash" /><span data-ui-copy="copy-c80c546cb090">Remove</span></button></div>
                                     <div className="batch-task-content"><div className="batch-task-details"><TaskFormFields clients={clients} users={users} workTypes={workTypes} showUserSelector={false} showClientSelector={false} showScheduleType={false} fieldPrefix={`Task ${index + 1}`}
                                         form={{ data: row, setData: (key, value) => updateRow(index, key, value), errors: Object.fromEntries(Object.entries(errors).filter(([key]) => key.startsWith(`tasks.${index}.`)).map(([key, value]) => [key.split('.').pop()!, value])) }}
                                         labels={{ prepareDay: settings.calendar_prepare_day_text, postDay: settings.calendar_post_day_text, productionDay: settings.calendar_production_day_text, cgiDay: settings.calendar_cgi_day_text }}
                                         modeColors={{ post: settings.day_color_post, prepare: settings.day_color_prepare, both: settings.calendar_action_button_bg_color, production: settings.day_color_production, cgi: settings.day_color_cgi }} /></div>
                                     <div className="task-reference-form">
-                                        <div className="task-reference-heading"><div><strong>References <span>optional</span></strong><small>Files and links for this task</small></div></div>
-                                        <label className="task-reference-upload"><span className="task-upload-icon"><Icon name="plus" size={18} /></span><span><strong>Add files</strong><small>Images, PDFs and more · 50 MB each</small></span><input type="file" multiple aria-label={`Add files to task ${index + 1}`} onChange={event => { const files = Array.from(event.target.files || []); if (row.files.length + files.length > 10) setReferenceError('Each task can have up to 10 files.'); else { setReferenceError(''); updateReferences(index, { files: [...row.files, ...files] }); } event.target.value = ''; }} /></label>
-                                        {row.files.length > 0 && <ul className="task-reference-list">{row.files.map((file, fileIndex) => <li key={`${file.name}-${fileIndex}`}><span title={file.name}>{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => updateReferences(index, { files: row.files.filter((_, i) => i !== fileIndex) })}>×</button></li>)}</ul>}
+                                        <div className="task-reference-heading"><div><strong><span data-ui-copy="copy-fcc1340658c9">References </span><span data-ui-copy="copy-33bb5ca8e420">optional</span></strong><small data-ui-copy="copy-ad92c5726ec7">Files and links for this task</small></div></div>
+                                        <label className="task-reference-upload"><span className="task-upload-icon"><Icon name="plus" size={18} /></span><span><strong data-ui-copy="copy-4e75094415f4">Add files</strong><small data-ui-copy="copy-8b01ba024c85">Images, PDFs and more · 50 MB each</small></span><input type="file" multiple aria-label={`Add files to task ${index + 1}`} onChange={event => { const files = Array.from(event.target.files || []); if (row.files.length + files.length > 10) setReferenceError('Each task can have up to 10 files.'); else { setReferenceError(''); updateReferences(index, { files: [...row.files, ...files] }); } event.target.value = ''; }} /></label>
+                                        {row.files.length > 0 && <ul className="task-reference-list">{row.files.map((file, fileIndex) => <li key={`${file.name}-${fileIndex}`}><span title={file.name}>{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => updateReferences(index, { files: row.files.filter((_, i) => i !== fileIndex) })} data-ui-copy="copy-6ea937f7a04d">×</button></li>)}</ul>}
                                         {Object.entries(errors).filter(([key]) => key.startsWith(`tasks.${index}.files`)).map(([key, value]) => <p key={key} className="form-error" role="alert">{value}</p>)}
-                                        <div className="task-reference-link-label">Links <span>optional</span></div>
-                                        <div className="task-link-fields">{row.links.map((link, linkIndex) => <div className="task-link-row" key={linkIndex}><input type="url" className="form-input" aria-label={`Link ${linkIndex + 1} for task ${index + 1}`} placeholder="https://…" value={link} onChange={event => updateReferences(index, { links: row.links.map((value, i) => i === linkIndex ? event.target.value : value) })} />{row.links.length > 1 && <button type="button" aria-label={`Remove link ${linkIndex + 1}`} onClick={() => updateReferences(index, { links: row.links.filter((_, i) => i !== linkIndex) })}>×</button>}</div>)}</div>
-                                        <button type="button" className="task-add-link" disabled={row.links.length >= 20} onClick={() => updateReferences(index, { links: [...row.links, ''] })}><Icon name="plus" size={14} /> Add link</button>
+                                        <div className="task-reference-link-label"><span data-ui-copy="copy-a15c16b1e745">Links </span><span data-ui-copy="copy-33bb5ca8e420">optional</span></div>
+                                        <div className="task-link-fields">{row.links.map((link, linkIndex) => <div className="task-link-row" key={linkIndex}><input type="url" className="form-input" aria-label={`Link ${linkIndex + 1} for task ${index + 1}`} placeholder="https://…" value={link} onChange={event => updateReferences(index, { links: row.links.map((value, i) => i === linkIndex ? event.target.value : value) })} data-ui-placeholder="copy-abe4af3f9544" />{row.links.length > 1 && <button type="button" aria-label={`Remove link ${linkIndex + 1}`} onClick={() => updateReferences(index, { links: row.links.filter((_, i) => i !== linkIndex) })} data-ui-copy="copy-6ea937f7a04d">×</button>}</div>)}</div>
+                                        <button type="button" className="task-add-link" disabled={row.links.length >= 20} onClick={() => updateReferences(index, { links: [...row.links, ''] })}><Icon name="plus" size={14} /><span data-ui-copy="copy-b02311a30c2a">Add link</span></button>
                                         {Object.entries(errors).filter(([key]) => key.startsWith(`tasks.${index}.links`)).map(([key, value]) => <p key={key} className="form-error" role="alert">{value}</p>)}
                                     </div></div>
                                 </section>
@@ -110,12 +110,12 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                         </div>
                         <button type="button" className="btn btn-secondary batch-add-row" disabled={form.data.tasks.length >= 50} onClick={() => {
                             form.setData(current => ({ ...current, tasks: [...current.tasks, emptyRow(defaultDate)] }));
-                        }}><Icon name="plus" /> Add task</button>
+                        }}><Icon name="plus" /><span data-ui-copy="copy-fea5af42315f">Add task</span></button>
                     </fieldset>
                     <footer className="modal-actions batch-task-footer">
-                        <span className="batch-task-help">{form.data.tasks.length} {form.data.tasks.length === 1 ? 'task' : 'tasks'}</span>
-                        <button type="button" className="btn btn-secondary" disabled={form.processing} onClick={onClose}>Cancel</button>
-                        <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? 'Saving…' : `Save ${form.data.tasks.length === 1 ? 'Task' : `All ${form.data.tasks.length} Tasks`}`}</button>
+                        <span className="batch-task-help">{form.data.tasks.length} {form.data.tasks.length === 1 ? <span data-ui-copy="copy-cdae6997c5c5">{"task"}</span> : <span data-ui-copy="copy-4f76427d49eb">{"tasks"}</span>}</span>
+                        <button type="button" className="btn btn-secondary" disabled={form.processing} onClick={onClose} data-ui-copy="copy-3693496b1147">Cancel</button>
+                        <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? <span data-ui-copy="copy-ddbe4d4d2bcb">{"Saving…"}</span> : `Save ${form.data.tasks.length === 1 ? 'Task' : `All ${form.data.tasks.length} Tasks`}`}</button>
                     </footer>
                 </form>
             </div>

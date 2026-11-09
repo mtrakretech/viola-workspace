@@ -1,0 +1,418 @@
+{
+  "label-4ba083106f2c": {
+    "text": "Change Font Name",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-db8ddeb9e662": {
+    "text": "Rename and organize brand typefaces",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-c431644bb43d": {
+    "text": "Brand / client",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-c7acf4f49770": {
+    "text": "Current font name",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-83144b18884a": {
+    "text": "New font name",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-9f154b528488": {
+    "text": "Font file (optional)",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-1f436055d821": {
+    "text": "Post Analysis",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-9cbf25c1fe79": {
+    "text": "Record performance for a published post",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-935fa9c54448": {
+    "text": "Post / campaign",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-c78ffe195710": {
+    "text": "Platform",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-2068b81b75d4": {
+    "text": "Reach",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-6777744dafe2": {
+    "text": "Engagements",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-2a932f90172e": {
+    "text": "Insights",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-18c8bd265143": {
+    "text": "Review Google Maps",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-1df241fd8b5e": {
+    "text": "Open the Viola Google review page",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-5935620f47e0": {
+    "text": "Business / location",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-a6ac8e35ee0c": {
+    "text": "Google Maps link",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-b4690aafeb27": {
+    "text": "Rating (1\u20135)",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-2d75d34e5262": {
+    "text": "Review notes",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-5ffb90ceba3d": {
+    "text": "Social Media Brief",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-646d6b70eb50": {
+    "text": "Set the direction for a social campaign",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-ab9bd7584a62": {
+    "text": "Platforms",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-a7d3b9d3567e": {
+    "text": "Audience and objective",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-60f57969ef3c": {
+    "text": "Content direction",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-25658ec354d4": {
+    "text": "Logo Branding Brief",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-d2696c84f986": {
+    "text": "Capture requirements for a visual identity",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-3cfd0ef82258": {
+    "text": "Brand name",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-b44484a0fa28": {
+    "text": "Industry",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-7371b7e7a658": {
+    "text": "Brand personality",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-d4d7677ad1b2": {
+    "text": "Requirements and deliverables",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-fe5c7ff3ab00": {
+    "text": "Monthly Report",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-b165d55e8e53": {
+    "text": "Prepare a client performance summary",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-0c77fe09ab33": {
+    "text": "Client",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-04bf8d834dea": {
+    "text": "Reporting month",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-5003227ba70d": {
+    "text": "Highlights and metrics",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-9a215257e321": {
+    "text": "Report attachment (optional)",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-9157575c56a3": {
+    "text": "Branding Presentation",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-b689610aa7c1": {
+    "text": "Upload a PDF deck with a soundtrack",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-c0a7dc689484": {
+    "text": "Presentation PDF",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-4bb9fdd68a3b": {
+    "text": "Sound / music file",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-f7ed8e02c753": {
+    "text": "Password Manager",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-ba9f483401f4": {
+    "text": "Keep agency and client account access organized",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-de74ac7290dc": {
+    "text": "Inspiration",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-2a9387ebc9df": {
+    "text": "Creative references and moodboards",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-e03f09c823e1": {
+    "text": "Bio Link",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-fcddc8224ebb": {
+    "text": "Browse Viola links and social channels",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-2020631508bc": {
+    "text": "Client Assets",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-ffb2c2d82132": {
+    "text": "Client files and creative assets",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-7a9e8ebed8c6": {
+    "text": "Work Timer",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-3b7388ca6f4f": {
+    "text": "Our Services",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-5ee84cce76cd": {
+    "text": "What we do best for your brand",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-40a2085371b8": {
+    "text": "Packages",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-b46eefc46f92": {
+    "text": "Choose the best package for you",
+    "file": "src/components/viola/ViolaAgencyView.tsx"
+  },
+  "label-85cebb9f24b0": {
+    "text": "Back to main navigation",
+    "file": "src/components/Navigation.tsx"
+  },
+  "label-d5d0a30b517e": {
+    "text": "Calendar",
+    "file": "src/components/Navigation.tsx"
+  },
+  "label-888b13d548f8": {
+    "text": "Production team",
+    "file": "src/components/Navigation.tsx"
+  },
+  "label-088ff09719f9": {
+    "text": "Tasks and team",
+    "file": "src/components/Navigation.tsx"
+  },
+  "label-f00f0c5e599c": {
+    "text": "Reports and analytics",
+    "file": "src/components/Navigation.tsx"
+  },
+  "label-6b0cc904d081": {
+    "text": "Users",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-b56f14a54451": {
+    "text": "Workspace accounts and access",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-c25337055464": {
+    "text": "Roles",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-17060310ffb1": {
+    "text": "Roles and permissions",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-acdd1e734125": {
+    "text": "Telegram",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-8eb6cf98d529": {
+    "text": "Production alerts and recipients",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-a49853efc821": {
+    "text": "Calendar Settings",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-6d1888604f88": {
+    "text": "Calendar text and appearance",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-315dfb75f23c": {
+    "text": "Activity Log",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-3975e032a7db": {
+    "text": "Workspace activity and sign-ins",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-d8081c667c73": {
+    "text": "System Default",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-4d72e72303c1": {
+    "text": "Light Mode",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-0563e0d58f05": {
+    "text": "Dark Luxury Mode",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-642ced50395f": {
+    "text": "Client Updates & Directives",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-14e026f6a077": {
+    "text": "Calendar & Production Deadlines",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-c0f578cf2d84": {
+    "text": "Content Reviews & Approvals",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-7ce37950dcd9": {
+    "text": "Task & Role Assignments",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-947f76676c74": {
+    "text": "Agency Announcements & Dispatches",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-e629ca3427b8": {
+    "text": "Content Create & Edit",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-db6a26e737af": {
+    "text": "Client Strategy & Directives",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-d13fbfb93b48": {
+    "text": "Cloud UDrive Asset Upload",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-5805ef778d64": {
+    "text": "Calendar Manage & Deadlines",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-0f7465c0d683": {
+    "text": "4K Reel & Story Publishing",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-1fc57c450602": {
+    "text": "Client Retainer Override",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-763f52fc3bf7": {
+    "text": "Studio User Access Control",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-1c12f4a49ad8": {
+    "text": "Financial & Billing Scope",
+    "file": "src/components/profile/ProfileView.tsx"
+  },
+  "label-c48179f5246e": {
+    "text": "COMPLETED",
+    "file": "src/components/home/HomeDashboard.tsx"
+  },
+  "label-332011b91ccd": {
+    "text": "PENDING",
+    "file": "src/components/home/HomeDashboard.tsx"
+  },
+  "label-ec1643e3cf53": {
+    "text": "MONTHLY POSTS",
+    "file": "src/components/home/HomeDashboard.tsx"
+  },
+  "label-ee64c15b73bb": {
+    "text": "Users & access",
+    "file": "src/components/ai/Administration.tsx"
+  },
+  "label-d17d2d78d76e": {
+    "text": "Models",
+    "file": "src/components/ai/Administration.tsx"
+  },
+  "label-c3963aedaac6": {
+    "text": "Memory",
+    "file": "src/components/ai/Administration.tsx"
+  },
+  "label-65a7256542c3": {
+    "text": "Clients",
+    "file": "src/components/ai/Administration.tsx"
+  },
+  "label-8d59829c1e15": {
+    "text": "Usage",
+    "file": "src/components/ai/Administration.tsx"
+  },
+  "label-74a883a037bc": {
+    "text": "Settings",
+    "file": "src/components/ai/Administration.tsx"
+  },
+  "label-31cff8c38b5f": {
+    "text": "Employee",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-8ced6651511c": {
+    "text": "Select employee",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-a5f92efb71a5": {
+    "text": "Client",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-776a62fe8022": {
+    "text": "Select client",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-123f38d41650": {
+    "text": "Work Type",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-a67e4fe22a43": {
+    "text": "Schedule Type",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-d9b08d360907": {
+    "text": "Preparing Day",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-3f308fcdfe22": {
+    "text": "Post date",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-ec1c38abe470": {
+    "text": "Production Day",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-9fead97a0236": {
+    "text": "CGI Day",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  },
+  "label-dab41856aa12": {
+    "text": "Notes",
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/TaskFormFields.tsx"
+  }
+}

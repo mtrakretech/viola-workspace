@@ -37,7 +37,7 @@ export function DaySheet({
             <div className="calendar-day-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onClick={event => event.stopPropagation()}>
                 <div className="calendar-day-sheet-header">
                     <div>
-                        <div className="calendar-day-sheet-kicker">Day Overview</div>
+                        <div className="calendar-day-sheet-kicker" data-ui-copy="copy-d6eb9db855b7">Day Overview</div>
                         <h3 id="calendar-day-title" className="calendar-day-sheet-title">{formatDateNice(dateKey)}</h3>
                     </div>
 
@@ -47,7 +47,7 @@ export function DaySheet({
                                 + {settings.calendar_add_task_text}
                             </button>
                         )}
-                        <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close day sheet">
+                        <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close day sheet" data-ui-copy="copy-75f13c390b7b" data-ui-aria-label="copy-5dbb40c2e99c">
                             ×
                         </button>
                     </div>
@@ -102,7 +102,7 @@ function DayPhaseSection({
             <div className="calendar-day-phase-header" style={{ borderColor: `${phaseColor}44` }}>
                 <div className="calendar-day-phase-title" style={{ color: phaseColor }}>
                     <span className="calendar-day-phase-dot" style={{ background: phaseColor }} />
-                    <span>{section.label}</span>
+                    <span data-ui-label={section.label}>{section.label}</span>
                 </div>
                 <span className="badge" style={{ background: `${phaseColor}1A`, color: phaseColor, border: `1px solid ${phaseColor}33` }}>
                     {section.tasks.length}
@@ -128,7 +128,7 @@ function DayPhaseSection({
                     ))}
                 </div>
             ) : (
-                <div className="calendar-day-empty-state">No tasks scheduled.</div>
+                <div className="calendar-day-empty-state" data-ui-copy="copy-1f51d7f8320d">No tasks scheduled.</div>
             )}
         </section>
     );
@@ -176,7 +176,7 @@ function DayTaskCard({
                     )}
 
                     <div className="calendar-task-card-copy">
-                        <div className="calendar-task-card-title">{task.client?.name || 'Unknown client'}</div>
+                        <div className="calendar-task-card-title">{task.client?.name || <span data-ui-copy="copy-6db82912f08f">{"Unknown client"}</span>}</div>
                         <div className="calendar-task-card-meta">
                             {task.work_type?.name && (
                                 <span className="badge" style={{ background: `${accentColor}18`, color: accentColor, border: `1px solid ${accentColor}30` }}>
@@ -190,13 +190,13 @@ function DayTaskCard({
 
                 <div className="calendar-task-card-status">
                     <span className="badge" style={{ background: `${accentColor}1A`, color: accentColor, border: `1px solid ${accentColor}30` }}>
-                        {phaseDone ? 'Done' : 'Pending'}
+                        {phaseDone ? <span data-ui-copy="copy-53e702c856b5">{"Done"}</span> : <span data-ui-copy="copy-e8e047db99fc">{"Pending"}</span>}
                     </span>
                     {canExpand && <span className="calendar-task-card-chevron">{expanded ? '−' : '+'}</span>}
                 </div>
             </button>
 
-            {!!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
+            {!!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references" data-ui-aria-label="copy-ff8a644dbe70">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
 
             <div className="calendar-task-card-actions">
                 {canManageTaskPhases && !phaseDone && (
@@ -204,18 +204,18 @@ function DayTaskCard({
                         type="button"
                         className="btn btn-sm calendar-phase-action-button"
                         onClick={() => onAction(task, phase)}
-                        style={{ background: accentColor, borderColor: accentColor, color: '#fff' }}
+                        style={{ background: accentColor, borderColor: accentColor, color: "var(--ui-color-e08de71387,#fff)" }}
                     >
-                        <span aria-hidden="true" className="calendar-action-check">✓</span>
-                        {phase === 'prepare' && 'Mark Prepare Done'}
-                        {phase === 'post' && 'Mark Post Done'}
-                        {phase === 'production' && 'Mark Production Done'}
-                        {phase === 'cgi' && 'Mark CGI Done'}
+                        <span aria-hidden="true" className="calendar-action-check" data-ui-copy="copy-6b620a886a12">✓</span>
+                        {phase === 'prepare' && <span data-ui-copy="copy-2b505e5b32c9">{"Mark Prepare Done"}</span>}
+                        {phase === 'post' && <span data-ui-copy="copy-b8e20cdc0ed1">{"Mark Post Done"}</span>}
+                        {phase === 'production' && <span data-ui-copy="copy-ad69440326b2">{"Mark Production Done"}</span>}
+                        {phase === 'cgi' && <span data-ui-copy="copy-036471ba1da4">{"Mark CGI Done"}</span>}
                     </button>
                 )}
 
                 {phaseDone && isSuperAdmin && (
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => onRevert({ task, phase })}>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => onRevert({ task, phase })} data-ui-copy="copy-99918dec917d">
                         Revert
                     </button>
                 )}
@@ -224,14 +224,14 @@ function DayTaskCard({
             {canExpand && expanded && (
                 <div className="calendar-task-card-expand">
                     <div className="calendar-task-card-notes">
-                        {task.notes || 'No notes provided for this task.'}
+                        {task.notes || <span data-ui-copy="copy-f8de45c5b939">{"No notes provided for this task."}</span>}
                     </div>
-                    {!!task.references?.length && <div className="calendar-task-references"><strong>References</strong>{task.references.map(reference => <a key={reference.id} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.kind === 'file' ? '↓' : '↗'} {reference.name}</a>)}</div>}
+                    {!!task.references?.length && <div className="calendar-task-references"><strong data-ui-copy="copy-eab583cc9262">References</strong>{task.references.map(reference => <a key={reference.id} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.kind === 'file' ? '↓' : '↗'} {reference.name}</a>)}</div>}
 
                     {isSuperAdmin && (
                         <div className="calendar-task-card-admin">
-                            <button type="button" className="btn btn-secondary btn-sm calendar-task-edit" onClick={() => onEdit(task)}><Icon name="edit" size={14} /> Edit</button>
-                            <button type="button" className="btn btn-secondary btn-sm calendar-task-delete" onClick={() => onDelete(task)}><Icon name="trash" size={14} /> Delete</button>
+                            <button type="button" className="btn btn-secondary btn-sm calendar-task-edit" onClick={() => onEdit(task)}><Icon name="edit" size={14} /><span data-ui-copy="copy-10e4eb038c9d">Edit</span></button>
+                            <button type="button" className="btn btn-secondary btn-sm calendar-task-delete" onClick={() => onDelete(task)}><Icon name="trash" size={14} /><span data-ui-copy="copy-a256d0def79e">Delete</span></button>
                         </div>
                     )}
                 </div>
@@ -267,11 +267,11 @@ export function MobileFilterSheet({
             <div className="calendar-filter-sheet" onClick={event => event.stopPropagation()}>
                 <div className="calendar-day-sheet-header">
                     <div>
-                        <div className="calendar-day-sheet-kicker">Employee Filter</div>
-                        <h3 className="calendar-day-sheet-title">Choose a calendar view</h3>
+                        <div className="calendar-day-sheet-kicker" data-ui-copy="copy-deffeb71c0a4">Employee Filter</div>
+                        <h3 className="calendar-day-sheet-title" data-ui-copy="copy-ea4820797e90">Choose a calendar view</h3>
                     </div>
 
-                    <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close filter sheet">
+                    <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close filter sheet" data-ui-copy="copy-75f13c390b7b" data-ui-aria-label="copy-2401b7474566">
                         ×
                     </button>
                 </div>
@@ -316,8 +316,8 @@ export function MobileFilterSheet({
                     )}
 
                     <div style={{ display: 'flex', gap: '12px' }}>
-                        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-                        <button type="button" className="btn calendar-add-button" onClick={() => onApply(draftUserId, draftClientId)}>Apply Filter</button>
+                        <button type="button" className="btn btn-secondary" onClick={onClose} data-ui-copy="copy-119c8997f5a3">Cancel</button>
+                        <button type="button" className="btn calendar-add-button" onClick={() => onApply(draftUserId, draftClientId)} data-ui-copy="copy-621ee73cd079">Apply Filter</button>
                     </div>
                 </div>
             </div>

@@ -391,9 +391,9 @@ export function ChatArea({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)]">
       {/* Top Header Bar */}
-      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[#0b0a12] flex-shrink-0">
+      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
         <div className="flex items-center gap-3 pl-10 md:pl-0">
           <ModelSelector
             models={models}
@@ -406,10 +406,10 @@ export function ChatArea({
         <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
           <div className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 border border-viola-500/30 bg-viola-950/30 text-viola-300">
             <span className="w-1.5 h-1.5 bg-viola-400 animate-ping" />
-            <span>MEMORY_ACTIVE</span>
+            <span data-ui-copy="copy-5ca40a3d6e2e">MEMORY_ACTIVE</span>
           </div>
-          <span className="hidden md:inline text-white/30">|</span>
-          <span className="hidden md:inline text-[10px]">9ROUTER INFERENCE GATEWAY</span>
+          <span className="hidden md:inline text-white/30" data-ui-copy="copy-accfd6b0ecea">|</span>
+          <span className="hidden md:inline text-[10px]" data-ui-copy="copy-9d597d31b41a">9ROUTER INFERENCE GATEWAY</span>
         </div>
       </header>
 
@@ -420,15 +420,15 @@ export function ChatArea({
         ) : messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center p-6 text-center max-w-3xl mx-auto">
             {/* Terminal Badge Header */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#0f0e18] border border-white/15 text-white text-xs font-mono mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--ui-color-89b672bbce,#0f0e18)] border border-white/15 text-white text-xs font-mono mb-4">
               <Terminal className="w-3.5 h-3.5 text-viola-400" />
-              <span>VIOLA AI // WORKSPACE ENVIRONMENT READY</span>
+              <span data-ui-copy="copy-2506eac3ddde">VIOLA AI // WORKSPACE ENVIRONMENT READY</span>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-white mb-2 font-sans">
+            <h1 className="text-2xl font-bold tracking-tight text-white mb-2 font-sans" data-ui-copy="copy-910de5b9c25e">
               Intelligent Workspace & Persistent Memory
             </h1>
-            <p className="text-xs text-muted-foreground max-w-lg mb-8 font-mono leading-relaxed">
+            <p className="text-xs text-muted-foreground max-w-lg mb-8 font-mono leading-relaxed" data-ui-copy="copy-b39afed62387">
               Durable Markdown context across conversations. Explicit memory updates. Full multi-model routing.
             </p>
 
@@ -439,7 +439,7 @@ export function ChatArea({
                   key={idx}
                   type="button"
                   onClick={() => handleSend(starter.prompt)}
-                  className="p-3.5 bg-[#0d0c15] hover:bg-[#141220] border border-white/10 hover:border-viola-500/50 transition text-left group flex flex-col justify-between"
+                  className="p-3.5 bg-[var(--ui-color-a024da7394,#0d0c15)] hover:bg-[var(--ui-color-97a7fb52bd,#141220)] border border-white/10 hover:border-viola-500/50 transition text-left group flex flex-col justify-between"
                 >
                   <div>
                     <div className="text-[10px] text-viola-400 font-mono tracking-wider mb-2">
@@ -454,7 +454,7 @@ export function ChatArea({
                   </div>
 
                   <div className="mt-4 pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-viola-400">
-                    <span>EXECUTE PROMPT</span>
+                    <span data-ui-copy="copy-518639784727">EXECUTE PROMPT</span>
                     <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
@@ -469,9 +469,9 @@ export function ChatArea({
 
             {/* Active Streaming Indicator */}
             {isStreaming && (
-              <div className="py-4 px-4 md:px-8 bg-[#0b0a12] border-y border-white/10">
+              <div className="py-4 px-4 md:px-8 bg-[var(--ui-color-dfb660dae9,#0b0a12)] border-y border-white/10">
                 <div className="max-w-4xl mx-auto flex gap-3">
-                  <div className="w-6 h-6 bg-viola-600 text-white flex items-center justify-center font-mono text-[10px] flex-shrink-0">
+                  <div className="w-6 h-6 bg-viola-600 text-white flex items-center justify-center font-mono text-[10px] flex-shrink-0" data-ui-copy="copy-26c19dbf35b3">
                     AI
                   </div>
                   <div className="flex-1 space-y-2">
@@ -489,12 +489,12 @@ export function ChatArea({
       </div>
 
       {/* Input Composer */}
-      <div className="p-3 md:p-4 bg-[#090810] border-t border-white/10 flex-shrink-0">
+      <div className="p-3 md:p-4 bg-[var(--ui-color-8b969826d8,#090810)] border-t border-white/10 flex-shrink-0">
         <div className="max-w-4xl mx-auto">
-          <div className="relative bg-[#0c0b14] border border-white/15 focus-within:border-viola-500 transition p-2">
+          <div className="relative bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border border-white/15 focus-within:border-viola-500 transition p-2">
             {attachments.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5 px-2">{attachments.map((attachment) => <div key={attachment.id} className="flex items-center gap-1 border border-viola-500/40 bg-viola-950/30 px-2 py-1 text-[10px] text-viola-200"><span className="max-w-36 truncate">{attachment.originalName}</span><button type="button" onClick={async () => { await fetch(`/api/uploads/${attachment.id}`, { method: 'DELETE' }); setAttachments((current) => current.filter((item) => item.id !== attachment.id)); }}><X className="h-3 w-3" /></button></div>)}</div>}
              <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple className="absolute inset-0 z-0 h-px w-px opacity-0" onChange={(event) => handleFiles(event.target.files)} />
-             {mentionMatches.length > 0 && <div className="absolute bottom-full left-2 right-2 z-20 mb-1 border border-viola-500/40 bg-[#0c0b14] shadow-xl">{mentionMatches.map((client) => <button key={client.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => selectMention(client)} className="block w-full px-3 py-2 text-left text-[10px] text-white hover:bg-viola-950/70"><span className="text-viola-300">@{client.slug}</span><span className="ml-2 text-muted-foreground">{client.name}</span></button>)}</div>}
+             {mentionMatches.length > 0 && <div className="absolute bottom-full left-2 right-2 z-20 mb-1 border border-viola-500/40 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] shadow-xl">{mentionMatches.map((client) => <button key={client.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => selectMention(client)} className="block w-full px-3 py-2 text-left text-[10px] text-white hover:bg-viola-950/70"><span className="text-viola-300">@{client.slug}</span><span className="ml-2 text-muted-foreground">{client.name}</span></button>)}</div>}
              <div className="relative">
                <div ref={mentionOverlayRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words pl-2 pr-12 py-1 text-xs leading-normal text-white ${inputFocused ? 'invisible' : ''}`}>{input.split(/(@[a-z0-9-]+)/gi).map((part, index) => /^@[a-z0-9-]+$/i.test(part) ? <span key={index} className="text-sky-400">{part}</span> : part)}</div>
                <textarea
@@ -508,22 +508,22 @@ export function ChatArea({
                onFocus={() => setInputFocused(true)}
                onBlur={() => setInputFocused(false)}
               placeholder="Type message, instruct memory update, or issue prompt..."
-               className="relative z-10 w-full pl-2 pr-12 py-1 bg-transparent text-white caret-white placeholder-muted-foreground/40 text-xs font-sans focus:outline-none resize-none max-h-48 selection:bg-viola-500/40"
+               className="relative z-10 w-full pl-2 pr-12 py-1 bg-transparent text-white caret-white placeholder-muted-foreground/40 text-xs font-sans focus:outline-none resize-none max-h-48 selection:bg-viola-500/40" data-ui-placeholder="copy-384bb328f4aa"
                />
              </div>
 
              <div className="absolute right-2 bottom-2 flex items-center gap-1.5">
-                {clients.length > 0 && <select aria-label="Client context" value={selectedClientId} onChange={(event) => setSelectedClientId(event.target.value)} className="max-w-32 bg-[#0c0b14] border border-white/15 text-[10px] text-viola-200 p-1"><option value="">CLIENT: NONE</option>{clients.map((client) => <option key={client.id} value={client.id}>@{client.slug}</option>)}</select>}
-               <button type="button" disabled={uploading || isStreaming || attachments.length >= 5} onClick={() => fileInputRef.current?.click()} className="relative z-10 p-1.5 border border-white/15 text-muted-foreground hover:text-white disabled:opacity-30" title="Attach image or PDF"><Paperclip className="h-3.5 w-3.5" /></button>
+                {clients.length > 0 && <select aria-label="Client context" value={selectedClientId} onChange={(event) => setSelectedClientId(event.target.value)} className="max-w-32 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border border-white/15 text-[10px] text-viola-200 p-1" data-ui-aria-label="copy-bb51c1839faf"><option value="" data-ui-copy="copy-aa1fcd456eb2">CLIENT: NONE</option>{clients.map((client) => <option key={client.id} value={client.id}>@{client.slug}</option>)}</select>}
+               <button type="button" disabled={uploading || isStreaming || attachments.length >= 5} onClick={() => fileInputRef.current?.click()} className="relative z-10 p-1.5 border border-white/15 text-muted-foreground hover:text-white disabled:opacity-30" title="Attach image or PDF" data-ui-title="copy-20bfd33e0b57"><Paperclip className="h-3.5 w-3.5" /></button>
               {isStreaming ? (
                 <button
                   type="button"
                   onClick={handleStop}
                   className="px-2 py-1 bg-red-950/60 hover:bg-red-900 border border-red-500/40 text-red-300 font-mono text-[11px] flex items-center gap-1 transition"
-                  title="Stop generating"
+                  title="Stop generating" data-ui-title="copy-8ed40b05308e"
                 >
                   <Square className="w-3 h-3 fill-current" />
-                  <span>STOP</span>
+                  <span data-ui-copy="copy-f7d610716852">STOP</span>
                 </button>
               ) : (
                 <button
@@ -531,9 +531,9 @@ export function ChatArea({
                   disabled={(!input.trim() && !attachments.length) || uploading}
                   onClick={() => handleSend()}
                   className="px-2.5 py-1 bg-viola-600 hover:bg-viola-500 border border-viola-400 text-white font-mono text-[11px] disabled:opacity-25 disabled:cursor-not-allowed transition flex items-center gap-1"
-                  title="Send message"
+                  title="Send message" data-ui-title="copy-e6157236676b"
                 >
-                  <span>{uploading ? 'UPLOADING...' : 'SEND'}</span>
+                  <span>{uploading ? <span data-ui-copy="copy-8c32a0961920">{"UPLOADING..."}</span> : <span data-ui-copy="copy-a939e9b679a8">{"SEND"}</span>}</span>
                   <Send className="w-3 h-3" />
                 </button>
               )}
@@ -541,8 +541,8 @@ export function ChatArea({
           </div>
 
           <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono text-muted-foreground px-1">
-            <span>SHIFT+ENTER FOR NEWLINE · ENTER TO SEND</span>
-            <span className="text-emerald-400">AUTONOMOUS MEMORY & MYSQL TELEMETRY ACTIVE</span>
+            <span data-ui-copy="copy-92deb9c2a78b">SHIFT+ENTER FOR NEWLINE · ENTER TO SEND</span>
+            <span className="text-emerald-400" data-ui-copy="copy-8b276f4068ce">AUTONOMOUS MEMORY & MYSQL TELEMETRY ACTIVE</span>
           </div>
         </div>
       </div>

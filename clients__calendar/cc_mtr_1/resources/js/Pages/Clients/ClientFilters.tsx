@@ -38,27 +38,27 @@ export default function ClientFilters({ value, onChange, count, total, month }: 
 }) {
     const update = (key: keyof ClientFiltersState, next: string) => onChange({ ...value, [key]: next });
     const active = Object.entries(value).filter(([key, item]) => key !== 'sort' && item !== '').length;
-    const select = (key: keyof ClientFiltersState, label: string, options: [string, string][]) => <label className="client-filter-field"><span>{label}</span><select className="form-select" value={value[key]} onChange={e => update(key, e.target.value)}><option value="">All</option>{options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>;
-    return <section className="client-filters" aria-label="Client filters">
+    const select = (key: keyof ClientFiltersState, label: string, options: [string, string][]) => <label className="client-filter-field"><span>{label}</span><select className="form-select" value={value[key]} onChange={e => update(key, e.target.value)}><option value="" data-ui-copy="copy-ed79da0b1be6">All</option>{options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>;
+    return <section className="client-filters" aria-label="Client filters" data-ui-aria-label="copy-65774ab31d18">
         <div className="client-filters-primary">
-            <label className="client-filter-search"><span>Search clients</span><input type="search" className="form-input" placeholder="Name or description…" value={value.search} onChange={e => update('search', e.target.value)} /></label>
+            <label className="client-filter-search"><span data-ui-copy="copy-8a67a5ef01de">Search clients</span><input type="search" className="form-input" placeholder="Name or description…" value={value.search} onChange={e => update('search', e.target.value)} data-ui-placeholder="copy-58664a4ca503" /></label>
             {select('status', 'Status', [['active', 'Active'], ['inactive', 'Inactive']])}
-            <label className="client-filter-field"><span>Sort by</span><select className="form-select" value={value.sort} onChange={e => update('sort', e.target.value)}>{[['name', 'Name A–Z'], ['name-desc', 'Name Z–A'], ['tasks', 'Most tasks'], ['reels', 'Most reels'], ['posts', 'Most posts'], ['stories', 'Most stories']].map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
+            <label className="client-filter-field"><span data-ui-copy="copy-f477a77fd542">Sort by</span><select className="form-select" value={value.sort} onChange={e => update('sort', e.target.value)}>{[['name', 'Name A–Z'], ['name-desc', 'Name Z–A'], ['tasks', 'Most tasks'], ['reels', 'Most reels'], ['posts', 'Most posts'], ['stories', 'Most stories']].map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
         </div>
         <details className="client-filters-advanced">
-            <summary>Advanced filters <span>{active ? `${active} active` : 'Tasks, quantities & branding'}</span></summary>
+            <summary><span data-ui-copy="copy-80532d9ad17c">Advanced filters </span><span>{active ? `${active} active` : <span data-ui-copy="copy-d927b5847b84">{"Tasks, quantities & branding"}</span>}</span></summary>
             <div className="client-filters-options">
                 {select('tasks', 'Task activity', [['with', 'Has tasks'], ['without', 'No tasks']])}
                 {select('description', 'Description', [['with', 'Has description'], ['without', 'Missing description']])}
                 {select('logo', 'Logo coverage', [['complete', 'All 4 logos'], ['missing', 'Missing one or more'], ['none', 'No logos'], ['main_logo_url', 'Has main logo'], ['prepare_logo_url', 'Has prepare logo'], ['post_logo_url', 'Has post logo'], ['production_logo_url', 'Has production logo']])}
                 {select('override', `Monthly override · ${month}`, [['with', 'Has override'], ['without', 'Uses defaults']])}
             </div>
-            <p className="client-filters-help">Quantity ranges use long-term defaults. Leave either limit empty for no limit.</p>
+            <p className="client-filters-help" data-ui-copy="copy-c318876008b1">Quantity ranges use long-term defaults. Leave either limit empty for no limit.</p>
             <div className="client-filters-ranges">{(['tasks', 'reels', 'posts', 'stories'] as const).map(field => <fieldset key={field}><legend>{field[0].toUpperCase() + field.slice(1)}</legend><div>{(['Min', 'Max'] as const).map(bound => {
                 const key = `${field}${bound}` as keyof ClientFiltersState;
                 return <label key={bound}><span>{bound}</span><input className="form-input" type="number" min="0" step="1" placeholder={bound === 'Min' ? '0' : 'No limit'} aria-label={`${field} ${bound.toLowerCase()}`} value={value[key]} onChange={e => update(key, e.target.value)} /></label>;
             })}</div></fieldset>)}</div>
         </details>
-        <div className="client-filters-footer"><span role="status" aria-live="polite">Showing <strong>{count}</strong> of {total} clients{active > 0 && ` · ${active} filters active`}</span><button type="button" className="btn btn-ghost" disabled={!active && value.sort === 'name'} onClick={() => onChange({ ...emptyClientFilters })}>Clear all</button></div>
+        <div className="client-filters-footer"><span role="status" aria-live="polite"><span data-ui-copy="copy-59030c845861">Showing </span><strong>{count}</strong><span data-ui-copy="copy-94ac37454ba5">of </span>{total}<span data-ui-copy="copy-9f35ed7c55ba">clients</span>{active > 0 && ` · ${active} filters active`}</span><button type="button" className="btn btn-ghost" disabled={!active && value.sort === 'name'} onClick={() => onChange({ ...emptyClientFilters })} data-ui-copy="copy-605e9be833fb">Clear all</button></div>
     </section>;
 }

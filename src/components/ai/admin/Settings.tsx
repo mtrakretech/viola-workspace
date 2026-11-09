@@ -109,12 +109,12 @@ export default function AdminSettingsPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a] font-sans">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-sans">
       {/* Header */}
-      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[#0b0a12] flex-shrink-0">
+      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-amber-700" />
-          <span className="font-bold text-xs text-white uppercase tracking-wider">
+          <span className="font-bold text-xs text-white uppercase tracking-wider" data-ui-copy="copy-02e83b6b7101">
             SYSTEM SETTINGS &amp; 9ROUTER CONFIGURATION
           </span>
         </div>
@@ -141,14 +141,14 @@ export default function AdminSettingsPage() {
 
         <form onSubmit={handleSave} className="space-y-4">
           {/* 9router Endpoint Card */}
-          <div className="border border-white/15 bg-[#090810] p-4 space-y-3">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
             <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2">
-              <Globe className="w-3.5 h-3.5 text-[#f4e8be]" />
-              <span>// 9ROUTER_BASE_URL</span>
+              <Globe className="w-3.5 h-3.5 text-[var(--workspace-primary,#f4e8be)]" />
+              <span data-ui-copy="copy-683d787721a5">// 9ROUTER_BASE_URL</span>
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">
+              <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1" data-ui-copy="copy-407cc67b1327">
                 API Base URL
               </label>
               <input
@@ -157,25 +157,25 @@ export default function AdminSettingsPage() {
                 value={ninerouterBaseUrl}
                 onChange={(e) => setNinerouterBaseUrl(e.target.value)}
                 placeholder="https://9router.mtrsoft.work/v1"
-                className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500"
+                className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-e5abef74c11d"
               />
-              <p className="mt-1 text-[10px] text-zinc-400">
+              <p className="mt-1 text-[10px] text-zinc-400" data-ui-copy="copy-00d10364e57a">
                 OpenAI-compatible gateway endpoint for inference models.
               </p>
             </div>
           </div>
 
           {/* 9router API Key Card */}
-          <div className="border border-white/15 bg-[#090810] p-4 space-y-3">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
             <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2">
-              <Key className="w-3.5 h-3.5 text-[#f4e8be]" />
-              <span>// 9ROUTER_API_KEY (AES-256-GCM ENCRYPTED AT REST)</span>
+              <Key className="w-3.5 h-3.5 text-[var(--workspace-primary,#f4e8be)]" />
+              <span data-ui-copy="copy-09d9503a13e9">// 9ROUTER_API_KEY (AES-256-GCM ENCRYPTED AT REST)</span>
             </div>
 
             {hasApiKey && (
               <div className="p-2 bg-amber-950/40 border border-amber-500/30 text-amber-200 text-[11px] flex items-center justify-between">
-                <span>Active Encrypted Key: {maskedKey}</span>
-                <span className="text-[10px] px-1.5 py-0.5 bg-amber-950 border border-amber-300 text-white">
+                <span><span data-ui-copy="copy-981ff246fc74">Active Encrypted Key: </span>{maskedKey}</span>
+                <span className="text-[10px] px-1.5 py-0.5 bg-amber-950 border border-amber-300 text-white" data-ui-copy="copy-ffe665509523">
                   CONFIGURED
                 </span>
               </div>
@@ -183,35 +183,35 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">
-                {hasApiKey ? 'Update API Key (Leave empty to keep existing)' : 'Enter 9router API Key'}
+                {hasApiKey ? <span data-ui-copy="copy-d822eeda33c8">{"Update API Key (Leave empty to keep existing)"}</span> : <span data-ui-copy="copy-edb143ab0044">{"Enter 9router API Key"}</span>}
               </label>
               <input
                 type="password"
                 value={ninerouterApiKey}
                 onChange={(e) => setNinerouterApiKey(e.target.value)}
                 placeholder="sk-..."
-                className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500"
+                className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-eb70801fc355"
               />
             </div>
           </div>
 
           {/* Workspace Branding */}
-          <div className="border border-white/15 bg-[#090810] p-4 space-y-3">
-            <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2"><span>// FILE_UPLOAD_LIMIT</span></div>
-            <label className="block text-[10px] text-zinc-400 uppercase">Maximum file size in MB</label>
-            <input type="number" min="1" max="100" value={maxUploadMb} onChange={(e) => setMaxUploadMb(Number(e.target.value))} className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white" />
-            <p className="text-[10px] text-zinc-400">Default 40 MB. JPEG, PNG, WebP, GIF, PDF. Local OCR converts files to text before any model request.</p>
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
+            <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2"><span data-ui-copy="copy-6874165ad688">// FILE_UPLOAD_LIMIT</span></div>
+            <label className="block text-[10px] text-zinc-400 uppercase" data-ui-copy="copy-1123dfd9fce0">Maximum file size in MB</label>
+            <input type="number" min="1" max="100" value={maxUploadMb} onChange={(e) => setMaxUploadMb(Number(e.target.value))} className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white" />
+            <p className="text-[10px] text-zinc-400" data-ui-copy="copy-81970a48c7c5">Default 40 MB. JPEG, PNG, WebP, GIF, PDF. Local OCR converts files to text before any model request.</p>
           </div>
 
           {/* Workspace Branding */}
-          <div className="border border-white/15 bg-[#090810] p-4 space-y-3">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
             <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2">
-              <Settings className="w-3.5 h-3.5 text-[#f4e8be]" />
-              <span>// WORKSPACE_IDENTITY</span>
+              <Settings className="w-3.5 h-3.5 text-[var(--workspace-primary,#f4e8be)]" />
+              <span data-ui-copy="copy-03f56a1ecd05">// WORKSPACE_IDENTITY</span>
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1">
+              <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1" data-ui-copy="copy-aacd2c5ad200">
                 Workspace Display Name
               </label>
               <input
@@ -220,7 +220,7 @@ export default function AdminSettingsPage() {
                 value={appName}
                 onChange={(e) => setAppName(e.target.value)}
                 placeholder="Viola AI"
-                className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500"
+                className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-7d4ac3458b77"
               />
             </div>
           </div>
@@ -233,7 +233,7 @@ export default function AdminSettingsPage() {
               className="px-4 py-2 bg-amber-900 hover:bg-amber-800 border border-amber-300 text-xs font-bold text-white uppercase tracking-wider disabled:opacity-50 transition flex items-center gap-1.5"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>{saving ? 'SAVING...' : 'SAVE SETTINGS'}</span>
+              <span>{saving ? <span data-ui-copy="copy-a4063dca40d0">{"SAVING..."}</span> : <span data-ui-copy="copy-abdab9ecdf24">{"SAVE SETTINGS"}</span>}</span>
             </button>
 
             <button
@@ -243,7 +243,7 @@ export default function AdminSettingsPage() {
               className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white uppercase tracking-wider disabled:opacity-50 transition flex items-center gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${testing ? 'animate-spin' : ''}`} />
-              <span>{testing ? 'TESTING...' : 'TEST 9ROUTER SYNC'}</span>
+              <span>{testing ? <span data-ui-copy="copy-cce9568436d4">{"TESTING..."}</span> : <span data-ui-copy="copy-73796b4d4254">{"TEST 9ROUTER SYNC"}</span>}</span>
             </button>
           </div>
         </form>

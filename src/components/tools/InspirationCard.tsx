@@ -111,7 +111,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
               onSelect && onSelect(item);
             }}
             title="View image"
-            className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/90 text-zinc-300 hover:text-white flex items-center justify-center transition-colors backdrop-blur-sm"
+            className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/90 text-zinc-300 hover:text-white flex items-center justify-center transition-colors backdrop-blur-sm" data-ui-title="copy-8c56af531d6c"
           >
             <Maximize2 size={12} />
           </button>
@@ -124,7 +124,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
                 setShowDeleteModal(true);
               }}
               title="Delete item"
-              className="w-7 h-7 rounded-full bg-black/60 hover:bg-red-600/90 text-zinc-300 hover:text-white flex items-center justify-center transition-colors backdrop-blur-sm"
+              className="w-7 h-7 rounded-full bg-black/60 hover:bg-red-600/90 text-zinc-300 hover:text-white flex items-center justify-center transition-colors backdrop-blur-sm" data-ui-title="copy-e680f66a48fe"
             >
               <Trash2 size={12} />
             </button>
@@ -144,7 +144,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
               onKeyDown={handleKeyDown}
               onBlur={handleSaveNote}
               placeholder="Type a note or link..."
-              className="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none"
+              className="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none" data-ui-placeholder="copy-7fe2473d6700"
             />
             <button
               onMouseDown={(e) => {
@@ -152,7 +152,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
                 handleSaveNote();
               }}
               className="p-1 rounded-md text-emerald-400 hover:bg-emerald-500/20 transition-colors"
-              title="Save"
+              title="Save" data-ui-title="copy-db47ac701093"
             >
               <Check size={13} />
             </button>
@@ -163,7 +163,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
                 setNoteText(item.note || item.sourceUrl || '');
               }}
               className="p-1 rounded-md text-zinc-400 hover:bg-zinc-800 transition-colors"
-              title="Cancel"
+              title="Cancel" data-ui-title="copy-7d9d5305791b"
             >
               <X size={13} />
             </button>
@@ -185,7 +185,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
               ) : null}
 
               <span className="truncate">
-                {hasContent ? currentText : 'Add a note...'}
+                {hasContent ? currentText : <span data-ui-copy="copy-7ebd4877b605">{"Add a note..."}</span>}
               </span>
             </div>
 
@@ -197,7 +197,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   className="p-1 rounded-lg text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition-colors"
-                  title="Open link"
+                  title="Open link" data-ui-title="copy-eefbab892c3a"
                 >
                   <ExternalLink size={12} />
                 </a>
@@ -220,7 +220,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
           onClose={() => setShowDeleteModal(false)}
           onConfirmDelete={async () => {
             onDelete(item.id);
-          }}
+          }} data-ui-title="copy-9f06209752b5"
         />
       )}
     </div>

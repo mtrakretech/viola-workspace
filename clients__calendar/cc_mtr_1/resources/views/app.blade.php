@@ -16,11 +16,14 @@
         <meta property="og:description" content="Visualizing operational excellence. Gold-standard reporting and task management.">
         <meta property="og:image" content="/clients-calendar/logo.png">
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
+        <link rel="preload" href="/fonts/ViolaEng-Regular.ttf" as="font" type="font/ttf" crossorigin>
+        <link rel="preload" href="/fonts/ViolaEng-Bold.ttf" as="font" type="font/ttf" crossorigin>
+        <link rel="preload" href="/fonts/ViolaEng-Black.ttf" as="font" type="font/ttf" crossorigin>
+        @php
+            $primary = \App\Models\Setting::get('workspace_primary_color', '#f4e8be');
+            if (!preg_match('/^#[0-9a-fA-F]{6}$/', $primary)) $primary = '#f4e8be';
+        @endphp
+        <style>:root { --workspace-primary: {{ $primary }}; --color-primary: {{ $primary }}; --color-text-gold: {{ $primary }}; --color-text-gold-light: {{ $primary }}; @foreach([50,100,200,300,400,500,600,700,800,900] as $shade) --gold-{{ $shade }}: {{ $primary }}; @endforeach }</style>
         <!-- Scripts -->
         @routes
         @viteReactRefresh

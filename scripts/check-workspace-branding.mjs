@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+const base = process.env.WORKSPACE_URL || 'http://localhost:3000';
+const response = await fetch(base + '/clients-calendar/workspace/branding');
+assert.equal(response.status, 200);
+const theme = await response.json();
+for (const key of ['primary_color', 'secondary_color']) assert.match(theme[key], /^#[0-9a-f]{6}$/i);
+assert.equal(typeof theme.app_name, 'string');
+const denied = await fetch(base + '/clients-calendar/workspace/branding', {method:'POST', headers:{Accept:'application/json','Content-Type':'application/json'}, body:JSON.stringify(theme)});
+assert.ok([401,403,419].includes(denied.status), 'Unauthenticated changes must be rejected');
+console.log('Branding read and unauthorized-write checks passed.');

@@ -27,9 +27,9 @@
     <link rel="apple-touch-icon" href="{{ asset('social-brief/apple-touch-icon.png') }}?v=20260927">
     @include('partials.font-preloads')
     <title>Viola Agency - Client Creative Brief</title>
-    <link rel="stylesheet" href="{{ asset('social-brief/build/assets/app-C5lDhXHk.css') }}">
+    <link rel="stylesheet" href="{{ asset('social-brief/build/assets/interface.css') . '?v=' . filemtime(public_path('social-brief/build/assets/interface.css')) }}">
     <link rel="stylesheet" href="{{ asset('social-brief/select-controls.css') }}">
-<script defer src="{{ asset('social-brief/app.js') }}"></script>
+<script defer src="{{ asset('social-brief/app.js') . '?v=' . filemtime(public_path('social-brief/app.js')) }}"></script>
 </head>
 <body class="brief-body">
     <main
@@ -43,7 +43,7 @@
         data-attachments='@json($attachments)'
         class="brief-shell"
     >
-        <section class="brief-frame" aria-label="Viola Agency client brief">
+        <section class="brief-frame" aria-label="Viola Agency client brief" data-ui-aria-label="copy-5ff084d61b61">
             <header class="brief-topbar">
                 <a href="{{ route('brief.home') }}" class="brief-brand" aria-label="Viola Agency brief home">
                     <img src="{{ asset('social-brief/Viola-Logo.png') }}" alt="Viola Agency" class="brief-logo-img" width="32" height="22">
@@ -67,16 +67,16 @@
                         </button>
                         <div class="brief-resume-popover">
                             <span id="resume-title">Private resume link</span>
-                            <button type="button" id="copy-resume-link">Copy</button>
+                            <button type="button" id="copy-resume-link" data-ui-copy="copy-4a1e3caec062">Copy</button>
                             <code id="resume-link-text"></code>
                         </div>
                     </div>
 
-                    <div class="brief-language" aria-label="Language selector">
+                    <div class="brief-language" aria-label="Language selector" data-ui-aria-label="copy-79b0c4d312b7">
                         <div class="brief-language-buttons">
-                            <button type="button" data-language-switch="en" aria-pressed="true">EN</button>
-                            <button type="button" data-language-switch="ar" aria-pressed="false">AR</button>
-                            <button type="button" data-language-switch="ku" aria-pressed="false">KU</button>
+                            <button type="button" data-language-switch="en" aria-pressed="true" data-ui-copy="copy-6a3663cbe159">EN</button>
+                            <button type="button" data-language-switch="ar" aria-pressed="false" data-ui-copy="copy-df382e3aa9bd">AR</button>
+                            <button type="button" data-language-switch="ku" aria-pressed="false" data-ui-copy="copy-943fdca93f2a">KU</button>
                         </div>
                     </div>
                 </div>
@@ -87,7 +87,7 @@
             @endif
 
             <section class="brief-workspace">
-                <aside class="brief-sidebar" aria-label="Brief sections">
+                <aside class="brief-sidebar" aria-label="Brief sections" data-ui-aria-label="copy-251d828e7a32">
                     <div class="brief-progress">
                         <span id="progress-label">0%</span>
                         <strong id="progress-percent">0%</strong>
@@ -103,8 +103,8 @@
 
                     <section class="brief-panel" aria-live="polite">
                         <div class="brief-panel-head">
-                            <h1 id="section-title">Business Foundation</h1>
-                            <p id="section-subtitle">Let us start with the essentials about your business.</p>
+                            <h1 id="section-title" data-ui-copy="copy-3d1612439a04">Business Foundation</h1>
+                            <p id="section-subtitle" data-ui-copy="copy-60ae099ce66a">Let us start with the essentials about your business.</p>
                         </div>
 
                         <div id="field-container" class="brief-fields"></div>
@@ -112,9 +112,9 @@
                         <div id="form-error" class="brief-error" hidden></div>
 
                         <div class="brief-actions">
-                            <button type="button" id="prev-section" class="brief-button brief-button-secondary">Previous</button>
-                            <button type="button" id="next-section" class="brief-button brief-button-primary">Next section</button>
-                            <button type="button" id="submit-brief" class="brief-button brief-button-primary" hidden>Submit brief</button>
+                            <button type="button" id="prev-section" class="brief-button brief-button-secondary" data-ui-copy="copy-7d61a0883bea">Previous</button>
+                            <button type="button" id="next-section" class="brief-button brief-button-primary" data-ui-copy="copy-36c214624a56">Next section</button>
+                            <button type="button" id="submit-brief" class="brief-button brief-button-primary" hidden data-ui-copy="copy-adcb074d9266">Submit brief</button>
                         </div>
                     </section>
                 </form>
@@ -123,10 +123,10 @@
 
         <section id="submission-complete" class="brief-complete" hidden>
             <img src="{{ asset('social-brief/Viola-Logo.png') }}" alt="Viola Agency" class="brief-complete-logo" width="48" height="32">
-            <h2 id="complete-title">Brief submitted</h2>
-            <p id="complete-text">Thank you. Viola Agency has received your client brief.</p>
-            <p id="complete-subtext">You may submit another brief for a different business at any time.</p>
-            <button type="button" id="new-brief-button" class="brief-button brief-button-primary">Submit another brief</button>
+            <h2 id="complete-title" data-ui-copy="copy-fb35b7d32fc2">Brief submitted</h2>
+            <p id="complete-text" data-ui-copy="copy-dec372699afa">Thank you. Viola Agency has received your client brief.</p>
+            <p id="complete-subtext" data-ui-copy="copy-8f7e2dcfeeca">You may submit another brief for a different business at any time.</p>
+            <button type="button" id="new-brief-button" class="brief-button brief-button-primary" data-ui-copy="copy-f50cce1ea5de">Submit another brief</button>
         </section>
 
         <footer class="brief-footer">

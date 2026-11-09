@@ -1,0 +1,4 @@
+{
+  "note": "Literal control text only. Dynamic expressions, PHP/HTML and color coverage require separate audits.",
+  "missing": []
+}

@@ -124,14 +124,14 @@ export default function TaskFormFields({
         <>
             {showUserSelector && (
                 <div className="form-group">
-                    <label className="form-label">{resolvedLabels.employee}</label>
+                    <label className="form-label" data-ui-label={resolvedLabels.employee} data-ui-label-key="label-31cff8c38b5f">{resolvedLabels.employee}</label>
                     <select
                         className="form-select"
                         value={form.data.user_id}
                         onChange={event => form.setData('user_id', event.target.value)}
                         required
                     >
-                        <option value="">{resolvedLabels.employeePlaceholder}</option>
+                        <option value="" data-ui-label={resolvedLabels.employeePlaceholder} data-ui-label-key="label-8ced6651511c">{resolvedLabels.employeePlaceholder}</option>
                         {users.map(user => (
                             <option key={user.id} value={user.id}>{user.name}</option>
                         ))}
@@ -141,14 +141,14 @@ export default function TaskFormFields({
             )}
 
             {showClientSelector && <div className="form-group">
-                <label className="form-label">{resolvedLabels.client}</label>
+                <label className="form-label" data-ui-label={resolvedLabels.client} data-ui-label-key="label-a5f92efb71a5">{resolvedLabels.client}</label>
                 <select
                     className="form-select"
                     value={form.data.client_id}
                     onChange={event => form.setData('client_id', event.target.value)}
                     required
                 >
-                    <option value="">{resolvedLabels.clientPlaceholder}</option>
+                    <option value="" data-ui-label={resolvedLabels.clientPlaceholder} data-ui-label-key="label-776a62fe8022">{resolvedLabels.clientPlaceholder}</option>
                     {clients.map(client => (
                         <option key={client.id} value={client.id}>{client.name}</option>
                     ))}
@@ -157,7 +157,7 @@ export default function TaskFormFields({
             </div>}
 
             <div className="form-group">
-                <label className="form-label">{resolvedLabels.workType}</label>
+                <label className="form-label" data-ui-label={resolvedLabels.workType} data-ui-label-key="label-123f38d41650">{resolvedLabels.workType}</label>
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                     {workTypes.map(workType => {
                         const active = String(form.data.work_type_id) === String(workType.id);
@@ -168,7 +168,7 @@ export default function TaskFormFields({
                                 className={`btn ${active ? '' : 'btn-secondary'}`}
                                 style={{
                                     borderColor: workType.color,
-                                    color: active ? '#fff' : workType.color,
+                                    color: active ? 'var(--ui-color-e08de71387, #fff)' : workType.color,
                                     background: active ? workType.color : 'transparent',
                                 }}
                                 onClick={() => form.setData('work_type_id', String(workType.id))}
@@ -183,14 +183,14 @@ export default function TaskFormFields({
             </div>
 
             {showScheduleType && <div className="form-group">
-                <label className="form-label">{resolvedLabels.scheduleType}</label>
+                <label className="form-label" data-ui-label={resolvedLabels.scheduleType} data-ui-label-key="label-a67e4fe22a43">{resolvedLabels.scheduleType}</label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
                     {TASK_MODE_OPTIONS.map(option => {
                         const active = form.data.task_mode === option.mode;
                         return (
                             <button key={option.mode} type="button" aria-label={`${fieldPrefix}: ${option.label}`} aria-pressed={active}
                                 onClick={() => form.setData('task_mode', option.mode)} style={getModeCardStyle(active, resolvedModeColors[option.mode])}>
-                                <div style={{ fontWeight: 700, color: active ? '#fff' : 'var(--color-text-primary)' }}>
+                                <div style={{ fontWeight: 700, color: active ? 'var(--ui-color-e08de71387, #fff)' : 'var(--color-text-primary)' }}>
                                     <Icon name={option.icon} /> {option.label}
                                 </div>
                             </button>
@@ -203,7 +203,7 @@ export default function TaskFormFields({
             <div className="task-date-fields" style={{ display: 'grid', gridTemplateColumns: form.data.task_mode === 'both' ? '1fr 1fr' : '1fr', gap: '12px' }}>
                 {(form.data.task_mode === 'prepare' || form.data.task_mode === 'both') && (
                     <div className="form-group">
-                        <label className="form-label" style={{ color: resolvedModeColors.prepare }}>{resolvedLabels.prepareDay}</label>
+                        <label className="form-label" style={{ color: resolvedModeColors.prepare }} data-ui-label={resolvedLabels.prepareDay} data-ui-label-key="label-d9b08d360907">{resolvedLabels.prepareDay}</label>
                         <input
                             type="date"
                             aria-label={`${fieldPrefix}: ${resolvedLabels.prepareDay}`}
@@ -218,7 +218,7 @@ export default function TaskFormFields({
 
                 {(form.data.task_mode === 'post' || form.data.task_mode === 'both') && (
                     <div className="form-group">
-                        <label className="form-label" style={{ color: resolvedModeColors.post }}>{resolvedLabels.postDay}</label>
+                        <label className="form-label" style={{ color: resolvedModeColors.post }} data-ui-label={resolvedLabels.postDay} data-ui-label-key="label-3f308fcdfe22">{resolvedLabels.postDay}</label>
                         <input
                             type="date"
                             aria-label={`${fieldPrefix}: ${resolvedLabels.postDay}`}
@@ -233,7 +233,7 @@ export default function TaskFormFields({
 
                 {form.data.task_mode === 'production' && (
                     <div className="form-group">
-                        <label className="form-label" style={{ color: resolvedModeColors.production }}>{resolvedLabels.productionDay}</label>
+                        <label className="form-label" style={{ color: resolvedModeColors.production }} data-ui-label={resolvedLabels.productionDay} data-ui-label-key="label-ec1c38abe470">{resolvedLabels.productionDay}</label>
                         <input
                             type="date"
                             aria-label={`${fieldPrefix}: ${resolvedLabels.productionDay}`}
@@ -248,7 +248,7 @@ export default function TaskFormFields({
 
                 {form.data.task_mode === 'cgi' && (
                     <div className="form-group">
-                        <label className="form-label" style={{ color: resolvedModeColors.cgi }}>{resolvedLabels.cgiDay}</label>
+                        <label className="form-label" style={{ color: resolvedModeColors.cgi }} data-ui-label={resolvedLabels.cgiDay} data-ui-label-key="label-9fead97a0236">{resolvedLabels.cgiDay}</label>
                         <input
                             type="date"
                             aria-label={`${fieldPrefix}: ${resolvedLabels.cgiDay}`}
@@ -263,7 +263,7 @@ export default function TaskFormFields({
             </div>
 
             <div className="form-group">
-                <label className="form-label">{resolvedLabels.notes}</label>
+                <label className="form-label" data-ui-label={resolvedLabels.notes} data-ui-label-key="label-dab41856aa12">{resolvedLabels.notes}</label>
                 <textarea
                     className="form-textarea"
                     value={form.data.notes}

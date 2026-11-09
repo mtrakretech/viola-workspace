@@ -141,12 +141,12 @@ function SortableWorkspaceCard({ card, timerRunning, timerSeconds }: { card: Wor
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`relative rounded-2xl ${isDragging ? 'opacity-70 shadow-xl' : ''}`}>
       <button type="button" onClick={card.onClick} aria-pressed={card.id === 'Work Timer' ? timerRunning : undefined}
         aria-label={card.id === 'Work Timer' ? `${timerRunning ? 'Pause' : 'Start'} work timer, ${formatWorkTimer(timerSeconds)}` : card.title}
-        className="w-full h-full bg-white dark:bg-[#171221] hover:bg-zinc-50 dark:hover:bg-[#1F182C] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-colors group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs">
-        <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]"><Icon size={19} /></div>
-        <div className="w-full"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display">{card.title}</h3><ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" /></div>
-          <div className="flex items-center justify-between gap-2 mt-0.5"><p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{card.description}</p>{card.count && <span className="text-[10px] font-mono text-zinc-400 shrink-0">{card.count}</span>}</div></div>
+        className="w-full h-full bg-white dark:bg-[var(--ui-color-33ca933de9,#171221)] hover:bg-zinc-50 dark:hover:bg-[var(--ui-color-4daa8717e6,#1F182C)] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-colors group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs">
+        <div className="w-10 h-10 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/50 dark:border-[var(--workspace-primary,#f4e8be)]/20 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]"><Icon size={19} /></div>
+        <div className="w-full"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-label={card.title}>{card.title}</h3><ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" /></div>
+          <div className="flex items-center justify-between gap-2 mt-0.5"><p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate" data-ui-label={card.description}>{card.description}</p>{card.count && <span className="text-[10px] font-mono text-zinc-400 shrink-0">{card.count}</span>}</div></div>
       </button>
-      <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`Reorder ${card.title}`} title="Drag to reorder" className="absolute top-3 right-3 p-2 rounded-lg text-zinc-400 hover:text-amber-700 dark:hover:text-[#f4e8be] hover:bg-black/5 dark:hover:bg-white/10 cursor-grab active:cursor-grabbing touch-none"><GripVertical size={18} /></button>
+      <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`Reorder ${card.title}`} title="Drag to reorder" className="absolute top-3 right-3 p-2 rounded-lg text-zinc-400 hover:text-amber-700 dark:hover:text-[var(--workspace-primary,#f4e8be)] hover:bg-black/5 dark:hover:bg-white/10 cursor-grab active:cursor-grabbing touch-none" data-ui-title="copy-9cc895dfba53"><GripVertical size={18} /></button>
     </div>
   );
 }
@@ -212,14 +212,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const workspaceCards = [
     { title: 'Inspiration', description: 'Creative references and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Browse Viola links and social channels', count: 'View links', icon: Globe, onClick: onOpenBioLink },
-    ...(canViewActivityLog ? [{ title: 'Activity Log', description: 'Review workspace activity and sign-ins', count: 'View activity', icon: History, onClick: onOpenActivityLog }] : []),
-    ...(canViewActivityLog ? [{ title: 'Telegram', description: 'Manage production alerts and delivery', count: 'Notification settings', icon: Send, onClick: onOpenTelegram }] : []),
-    ...(canViewUsers ? [{ title: 'Users', description: 'Manage workspace users and access', count: 'Manage users', icon: Users, onClick: onOpenUsers }] : []),
-    ...(canViewRoles ? [{ title: 'Roles', description: 'Manage roles and permissions', count: 'Manage roles', icon: ShieldCheck, onClick: onOpenRoles }] : []),
-    ...(canViewSettings ? [{ title: 'Calendar Settings', description: 'Manage calendar branding and settings', count: 'Open settings', icon: Settings, onClick: onOpenCalendarSettings }] : []),
     { title: 'Client Assets', description: 'Client files and creative assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
-    { title: 'Viola Social Media', description: 'Official Viola channels and profiles', count: 'Open channels', icon: Globe, onClick: onOpenSocial },
-    { title: 'Viola Wedding Package', description: 'Custom creative package for wedding events', count: 'Explore package', icon: HeartHandshake, onClick: () => setActiveModal('packages') },
     { title: 'Work Timer', description: isWorkTimerRunning ? 'Timer running · tap to pause' : 'Track time spent on studio work', count: formatWorkTimer(workTimerSeconds), icon: TimerIcon, onClick: () => setIsWorkTimerRunning((running) => !running) },
   ];
   const [cardOrder, setCardOrder] = useState<string[]>([]);
@@ -246,7 +239,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   }, []);
   const allCards: WorkspaceCard[] = [
     ...workspaceCards.map(card => ({ ...card, id: card.title })),
-    ...STUDIO_TOOLS.map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
+    ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis').map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
     { id: 'shortcut:services', title: 'Our Services', description: 'What we do best for your brand', icon: Sparkles, onClick: () => setActiveModal('services') },
     { id: 'shortcut:packages', title: 'Packages', description: 'Choose the best package for you', icon: Crown, onClick: () => setActiveModal('packages') },
   ];
@@ -313,25 +306,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#FAF7FC] dark:bg-[#0C0812] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[#f4e8be]/40 antialiased transition-colors">
-      {/* Top Header: Centered Search + Notification icon on top-right (Mobile only) */}
-      <div className="md:hidden">
-        <ViolaHeader
-          onOpenSearch={() => onOpenSearch?.()}
-          onOpenNotifications={() => onOpenNotifications?.()}
-          unreadNotifCount={unreadNotifCount}
-          className="!bg-transparent !backdrop-blur-none border-none shadow-none"
-        />
-      </div>
-
+    <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#FAF7FC)] dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div className="px-4 sm:px-8 space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
-        <section aria-label="Workspace" className="space-y-3">
+        <section aria-label="Workspace" className="space-y-3" data-ui-aria-label="copy-66ded8295b52">
           <div>
-            <h2 className="text-base font-bold text-zinc-950 dark:text-white font-display">Workspace</h2>
+            <h2 className="text-base font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-f606742f863e">Workspace</h2>
           </div>
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
-          {!orderReady && !orderError && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400">Loading workspace tools…</p>}
+          {!orderReady && !orderError && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-c056f89f0a61">Loading workspace tools…</p>}
           {orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={sortedCards.map(card => card.id)} strategy={rectSortingStrategy}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
@@ -346,10 +329,10 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {activeStudioTool === 'password-manager' && <PasswordManager onClose={closeStudioTool} />}
       {selectedStudioTool && selectedStudioTool.id !== 'password-manager' && (
         <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeStudioTool(); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="studio-tool-title" className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#14121A] shadow-2xl flex flex-col">
+          <section role="dialog" aria-modal="true" aria-labelledby="studio-tool-title" className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/15 bg-white dark:bg-[var(--ui-color-35023faebc,#14121A)] shadow-2xl flex flex-col">
             <header className="px-5 py-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/50 dark:border-[#f4e8be]/20 flex items-center justify-center text-amber-900 dark:text-[#f4e8be] shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/50 dark:border-[var(--workspace-primary,#f4e8be)]/20 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)] shrink-0">
                   <selectedStudioTool.icon size={19} />
                 </div>
                 <div className="min-w-0">
@@ -357,7 +340,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{selectedStudioTool.description}</p>
                 </div>
               </div>
-              <button type="button" onClick={closeStudioTool} aria-label="Close tool" className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-300 shrink-0">
+              <button type="button" onClick={closeStudioTool} aria-label="Close tool" className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-300 shrink-0" data-ui-aria-label="copy-8ce1e48c6106">
                 <X size={17} />
               </button>
             </header>
@@ -365,21 +348,21 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
             {toolSaved ? (
               <div className="p-8 sm:p-10 text-center space-y-3">
                 <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto"><CheckCircle2 size={25} /></div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white">Draft ready</h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">{selectedStudioTool.title} details and selected files are ready in this session.</p>
-                <button type="button" onClick={closeStudioTool} className="mt-2 px-5 py-2.5 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 text-sm font-bold">Done</button>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-80f40a57454f">Draft ready</h3>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">{selectedStudioTool.title}<span data-ui-copy="copy-5f170f4d074f">details and selected files are ready in this session.</span></p>
+                <button type="button" onClick={closeStudioTool} className="mt-2 px-5 py-2.5 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 text-sm font-bold" data-ui-copy="copy-e50ba6476bb6">Done</button>
               </div>
             ) : (
               <form onSubmit={(event) => { event.preventDefault(); setToolSaved(true); }} className="p-5 sm:p-6 overflow-y-auto">
                 {selectedStudioTool.id === 'brand-presentation' && (
-                  <div className="mb-5 p-3.5 rounded-xl border border-violet-400/20 bg-violet-500/5 text-xs text-zinc-600 dark:text-zinc-300">
+                  <div className="mb-5 p-3.5 rounded-xl border border-violet-400/20 bg-violet-500/5 text-xs text-zinc-600 dark:text-zinc-300" data-ui-copy="copy-5b5b3f266f72">
                     Add a PDF presentation and an audio track. Both files will be included in this presentation draft.
                   </div>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {selectedStudioTool.fields.map((field) => (
                     <div key={field.name} className={`space-y-1.5 ${field.type === 'textarea' || field.type === 'file' ? 'sm:col-span-2' : ''}`}>
-                      <label htmlFor={`studio-tool-${field.name}`} className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">{field.label}</label>
+                      <label htmlFor={`studio-tool-${field.name}`} className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-label={field.label}>{field.label}</label>
                       {field.type === 'textarea' ? (
                         <textarea
                           id={`studio-tool-${field.name}`}
@@ -388,7 +371,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                           placeholder={field.placeholder}
                           rows={3}
                           required
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#f4e8be] resize-y"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)] resize-y"
                         />
                       ) : field.type === 'file' ? (
                         <div className="rounded-xl border border-dashed border-zinc-300 dark:border-white/20 bg-zinc-50 dark:bg-white/[0.03] p-3.5 flex items-center gap-3">
@@ -413,15 +396,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                           required
                           min={field.name === 'rating' ? 1 : undefined}
                           max={field.name === 'rating' ? 5 : undefined}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#f4e8be]"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]"
                         />
                       )}
                     </div>
                   ))}
                 </div>
                 <footer className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                  <button type="button" onClick={closeStudioTool} className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 text-sm font-semibold hover:bg-zinc-100 dark:hover:bg-white/5">Cancel</button>
-                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 text-sm font-bold">Create draft</button>
+                  <button type="button" onClick={closeStudioTool} className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 text-sm font-semibold hover:bg-zinc-100 dark:hover:bg-white/5" data-ui-copy="copy-1d6bcaa167e6">Cancel</button>
+                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 text-sm font-bold" data-ui-copy="copy-b2ada29d3157">Create draft</button>
                 </footer>
               </form>
             )}
@@ -432,14 +415,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* MODAL 1: OUR SERVICES */}
       {activeModal === 'services' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
+          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#14121A)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[#f4e8be]">
+                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
                   <Sparkles size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Services</h3>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-54ba1755170a">Services</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -452,40 +435,40 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
             {/* Content list */}
             <div className="p-4 overflow-y-auto space-y-3">
               {/* Brand Identity */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/40 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/40 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]">
                     <Crown size={18} />
                   </div>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Brand Identity</h4>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-a9a6629e9ea9">Brand Identity</h4>
                 </div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12">
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12" data-ui-copy="copy-0864c4e8439b">
                   Crafting bespoke luxury logos, typography systems, vector guidelines, and digital brand manuals.
                 </p>
               </div>
 
               {/* Video Production */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/40 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/40 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]">
                     <Sparkles size={18} />
                   </div>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Video Production</h4>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-85b4603e78d5">Video Production</h4>
                 </div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12">
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12" data-ui-copy="copy-f447dac623be">
                   Premium commercial shoots, motion graphics, high-fidelity editing, sound engineering, and grading.
                 </p>
               </div>
 
               {/* Website Re-Design */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#f4e8be]/30 dark:bg-[#2D2118] border border-[#f4e8be]/40 flex items-center justify-center text-amber-900 dark:text-[#f4e8be]">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/40 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]">
                     <Check size={18} />
                   </div>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display">Website Re-Design</h4>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-d86258d3c49b">Website Re-Design</h4>
                 </div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12">
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12" data-ui-copy="copy-9333e46f81e9">
                   Breathtaking responsive Webflow & React web interfaces engineered with motion physics.
                 </p>
               </div>
@@ -497,14 +480,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* MODAL 2: PACKAGES */}
       {activeModal === 'packages' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
+          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#14121A)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[#f4e8be]">
+                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
                   <Crown size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Packages</h3>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-15b15bda6041">Packages</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -515,15 +498,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
             </div>
 
             {/* Annual toggle */}
-            <div className="p-4 border-b border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#1A1624] flex items-center justify-between">
+            <div className="p-4 border-b border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-bold text-zinc-950 dark:text-white">Annual Billing Saver</h4>
-                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Save up to 15% on long-term partnerships</p>
+                <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-bc9853273d9d">Annual Billing Saver</h4>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-b813463e9e6b">Save up to 15% on long-term partnerships</p>
               </div>
               <button
                 onClick={() => setIsAnnual(!isAnnual)}
                 className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                  isAnnual ? 'bg-[#f4e8be]' : 'bg-zinc-300 dark:bg-zinc-700'
+                  isAnnual ? 'bg-[var(--workspace-primary,#f4e8be)]' : 'bg-zinc-300 dark:bg-zinc-700'
                 }`}
               >
                 <span
@@ -536,11 +519,11 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
             {/* Packages list */}
             <div className="p-4 overflow-y-auto space-y-4">
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-[#f4e8be]/35 rounded-2xl p-4 space-y-3">
-                <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-[var(--workspace-primary,#f4e8be)]/35 rounded-2xl p-4 space-y-3">
+                <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-d693ced64609">
                   VIOLA WEDDING PACKAGE
                 </span>
-                <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300" data-ui-copy="copy-7532ffd81f49">
                   A custom creative and production package shaped around each couple, celebration, and event brief.
                 </p>
                 <button
@@ -548,35 +531,35 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                     setActiveModal('contact');
                     setContactMessage('I would like to discuss the Viola Wedding Package.');
                   }}
-                  className="w-full py-2.5 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-extrabold text-xs transition-colors cursor-pointer"
-                >
+                  className="w-full py-2.5 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-extrabold text-xs transition-colors cursor-pointer"
+                 data-ui-copy="copy-72ea1ddc421e">
                   Discuss a Wedding Package
                 </button>
               </div>
 
               {/* Growth Package */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-3">
-                <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-3">
+                <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-d14fb924b7e6">
                   GROWTH PACKAGE
                 </span>
                 <div className="flex items-baseline gap-1">
                   <span className="text-2xl font-black text-zinc-950 dark:text-white font-display">
                     ${isAnnual ? '4165' : '4900'}
                   </span>
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">/mo</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-f4361de22077">/mo</span>
                 </div>
                 <div className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
                   <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
-                    <span>Brand Guidelines</span>
+                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
+                    <span data-ui-copy="copy-64b42035d5e2">Brand Guidelines</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
-                    <span>2 Videos / mo</span>
+                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
+                    <span data-ui-copy="copy-86c779a99f4b">2 Videos / mo</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
-                    <span>Standard React Site</span>
+                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
+                    <span data-ui-copy="copy-923a59535b0c">Standard React Site</span>
                   </div>
                 </div>
                 <button
@@ -585,18 +568,18 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                     setContactMessage('Inquiring about the Growth Package ($4900/mo).');
                   }}
                   className="w-full py-2.5 rounded-xl bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/15 text-zinc-900 dark:text-white font-bold text-xs transition-colors cursor-pointer"
-                >
+                 data-ui-copy="copy-ba7da1be5d72">
                   Initiate Pilot Account
                 </button>
               </div>
 
               {/* Agency Pro (Best Value) */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border-2 border-[#f4e8be] rounded-2xl p-4 space-y-3 relative shadow-md">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border-2 border-[var(--workspace-primary,#f4e8be)] rounded-2xl p-4 space-y-3 relative shadow-md">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-900 dark:text-[#f4e8be] uppercase">
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-fd93dbdf4c90">
                     AGENCY PRO
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#f4e8be] text-zinc-950 text-[9px] font-extrabold uppercase">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 text-[9px] font-extrabold uppercase" data-ui-copy="copy-4e7bfb20bb81">
                     BEST VALUE
                   </span>
                 </div>
@@ -604,20 +587,20 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                   <span className="text-2xl font-black text-zinc-950 dark:text-white font-display">
                     ${isAnnual ? '7225' : '8500'}
                   </span>
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">/mo</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-f4361de22077">/mo</span>
                 </div>
                 <div className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
                   <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
-                    <span>Complete Identity Overhaul</span>
+                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
+                    <span data-ui-copy="copy-c8b9973d010e">Complete Identity Overhaul</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
-                    <span>5 Videos / mo</span>
+                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
+                    <span data-ui-copy="copy-f70cc73f9b8c">5 Videos / mo</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[#f4e8be]" />
-                    <span>Premium Custom Portal</span>
+                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
+                    <span data-ui-copy="copy-3901803b47e7">Premium Custom Portal</span>
                   </div>
                 </div>
                 <button
@@ -625,8 +608,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                     setActiveModal('contact');
                     setContactMessage('Inquiring about the Agency Pro Package ($8500/mo).');
                   }}
-                  className="w-full py-2.5 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-extrabold text-xs transition-colors shadow-md cursor-pointer"
-                >
+                  className="w-full py-2.5 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-extrabold text-xs transition-colors shadow-md cursor-pointer"
+                 data-ui-copy="copy-ba7da1be5d72">
                   Initiate Pilot Account
                 </button>
               </div>
@@ -638,14 +621,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* MODAL 3: FEEDBACK */}
       {activeModal === 'feedback' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-colors">
+          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#14121A)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-colors">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[#f4e8be]">
+                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
                   <Star size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Feedback</h3>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-068c9b670029">Feedback</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -656,7 +639,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
             </div>
 
             <form onSubmit={handleSendFeedback} className="p-5 space-y-4">
-              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center max-w-xs mx-auto">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center max-w-xs mx-auto" data-ui-copy="copy-9d4402cf38bb">
                 Your continuous feedback fuels our pursuit of perfection. How would you rate your agency interface today?
               </p>
 
@@ -667,7 +650,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                     type="button"
                     key={star}
                     onClick={() => setRating(star)}
-                    className="text-amber-500 dark:text-[#f4e8be] hover:scale-110 transition-transform cursor-pointer"
+                    className="text-amber-500 dark:text-[var(--workspace-primary,#f4e8be)] hover:scale-110 transition-transform cursor-pointer"
                   >
                     <Star
                       size={28}
@@ -680,7 +663,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
               {/* Commentary */}
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-afcf4a791cff">
                   COMMENTARY
                 </label>
                 <textarea
@@ -688,17 +671,17 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                   value={feedbackText}
                   onChange={(e) => setFeedbackText(e.target.value)}
                   placeholder="Tell us what you liked, or where we can polish further..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-[#f4e8be] resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)] resize-none" data-ui-placeholder="copy-e46c38ff5d90"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={feedbackSent}
-                className="w-full py-3 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                className="w-full py-3 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
               >
                 <Send size={15} />
-                <span>{feedbackSent ? 'Submitted! Thank You' : 'Submit Experience Log'}</span>
+                <span>{feedbackSent ? <span data-ui-copy="copy-379b4cdea87d">{"Submitted! Thank You"}</span> : <span data-ui-copy="copy-49a434736204">{"Submit Experience Log"}</span>}</span>
               </button>
             </form>
           </div>
@@ -708,14 +691,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* MODAL 4: JOBS */}
       {activeModal === 'jobs' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
+          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#14121A)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[#f4e8be]">
+                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
                   <Briefcase size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Jobs</h3>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-c51dc702dee3">Jobs</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -726,41 +709,41 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
             </div>
 
             <div className="p-4 overflow-y-auto space-y-4">
-              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center px-2">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center px-2" data-ui-copy="copy-26682e0a067e">
                 We are always scanning the horizon for extraordinary minds to shape the future of visual engineering.
               </p>
 
               {/* Job 1 */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div>
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[#f4e8be] uppercase">
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-ea5adb5d28c4">
                     PRODUCTION
                   </span>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white">Senior Motion Designer</h4>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Full-time / Remote</p>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-262ae061f41d">Senior Motion Designer</h4>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-66821e4670b7">Full-time / Remote</p>
                 </div>
                 <button
                   onClick={() => handleApplyJob('Senior Motion Designer')}
-                  className="px-4 py-2 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
                 >
-                  {appliedJob === 'Senior Motion Designer' ? 'APPLIED' : 'APPLY'}
+                  {appliedJob === 'Senior Motion Designer' ? <span data-ui-copy="copy-3299b6c842dd">{"APPLIED"}</span> : <span data-ui-copy="copy-8b8811d1bce9">{"APPLY"}</span>}
                 </button>
               </div>
 
               {/* Job 2 */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div>
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[#f4e8be] uppercase">
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-654671e92f21">
                     CREATIVE
                   </span>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white">Creative UI/UX Designer</h4>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Full-time / Hybrid</p>
+                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-f962c70dd29c">Creative UI/UX Designer</h4>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-cb9dfad223ab">Full-time / Hybrid</p>
                 </div>
                 <button
                   onClick={() => handleApplyJob('Creative UI/UX Designer')}
-                  className="px-4 py-2 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
                 >
-                  {appliedJob === 'Creative UI/UX Designer' ? 'APPLIED' : 'APPLY'}
+                  {appliedJob === 'Creative UI/UX Designer' ? <span data-ui-copy="copy-3299b6c842dd">{"APPLIED"}</span> : <span data-ui-copy="copy-8b8811d1bce9">{"APPLY"}</span>}
                 </button>
               </div>
             </div>
@@ -771,14 +754,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* MODAL 5: MEET THE TEAM */}
       {activeModal === 'team' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
+          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#14121A)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[#f4e8be]">
+                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
                   <Users size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Team</h3>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-e9f8f868762b">Team</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -790,36 +773,36 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
             <div className="p-4 overflow-y-auto space-y-3">
               {/* Member 1 */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-3.5 flex items-center gap-3">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 rounded-2xl p-3.5 flex items-center gap-3">
                 <img
                   src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&h=160&q=80"
                   alt="Shahad"
-                  className="w-13 h-13 rounded-full object-cover border border-[#f4e8be]/60 shrink-0"
+                  className="w-13 h-13 rounded-full object-cover border border-[var(--workspace-primary,#f4e8be)]/60 shrink-0"
                 />
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white">Shahad</h4>
-                    <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[#f4e8be] uppercase">Founder & Creative Director</span>
+                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-4e423e5f5b04">Shahad</h4>
+                    <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-32fa9b9cb223">Founder & Creative Director</span>
                   </div>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug">
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug" data-ui-copy="copy-d2d060a71f78">
                     Architect of Viola Studio. Directing high-stakes agency partnerships and visual identity standards.
                   </p>
                 </div>
               </div>
 
               {/* Member 2 */}
-              <div className="bg-zinc-50 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 rounded-2xl p-3.5 flex items-center gap-3">
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 rounded-2xl p-3.5 flex items-center gap-3">
                 <img
                   src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&h=160&q=80"
                   alt="Bejar"
-                  className="w-13 h-13 rounded-full object-cover border border-[#f4e8be]/60 shrink-0"
+                  className="w-13 h-13 rounded-full object-cover border border-[var(--workspace-primary,#f4e8be)]/60 shrink-0"
                 />
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white">Bejar</h4>
-                    <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[#f4e8be] uppercase">Head of Production</span>
+                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-1ac6f30a0dd8">Bejar</h4>
+                    <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-83ca5eb535de">Head of Production</span>
                   </div>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug">
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug" data-ui-copy="copy-4dbcbe18f03a">
                     Bespoke cinematic specialist, translating blueprints into pixel-perfect audio/video feeds.
                   </p>
                 </div>
@@ -832,14 +815,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* MODAL 6: CONTACT US */}
       {activeModal === 'contact' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#14121A] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-colors">
+          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#14121A)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-colors">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[#f4e8be]">
+                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
                   <Phone size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">Contact</h3>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-75c3c6395bc9">Contact</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -852,42 +835,42 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
             <form onSubmit={handleSendContact} className="p-5 space-y-4">
               {/* Full Name */}
               <div className="space-y-1">
-                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-c051b794e72c">
                   FULL NAME
                 </label>
                 <input
                   type="text"
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[#f4e8be]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]"
                   required
                 />
               </div>
 
               {/* Email Address */}
               <div className="space-y-1">
-                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-d6a317652b31">
                   EMAIL ADDRESS
                 </label>
                 <input
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[#f4e8be]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]"
                   required
                 />
               </div>
 
               {/* Message / Request */}
               <div className="space-y-1">
-                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-8a06b4d51f59">
                   MESSAGE / REQUEST
                 </label>
                 <textarea
                   rows={4}
                   value={contactMessage}
                   onChange={(e) => setContactMessage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1A1624] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[#f4e8be] resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-d374542c56,#1A1624)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)] resize-none"
                   required
                 />
               </div>
@@ -896,10 +879,10 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
               <button
                 type="submit"
                 disabled={contactSent}
-                className="w-full py-3 rounded-xl bg-[#f4e8be] hover:bg-[#faefcb] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                className="w-full py-3 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
               >
                 <Send size={15} />
-                <span>{contactSent ? 'Dispatched to Directors!' : 'Deploy Agent Message'}</span>
+                <span>{contactSent ? <span data-ui-copy="copy-f41dfe1fc7e9">{"Dispatched to Directors!"}</span> : <span data-ui-copy="copy-676615267903">{"Deploy Agent Message"}</span>}</span>
               </button>
             </form>
           </div>

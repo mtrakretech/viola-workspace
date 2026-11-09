@@ -164,9 +164,9 @@ export default function AdminModelsPage() {
   const activeCount = models.filter((m) => m.isActive).length;
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a] font-mono">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-mono">
       {/* Header Bar */}
-      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[#0b0a12] flex-shrink-0">
+      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-viola-400" />
           <span className="font-bold text-xs text-white uppercase tracking-wider">
@@ -233,11 +233,11 @@ export default function AdminModelsPage() {
               placeholder="SEARCH BY MODEL ID OR NAME..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-[#0b0a12] border border-white/15 text-xs text-white placeholder-muted-foreground/50 focus:outline-none focus:border-viola-500"
+              className="w-full pl-9 pr-3 py-1.5 bg-[var(--ui-color-dfb660dae9,#0b0a12)] border border-white/15 text-xs text-white placeholder-muted-foreground/50 focus:outline-none focus:border-viola-500"
             />
           </div>
 
-          <div className="flex items-center gap-1 border border-white/10 bg-[#0b0a12] p-0.5 text-xs">
+          <div className="flex items-center gap-1 border border-white/10 bg-[var(--ui-color-dfb660dae9,#0b0a12)] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setViewMode('cards')}
@@ -275,8 +275,8 @@ export default function AdminModelsPage() {
                   key={m.id}
                   className={`p-3 border transition flex flex-col justify-between ${
                     m.isActive
-                      ? 'bg-[#0b0a14] border-white/15 hover:border-viola-500/40'
-                      : 'bg-[#06050a] border-white/5 opacity-60'
+                      ? 'bg-[var(--ui-color-d177705cb3,#0b0a14)] border-white/15 hover:border-viola-500/40'
+                      : 'bg-[var(--ui-color-5053fddbe1,#06050a)] border-white/5 opacity-60'
                   }`}
                 >
                   <div>
@@ -344,7 +344,7 @@ export default function AdminModelsPage() {
             <button
               type="button"
               onClick={() => setIsAddModalOpen(true)}
-              className="p-4 border border-dashed border-white/20 hover:border-viola-500/60 bg-[#090810]/50 hover:bg-[#12101e]/60 transition flex flex-col items-center justify-center text-center group min-h-[110px]"
+              className="p-4 border border-dashed border-white/20 hover:border-viola-500/60 bg-[var(--ui-color-8b969826d8,#090810)]/50 hover:bg-[var(--ui-color-4da4a75476,#12101e)]/60 transition flex flex-col items-center justify-center text-center group min-h-[110px]"
             >
               <Plus className="w-5 h-5 text-viola-400 mb-1 group-hover:scale-110 transition-transform" />
               <span className="text-xs font-bold text-white uppercase">+ ADD CUSTOM MODEL</span>
@@ -353,10 +353,10 @@ export default function AdminModelsPage() {
           </div>
         ) : (
           /* Table View */
-          <div className="border border-white/15 bg-[#090810] overflow-x-auto">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-white/10 bg-[#0c0b14] text-[10px] text-muted-foreground uppercase tracking-wider">
+                <tr className="border-b border-white/10 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] text-[10px] text-muted-foreground uppercase tracking-wider">
                   <th className="p-2.5 border-r border-white/10 font-bold">MODEL ID</th>
                   <th className="p-2.5 border-r border-white/10 font-bold">NAME</th>
                   <th className="p-2.5 border-r border-white/10 font-bold">CONTEXT</th>
@@ -412,7 +412,7 @@ export default function AdminModelsPage() {
       {/* Add Custom Model Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#0c0b14] border border-white/20 p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-md bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border border-white/20 p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="text-xs font-bold text-white uppercase flex items-center gap-2">
                 <Plus className="w-4 h-4 text-viola-400" />
@@ -438,7 +438,7 @@ export default function AdminModelsPage() {
                   placeholder="e.g. cx/gpt-5.6-sol"
                   value={newModelId}
                   onChange={(e) => setNewModelId(e.target.value)}
-                  className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
                 />
               </div>
 
@@ -451,7 +451,7 @@ export default function AdminModelsPage() {
                   placeholder="e.g. GPT 5.6 Sol"
                   value={newModelName}
                   onChange={(e) => setNewModelName(e.target.value)}
-                  className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-viola-500"
                 />
               </div>
 
@@ -463,7 +463,7 @@ export default function AdminModelsPage() {
                   type="number"
                   value={newContextSize}
                   onChange={(e) => setNewContextSize(parseInt(e.target.value) || 128000)}
-                  className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white focus:outline-none focus:border-viola-500"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-viola-500"
                 />
               </div>
 

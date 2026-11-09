@@ -120,14 +120,14 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="w-full max-w-lg rounded-3xl bg-[#121517] border border-zinc-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
+        className="w-full max-w-lg rounded-3xl bg-[var(--ui-color-a5067124a8,#121517)] border border-zinc-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800/80">
           <div>
             <h3 className="font-display font-bold text-base text-white">
-              {editingItem ? 'Edit Image' : 'Add Image'}
+              {editingItem ? <span data-ui-copy="copy-20d33e44581f">{"Edit Image"}</span> : <span data-ui-copy="copy-ae0ef061258d">{"Add Image"}</span>}
             </h3>
           </div>
           <button
@@ -142,7 +142,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* 1. Image Section: Upload or URL */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-2">
+            <label className="block text-xs font-semibold text-zinc-300 mb-2" data-ui-copy="copy-980fda328f08">
               Image
             </label>
 
@@ -157,7 +157,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
                   type="button"
                   onClick={() => setImageUrl('')}
                   className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/70 hover:bg-black/90 text-xs font-medium text-white backdrop-blur-md border border-white/10 transition-colors"
-                >
+                 data-ui-copy="copy-a414c14aa043">
                   Change
                 </button>
               </div>
@@ -198,14 +198,14 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="Or paste image URL (https://...)"
-                className="flex-1 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                className="flex-1 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-b1ea5f5a24e7"
               />
             </div>
           </div>
 
           {/* 2. Text / Note / Link Input */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+            <label className="block text-xs font-semibold text-zinc-300 mb-1.5" data-ui-copy="copy-5240cb9937bc">
               Note or Link
             </label>
             <div className="relative">
@@ -214,7 +214,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
                 value={textValue}
                 onChange={(e) => setTextValue(e.target.value)}
                 placeholder="Add a note (e.g. Herb-crusted ribeye) or paste a link..."
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-8ef3ee08f0ba"
               />
               <div className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500">
                 {isUrl(textValue) ? (
@@ -233,7 +233,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors"
-          >
+           data-ui-copy="copy-59cb21043d85">
             Cancel
           </button>
           <button
@@ -243,7 +243,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-display font-bold text-xs shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >
             <Check size={14} />
-            <span>{editingItem ? 'Save Changes' : 'Add Image'}</span>
+            <span>{editingItem ? <span data-ui-copy="copy-80d4e026766e">{"Save Changes"}</span> : <span data-ui-copy="copy-ae0ef061258d">{"Add Image"}</span>}</span>
           </button>
         </div>
       </div>

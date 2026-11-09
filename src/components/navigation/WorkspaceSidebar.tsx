@@ -81,16 +81,16 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   ];
 
   const content = (
-    <div className="flex flex-col h-full bg-white dark:bg-[#0C0812] border-r border-zinc-200/90 dark:border-white/10 select-none transition-colors">
+    <div className="flex flex-col h-full bg-white dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] border-r border-zinc-200/90 dark:border-white/10 select-none transition-colors">
       
       {/* 1. BRAND EMBLEM & WORKSPACE HEADER */}
       <div className="p-4 sm:p-5 border-b border-zinc-200/80 dark:border-white/10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {/* Signature Luxury Logo */}
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#f4e8be] via-amber-300 to-[#e8d99f] p-[1.5px] shadow-sm shadow-[#f4e8be]/30 shrink-0">
-              <div className="w-full h-full rounded-[14px] bg-white dark:bg-[#0C0812] flex items-center justify-center">
-                <span className="font-display font-black text-lg text-amber-700 dark:text-[#f4e8be]">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[var(--workspace-primary,#f4e8be)] via-amber-300 to-[var(--ui-color-04f61fea99,#e8d99f)] p-[1.5px] shadow-sm shadow-[var(--workspace-primary,#f4e8be)]/30 shrink-0">
+              <div className="w-full h-full rounded-[14px] bg-white dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] flex items-center justify-center">
+                <span className="font-display font-black text-lg text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" data-ui-copy="copy-c4625b847657">
                   V
                 </span>
               </div>
@@ -98,16 +98,16 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="font-display font-extrabold text-[15px] tracking-tight text-zinc-950 dark:text-white truncate">
+                <h1 className="font-display font-extrabold text-[15px] tracking-tight text-zinc-950 dark:text-white truncate" data-ui-copy="copy-592b5ad8db72">
                   Viola Workspace
                 </h1>
-                <span className="px-1.5 py-0.2 rounded-md bg-[#f4e8be]/30 dark:bg-[#f4e8be]/20 border border-[#f4e8be]/50 text-amber-900 dark:text-[#f4e8be] font-mono text-[9px] font-bold">
+                <span className="px-1.5 py-0.2 rounded-md bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--workspace-primary,#f4e8be)]/20 border border-[var(--workspace-primary,#f4e8be)]/50 text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)] font-mono text-[9px] font-bold" data-ui-copy="copy-f0316f859772">
                   PRO
                 </span>
               </div>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate">
+                <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate" data-ui-copy="copy-88287fccba40">
                   Erbil Studio HQ · Active
                 </p>
               </div>
@@ -119,7 +119,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             <button
               onClick={onCloseMobile}
               className="md:hidden p-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/10 text-zinc-500 cursor-pointer"
-              aria-label="Close menu"
+              aria-label="Close menu" data-ui-aria-label="copy-1c6695b5ebca"
             >
               <X size={18} />
             </button>
@@ -132,11 +132,11 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             onOpenSearch();
             onCloseMobile?.();
           }}
-          className="mt-4 w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#161222] border border-zinc-200/90 dark:border-white/10 hover:border-[#f4e8be]/60 dark:hover:border-[#f4e8be]/50 text-left flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer group shadow-2xs"
+          className="mt-4 w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-494988f5bf,#161222)] border border-zinc-200/90 dark:border-white/10 hover:border-[var(--workspace-primary,#f4e8be)]/60 dark:hover:border-[var(--workspace-primary,#f4e8be)]/50 text-left flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer group shadow-2xs"
         >
           <div className="flex items-center gap-2">
-            <Search size={15} className="text-zinc-400 group-hover:text-amber-700 dark:group-hover:text-[#f4e8be] transition-colors" />
-            <span className="font-medium">Search workspace...</span>
+            <Search size={15} className="text-zinc-400 group-hover:text-amber-700 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] transition-colors" />
+            <span className="font-medium" data-ui-copy="copy-957df6dd5065">Search workspace...</span>
           </div>
           <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-white dark:bg-black/40 border border-zinc-300 dark:border-zinc-700 text-zinc-500">
             ⌘K
@@ -147,7 +147,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
       {/* 2. PRIMARY WORKSPACE NAVIGATION */}
       <div className="flex-1 overflow-y-auto no-scrollbar p-3 space-y-1">
         <div className="px-3 py-1.5">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500" data-ui-copy="copy-1c2d0e9c33fd">
             Workspace Navigation
           </span>
         </div>
@@ -165,7 +165,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
               }}
               className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between transition-all duration-150 cursor-pointer group ${
                 isActive
-                  ? 'bg-[#f4e8be] text-zinc-950 font-bold shadow-sm shadow-[#f4e8be]/25'
+                  ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 font-bold shadow-sm shadow-[var(--workspace-primary,#f4e8be)]/25'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-white/[0.05]'
               }`}
             >
@@ -195,7 +195,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 
         {/* 3. QUICK EXECUTIVE TOOLS */}
         <div className="pt-4 px-3 pb-1">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500" data-ui-copy="copy-55a385e9ee8c">
             Quick Tools
           </span>
         </div>
@@ -209,8 +209,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             className="w-full px-3 py-2 rounded-xl text-left flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <Calendar size={15} className="text-amber-700 dark:text-[#f4e8be]" />
-              <span className="font-semibold">Calendar & Deadlines</span>
+              <Calendar size={15} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
+              <span className="font-semibold" data-ui-copy="copy-5180d1329525">Calendar & Deadlines</span>
             </div>
             <ChevronRight size={13} className="text-zinc-400" />
           </button>
@@ -224,7 +224,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           >
             <div className="flex items-center gap-2.5">
               <FileText size={15} className="text-violet-600 dark:text-violet-400" />
-              <span className="font-semibold">Client Brief Wizard</span>
+              <span className="font-semibold" data-ui-copy="copy-6370366ffa03">Client Brief Wizard</span>
             </div>
             <ChevronRight size={13} className="text-zinc-400" />
           </button>
@@ -250,14 +250,14 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 alt={CURRENT_USER.displayName}
                 className="w-9 h-9 rounded-xl object-cover border border-zinc-200 dark:border-white/10"
               />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0C0812]" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0C0812)]" />
             </div>
 
             <div className="min-w-0">
               <div className="font-bold text-xs text-zinc-950 dark:text-white truncate">
                 {CURRENT_USER.displayName}
               </div>
-              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
+              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate" data-ui-copy="copy-2fd81b6845bc">
                 Creative Director · Viola
               </div>
             </div>
@@ -268,11 +268,11 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             <button
               onClick={onOpenNotifications}
               title="Notices & Alerts"
-              className="p-2 rounded-xl text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors relative cursor-pointer"
+              className="p-2 rounded-xl text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors relative cursor-pointer" data-ui-title="copy-9d15ee7fd0d7"
             >
               <Bell size={16} />
               {unreadNotifCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#f4e8be] ring-1 ring-white dark:ring-[#0C0812]" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-1 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0C0812)]" />
               )}
             </button>
 
@@ -280,10 +280,10 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
               onClick={onToggleTheme}
               title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
               className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
-              aria-label="Toggle theme"
+              aria-label="Toggle theme" data-ui-aria-label="copy-5736b1b45ce7"
             >
               {isDark ? (
-                <Sun size={16} className="text-[#f4e8be]" />
+                <Sun size={16} className="text-[var(--workspace-primary,#f4e8be)]" />
               ) : (
                 <Moon size={16} className="text-zinc-800" />
               )}

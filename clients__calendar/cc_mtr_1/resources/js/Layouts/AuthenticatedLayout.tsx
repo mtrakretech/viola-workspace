@@ -132,11 +132,11 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                             className="sidebar-logo"
                         />
                     ) : (
-                        <div className="sidebar-logo-placeholder">V</div>
+                        <div className="sidebar-logo-placeholder" data-ui-copy="copy-5187baef3e12">V</div>
                     )}
                     <div className="sidebar-brand">
-                        <h1>{appSettings?.app_name || 'Viola Calendar'}</h1>
-                        <p>{appSettings?.app_tagline || 'Agency Calendar'}</p>
+                        <h1>{appSettings?.app_name || <span data-ui-copy="copy-f357a3099880">{"Viola Calendar"}</span>}</h1>
+                        <p>{appSettings?.app_tagline || <span data-ui-copy="copy-7345c85323f2">{"Agency Calendar"}</span>}</p>
                     </div>
                 </div>
 
@@ -160,7 +160,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                         <button
                             className="sidebar-toggle"
                             onClick={toggleSidebar}
-                            aria-label="Toggle menu"
+                            aria-label="Toggle menu" data-ui-aria-label="copy-2544b1f456e5"
                         >
                             <Icon name={isMobileViewport ? (sidebarOpen ? 'close' : 'menu') : (sidebarCollapsed ? 'menu' : 'collapse')} />
                         </button>
@@ -169,7 +169,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <button type="button" onClick={signOut} disabled={signingOut} className="btn btn-ghost btn-sm"
                             style={{ color: 'var(--color-text-muted)' }}>
-                            {signingOut ? 'Signing Out…' : 'Sign Out'}
+                            {signingOut ? <span data-ui-copy="copy-737521a8b49c">{"Signing Out…"}</span> : <span data-ui-copy="copy-a65788214c8a">{"Sign Out"}</span>}
                         </button>
                     </div>
                 </header>

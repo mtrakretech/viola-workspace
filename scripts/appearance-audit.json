@@ -1,0 +1,457 @@
+{
+  "note": "Includes intentional CSS fallback defaults, client data and document artwork; each requires classification, not blind replacement.",
+  "files": [
+    {
+      "path": "src/App.tsx",
+      "colorLiterals": 15
+    },
+    {
+      "path": "src/components/Navigation.tsx",
+      "colorLiterals": 14
+    },
+    {
+      "path": "src/components/ViolaHeader.tsx",
+      "colorLiterals": 15
+    },
+    {
+      "path": "src/components/ai/Administration.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "src/components/ai/ChatMessage.tsx",
+      "colorLiterals": 2
+    },
+    {
+      "path": "src/components/ai/ChatSettings.tsx",
+      "colorLiterals": 7
+    },
+    {
+      "path": "src/components/ai/DeveloperAccess.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "src/components/ai/DigitalArtOrb.tsx",
+      "colorLiterals": 16
+    },
+    {
+      "path": "src/components/ai/ModelPicker.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "src/components/ai/ViolaAIAuthWrapper.tsx",
+      "colorLiterals": 20
+    },
+    {
+      "path": "src/components/ai/ViolaAIIntegration.tsx",
+      "colorLiterals": 17
+    },
+    {
+      "path": "src/components/ai/ViolaAIView.tsx",
+      "colorLiterals": 41
+    },
+    {
+      "path": "src/components/ai/admin/Clients.tsx",
+      "colorLiterals": 4
+    },
+    {
+      "path": "src/components/ai/admin/Memory.tsx",
+      "colorLiterals": 12
+    },
+    {
+      "path": "src/components/ai/admin/Models.tsx",
+      "colorLiterals": 21
+    },
+    {
+      "path": "src/components/ai/admin/Settings.tsx",
+      "colorLiterals": 13
+    },
+    {
+      "path": "src/components/ai/admin/Usage.tsx",
+      "colorLiterals": 11
+    },
+    {
+      "path": "src/components/ai/admin/Users.tsx",
+      "colorLiterals": 13
+    },
+    {
+      "path": "src/components/calendar/ClientsCalendarIntegration.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "src/components/calendar/WorkspaceAuth.tsx",
+      "colorLiterals": 4
+    },
+    {
+      "path": "src/components/common/SatisfyingDeleteButton.tsx",
+      "colorLiterals": 10
+    },
+    {
+      "path": "src/components/common/SatisfyingDeleteModal.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "src/components/common/SatisfyingDownloadButton.tsx",
+      "colorLiterals": 5
+    },
+    {
+      "path": "src/components/feed/FeedView.tsx",
+      "colorLiterals": 34
+    },
+    {
+      "path": "src/components/fonts/FontStudio.tsx",
+      "colorLiterals": 11
+    },
+    {
+      "path": "src/components/home/HomeDashboard.tsx",
+      "colorLiterals": 19
+    },
+    {
+      "path": "src/components/navigation/WorkspaceSidebar.tsx",
+      "colorLiterals": 21
+    },
+    {
+      "path": "src/components/navigation/WorkspaceTopBar.tsx",
+      "colorLiterals": 6
+    },
+    {
+      "path": "src/components/onboarding/OnboardingScreen.tsx",
+      "colorLiterals": 11
+    },
+    {
+      "path": "src/components/overlays/NotificationCenterModal.tsx",
+      "colorLiterals": 9
+    },
+    {
+      "path": "src/components/overlays/UniversalSearchModal.tsx",
+      "colorLiterals": 9
+    },
+    {
+      "path": "src/components/overlays/ViolaSocialModal.tsx",
+      "colorLiterals": 11
+    },
+    {
+      "path": "src/components/production/ProductionTeamView.tsx",
+      "colorLiterals": 13
+    },
+    {
+      "path": "src/components/profile/BannerCrop.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "src/components/profile/ProfileView.tsx",
+      "colorLiterals": 39
+    },
+    {
+      "path": "src/components/roles/RoleSwitcherModal.tsx",
+      "colorLiterals": 20
+    },
+    {
+      "path": "src/components/roles/RoleWorkspaceView.tsx",
+      "colorLiterals": 61
+    },
+    {
+      "path": "src/components/tools/CalendarModal.tsx",
+      "colorLiterals": 40
+    },
+    {
+      "path": "src/components/tools/CalendarReports.tsx",
+      "colorLiterals": 2
+    },
+    {
+      "path": "src/components/tools/ClientAssetsModal.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "src/components/tools/ClientBriefModal.tsx",
+      "colorLiterals": 28
+    },
+    {
+      "path": "src/components/tools/ClientInspirationModal.tsx",
+      "colorLiterals": 15
+    },
+    {
+      "path": "src/components/tools/InspirationFormModal.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "src/components/udrive/ClientDetailView.tsx",
+      "colorLiterals": 17
+    },
+    {
+      "path": "src/components/udrive/ClientFolderCard.tsx",
+      "colorLiterals": 9
+    },
+    {
+      "path": "src/components/udrive/ClientInfoModal.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "src/components/udrive/FileDetailDrawer.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "src/components/udrive/FolderFilesView.tsx",
+      "colorLiterals": 10
+    },
+    {
+      "path": "src/components/udrive/UDriveView.tsx",
+      "colorLiterals": 13
+    },
+    {
+      "path": "src/components/viola/PasswordManager.tsx",
+      "colorLiterals": 5
+    },
+    {
+      "path": "src/components/viola/ViolaAgencyView.tsx",
+      "colorLiterals": 99
+    },
+    {
+      "path": "src/components/workspace/CreativeWorkspacePanel.tsx",
+      "colorLiterals": 33
+    },
+    {
+      "path": "src/index.css",
+      "colorLiterals": 39
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/app.css",
+      "colorLiterals": 176
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/auth-refresh.css",
+      "colorLiterals": 29
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/calendar-toolbar.css",
+      "colorLiterals": 1
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/client-filters.css",
+      "colorLiterals": 11
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/production-team.css",
+      "colorLiterals": 96
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/telegram-settings.css",
+      "colorLiterals": 51
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/workspace-clients.css",
+      "colorLiterals": 32
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/workspace-controls.css",
+      "colorLiterals": 26
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/workspace-dashboard.css",
+      "colorLiterals": 16
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/css/workspace-refinements.css",
+      "colorLiterals": 99
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Components/ConfirmModal.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Components/SatisfyingDeleteButton.tsx",
+      "colorLiterals": 6
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Auth/Login.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+      "colorLiterals": 10
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/PortraitPrintLayout.tsx",
+      "colorLiterals": 6
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+      "colorLiterals": 8
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+      "colorLiterals": 16
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Dashboard.tsx",
+      "colorLiterals": 5
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+      "colorLiterals": 25
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Settings/Index.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+      "colorLiterals": 14
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/Pages/Welcome.tsx",
+      "colorLiterals": 34
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/js/app.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "clients__calendar/cc_mtr_1/resources/social-brief/css/app.css",
+      "colorLiterals": 94
+    },
+    {
+      "path": "logo-viola/src/App.tsx",
+      "colorLiterals": 47
+    },
+    {
+      "path": "logo-viola/src/components/BrandboardSandbox.tsx",
+      "colorLiterals": 22
+    },
+    {
+      "path": "logo-viola/src/components/FormAccessGate.tsx",
+      "colorLiterals": 2
+    },
+    {
+      "path": "logo-viola/src/components/FormLinkManager.tsx",
+      "colorLiterals": 12
+    },
+    {
+      "path": "logo-viola/src/components/ShareView.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "logo-viola/src/components/StepTransitionScreen.tsx",
+      "colorLiterals": 8
+    },
+    {
+      "path": "logo-viola/src/index.css",
+      "colorLiterals": 18
+    },
+    {
+      "path": "viola-ai/src/app/(admin)/admin/clients/page.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "viola-ai/src/app/(admin)/admin/memory/page.tsx",
+      "colorLiterals": 11
+    },
+    {
+      "path": "viola-ai/src/app/(admin)/admin/models/page.tsx",
+      "colorLiterals": 14
+    },
+    {
+      "path": "viola-ai/src/app/(admin)/admin/settings/page.tsx",
+      "colorLiterals": 10
+    },
+    {
+      "path": "viola-ai/src/app/(admin)/admin/usage/page.tsx",
+      "colorLiterals": 11
+    },
+    {
+      "path": "viola-ai/src/app/(admin)/admin/users/page.tsx",
+      "colorLiterals": 10
+    },
+    {
+      "path": "viola-ai/src/app/(admin)/layout.tsx",
+      "colorLiterals": 5
+    },
+    {
+      "path": "viola-ai/src/app/(auth)/login/page.tsx",
+      "colorLiterals": 5
+    },
+    {
+      "path": "viola-ai/src/app/(auth)/pending-approval/page.tsx",
+      "colorLiterals": 3
+    },
+    {
+      "path": "viola-ai/src/app/(auth)/signup/page.tsx",
+      "colorLiterals": 6
+    },
+    {
+      "path": "viola-ai/src/app/(chat)/developer/page.tsx",
+      "colorLiterals": 5
+    },
+    {
+      "path": "viola-ai/src/app/(chat)/memory/page.tsx",
+      "colorLiterals": 8
+    },
+    {
+      "path": "viola-ai/src/app/globals.css",
+      "colorLiterals": 21
+    },
+    {
+      "path": "viola-ai/src/app/icon.tsx",
+      "colorLiterals": 2
+    },
+    {
+      "path": "viola-ai/src/components/chat/ChatArea.tsx",
+      "colorLiterals": 10
+    },
+    {
+      "path": "viola-ai/src/components/chat/CodeBlock.tsx",
+      "colorLiterals": 2
+    },
+    {
+      "path": "viola-ai/src/components/chat/MessageItem.tsx",
+      "colorLiterals": 5
+    },
+    {
+      "path": "viola-ai/src/components/chat/ModelSelector.tsx",
+      "colorLiterals": 7
+    },
+    {
+      "path": "viola-ai/src/components/chat/Sidebar.tsx",
+      "colorLiterals": 7
+    },
+    {
+      "path": "viola-ai/src/components/ui/PixelLoader.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "viola-ai/src/components/ui/ThinkingTrace.tsx",
+      "colorLiterals": 5
+    },
+    {
+      "path": "link-violakrd/src/app/admin/controls.tsx",
+      "colorLiterals": 1
+    },
+    {
+      "path": "link-violakrd/src/app/globals.css",
+      "colorLiterals": 292
+    },
+    {
+      "path": "link-violakrd/src/components/link-icon.tsx",
+      "colorLiterals": 4
+    },
+    {
+      "path": "branding-viola/public/dashboard.css",
+      "colorLiterals": 69
+    },
+    {
+      "path": "branding-viola/public/dashboard.js",
+      "colorLiterals": 4
+    },
+    {
+      "path": "branding-viola/public/viewer.css",
+      "colorLiterals": 12
+    },
+    {
+      "path": "clientreport_violakrd/assets/css/app.css",
+      "colorLiterals": 105
+    },
+    {
+      "path": "clientreport_violakrd/assets/js/app.js",
+      "colorLiterals": 47
+    }
+  ]
+}

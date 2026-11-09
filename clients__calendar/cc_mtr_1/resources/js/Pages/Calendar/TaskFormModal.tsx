@@ -60,7 +60,7 @@ export default function TaskFormModal({
     return (
         <div className="modal-backdrop" onClick={onClose}>
             <div className="modal calendar-edit-task-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-edit-title" onClick={event => event.stopPropagation()}>
-                <header className="calendar-edit-heading"><div><span>CALENDAR / TASK</span><h3 className="modal-title" id="calendar-edit-title">{task ? 'Edit task' : 'New task'}</h3><p>Update the details below.</p></div><button type="button" onClick={onClose} aria-label="Close">×</button></header>
+                <header className="calendar-edit-heading"><div><span data-ui-copy="copy-aa3dbdb7b949">CALENDAR / TASK</span><h3 className="modal-title" id="calendar-edit-title">{task ? <span data-ui-copy="copy-771d3f2e98cc">{"Edit task"}</span> : <span data-ui-copy="copy-5a3dcbb71987">{"New task"}</span>}</h3><p data-ui-copy="copy-a5381973b07b">Update the details below.</p></div><button type="button" onClick={onClose} aria-label="Close" data-ui-copy="copy-d1395e115a29" data-ui-aria-label="copy-f746bb17b9a1">×</button></header>
 
                 <form onSubmit={submit}>
                     <TaskFormFields
@@ -86,25 +86,25 @@ export default function TaskFormModal({
 
 
                     <div className="edit-task-references">
-                        <h4>References</h4><p>Files and links for this task</p>
+                        <h4 data-ui-copy="copy-d5140421aa6e">References</h4><p data-ui-copy="copy-598d4e428cdd">Files and links for this task</p>
                         {(task.references || []).filter(reference => !removed.includes(reference.id)).map(reference => <div className="edit-task-reference" key={reference.id}>
                             {reference.preview_url && <a href={reference.url} target="_blank" rel="noreferrer"><img src={reference.preview_url} alt={reference.name} /></a>}
                             <a href={reference.url} target="_blank" rel="noreferrer">{reference.name}</a>
-                            <button type="button" aria-label={`Remove ${reference.name}`} onClick={() => setRemoved(current => [...current, reference.id])}>×</button>
+                            <button type="button" aria-label={`Remove ${reference.name}`} onClick={() => setRemoved(current => [...current, reference.id])} data-ui-copy="copy-d1395e115a29">×</button>
                         </div>)}
-                        <label className="task-reference-upload"><span><strong>Add files</strong><small>Images, PDFs and more · 50 MB each</small></span><input type="file" multiple onChange={event => { setFiles(current => [...current, ...Array.from(event.target.files || [])]); event.target.value = ''; }} /></label>
-                        {files.map((file, index) => <div className="edit-task-reference" key={`${file.name}-${index}`}><span>{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => setFiles(current => current.filter((_, i) => i !== index))}>×</button></div>)}
-                        <label className="task-reference-link-label">Links</label>
-                        {links.map((link, index) => <div className="edit-task-link" key={index}><input className="form-input" type="url" aria-label={`Link ${index + 1}`} placeholder="https://..." value={link} onChange={event => setLinks(current => current.map((value, i) => i === index ? event.target.value : value))} />{links.length > 1 && <button type="button" aria-label={`Remove link ${index + 1}`} onClick={() => setLinks(current => current.filter((_, i) => i !== index))}>×</button>}</div>)}
-                        <button type="button" className="edit-task-add-link" onClick={() => setLinks(current => [...current, ''])}>+ Add link</button>
+                        <label className="task-reference-upload"><span><strong data-ui-copy="copy-d66612f903e3">Add files</strong><small data-ui-copy="copy-8a89f702c145">Images, PDFs and more · 50 MB each</small></span><input type="file" multiple onChange={event => { setFiles(current => [...current, ...Array.from(event.target.files || [])]); event.target.value = ''; }} /></label>
+                        {files.map((file, index) => <div className="edit-task-reference" key={`${file.name}-${index}`}><span>{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => setFiles(current => current.filter((_, i) => i !== index))} data-ui-copy="copy-d1395e115a29">×</button></div>)}
+                        <label className="task-reference-link-label" data-ui-copy="copy-2cb5e3f899d1">Links</label>
+                        {links.map((link, index) => <div className="edit-task-link" key={index}><input className="form-input" type="url" aria-label={`Link ${index + 1}`} placeholder="https://..." value={link} onChange={event => setLinks(current => current.map((value, i) => i === index ? event.target.value : value))} data-ui-placeholder="copy-e257272dd0ab" />{links.length > 1 && <button type="button" aria-label={`Remove link ${index + 1}`} onClick={() => setLinks(current => current.filter((_, i) => i !== index))} data-ui-copy="copy-d1395e115a29">×</button>}</div>)}
+                        <button type="button" className="edit-task-add-link" onClick={() => setLinks(current => [...current, ''])} data-ui-copy="copy-d202f3e50f3b">+ Add link</button>
                         {referenceError && <p className="form-error" role="alert">{referenceError}</p>}
                         {Object.entries(form.errors).filter(([key]) => /^(files|links|removed_references)/.test(key)).map(([key, error]) => <p className="form-error" role="alert" key={key}>{error}</p>)}
                     </div>
 
                     <div className="modal-actions" style={{ marginTop: '24px' }}>
-                        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+                        <button type="button" className="btn btn-secondary" onClick={onClose} data-ui-copy="copy-48de5e363baf">Cancel</button>
                         <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                            {form.processing ? 'Saving...' : task ? 'Update Task' : 'Create Task'}
+                            {form.processing ? <span data-ui-copy="copy-eb7c40e2ec41">{"Saving..."}</span> : task ? <span data-ui-copy="copy-b04d3051dfbf">{"Update Task"}</span> : <span data-ui-copy="copy-c23a7ca20e17">{"Create Task"}</span>}
                         </button>
                     </div>
                 </form>

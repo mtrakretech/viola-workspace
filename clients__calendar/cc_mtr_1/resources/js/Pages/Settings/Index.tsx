@@ -86,73 +86,15 @@ export default function SettingsIndex() {
     };
 
     return (
-        <AuthenticatedLayout title="Settings">
-            <Head title="Settings" />
+        <AuthenticatedLayout title="Settings" data-ui-title="copy-8ff4c965f783">
+            <Head title="Settings" data-ui-title="copy-8ff4c965f783" />
 
             <div className="settings-page">
-                {auth.isSuperAdmin && <section className="card telegram-dashboard-card"><div><h2 className="card-title">Telegram notifications</h2><p className="telegram-help">Configure Production Team alerts and manage recipients.</p></div><Link className="btn btn-secondary" href="/clients-calendar/settings/telegram">Open Telegram settings</Link></section>}
-                <div className="card">
-                    <h3 className="card-title settings-section-title">Branding</h3>
-
-                    <div className="form-group settings-logo-group">
-                        <label className="form-label">App Logo</label>
-                        <div className="settings-logo-upload">
-                            {logoPreview ? (
-                                <img
-                                    src={logoPreview}
-                                    alt="Logo"
-                                    className="settings-logo-preview"
-                                />
-                            ) : (
-                                <div className="settings-logo-placeholder">V</div>
-                            )}
-                            <label className="btn btn-ghost settings-upload-button">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                Upload New Logo
-                                <input type="file" accept="image/*" onChange={handleLogoUpload} style={{ display: 'none' }} />
-                            </label>
-                        </div>
-                    </div>
-
-                    <form onSubmit={handleSubmit}>
-                        <div className="form-group">
-                            <label className="form-label">App Name</label>
-                            <input className="form-input" value={form.data.app_name} onChange={event => form.setData('app_name', event.target.value)} placeholder="Viola Calendar" />
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Tagline</label>
-                            <input className="form-input" value={form.data.app_tagline} onChange={event => form.setData('app_tagline', event.target.value)} placeholder="Marketing and Technology Agency" />
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Footer Text</label>
-                            <textarea className="form-textarea" value={form.data.footer_text} onChange={event => form.setData('footer_text', event.target.value)} />
-                        </div>
-
-                        <div className="settings-brand-grid">
-                            <ColorSettingField label="Primary Color" description="Primary brand color used across the app." value={form.data.primary_color} onChange={value => form.setData('primary_color', value)} />
-                            <ColorSettingField label="Secondary Color" description="Secondary brand color used across the app." value={form.data.secondary_color} onChange={value => form.setData('secondary_color', value)} />
-                        </div>
-
-                        <div
-                            className="settings-brand-preview"
-                            style={{
-                                background: `linear-gradient(135deg, ${form.data.primary_color}, ${form.data.secondary_color})`,
-                            }}
-                        >
-                            <div className="settings-brand-preview-name">{form.data.app_name || 'Viola Calendar'}</div>
-                            <div className="settings-brand-preview-tagline">{form.data.app_tagline || 'Marketing and Technology Agency'}</div>
-                        </div>
-
-                        <div className="settings-section-actions">
-                            <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                                {form.processing ? 'Saving...' : 'Save Branding'}
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                {auth.isSuperAdmin && <section className="card telegram-dashboard-card"><div><h2 className="card-title" data-ui-copy="copy-78f1bdd1e847">Telegram notifications</h2><p className="telegram-help" data-ui-copy="copy-f6ba6a3c35ef">Configure Production Team alerts and manage recipients.</p></div><Link className="btn btn-secondary" href="/clients-calendar/settings/telegram">Open Telegram settings</Link></section>}
+                <section className="card"><h3 className="card-title" data-ui-copy="copy-ca92eea676c1">Workspace branding & theme</h3><p data-ui-copy="copy-f8324a1f58d7">Logo, workspace name, tagline, footer and shared colors are managed in the main workspace Profile → Workspace branding & theme by a super administrator.</p></section>
 
                 <div className="card">
-                    <h3 className="card-title settings-section-title">Calendar Text</h3>
+                    <h3 className="card-title settings-section-title" data-ui-copy="copy-126f62c65b08">Calendar Text</h3>
 
                     <form onSubmit={handleSubmit}>
                         <div className="settings-text-grid">
@@ -170,14 +112,18 @@ export default function SettingsIndex() {
 
                         <div className="settings-section-actions">
                             <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                                {form.processing ? 'Saving...' : 'Save Calendar Text'}
+                                {form.processing ? <span data-ui-copy="copy-280effc96ae5">{"Saving..."}</span> : <span data-ui-copy="copy-b355d3040b77">{"Save Calendar Text"}</span>}
                             </button>
                         </div>
                     </form>
                 </div>
 
                 <div className="card">
-                    <h3 className="card-title settings-section-title">Calendar Colors</h3>
+                    <h3 className="card-title settings-section-title" data-ui-copy="copy-1f3a455d0ae4">Calendar Colors</h3>
+                    <label className="form-label" htmlFor="weekday-opacity"><span data-ui-copy="copy-3e7f930a50cd">Weekday background opacity: </span>{form.data.calendar_weekday_opacity || '100'}%</label>
+                    <input id="weekday-opacity" type="range" min="0" max="100" value={form.data.calendar_weekday_opacity || '100'} onChange={event => form.setData('calendar_weekday_opacity', event.target.value)} />
+                    <p data-ui-copy="copy-99c19fd694dd">Weekday background and text colors are independent below. Save Calendar Colors to apply.</p>
+
 
                     <form onSubmit={handleSubmit}>
                         <div className="settings-color-groups">
@@ -201,7 +147,7 @@ export default function SettingsIndex() {
 
                         <div className="settings-section-actions">
                             <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                                {form.processing ? 'Saving...' : 'Save Calendar Colors'}
+                                {form.processing ? <span data-ui-copy="copy-280effc96ae5">{"Saving..."}</span> : <span data-ui-copy="copy-e94f0d24939b">{"Save Calendar Colors"}</span>}
                             </button>
                         </div>
                     </form>
@@ -209,8 +155,8 @@ export default function SettingsIndex() {
 
                 <div className="card settings-note-card">
                     <div className="settings-note-content">
-                        <div className="settings-note-title">Client logo note</div>
-                        <div className="settings-note-copy">
+                        <div className="settings-note-title" data-ui-copy="copy-9a055105ffc4">Client logo note</div>
+                        <div className="settings-note-copy" data-ui-copy="copy-554748f34cd2">
                             Each client now has three separate PNG uploads for Preparing Day, Post date, and Production Day. Upload the final artwork that should appear for each phase.
                         </div>
                     </div>

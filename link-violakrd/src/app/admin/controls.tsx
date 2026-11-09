@@ -60,7 +60,7 @@ export function ColorGroup({
     <section className="color-group">
       <header className="color-group-head">
         <span><strong>{title}</strong><small>{hint}</small></span>
-        <button type="button" className="color-reset-button" onClick={onReset}>Reset</button>
+        <button type="button" className="color-reset-button" onClick={onReset} data-ui-copy="copy-91f45dbf691c">Reset</button>
       </header>
       <div className="color-list">
         {colors.map(color => (
@@ -108,15 +108,15 @@ export function TextStyleRow({
     <div className="text-style-row">
       <div className="text-style-head">
         <span className="text-style-label"><strong>{label}</strong><small>{description}</small></span>
-        <span className="text-style-sample" style={{ fontFamily: sampleFamily, textTransform: style.uppercase ? "uppercase" : "none" }}>Aa</span>
+        <span className="text-style-sample" style={{ fontFamily: sampleFamily, textTransform: style.uppercase ? "uppercase" : "none" }} data-ui-copy="copy-0443f41b697e">Aa</span>
       </div>
 
       <div className="text-style-grid">
         <label className="ts-field ts-font">
-          <span className="ts-label">Font</span>
+          <span className="ts-label" data-ui-copy="copy-675eaf0f294a">Font</span>
           <select className="text-input" value={style.font} onChange={event => onChange({ font: event.target.value })}>
-            <option value="sans">Built-in Sans</option>
-            <option value="serif">Built-in Serif</option>
+            <option value="sans" data-ui-copy="copy-24e6df877093">Built-in Sans</option>
+            <option value="serif" data-ui-copy="copy-5f08f3c0a272">Built-in Serif</option>
             {families.map(family => <option key={family} value={family}>{family}</option>)}
           </select>
         </label>
@@ -133,15 +133,15 @@ export function TextStyleRow({
                 step={step}
                 placeholder="–"
                 onChange={event => onChange({ [key]: event.target.value === "" ? 0 : Number(event.target.value) } as Partial<TextStyle>)}
-                aria-label={`${label} ${fieldLabel}`}
+                aria-label={`${label} ${fieldLabel}`} data-ui-placeholder="copy-de09c85f43e5"
               />
               {unit && <i aria-hidden="true">{unit}</i>}
             </span>
           </label>
         ))}
 
-        <label className="ts-field ts-upper" title="Force uppercase">
-          <span className="ts-label">Case</span>
+        <label className="ts-field ts-upper" title="Force uppercase" data-ui-title="copy-7f28c4081ebf">
+          <span className="ts-label" data-ui-copy="copy-2c420b18923a">Case</span>
           <span className="ts-input">
             <input
               type="checkbox"

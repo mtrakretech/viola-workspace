@@ -101,18 +101,16 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             <Upload className="w-6 h-6 text-slate-800" />
           </div>
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider mb-1 block text-slate-800">
+            <span className="text-xs font-bold uppercase tracking-wider mb-1 block text-slate-800" data-ui-copy="copy-88dec04295d6">
               Upload Reference Files
             </span>
-            <p className="text-xs text-slate-500 text-center px-8 leading-relaxed">
-              Drag & Drop files here, or{' '}
-              <span className="text-slate-900 font-semibold underline decoration-slate-900/20">
+            <p className="text-xs text-slate-500 text-center px-8 leading-relaxed"><span data-ui-copy="copy-c044821e3980">Drag & Drop files here, or</span>{' '}
+              <span className="text-slate-900 font-semibold underline decoration-slate-900/20" data-ui-copy="copy-142bc099784c">
                 browse files
               </span>
             </p>
-            <p className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">
-              PNG, JPG, or WEBP up to 10MB each / 18MB total (max {maxFiles} files)
-            </p>
+            <p className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider"><span data-ui-copy="copy-cfcdec139159">PNG, JPG, or WEBP up to 10MB each / 18MB total (max </span>{maxFiles}<span data-ui-copy="copy-0a664e9bf0c5">files)
+            </span></p>
           </div>
         </div>
       </div>
@@ -139,7 +137,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                     removeFile(file.id);
                   }}
                   className="absolute top-1 right-1 p-1.5 bg-red-500/85 hover:bg-red-600 text-white rounded-full transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 shadow-md"
-                  title="Remove image"
+                  title="Remove image" data-ui-title="copy-89c3144d2f89"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

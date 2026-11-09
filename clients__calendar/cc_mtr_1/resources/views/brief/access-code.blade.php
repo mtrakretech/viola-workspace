@@ -24,14 +24,14 @@
     <link rel="apple-touch-icon" href="{{ asset('social-brief/apple-touch-icon.png') }}?v=20260927">
     @include('partials.font-preloads')
     <title>Private client brief</title>
-    <link rel="stylesheet" href="{{ asset('social-brief/build/assets/app-C5lDhXHk.css') }}">
+    <link rel="stylesheet" href="{{ asset('social-brief/build/assets/interface.css') . '?v=' . filemtime(public_path('social-brief/build/assets/interface.css')) }}">
 <script defer src="{{ asset('social-brief/app.js') }}"></script>
 </head>
 <body class="brief-access-body min-h-[100dvh] bg-stone-100 px-4 py-8 text-zinc-900">
     <main class="mx-auto w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-xl sm:p-7">
         <img src="{{ asset('social-brief/Viola-Logo.png') }}" alt="Viola Agency" class="mb-7 h-10 w-auto">
-        <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Private client brief</p>
-        <h1 class="mt-2 text-2xl font-black">Enter your access code</h1>
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-700" data-ui-copy="copy-f1742634e84a">Private client brief</p>
+        <h1 class="mt-2 text-2xl font-black" data-ui-copy="copy-dec5983480dd">Enter your access code</h1>
         <p class="mt-2 text-sm text-zinc-600">{{ $label }} is protected. Enter the code Viola Agency shared with you.</p>
 
         @if ($showExpiryCountdown)
@@ -50,8 +50,8 @@
                 @if($mode === 'pin') pattern="[0-9]{6}" minlength="6" maxlength="6" @endif
                 class="w-full rounded-xl border border-zinc-300 px-4 py-3 text-lg tracking-widest outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200"
                 aria-describedby="code-help">
-            <p id="code-help" class="text-xs text-zinc-500">For your privacy, brief details and uploaded files stay hidden until the code is verified.</p>
-            <button type="submit" class="w-full rounded-xl bg-zinc-900 px-4 py-3 font-bold text-white hover:bg-zinc-700">Open brief</button>
+            <p id="code-help" class="text-xs text-zinc-500" data-ui-copy="copy-f2387cb26c07">For your privacy, brief details and uploaded files stay hidden until the code is verified.</p>
+            <button type="submit" class="w-full rounded-xl bg-zinc-900 px-4 py-3 font-bold text-white hover:bg-zinc-700" data-ui-copy="copy-95370d6d99d6">Open brief</button>
         </form>
         <p class="mt-6 text-center text-xs text-zinc-400">Viola Agency · {{ now('Asia/Baghdad')->format('Y') }}</p>
     </main>

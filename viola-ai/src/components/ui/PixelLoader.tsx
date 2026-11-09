@@ -20,7 +20,7 @@ export function PixelLoader({ label = 'REASONING', showTimer = true }: PixelLoad
   }, []);
 
   return (
-    <div role="status" className="flex w-fit items-center gap-2 px-2 py-1 bg-[#0b0a12] border border-white/15 font-mono">
+    <div role="status" className="flex w-fit items-center gap-2 px-2 py-1 bg-[var(--ui-color-dfb660dae9,#0b0a12)] border border-white/15 font-mono">
       {/* 3x3 Pixel Grid Loader */}
       <span aria-hidden="true" className="grid shrink-0 grid-cols-3 gap-[2px]">
         <span className="w-1 h-1 bg-viola-400" style={{ animation: 'pixel-on 650ms ease-in-out 90ms infinite' }} />

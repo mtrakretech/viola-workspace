@@ -34,7 +34,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
     <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
       <div 
         id="client-info-modal"
-        className="bg-white dark:bg-[#12111A] border border-zinc-200 dark:border-white/10 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+        className="bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] border border-zinc-200 dark:border-white/10 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
       >
         {/* Modal Header */}
         <div className="p-5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between bg-zinc-50/70 dark:bg-white/[0.02]">
@@ -61,12 +61,12 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
                 <h3 className="font-display font-black text-lg text-zinc-950 dark:text-white">
                   {client.name}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/30">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/30" data-ui-copy="copy-a56832f1bd9a">
                   Active Client
                 </span>
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {client.industry} · {client.location || 'Erbil, Kurdistan Region'}
+                {client.industry} · {client.location || <span data-ui-copy="copy-f989ec2f164d">{"Erbil, Kurdistan Region"}</span>}
               </p>
             </div>
           </div>
@@ -90,7 +90,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
             }`}
           >
             <Info size={14} />
-            <span>Client Information</span>
+            <span data-ui-copy="copy-9a1d78f9e94b">Client Information</span>
           </button>
           <button
             onClick={() => setActiveTab('brief')}
@@ -101,7 +101,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
             }`}
           >
             <FileText size={14} />
-            <span>Brand Strategy & Brief</span>
+            <span data-ui-copy="copy-d0201e030068">Brand Strategy & Brief</span>
           </button>
         </div>
 
@@ -112,19 +112,19 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
               {/* Package Snapshot */}
               <div className="p-4 rounded-2xl bg-gradient-to-br from-violet-500/10 via-purple-500/5 to-transparent border border-violet-500/20">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400" data-ui-copy="copy-3c8f6ac8e773">
                     Active Retainer Package
                   </span>
                   <span className="text-xs font-bold text-zinc-900 dark:text-white">
-                    {client.package?.period || 'September 2026'}
+                    {client.package?.period || <span data-ui-copy="copy-9e38dea02470">{"September 2026"}</span>}
                   </span>
                 </div>
                 <h4 className="text-base font-bold text-zinc-950 dark:text-white">
-                  {client.package?.summary || '4 Posts · 2 Reels'}
+                  {client.package?.summary || <span data-ui-copy="copy-6376f8be2f92">{"4 Posts · 2 Reels"}</span>}
                 </h4>
                 <div className="mt-3 space-y-1.5">
                   <div className="flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
-                    <span>Monthly Production Progress</span>
+                    <span data-ui-copy="copy-438ea983fefe">Monthly Production Progress</span>
                     <span className="font-bold text-violet-600 dark:text-violet-400">
                       {client.package?.progressPercent || 75}%
                     </span>
@@ -141,7 +141,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
               {/* Company Details Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3.5 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02]">
-                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block mb-1">
+                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block mb-1" data-ui-copy="copy-8c6a13c9ffca">
                     Industry & Specialty
                   </span>
                   <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
@@ -150,18 +150,18 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
                 </div>
 
                 <div className="p-3.5 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02]">
-                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block mb-1">
+                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block mb-1" data-ui-copy="copy-d2a611bb50d4">
                     Location / Office
                   </span>
                   <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
                     <MapPin size={13} className="text-violet-500" />
-                    <span>{client.location || 'Erbil, Kurdistan Region'}</span>
+                    <span>{client.location || <span data-ui-copy="copy-f989ec2f164d">{"Erbil, Kurdistan Region"}</span>}</span>
                   </p>
                 </div>
 
                 {client.website && (
                   <div className="p-3.5 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02]">
-                    <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block mb-1">
+                    <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block mb-1" data-ui-copy="copy-073aab2a8e22">
                       Website URL
                     </span>
                     <a 
@@ -178,7 +178,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
 
                 {client.social && (
                   <div className="p-3.5 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02]">
-                    <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block mb-1">
+                    <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block mb-1" data-ui-copy="copy-930e53ed44af">
                       Official Social
                     </span>
                     <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
@@ -192,7 +192,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
               {/* Assigned Team Members */}
               {client.assignedTeam && client.assignedTeam.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-bold px-1">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-bold px-1" data-ui-copy="copy-46aff8d3a75d">
                     Viola Creative Squad
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -226,18 +226,18 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
             <div className="space-y-5">
               {/* About */}
               <div className="space-y-1.5">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400" data-ui-copy="copy-a6766cd2bced">
                   About the Brand
                 </span>
                 <p className="text-xs sm:text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-                  {client.brief?.about || 'Leading brand partner working with Viola on creative strategy and asset management.'}
+                  {client.brief?.about || <span data-ui-copy="copy-aa3899435c2a">{"Leading brand partner working with Viola on creative strategy and asset management."}</span>}
                 </p>
               </div>
 
               {/* Brand Personality Chips */}
               {client.brief?.brandPersonality && (
                 <div className="space-y-2">
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400" data-ui-copy="copy-c9dc85678b6b">
                     Brand Personality Attributes
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -256,20 +256,20 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
               {/* Positioning & Tone */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="p-4 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block">
+                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block" data-ui-copy="copy-790d849434d7">
                     Strategic Positioning
                   </span>
                   <p className="text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
-                    {client.brief?.positioning || 'Premium market positioning.'}
+                    {client.brief?.positioning || <span data-ui-copy="copy-13600d3c7723">{"Premium market positioning."}</span>}
                   </p>
                 </div>
 
                 <div className="p-4 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block">
+                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block" data-ui-copy="copy-29adc123330e">
                     Tone of Voice
                   </span>
                   <p className="text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
-                    {client.brief?.toneOfVoice || 'Warm, refined, visionary.'}
+                    {client.brief?.toneOfVoice || <span data-ui-copy="copy-336ed2ddd712">{"Warm, refined, visionary."}</span>}
                   </p>
                 </div>
               </div>
@@ -277,26 +277,26 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
               {/* Target Audience & Content Direction */}
               <div className="space-y-3.5">
                 <div className="p-4 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block">
+                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block" data-ui-copy="copy-77a2b1ea9b35">
                     Target Audience
                   </span>
                   <p className="text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
-                    {client.brief?.targetAudience || 'Modern consumers and key decision makers.'}
+                    {client.brief?.targetAudience || <span data-ui-copy="copy-ef477ef4dbcf">{"Modern consumers and key decision makers."}</span>}
                   </p>
                 </div>
 
                 <div className="p-4 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block">
+                  <span className="text-[10px] font-mono uppercase text-zinc-400 font-bold block" data-ui-copy="copy-5f2e45b01811">
                     Content & Visual Direction
                   </span>
                   <p className="text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
-                    {client.brief?.contentDirection || 'High quality cinematic visuals, refined typography, and engaging storytelling.'}
+                    {client.brief?.contentDirection || <span data-ui-copy="copy-15d2fad2e740">{"High quality cinematic visuals, refined typography, and engaging storytelling."}</span>}
                   </p>
                 </div>
 
                 {client.brief?.restrictions && (
                   <div className="p-4 rounded-2xl border border-amber-500/20 bg-amber-500/5 space-y-1">
-                    <span className="text-[10px] font-mono uppercase text-amber-600 dark:text-amber-400 font-bold block">
+                    <span className="text-[10px] font-mono uppercase text-amber-600 dark:text-amber-400 font-bold block" data-ui-copy="copy-4ea2d26e9fff">
                       Brand Guardrails & Restrictions
                     </span>
                     <p className="text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
@@ -311,7 +311,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
 
         {/* Modal Footer */}
         <div className="p-4 border-t border-zinc-200/80 dark:border-white/10 flex items-center justify-between bg-zinc-50/70 dark:bg-white/[0.02]">
-          <span className="text-[11px] font-mono text-zinc-400">
+          <span className="text-[11px] font-mono text-zinc-400" data-ui-copy="copy-8bbf9d720228">
             Viola Agency Cloud Storage Node
           </span>
           {onOpenUDrive && (
@@ -322,7 +322,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
               }}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white transition-colors flex items-center gap-1.5"
             >
-              <span>Explore Client UDrive</span>
+              <span data-ui-copy="copy-7dd80be37ee0">Explore Client UDrive</span>
             </button>
           )}
         </div>

@@ -98,33 +98,33 @@ export default function CalendarIndex() {
     const calendarThemeStyle = useMemo(() => ({
         '--calendar-header-bg-color': settings.calendar_header_bg_color,
         '--calendar-header-border-color': settings.calendar_header_border_color,
-        '--calendar-month-number-color': settings.calendar_month_number_color,
-        '--calendar-month-name-color': settings.calendar_month_name_color,
-        '--calendar-year-color': settings.calendar_year_color,
+        '--calendar-month-number-color': 'var(--workspace-primary, #f4e8be)',
+        '--calendar-month-name-color': 'var(--workspace-primary, #f4e8be)',
+        '--calendar-year-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-filter-bg-color': settings.calendar_filter_bg_color,
-        '--calendar-filter-text-color': settings.calendar_filter_text_color,
+        '--calendar-filter-text-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-filter-border-color': settings.calendar_filter_border_color,
         '--calendar-action-button-bg-color': settings.calendar_action_button_bg_color,
-        '--calendar-action-button-text-color': settings.calendar_action_button_text_color,
+        '--calendar-action-button-text-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-action-button-border-color': settings.calendar_action_button_border_color,
         '--calendar-legend-chip-bg-color': settings.calendar_legend_chip_bg_color,
-        '--calendar-legend-chip-text-color': settings.calendar_legend_chip_text_color,
+        '--calendar-legend-chip-text-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-legend-chip-border-color': settings.calendar_legend_chip_border_color,
         '--calendar-grid-bg-color': settings.calendar_grid_bg_color,
         '--calendar-grid-border-color': settings.calendar_grid_border_color,
-        '--calendar-weekday-bg-color': settings.calendar_weekday_bg_color,
+        '--calendar-weekday-bg-color': 'color-mix(in srgb, ' + settings.calendar_weekday_bg_color + ' ' + (settings.calendar_weekday_opacity || '100') + '%, transparent)',
         '--calendar-weekday-text-color': settings.calendar_weekday_text_color,
         '--calendar-day-bg-color': settings.calendar_day_bg_color,
         '--calendar-day-hover-bg-color': settings.calendar_day_hover_bg_color,
         '--calendar-today-bg-color': settings.calendar_today_bg_color,
         '--calendar-today-badge-bg-color': settings.calendar_today_badge_bg_color,
-        '--calendar-today-badge-text-color': settings.calendar_today_badge_text_color,
+        '--calendar-today-badge-text-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-date-badge-bg-color': settings.calendar_date_badge_bg_color,
-        '--calendar-date-badge-text-color': settings.calendar_date_badge_text_color,
+        '--calendar-date-badge-text-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-date-badge-muted-bg-color': settings.calendar_date_badge_muted_bg_color,
-        '--calendar-date-badge-muted-text-color': settings.calendar_date_badge_muted_text_color,
+        '--calendar-date-badge-muted-text-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-logo-tile-bg-color': settings.calendar_logo_tile_bg_color,
-        '--calendar-marker-fallback-text-color': settings.calendar_marker_fallback_text_color,
+        '--calendar-marker-fallback-text-color': 'var(--workspace-primary, #f4e8be)',
         '--calendar-day-sheet-bg-color': settings.calendar_day_sheet_bg_color,
         '--calendar-day-sheet-border-color': settings.calendar_day_sheet_border_color,
         '--calendar-day-sheet-section-bg-color': settings.calendar_day_sheet_section_bg_color,
@@ -284,7 +284,7 @@ export default function CalendarIndex() {
                         <div className="calendar-compact-toolbar">
                             <div className="calendar-compact-top">
                             <div className="calendar-month-nav">
-                                <button type="button" className="calendar-nav-button" onClick={() => navigate(-1)} aria-label="Previous month">←</button>
+                                <button type="button" className="calendar-nav-button" onClick={() => navigate(-1)} aria-label="Previous month" data-ui-copy="copy-7b61d083eb13" data-ui-aria-label="copy-834ed9e90684">←</button>
                                 <div className="calendar-month-heading">
                                     <span className="calendar-month-heading-number">{String(month).padStart(2, '0')}</span>
                                     <span className="calendar-month-heading-name">{DEFAULT_MONTH_NAMES[month - 1]}</span>
@@ -293,25 +293,25 @@ export default function CalendarIndex() {
                                         <span className="calendar-month-heading-scope">- {selectedEmployee.name}</span>
                                     )}
                                 </div>
-                                <button type="button" className="calendar-nav-button" onClick={() => navigate(1)} aria-label="Next month">→</button>
+                                <button type="button" className="calendar-nav-button" onClick={() => navigate(1)} aria-label="Next month" data-ui-copy="copy-5e5112bd1a28" data-ui-aria-label="copy-c321b54abf75">→</button>
                             </div>
 
                             <div className="calendar-compact-buttons">
-                                <button type="button" className="btn btn-secondary no-print" onClick={handlePrint}>Print</button>
-                                {canCreateTasks && <button type="button" className="btn btn-secondary no-print" onClick={() => setShowScheduleImport(true)}>Import PDF</button>}
+                                <button type="button" className="btn btn-secondary no-print" onClick={handlePrint} data-ui-copy="copy-d61c0fe2eeed">Print</button>
+                                {canCreateTasks && <button type="button" className="btn btn-secondary no-print" onClick={() => setShowScheduleImport(true)} data-ui-copy="copy-226161b569e6">Import PDF</button>}
                                 {canCreateTasks && <button type="button" className="btn calendar-add-button" onClick={() => openCreateForDate(selectedDate || todayStr)}>+ {settings.calendar_add_task_text}</button>}
                             </div>
                             </div>
                             <div className="calendar-compact-filters">
                             {auth.isSuperAdmin && clientPreviewClients.length > 0 && (
-                                <label><span>Client preview</span>
+                                <label><span data-ui-copy="copy-83e6b6ad4785">Client preview</span>
                                     <select
                                         aria-label="Client preview"
                                         className="form-select calendar-filter-select calendar-client-preview-select"
                                         value={filterClientId}
-                                        onChange={event => handleClientFilter(event.target.value)}
+                                        onChange={event => handleClientFilter(event.target.value)} data-ui-aria-label="copy-6718444bd9b2"
                                     >
-                                        <option value="">Client Preview</option>
+                                        <option value="" data-ui-copy="copy-cb2d5f30f541">Client Preview</option>
                                         {clientPreviewClients.map(clientOption => (
                                             <option key={clientOption.id} value={clientOption.id}>{clientOption.name}</option>
                                         ))}
@@ -319,7 +319,7 @@ export default function CalendarIndex() {
                                 </label>
                             )}
                                     {canShowEmployeeFilter && (
-                                        <label><span>Employee</span><select aria-label="Employee" className="form-select calendar-filter-select" value={filterUserId} onChange={event => handleUserFilter(event.target.value)}>
+                                        <label><span data-ui-copy="copy-38012cc52940">Employee</span><select aria-label="Employee" className="form-select calendar-filter-select" value={filterUserId} onChange={event => handleUserFilter(event.target.value)} data-ui-aria-label="copy-f73f5f66cb2e">
                                             <option value="">{settings.calendar_all_employees_text}</option>
                                             {employees.map(employee => (
                                                 <option key={employee.id} value={employee.id}>{employee.name}</option>
@@ -373,7 +373,7 @@ export default function CalendarIndex() {
                                             <div className={footerClassName}>
                                                 {occurrences.length > 0 ? (
                                                     <>
-                                                        <span className="calendar-day-count">{occurrences.length} item{occurrences.length === 1 ? '' : 's'}</span>
+                                                        <span className="calendar-day-count">{occurrences.length}<span data-ui-copy="copy-001ff562a64e">item</span>{occurrences.length === 1 ? '' : 's'}</span>
                                                         <div className="calendar-day-phase-pills">
                                                             {getUniquePhases(occurrences).map(phase => (
                                                                 <span key={`${day.key}-${phase}`} className="calendar-phase-pill" style={{ background: `${getPhaseColor(phase, settings)}20`, color: getPhaseColor(phase, settings) }}>
@@ -383,7 +383,7 @@ export default function CalendarIndex() {
                                                         </div>
                                                     </>
                                                 ) : (
-                                                    <span className="calendar-day-empty-copy">{day.isCurrentMonth ? 'No activity' : 'Overflow day'}</span>
+                                                    <span className="calendar-day-empty-copy">{day.isCurrentMonth ? <span data-ui-copy="copy-e958e6da891f">{"No activity"}</span> : <span data-ui-copy="copy-2e0dd81368d5">{"Overflow day"}</span>}</span>
                                                 )}
                                             </div>
                                         </div>
@@ -459,17 +459,17 @@ export default function CalendarIndex() {
             {canManageTaskPhases && pendingAction && (
                 <div className="modal-backdrop" onClick={() => setPendingAction(null)}>
                     <div className="modal task-completion-modal" role="dialog" aria-modal="true" aria-labelledby="task-completion-title" onClick={event => event.stopPropagation()}>
-                        <div className="task-completion-heading"><div className="task-completion-icon">✓</div><div><p>TASK UPDATE</p><h3 className="modal-title" id="task-completion-title">Mark {pendingAction.phase === 'prepare' ? 'Prepare' : pendingAction.phase === 'production' ? 'Production' : pendingAction.phase === 'cgi' ? 'CGI' : 'Post'} Done</h3><span>{pendingAction.task.client?.name || 'Task'}</span></div><button type="button" aria-label="Close" onClick={() => setPendingAction(null)}>×</button></div>
+                        <div className="task-completion-heading"><div className="task-completion-icon" data-ui-copy="copy-a47f38d4d0ff">✓</div><div><p data-ui-copy="copy-be7e6d333b5e">TASK UPDATE</p><h3 className="modal-title" id="task-completion-title"><span data-ui-copy="copy-d03a8b78bd75">Mark </span>{pendingAction.phase === 'prepare' ? <span data-ui-copy="copy-10f2f4f615f7">{"Prepare"}</span> : pendingAction.phase === 'production' ? <span data-ui-copy="copy-0a3a97e5adca">{"Production"}</span> : pendingAction.phase === 'cgi' ? <span data-ui-copy="copy-9b857b0363af">{"CGI"}</span> : <span data-ui-copy="copy-95a7907bf9e7">{"Post"}</span>}<span data-ui-copy="copy-4a99df1b2332">Done</span></h3><span>{pendingAction.task.client?.name || <span data-ui-copy="copy-80463c91042e">{"Task"}</span>}</span></div><button type="button" aria-label="Close" onClick={() => setPendingAction(null)} data-ui-copy="copy-754eb8522eed" data-ui-aria-label="copy-efb8913ed898">×</button></div>
 
                         <form onSubmit={submitPhaseAction}>
                             <div className="form-group">
-                                <label className="form-label" htmlFor="completion-notes">Notes <span>optional</span></label>
-                                <textarea id="completion-notes" className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} placeholder="Add a note…" />
+                                <label className="form-label" htmlFor="completion-notes"><span data-ui-copy="copy-2947662ac167">Notes </span><span data-ui-copy="copy-81d5f06db326">optional</span></label>
+                                <textarea id="completion-notes" className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} placeholder="Add a note…" data-ui-placeholder="copy-484bd4bd7430" />
                             </div>
 
                             <div className="modal-actions">
-                                <button type="button" className="btn btn-secondary" onClick={() => setPendingAction(null)}>Cancel</button>
-                                <button type="submit" className="btn btn-primary">
+                                <button type="button" className="btn btn-secondary" onClick={() => setPendingAction(null)} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
+                                <button type="submit" className="btn btn-primary" data-ui-copy="copy-63afaa6afb16">
                                     Confirm
                                 </button>
                             </div>
@@ -481,26 +481,25 @@ export default function CalendarIndex() {
             {showPrintOptions && singlePrintClient && (
                 <div className="modal-backdrop" onClick={() => setShowPrintOptions(false)}>
                     <div className="modal print-choice-modal" onClick={event => event.stopPropagation()}>
-                        <h3 className="modal-title">Choose Print Layout</h3>
-                        <p className="print-choice-copy">
-                            Print {singlePrintClient.name}&apos;s calendar using the existing landscape layout or the new A4 portrait client template.
-                        </p>
+                        <h3 className="modal-title" data-ui-copy="copy-111a0e3364a3">Choose Print Layout</h3>
+                        <p className="print-choice-copy"><span data-ui-copy="copy-3560f420e537">Print </span>{singlePrintClient.name}<span data-ui-copy="copy-1dee5bb3efd9">&apos;s calendar using the existing landscape layout or the new A4 portrait client template.
+                        </span></p>
 
                         <div className="print-choice-grid">
                             <button type="button" className="print-choice-card" onClick={() => runPrint('legacy')}>
-                                <span className="print-choice-icon">A4</span>
-                                <span className="print-choice-title">Minimalist Layout</span>
-                                <span className="print-choice-text">Minimalist landscape calendar.</span>
+                                <span className="print-choice-icon" data-ui-copy="copy-c917d1363059">A4</span>
+                                <span className="print-choice-title" data-ui-copy="copy-da373f22fc11">Minimalist Layout</span>
+                                <span className="print-choice-text" data-ui-copy="copy-d388b2e290ca">Minimalist landscape calendar.</span>
                             </button>
                             <button type="button" className="print-choice-card print-choice-card-accent" onClick={() => runPrint('portrait')}>
-                                <span className="print-choice-icon">A4</span>
-                                <span className="print-choice-title">Advanced Layout</span>
-                                <span className="print-choice-text">Advanced portrait calendar matching the new screenshot style.</span>
+                                <span className="print-choice-icon" data-ui-copy="copy-c917d1363059">A4</span>
+                                <span className="print-choice-title" data-ui-copy="copy-acf9c9105f90">Advanced Layout</span>
+                                <span className="print-choice-text" data-ui-copy="copy-5bbc6ca9e52b">Advanced portrait calendar matching the new screenshot style.</span>
                             </button>
                         </div>
 
                         <div className="modal-actions">
-                            <button type="button" className="btn btn-secondary" onClick={() => setShowPrintOptions(false)}>Cancel</button>
+                            <button type="button" className="btn btn-secondary" onClick={() => setShowPrintOptions(false)} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
                         </div>
                     </div>
                 </div>
@@ -529,7 +528,7 @@ export default function CalendarIndex() {
                     }
                     router.put(`/clients-calendar/tasks/${confirmRevert.task.id}/revert`, { phase: confirmRevert.phase }, { preserveScroll: true, onSuccess: () => setConfirmRevert(null) });
                 }}
-                onCancel={() => setConfirmRevert(null)}
+                onCancel={() => setConfirmRevert(null)} data-ui-title="copy-7176a00eb9bb"
             />
 
             <ConfirmModal
@@ -544,7 +543,7 @@ export default function CalendarIndex() {
                     }
                     router.delete(`/clients-calendar/tasks/${taskToDelete.id}`, { preserveScroll: true, onSuccess: () => setTaskToDelete(null) });
                 }}
-                onCancel={() => setTaskToDelete(null)}
+                onCancel={() => setTaskToDelete(null)} data-ui-title="copy-d2ccee7c7bb9"
             />
 
             {printMode === 'portrait' && (

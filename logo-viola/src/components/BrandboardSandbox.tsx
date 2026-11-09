@@ -130,23 +130,22 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
             <Layers className="w-4 h-4 text-slate-800" />
           </div>
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-900">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-900" data-ui-copy="copy-dec4aa29a638">
               Identity Live Sandbox
             </h4>
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">
+            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5" data-ui-copy="copy-990181dd5de6">
               Updates in real-time
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 px-2.5 py-1 bg-[#fdfaf0] border border-viola-gold/40 rounded-full text-[9px] font-bold text-[#d5c38c] uppercase tracking-wider">
-          <Sparkles className="w-3 h-3 text-[#d5c38c]" />
-          Visual Preview
-        </div>
+        <div className="flex items-center gap-1 px-2.5 py-1 bg-[var(--ui-color-b09f2430b8,#fdfaf0)] border border-viola-gold/40 rounded-full text-[9px] font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] uppercase tracking-wider">
+          <Sparkles className="w-3 h-3 text-[var(--ui-color-8eaa6a33ab,#d5c38c)]" /><span data-ui-copy="copy-39404e856aab">Visual Preview
+        </span></div>
       </div>
 
       {/* Brand Board Stage */}
-      <div className="bg-radial from-[#ffffff] to-[#faf8f2] border border-slate-200/40 rounded-2xl p-8 text-center min-h-[260px] flex flex-col justify-center items-center relative shadow-inner overflow-hidden">
+      <div className="bg-radial from-[var(--ui-color-f2074b6cef,#ffffff)] to-[var(--ui-color-e59ca674dc,#faf8f2)] border border-slate-200/40 rounded-2xl p-8 text-center min-h-[260px] flex flex-col justify-center items-center relative shadow-inner overflow-hidden">
         {/* Subtle decorative background guide lines */}
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1px] bg-slate-900/[0.02] pointer-events-none" />
         <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1px] bg-slate-900/[0.02] pointer-events-none" />
@@ -179,7 +178,7 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
                       <span className="tracking-wide">{formData.brandNameKurdish}</span>
                     )}
                     {formData.brandNameKurdish && formData.brandNameArabic && (
-                      <span className="text-slate-300 font-sans">•</span>
+                      <span className="text-slate-300 font-sans" data-ui-copy="copy-e77c6b19c441">•</span>
                     )}
                     {formData.brandNameArabic && (
                       <span className="tracking-wide">{formData.brandNameArabic}</span>
@@ -217,9 +216,8 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
               className="text-slate-400 max-w-xs"
             >
               <Eye className="w-8 h-8 mx-auto mb-3 text-slate-300 stroke-[1.2]" />
-              <p className="text-xs font-medium">
-                Enter your <strong className="text-slate-600">Brand Name</strong> in Step 1 to generate a live bespoke identity moodboard preview!
-              </p>
+              <p className="text-xs font-medium"><span data-ui-copy="copy-86b73c368ac9">Enter your </span><strong className="text-slate-600" data-ui-copy="copy-3450523dd86f">Brand Name</strong><span data-ui-copy="copy-8f604067e31f">in Step 1 to generate a live bespoke identity moodboard preview!
+              </span></p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -231,7 +229,7 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
         <div className="bg-slate-50/50 border border-slate-100 rounded-xl p-3 flex flex-col justify-between">
           <div className="flex items-center gap-1 text-slate-500 font-bold uppercase tracking-wider mb-2">
             <Palette className="w-3.5 h-3.5" />
-            <span>Swatches</span>
+            <span data-ui-copy="copy-39645c35cb0c">Swatches</span>
           </div>
           <div className="flex items-center gap-1.5">
             {parsedColors.map((color, idx) => (
@@ -249,7 +247,7 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
         <div className="bg-slate-50/50 border border-slate-100 rounded-xl p-3 flex flex-col justify-between">
           <div className="flex items-center gap-1 text-slate-500 font-bold uppercase tracking-wider mb-2">
             <Award className="w-3.5 h-3.5" />
-            <span>Traits</span>
+            <span data-ui-copy="copy-36c5512f90b4">Traits</span>
           </div>
           <div className="flex flex-wrap gap-1">
             {formData.personalityTraits.slice(0, 2).map((trait) => (
@@ -258,7 +256,7 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
               </span>
             ))}
             {formData.personalityTraits.length === 0 && (
-              <span className="text-slate-400 italic text-[9px]">Select in Step 2</span>
+              <span className="text-slate-400 italic text-[9px]" data-ui-copy="copy-a8401b4541eb">Select in Step 2</span>
             )}
           </div>
         </div>

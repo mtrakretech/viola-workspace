@@ -44,7 +44,7 @@ function LoginForm() {
   };
 
   return (
-    <div className="bg-[#0b0a12] border border-white/15 p-6 shadow-2xl font-mono">
+    <div className="bg-[var(--ui-color-dfb660dae9,#0b0a12)] border border-white/15 p-6 shadow-2xl font-mono">
       {error && (
         <div className="mb-4 p-3 bg-red-950/40 border border-red-500/50 flex items-start gap-2.5 text-xs text-red-300">
           <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-400 mt-0.5" />
@@ -66,7 +66,7 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@viola.ai"
-              className="w-full pl-9 pr-3 py-2 bg-[#06050a] border border-white/15 text-white placeholder-muted-foreground/40 text-xs focus:outline-none focus:border-viola-500 transition"
+              className="w-full pl-9 pr-3 py-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-white placeholder-muted-foreground/40 text-xs focus:outline-none focus:border-viola-500 transition"
             />
           </div>
         </div>
@@ -84,7 +84,7 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••••••"
-              className="w-full pl-9 pr-3 py-2 bg-[#06050a] border border-white/15 text-white placeholder-muted-foreground/40 text-xs focus:outline-none focus:border-viola-500 transition"
+              className="w-full pl-9 pr-3 py-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-white placeholder-muted-foreground/40 text-xs focus:outline-none focus:border-viola-500 transition"
             />
           </div>
         </div>
@@ -120,11 +120,11 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#050408] bg-tech-grid">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--ui-color-400d8f2f35,#050408)] bg-tech-grid">
       <div className="w-full max-w-sm">
         {/* Brand Header */}
         <div className="text-center mb-6 font-mono">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#0e0d16] border border-white/15 text-xs text-white mb-3">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[var(--ui-color-b54d411bf2,#0e0d16)] border border-white/15 text-xs text-white mb-3">
             <Terminal className="w-3.5 h-3.5 text-viola-400" />
             <span>VIOLA AI // SYSTEM LOGIN</span>
           </div>

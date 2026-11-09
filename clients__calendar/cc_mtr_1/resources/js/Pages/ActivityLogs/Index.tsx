@@ -82,35 +82,35 @@ export default function ActivityLogsIndex() {
         return `${browser} on ${os}`;
     };
 
-    return <AuthenticatedLayout title="Activity Log">
-        <Head title="Activity Log" />
+    return <AuthenticatedLayout title="Activity Log" data-ui-title="copy-638119baa6d9">
+        <Head title="Activity Log" data-ui-title="copy-638119baa6d9" />
         <section className="card activity-filter-card">
             <div className="activity-filter-heading">
-                <div className="activity-filter-intro"><h1 className="card-title">Activity log</h1><p className="batch-task-help">Recent workspace activity, updated automatically.</p></div>
-                <span className="badge badge-success activity-live-status">Live · checked {updatedAt.toLocaleTimeString()}</span>
+                <div className="activity-filter-intro"><h1 className="card-title" data-ui-copy="copy-e2856659fb72">Activity log</h1><p className="batch-task-help" data-ui-copy="copy-e7e2b11a0b1f">Recent workspace activity, updated automatically.</p></div>
+                <span className="badge badge-success activity-live-status"><span data-ui-copy="copy-3165d59ddabb">Live · checked </span>{updatedAt.toLocaleTimeString()}</span>
             </div>
             <div className="activity-filters">
-                <label>From (date &amp; time)<input className="form-input" type="datetime-local" value={filters.from} onChange={event => update('from', event.target.value)} /></label>
-                <label>To (date &amp; time)<input className="form-input" type="datetime-local" value={filters.to} onChange={event => update('to', event.target.value)} /></label>
-                <label>User<select className="form-input form-select" value={filters.user_id} onChange={event => update('user_id', event.target.value)}><option value="">All users</option>{props.users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
-                <label>Category<select className="form-input form-select" value={filters.category} onChange={event => update('category', event.target.value)}><option value="">All categories</option>{props.categories.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
-                <label>Search user, IP, action<input className="form-input" type="search" value={filters.search} onChange={event => update('search', event.target.value)} placeholder="Search…" /></label>
+                <label><span data-ui-copy="copy-97cbfcb394c7">From (date &amp; time)</span><input className="form-input" type="datetime-local" value={filters.from} onChange={event => update('from', event.target.value)} /></label>
+                <label><span data-ui-copy="copy-9e0bf4772b4d">To (date &amp; time)</span><input className="form-input" type="datetime-local" value={filters.to} onChange={event => update('to', event.target.value)} /></label>
+                <label><span data-ui-copy="copy-7f410ab5ab19">User</span><select className="form-input form-select" value={filters.user_id} onChange={event => update('user_id', event.target.value)}><option value="" data-ui-copy="copy-6b0bbe1a7c41">All users</option>{props.users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
+                <label><span data-ui-copy="copy-f3a1b81b3f1d">Category</span><select className="form-input form-select" value={filters.category} onChange={event => update('category', event.target.value)}><option value="" data-ui-copy="copy-8e3ead1468e0">All categories</option>{props.categories.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
+                <label><span data-ui-copy="copy-65c8bfcb85e1">Search user, IP, action</span><input className="form-input" type="search" value={filters.search} onChange={event => update('search', event.target.value)} placeholder="Search…" data-ui-placeholder="copy-8f6a39c95a9f" /></label>
             </div>
-            <div className="activity-filter-actions"><button className="btn btn-secondary" type="button" onClick={clearFilters}>Reset filters</button></div>
+            <div className="activity-filter-actions"><button className="btn btn-secondary" type="button" onClick={clearFilters} data-ui-copy="copy-b46bead3c4b0">Reset filters</button></div>
         </section>
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <div className="activity-log-list" aria-live="polite">
             {logs.map(log => <article className={`card activity-log-item activity-category-${log.category}`} key={log.id}>
-                <div className="activity-log-top"><strong>{log.user_name || 'Guest / unknown user'}</strong><time dateTime={log.created_at}>{new Date(log.created_at).toLocaleString()}</time></div>
+                <div className="activity-log-top"><strong>{log.user_name || <span data-ui-copy="copy-e48b6ce40993">{"Guest / unknown user"}</span>}</strong><time dateTime={log.created_at}>{new Date(log.created_at).toLocaleString()}</time></div>
                 <p>{log.description} <span className={`badge activity-category-tag activity-category-${log.category}`}>{log.category}</span></p>
-                <div className="activity-log-meta"><span>IP: {log.ip_address || 'Unavailable'}</span><span>{deviceName(log.user_agent)}</span><span>{log.metadata?.method || '—'}{log.route_name ? ` · ${log.route_name}` : ''}</span><span>HTTP {log.status_code ?? '—'}</span></div>
-                {log.metadata?.client_name && <small>Production: {log.metadata.client_name} · plan {log.metadata.month} · XAM {log.metadata.position}{log.metadata.historical ? ' · history imported from recorded production changes' : ''}</small>}
+                <div className="activity-log-meta"><span><span data-ui-copy="copy-62cfcc5da9e0">IP: </span>{log.ip_address || <span data-ui-copy="copy-4a115da6a0d1">{"Unavailable"}</span>}</span><span>{deviceName(log.user_agent)}</span><span>{log.metadata?.method || '—'}{log.route_name ? ` · ${log.route_name}` : ''}</span><span><span data-ui-copy="copy-62d5f9039ecf">HTTP </span>{log.status_code ?? '—'}</span></div>
+                {log.metadata?.client_name && <small><span data-ui-copy="copy-3ce24894c23b">Production: </span>{log.metadata.client_name}<span data-ui-copy="copy-bd52a847ee36">· plan </span>{log.metadata.month}<span data-ui-copy="copy-f817f263371f">· XAM </span>{log.metadata.position}{log.metadata.historical ? <span data-ui-copy="copy-aaa28ff0ce0d">{" · history imported from recorded production changes"}</span> : ''}</small>}
                 {log.metadata?.changes && Object.entries(log.metadata.changes).map(([field, change]) => <small key={field} style={{ display: 'block', marginTop: 5 }}><strong>{field.replaceAll('_', ' ')}:</strong> {String(change.before ?? '—')} → {String(change.after ?? '—')}</small>)}
-                {log.metadata?.fields?.length ? <small>Changed/request fields (values omitted): {log.metadata.fields.join(', ')}</small> : null}
-                {log.user_agent && <details><summary>Browser details</summary><code>{log.user_agent}</code></details>}
+                {log.metadata?.fields?.length ? <small><span data-ui-copy="copy-eaeda8d4a933">Changed/request fields (values omitted): </span>{log.metadata.fields.join(', ')}</small> : null}
+                {log.user_agent && <details><summary data-ui-copy="copy-a253edfc3de5">Browser details</summary><code>{log.user_agent}</code></details>}
             </article>)}
-            {!logs.length && <div className="card empty-state"><h2>No matching activity</h2><p>New events will appear here automatically.</p></div>}
+            {!logs.length && <div className="card empty-state"><h2 data-ui-copy="copy-516af6cd8d8a">No matching activity</h2><p data-ui-copy="copy-f828053259d4">New events will appear here automatically.</p></div>}
         </div>
-        {hasMore && logs.length > 0 && <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}><button className="btn btn-secondary" type="button" onClick={() => void loadOlder()} disabled={loadingOlder}>{loadingOlder ? 'Loading…' : 'Load older activity'}</button></div>}
+        {hasMore && logs.length > 0 && <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}><button className="btn btn-secondary" type="button" onClick={() => void loadOlder()} disabled={loadingOlder}>{loadingOlder ? <span data-ui-copy="copy-59da2bf980af">{"Loading…"}</span> : <span data-ui-copy="copy-a51f2be39083">{"Load older activity"}</span>}</button></div>}
     </AuthenticatedLayout>;
 }

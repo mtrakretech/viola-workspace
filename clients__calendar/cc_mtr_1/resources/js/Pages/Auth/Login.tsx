@@ -23,13 +23,13 @@ export default function Login({
 
     return (
         <GuestLayout>
-            <Head title="Sign In" />
+            <Head title="Sign In" data-ui-title="copy-1af68d781263" />
 
             {status && (
                 <div style={{
                     padding: '16px 20px',
                     background: 'rgba(52, 211, 153, 0.1)',
-                    color: '#34d399',
+                    color: "var(--ui-color-0f176030df,#34d399)",
                     fontSize: '14px',
                     marginBottom: '24px',
                     border: '1px solid rgba(52, 211, 153, 0.2)',
@@ -39,10 +39,10 @@ export default function Login({
                 </div>
             )}
 
-            <div className="auth-welcome"><span className="auth-eyebrow">YOUR AGENCY WORKSPACE</span><h1>Welcome back.</h1></div>
+            <div className="auth-welcome"><span className="auth-eyebrow" data-ui-copy="copy-cbdaa538e3cc">YOUR AGENCY WORKSPACE</span><h1 data-ui-copy="copy-7ab8d82e8fdc">Welcome back.</h1></div>
             <form onSubmit={submit}>
                 <div className="auth-form-group">
-                    <label className="auth-label" htmlFor="email">Email Address</label>
+                    <label className="auth-label" htmlFor="email" data-ui-copy="copy-5162a39527cd">Email Address</label>
                     <div className="auth-input-wrapper">
                         <input
                             id="email"
@@ -54,14 +54,14 @@ export default function Login({
                             autoFocus
                             required
                             onChange={(e) => setData('email', e.target.value)}
-                            placeholder="Enter your email"
+                            placeholder="Enter your email" data-ui-placeholder="copy-fa2eea847070"
                         />
                     </div>
                     {errors.email && <div className="form-error" style={{ marginTop: '8px' }}>{errors.email}</div>}
                 </div>
 
                 <div className="auth-form-group">
-                    <label className="auth-label" htmlFor="password">Password</label>
+                    <label className="auth-label" htmlFor="password" data-ui-copy="copy-46850bda862d">Password</label>
                     <div className="auth-input-wrapper">
                         <input
                             id="password"
@@ -73,7 +73,7 @@ export default function Login({
                             required
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="••••••••"
-                            style={{ paddingRight: '46px' }}
+                            style={{ paddingRight: '46px' }} data-ui-placeholder="copy-dec6258fec4c"
                         />
                         <button
                             type="button"
@@ -106,7 +106,7 @@ export default function Login({
                             checked={data.remember}
                             onChange={(e) => setData('remember', e.target.checked)}
                         />
-                        <span className="auth-remember-text">
+                        <span className="auth-remember-text" data-ui-copy="copy-195327e5c022">
                              Remember me
                         </span>
                     </label>
@@ -117,7 +117,7 @@ export default function Login({
                     className="auth-btn-submit"
                     disabled={processing}
                 >
-                    {processing ? 'Signing In...' : 'Sign In'}
+                    {processing ? <span data-ui-copy="copy-3ef8e3da5085">{"Signing In..."}</span> : <span data-ui-copy="copy-cc4acc72e5f9">{"Sign In"}</span>}
                 </button>
             </form>
         </GuestLayout>

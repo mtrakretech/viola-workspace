@@ -148,9 +148,9 @@ export default function UserMemoryPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a] font-mono">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-mono">
       {/* Header */}
-      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[#0b0a12] flex-shrink-0">
+      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
         <div className="flex items-center gap-3">
           <Link
             href="/chat"
@@ -160,20 +160,20 @@ export default function UserMemoryPage() {
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="w-2 h-2 bg-viola-400" />
-          <span className="font-bold text-xs text-white uppercase tracking-wider">
+          <span className="font-bold text-xs text-white uppercase tracking-wider" data-ui-copy="copy-c65e6fb9c27d">
             PERSISTENT MEMORY WORKSPACE // USER PROFILE &amp; PREFERENCES
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <button type="button" onClick={createFile} className="px-2.5 py-1 border border-viola-500/50 text-viola-300 hover:text-white text-xs uppercase flex items-center gap-1.5 transition"><Plus className="w-3 h-3" /><span>NEW</span></button>
+          <button type="button" onClick={createFile} className="px-2.5 py-1 border border-viola-500/50 text-viola-300 hover:text-white text-xs uppercase flex items-center gap-1.5 transition"><Plus className="w-3 h-3" /><span data-ui-copy="copy-759592f775ea">NEW</span></button>
           <button
             type="button"
             onClick={fetchFiles}
             className="px-2.5 py-1 border border-white/15 hover:border-white/30 text-white text-xs uppercase flex items-center gap-1.5 transition"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-            <span>SYNC</span>
+            <span data-ui-copy="copy-6fc25d04d9f5">SYNC</span>
           </button>
         </div>
       </header>
@@ -181,7 +181,7 @@ export default function UserMemoryPage() {
       {/* Main Split Grid */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         {/* Left Files List */}
-        <div className="h-44 w-full border-b border-white/10 bg-[#090810] flex flex-col md:h-auto md:w-64 md:border-b-0 md:border-r">
+        <div className="h-44 w-full border-b border-white/10 bg-[var(--ui-color-8b969826d8,#090810)] flex flex-col md:h-auto md:w-64 md:border-b-0 md:border-r">
           <div className="p-2.5 border-b border-white/10 text-[10px] text-muted-foreground uppercase font-bold">
             // MEMORY FILES [{files.length}]
           </div>
@@ -196,7 +196,7 @@ export default function UserMemoryPage() {
                   onClick={() => loadFile(file.path)}
                   className={`w-full p-2.5 text-left transition ${
                     isSelected
-                      ? 'bg-[#13111e] border-l-2 border-viola-400 text-white'
+                      ? 'bg-[var(--ui-color-df10124e3b,#13111e)] border-l-2 border-viola-400 text-white'
                       : 'hover:bg-white/[0.02] text-muted-foreground hover:text-white'
                   }`}
                 >
@@ -212,11 +212,11 @@ export default function UserMemoryPage() {
         </div>
 
         {/* Right Editor / Markdown View */}
-        <div className="min-w-0 flex-1 flex flex-col bg-[#07060a] overflow-hidden">
+        <div className="min-w-0 flex-1 flex flex-col bg-[var(--ui-color-99caaa3535,#07060a)] overflow-hidden">
           {selectedPath ? (
             <>
               {/* File Header Bar */}
-              <div className="h-10 border-b border-white/10 px-4 flex items-center justify-between bg-[#0b0a12]">
+              <div className="h-10 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)]">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-white">{selectedPath}</span>
                   <span className="text-[10px] text-viola-400">[{currentVersion}]</span>
@@ -228,7 +228,7 @@ export default function UserMemoryPage() {
                     onClick={() => setIsEditing(!isEditing)}
                     className="px-2.5 py-1 border border-white/15 hover:border-white/30 text-[10px] uppercase font-bold text-white transition"
                   >
-                    {isEditing ? 'VIEW MARKDOWN' : 'EDIT RAW'}
+                    {isEditing ? <span data-ui-copy="copy-9133cee9eb51">{"VIEW MARKDOWN"}</span> : <span data-ui-copy="copy-6f8964075ba9">{"EDIT RAW"}</span>}
                   </button>
 
                   {isEditing && (
@@ -238,7 +238,7 @@ export default function UserMemoryPage() {
                       onClick={handleSave}
                       className="px-3 py-1 bg-viola-600 hover:bg-viola-500 border border-viola-400 text-[10px] uppercase font-bold text-white transition disabled:opacity-50"
                     >
-                      {saving ? 'SAVING...' : 'SAVE MEMORY'}
+                      {saving ? <span data-ui-copy="copy-b0c535bf4719">{"SAVING..."}</span> : <span data-ui-copy="copy-677e83e017c2">{"SAVE MEMORY"}</span>}
                     </button>
                   )}
                   <button type="button" disabled={!currentVersion} onClick={deleteFile} className="p-1 text-red-400 hover:text-red-300 disabled:opacity-30" title="Delete memory file"><Trash2 className="w-3.5 h-3.5" /></button>
@@ -257,7 +257,7 @@ export default function UserMemoryPage() {
                 </div>
               )}
 
-              {revisions.length > 0 && <div className="border-b border-white/10 bg-[#090810] px-4 py-2"><div className="mb-1 text-[10px] text-muted-foreground">REVISION HISTORY</div><div className="flex gap-2 overflow-x-auto">{revisions.map((revision) => <button key={revision.id} type="button" onClick={() => void restoreRevision(revision.id)} className="shrink-0 border border-white/15 px-2 py-1 text-[10px] text-viola-300 hover:border-viola-400">RESTORE {revision.version}</button>)}</div></div>}
+              {revisions.length > 0 && <div className="border-b border-white/10 bg-[var(--ui-color-8b969826d8,#090810)] px-4 py-2"><div className="mb-1 text-[10px] text-muted-foreground" data-ui-copy="copy-014908c99bfe">REVISION HISTORY</div><div className="flex gap-2 overflow-x-auto">{revisions.map((revision) => <button key={revision.id} type="button" onClick={() => void restoreRevision(revision.id)} className="shrink-0 border border-white/15 px-2 py-1 text-[10px] text-viola-300 hover:border-viola-400">RESTORE {revision.version}</button>)}</div></div>}
 
               {/* Editor / Markdown Body */}
               <div className="flex-1 p-4 overflow-y-auto">
@@ -265,7 +265,7 @@ export default function UserMemoryPage() {
                   <textarea
                     value={currentContent}
                     onChange={(e) => setCurrentContent(e.target.value)}
-                    className="w-full h-full p-3 bg-[#06050a] border border-white/15 text-white font-mono text-xs focus:outline-none focus:border-viola-500 resize-none"
+                    className="w-full h-full p-3 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-white font-mono text-xs focus:outline-none focus:border-viola-500 resize-none"
                   />
                 ) : (
                   <div className="prose prose-invert max-w-none text-xs">
@@ -277,7 +277,7 @@ export default function UserMemoryPage() {
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-muted-foreground">
+            <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-muted-foreground" data-ui-copy="copy-b0e18e6c6fa1">
               Select a memory file to inspect or edit.
             </div>
           )}

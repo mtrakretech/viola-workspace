@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Head, Link, usePage, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
@@ -34,7 +34,7 @@ ChartJS.register(
 
 // Global Chart settings for dark theme
 ChartJS.defaults.color = '#9ca3af'; // var(--color-text-muted)
-ChartJS.defaults.font.family = "'Inter', sans-serif";
+ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 interface ReportProps extends PageProps {
     startDate: string;
@@ -52,6 +52,15 @@ interface ReportProps extends PageProps {
 }
 
 export default function ReportsIndex() {
+    const [themeVersion,setThemeVersion] = useState(0);
+    const [primary, setPrimary] = useState(() => getComputedStyle(document.body).getPropertyValue('--workspace-primary').trim() || '#f4e8be');
+    useEffect(() => {
+        const update = (event: Event) => { setPrimary((event as CustomEvent).detail?.primary_color || getComputedStyle(document.body).getPropertyValue('--workspace-primary').trim() || '#f4e8be'); setThemeVersion(value=>value+1); };
+        window.addEventListener('workspace-theme', update);
+        document.addEventListener('workspace-appearance-copy', update);
+        return () => {window.removeEventListener('workspace-theme', update);document.removeEventListener('workspace-appearance-copy', update);};
+    }, []);
+
     const { startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
 
     const [filterStart, setFilterStart] = useState(startDate);
@@ -62,15 +71,19 @@ export default function ReportsIndex() {
         router.get('/clients-calendar/reports', { start_date: filterStart, end_date: filterEnd }, { preserveState: true });
     };
 
+    const chartColor = (token:string, fallback:string) => { void themeVersion; return getComputedStyle(document.body).getPropertyValue(token).trim() || fallback; };
+    ChartJS.defaults.color = chartColor('--ui-color-177804c225', '#9CA3AF');
+    ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    const chartText=(key:string,fallback:string)=>{void themeVersion;try{const value=JSON.parse(document.documentElement.dataset.appearanceCopy || '{}')?.[key];return typeof value==='string' && value.length>0 && value.length<=500 ? value : fallback;}catch{return fallback;}};
     // --- Chart Data Setups ---
 
     // 1. Bar Chart (Tasks per Employee)
     const employeeData = {
         labels: stats.employees.map(e => e.name),
         datasets: [{
-            label: 'Total Tasks',
+            label: chartText('copy-77ebe2519bef', 'Total Tasks'),
             data: stats.employees.map(e => e.count),
-            backgroundColor: '#D4A017', // var(--gold-500)
+            backgroundColor: primary, // var(--gold-500)
             borderRadius: 6,
         }]
     };
@@ -81,7 +94,7 @@ export default function ReportsIndex() {
         datasets: [{
             data: stats.clients.map(c => c.count),
             backgroundColor: [
-                '#D4A017', '#8B5CF6', '#10B981', '#F59E0B', '#3B82F6', '#EC4899', '#6366F1'
+                primary, chartColor('--ui-color-97b1caaa7b', '#8B5CF6'), chartColor('--ui-color-115e018f61', '#10B981'), chartColor('--ui-color-251a7b8506', '#F59E0B'), chartColor('--ui-color-b51de63d0e', '#3B82F6'), chartColor('--ui-color-9b2320b278', '#EC4899'), chartColor('--ui-color-3398ce8a61', '#6366F1')
             ],
             borderWidth: 0,
         }]
@@ -103,7 +116,7 @@ export default function ReportsIndex() {
         labels: stats.phases.map(p => p.name),
         datasets: [{
             data: stats.phases.map(p => p.count),
-            backgroundColor: ['#8B5CF6', '#10B981', '#F59E0B', '#3B82F6', '#F97316'],
+            backgroundColor: [chartColor('--ui-color-97b1caaa7b', '#8B5CF6'), chartColor('--ui-color-115e018f61', '#10B981'), chartColor('--ui-color-251a7b8506', '#F59E0B'), chartColor('--ui-color-b51de63d0e', '#3B82F6'), chartColor('--ui-color-367909d8ce', '#F97316')],
             borderWidth: 0,
             hoverOffset: 4
         }]
@@ -114,18 +127,18 @@ export default function ReportsIndex() {
         labels: stats.completion.map(c => c.name),
         datasets: [
             {
-                label: 'Completed',
+                label: chartText('copy-9d0fccaa8beb', 'Completed'),
                 data: stats.completion.map(c => c.completed),
-                backgroundColor: 'rgba(16, 185, 129, 0.2)', // Green trans
-                borderColor: '#10B981',
-                pointBackgroundColor: '#10B981',
+                backgroundColor: chartColor('--ui-color-1702b93c0c', 'rgba(16, 185, 129, 0.2)'), // Green trans
+                borderColor: chartColor('--ui-color-115e018f61', '#10B981'),
+                pointBackgroundColor: chartColor('--ui-color-115e018f61', '#10B981'),
             },
             {
-                label: 'Pending',
+                label: chartText('copy-8297a7dae564', 'Pending'),
                 data: stats.completion.map(c => c.pending),
-                backgroundColor: 'rgba(212, 160, 23, 0.2)', // Gold trans
-                borderColor: '#D4A017',
-                pointBackgroundColor: '#D4A017',
+                backgroundColor: chartColor('--ui-color-6b3ec9f999', 'rgba(212, 160, 23, 0.2)'), // Gold trans
+                borderColor: primary,
+                pointBackgroundColor: primary,
             }
         ]
     };
@@ -135,26 +148,26 @@ export default function ReportsIndex() {
         labels: stats.timeline.map(t => t.date),
         datasets: [
             {
-                label: 'Post Tasks',
+                label: chartText('copy-1a5f32c6e8d1', 'Post Tasks'),
                 data: stats.timeline.map(t => t.posts),
-                borderColor: '#10B981',
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderColor: chartColor('--ui-color-115e018f61', '#10B981'),
+                backgroundColor: chartColor('--ui-color-d2554f2293', 'rgba(16, 185, 129, 0.1)'),
                 tension: 0.4,
                 fill: true,
             },
             {
-                label: 'Prepare Tasks',
+                label: chartText('copy-1c18b3777255', 'Prepare Tasks'),
                 data: stats.timeline.map(t => t.prepares),
-                borderColor: '#8B5CF6',
-                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                borderColor: chartColor('--ui-color-97b1caaa7b', '#8B5CF6'),
+                backgroundColor: chartColor('--ui-color-929c3aa937', 'rgba(139, 92, 246, 0.1)'),
                 tension: 0.4,
                 fill: true,
             },
             {
-                label: 'Production Tasks',
+                label: chartText('copy-c2af1c74dad7', 'Production Tasks'),
                 data: stats.timeline.map(t => t.productions),
-                borderColor: '#3B82F6',
-                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderColor: chartColor('--ui-color-b51de63d0e', '#3B82F6'),
+                backgroundColor: chartColor('--ui-color-fdd515b348', 'rgba(59, 130, 246, 0.1)'),
                 tension: 0.4,
                 fill: true,
             },
@@ -167,11 +180,11 @@ export default function ReportsIndex() {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-            legend: { position: 'top' as const, labels: { color: '#D1D5DB' } },
+            legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB') } },
         },
         scales: {
-            x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9CA3AF' } },
-            y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9CA3AF', precision: 0 } }
+            x: { grid: { color: chartColor('--ui-color-9ecb532b6e', 'rgba(255, 255, 255, 0.05)') }, ticks: { color: chartColor('--ui-color-177804c225', '#9CA3AF') } },
+            y: { grid: { color: chartColor('--ui-color-9ecb532b6e', 'rgba(255, 255, 255, 0.05)') }, ticks: { color: chartColor('--ui-color-177804c225', '#9CA3AF'), precision: 0 } }
         }
     };
 
@@ -180,7 +193,7 @@ export default function ReportsIndex() {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-            legend: { position: 'bottom' as const, labels: { color: '#D1D5DB' } },
+            legend: { position: 'bottom' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB') } },
         }
     };
 
@@ -189,30 +202,29 @@ export default function ReportsIndex() {
         maintainAspectRatio: false,
         scales: {
             r: {
-                angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
-                grid: { color: 'rgba(255, 255, 255, 0.1)' },
-                pointLabels: { color: '#D1D5DB', font: { size: 12 } },
+                angleLines: { color: chartColor('--ui-color-d371ff6396', 'rgba(255, 255, 255, 0.1)') },
+                grid: { color: chartColor('--ui-color-d371ff6396', 'rgba(255, 255, 255, 0.1)') },
+                pointLabels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB'), font: { size: 12 } },
                 ticks: { backdropColor: 'transparent', display: false }
             }
         },
-        plugins: { legend: { position: 'top' as const, labels: { color: '#D1D5DB' } } }
+        plugins: { legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB') } } }
     };
 
     return (
-        <AuthenticatedLayout title="Reports & Analytics">
-            <Head title="Reports & Analytics" />
+        <AuthenticatedLayout title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a">
+            <Head title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a" />
 
 
             {/* Header & Filters */}
             <div className="card reports-hero">
                 <div className="reports-hero-copy">
-                    <span className="workspace-section-eyebrow">PERFORMANCE OVERVIEW</span>
-                    <h1 className="reports-hero-title">Reports <span style={{ color: 'var(--gold-500)' }}>& Analytics</span></h1>
-                    <p className="reports-hero-subtitle">
-                        Showing data from {(() => {
+                    <span className="workspace-section-eyebrow" data-ui-copy="copy-e80d994d9dcd">PERFORMANCE OVERVIEW</span>
+                    <h1 className="reports-hero-title"><span data-ui-copy="copy-b82ac86768c3">Reports </span><span style={{ color: 'var(--gold-500)' }} data-ui-copy="copy-2adb5564b5f5">& Analytics</span></h1>
+                    <p className="reports-hero-subtitle"><span data-ui-copy="copy-e3256a7828a3">Showing data from </span>{(() => {
                             const [y, m, d] = startDate.split('-').map(Number);
                             return new Date(y, m - 1, d).toLocaleDateString();
-                        })()} to {(() => {
+                        })()}<span data-ui-copy="copy-6436c6679716">to </span>{(() => {
                             const [y, m, d] = endDate.split('-').map(Number);
                             return new Date(y, m - 1, d).toLocaleDateString();
                         })()}
@@ -222,10 +234,10 @@ export default function ReportsIndex() {
                 <div className="reports-toolbar">
 
                     <form onSubmit={handleFilter} className="reports-filter-form">
-                        <label className="reports-date-field"><span>From</span><input type="date" aria-label="Report start date" className="form-input reports-filter-input" value={filterStart} onChange={e => setFilterStart(e.target.value)} required /></label>
-                        <span className="reports-filter-separator">to</span>
-                        <label className="reports-date-field"><span>Through</span><input type="date" aria-label="Report end date" className="form-input reports-filter-input" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} required /></label>
-                        <button type="submit" className="btn btn-primary btn-sm">Filter</button>
+                        <label className="reports-date-field"><span data-ui-copy="copy-c74a17910ad7">From</span><input type="date" aria-label="Report start date" className="form-input reports-filter-input" value={filterStart} onChange={e => setFilterStart(e.target.value)} required data-ui-aria-label="copy-19b6a19954eb" /></label>
+                        <span className="reports-filter-separator" data-ui-copy="copy-0f1ab04516d2">to</span>
+                        <label className="reports-date-field"><span data-ui-copy="copy-2af57c925907">Through</span><input type="date" aria-label="Report end date" className="form-input reports-filter-input" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} required data-ui-aria-label="copy-f9c983a9606b" /></label>
+                        <button type="submit" className="btn btn-primary btn-sm" data-ui-copy="copy-7d7a8e5e43b1">Filter</button>
                     </form>
 
                 </div>
@@ -234,15 +246,15 @@ export default function ReportsIndex() {
             {/* Stat Cards */}
             <div className="reports-stat-grid">
                 <div className="card reports-stat-card" style={{ background: 'linear-gradient(135deg, rgba(212,160,23,0.1), transparent)' }}>
-                    <div className="reports-stat-label">Total Tasks Scheduled</div>
+                    <div className="reports-stat-label" data-ui-copy="copy-1a102c439016">Total Tasks Scheduled</div>
                     <div className="reports-stat-value" style={{ color: 'var(--gold-500)' }}>{totalTasks}</div>
                 </div>
                 <div className="card reports-stat-card" style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.1), transparent)' }}>
-                    <div className="reports-stat-label">Completed Tasks</div>
-                    <div className="reports-stat-value" style={{ color: '#10B981' }}>{completedTasks}</div>
+                    <div className="reports-stat-label" data-ui-copy="copy-adfc59d8f570">Completed Tasks</div>
+                    <div className="reports-stat-value" style={{ color: "var(--ui-color-115e018f61,#10B981)" }}>{completedTasks}</div>
                 </div>
                 <div className="card reports-stat-card">
-                    <div className="reports-stat-label">Completion Rate</div>
+                    <div className="reports-stat-label" data-ui-copy="copy-59321e424ae7">Completion Rate</div>
                     <div className="reports-stat-value" style={{ color: 'var(--color-text-primary)' }}>
                         {totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0}%
                     </div>
@@ -254,7 +266,7 @@ export default function ReportsIndex() {
 
                 {/* 1. Bar Chart */}
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title">Tasks per Employee</h3>
+                    <h3 className="reports-chart-title" data-ui-copy="copy-18ea90731c72">Tasks per Employee</h3>
                     <div className="reports-chart-canvas">
                         <Bar options={commonOptions} data={employeeData} />
                     </div>
@@ -262,7 +274,7 @@ export default function ReportsIndex() {
 
                 {/* 6. Line Chart */}
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title">Daily Timeline</h3>
+                    <h3 className="reports-chart-title" data-ui-copy="copy-a0665af72988">Daily Timeline</h3>
                     <div className="reports-chart-canvas">
                         <Line options={commonOptions} data={timelineData} />
                     </div>
@@ -270,7 +282,7 @@ export default function ReportsIndex() {
 
                 {/* 4. Doughnut Chart */}
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title">Task Distribution by Phase</h3>
+                    <h3 className="reports-chart-title" data-ui-copy="copy-c49e1e1838ea">Task Distribution by Phase</h3>
                     <div className="reports-chart-canvas">
                         <Doughnut options={circularOptions} data={phaseData} />
                     </div>
@@ -278,7 +290,7 @@ export default function ReportsIndex() {
 
                 {/* 3. Polar Area Chart */}
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title">Top Work Types</h3>
+                    <h3 className="reports-chart-title" data-ui-copy="copy-72c8a3502714">Top Work Types</h3>
                     <div className="reports-chart-canvas">
                         <PolarArea options={{ ...circularOptions, scales: radarOptions.scales }} data={workTypeData} />
                     </div>
@@ -286,7 +298,7 @@ export default function ReportsIndex() {
 
                 {/* 2. Pie Chart */}
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title">Tasks per Client</h3>
+                    <h3 className="reports-chart-title" data-ui-copy="copy-dad8169c124d">Tasks per Client</h3>
                     <div className="reports-chart-canvas">
                         <Pie options={circularOptions} data={clientData} />
                     </div>
@@ -294,14 +306,14 @@ export default function ReportsIndex() {
 
                 {/* 5. Radar Chart */}
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title">Completion vs Pending Ratio</h3>
+                    <h3 className="reports-chart-title" data-ui-copy="copy-e888e9acc799">Completion vs Pending Ratio</h3>
                     <div className="reports-chart-canvas">
                         <Radar options={radarOptions} data={completionData} />
                     </div>
                 </div>
 
             </div>
-            <nav className="report-section-nav" aria-label="Report sections"><Link className="btn btn-primary" href="/clients-calendar/reports">Calendar & Tasks</Link><Link className="btn btn-secondary" href="/clients-calendar/reports/production-team">Production Team</Link></nav>
+            <nav className="report-section-nav" aria-label="Report sections" data-ui-aria-label="copy-587ff3f6425e"><Link className="btn btn-primary" href="/clients-calendar/reports">Calendar & Tasks</Link><Link className="btn btn-secondary" href="/clients-calendar/reports/production-team">Production Team</Link></nav>
         </AuthenticatedLayout>
     );
 }

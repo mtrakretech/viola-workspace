@@ -511,7 +511,7 @@ class TaskController extends Controller
             $query->orderBy('scheduled_date');
         }
 
-        $query->orderByDesc('created_at');
+        $query->orderByDesc('created_at')->orderByDesc('id');
     }
 
     private function validateTaskPayload(Request $request): array

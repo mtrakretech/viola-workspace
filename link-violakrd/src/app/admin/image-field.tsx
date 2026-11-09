@@ -46,7 +46,7 @@ export function UploadButton({ status, onFile }: { status?: string; onFile: (fil
           disabled={busy}
           onChange={event => { const file = event.currentTarget.files?.[0]; if (file) onFile(file); event.currentTarget.value = ""; }}
         />
-        <span>{busy ? "Uploading…" : "↑ Choose file"}</span>
+        <span>{busy ? <span data-ui-copy="copy-3c20003b3962">{"Uploading…"}</span> : <span data-ui-copy="copy-1582a0bc14d5">{"↑ Choose file"}</span>}</span>
       </label>
     </DropZone>
   );
@@ -79,7 +79,7 @@ export function ImageField({
         <div className={`image-preview image-preview-${previewShape}`}>
           {value
             ? <img src={value} alt="" onError={event => { event.currentTarget.style.opacity = "0.25"; }} />
-            : <span aria-hidden="true">?</span>}
+            : <span aria-hidden="true" data-ui-copy="copy-3f6cd223be47">?</span>}
         </div>
         <div className="image-field-controls">
           <input
@@ -91,7 +91,7 @@ export function ImageField({
           />
           <div className="image-field-actions">
             <UploadButton status={status} onFile={file => upload(target, file, onChange)} />
-            {value && <button type="button" className="clear-image-button" onClick={() => onChange("")} disabled={busy}>Clear</button>}
+            {value && <button type="button" className="clear-image-button" onClick={() => onChange("")} disabled={busy} data-ui-copy="copy-6741a3f8abeb">Clear</button>}
             {builtIn?.map(asset => (
               <button key={asset.src} type="button" className={`built-in-button${value === asset.src ? " active" : ""}`} onClick={() => onChange(asset.src)} disabled={busy}>
                 {asset.label}
@@ -102,7 +102,7 @@ export function ImageField({
           {status && status !== busyState && (
             <span className={`media-upload-status${/\b(failed|invalid|do not|not a|Could not|writable)\b/i.test(status) ? " error" : ""}`} role="status">{status}</span>
           )}
-          {status === busyState && <span className="media-upload-status" role="status">Uploading…</span>}
+          {status === busyState && <span className="media-upload-status" role="status" data-ui-copy="copy-ad2a48646aa5">Uploading…</span>}
         </div>
       </div>
     </div>

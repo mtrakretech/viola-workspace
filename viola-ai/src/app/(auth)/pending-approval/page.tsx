@@ -6,9 +6,9 @@ import { signOut } from 'next-auth/react';
 
 export default function PendingApprovalPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#050408] bg-tech-grid font-mono">
-      <div className="w-full max-w-md bg-[#0b0a12] border border-white/15 p-6 shadow-2xl">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#0e0d16] border border-white/15 text-xs text-white mb-4">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--ui-color-400d8f2f35,#050408)] bg-tech-grid font-mono">
+      <div className="w-full max-w-md bg-[var(--ui-color-dfb660dae9,#0b0a12)] border border-white/15 p-6 shadow-2xl">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[var(--ui-color-b54d411bf2,#0e0d16)] border border-white/15 text-xs text-white mb-4">
           <Terminal className="w-3.5 h-3.5 text-viola-400" />
           <span>VIOLA AI // ACCOUNT STATUS</span>
         </div>

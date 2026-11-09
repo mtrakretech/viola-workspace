@@ -65,30 +65,30 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
   );
 
   return (
-    <div className="flex flex-col h-full bg-zinc-50 dark:bg-[#0A0A0B] overflow-y-auto pb-24 text-zinc-900 dark:text-white">
+    <div className="flex flex-col h-full bg-zinc-50 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-24 text-zinc-900 dark:text-white">
       {/* Sticky Header Bar */}
-      <div className="sticky top-0 z-20 bg-white/90 dark:bg-[#0A0A0B]/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-white/10 px-4 sm:px-8 py-3.5 sm:py-4">
+      <div className="sticky top-0 z-20 bg-white/90 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)]/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-white/10 px-4 sm:px-8 py-3.5 sm:py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
           {/* Left: Back button & Breadcrumbs */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={onBack}
               className="p-2 -ml-1 rounded-xl text-zinc-500 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-              aria-label="Back to client folders"
+              aria-label="Back to client folders" data-ui-aria-label="copy-755d780f34ee"
             >
               <ArrowLeft size={18} />
             </button>
 
             <div className="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500 font-medium truncate">
-              <span className="hidden sm:inline">UDrive</span>
-              <span className="hidden sm:inline">›</span>
+              <span className="hidden sm:inline" data-ui-copy="copy-26bfa0ce31dd">UDrive</span>
+              <span className="hidden sm:inline" data-ui-copy="copy-624e1887117b">›</span>
               <button
                 onClick={onBack}
                 className="hover:text-violet-600 dark:hover:text-violet-400"
-              >
+               data-ui-copy="copy-bafc525bc608">
                 Clients
               </button>
-              <span>›</span>
+              <span data-ui-copy="copy-624e1887117b">›</span>
               <span className="font-bold text-zinc-900 dark:text-white truncate">
                 {client.name}
               </span>
@@ -102,7 +102,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
               className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-colors flex items-center gap-1.5"
             >
               <Info size={14} className="text-violet-500" />
-              <span className="hidden sm:inline">Client Info</span>
+              <span className="hidden sm:inline" data-ui-copy="copy-46ab84df5ded">Client Info</span>
             </button>
 
             <button
@@ -110,7 +110,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
               className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-colors flex items-center gap-1.5"
             >
               <FileText size={14} className="text-violet-500" />
-              <span className="hidden sm:inline">Brand Brief</span>
+              <span className="hidden sm:inline" data-ui-copy="copy-d411df308bd8">Brand Brief</span>
             </button>
 
             <button
@@ -118,7 +118,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
               className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-600/20 transition-all flex items-center gap-1.5"
             >
               <Upload size={14} />
-              <span>Upload</span>
+              <span data-ui-copy="copy-beb15daf6200">Upload</span>
             </button>
           </div>
         </div>
@@ -127,7 +127,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
       {/* Main Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-7 w-full">
         {/* Top Client Overview Card */}
-        <div className="p-5 sm:p-7 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[#12111A] shadow-sm relative overflow-hidden">
+        <div className="p-5 sm:p-7 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] shadow-sm relative overflow-hidden">
           {/* Subtle ambient accent flare */}
           <div 
             className="absolute -right-20 -top-20 w-64 h-64 rounded-full blur-3xl opacity-20 pointer-events-none"
@@ -160,18 +160,18 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
                   <h1 className="font-display font-black text-xl sm:text-2xl text-zinc-950 dark:text-white tracking-tight">
                     {client.name}
                   </h1>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20" data-ui-copy="copy-cee20dc7848e">
                     Retainer
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  {client.industry} · {client.location || 'Erbil, Kurdistan Region'}
+                  {client.industry} · {client.location || <span data-ui-copy="copy-ae560d6648f9">{"Erbil, Kurdistan Region"}</span>}
                 </p>
 
                 {/* Team Avatars */}
                 {client.assignedTeam && client.assignedTeam.length > 0 && (
                   <div className="flex items-center gap-2 mt-2.5">
-                    <span className="text-[10px] font-mono text-zinc-400 font-bold uppercase">
+                    <span className="text-[10px] font-mono text-zinc-400 font-bold uppercase" data-ui-copy="copy-b5639118ac94">
                       Creative Team:
                     </span>
                     <div className="flex -space-x-1.5">
@@ -181,7 +181,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
                           src={m.avatar}
                           alt={m.name}
                           title={`${m.name} (${m.role})`}
-                          className="w-6 h-6 rounded-full object-cover border-2 border-white dark:border-[#12111A]"
+                          className="w-6 h-6 rounded-full object-cover border-2 border-white dark:border-[var(--ui-color-de8e4a8dd4,#12111A)]"
                         />
                       ))}
                     </div>
@@ -193,22 +193,22 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
             {/* Package Summary Box */}
             <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/10 md:min-w-[280px]">
               <div className="flex items-center justify-between text-[11px] font-mono font-bold text-zinc-500 mb-1">
-                <span>PACKAGE STATUS</span>
+                <span data-ui-copy="copy-16653e2610e8">PACKAGE STATUS</span>
                 <span className="text-violet-600 dark:text-violet-400">
-                  {client.package?.month || 'September 2026'}
+                  {client.package?.month || <span data-ui-copy="copy-62ab78b5abf3">{"September 2026"}</span>}
                 </span>
               </div>
               <h4 className="font-display font-black text-sm text-zinc-950 dark:text-white">
-                {client.package?.summary || '4 Posts · 2 Reels'}
+                {client.package?.summary || <span data-ui-copy="copy-841d7b23f03f">{"4 Posts · 2 Reels"}</span>}
               </h4>
 
               {/* Progress bar */}
               <div className="mt-2.5 space-y-1">
                 <div className="flex justify-between text-[10px] font-mono text-zinc-400">
-                  <span>Deliverables</span>
+                  <span data-ui-copy="copy-2159a7a119a3">Deliverables</span>
                   <span className="font-bold text-zinc-900 dark:text-white">
-                    {client.package?.progressPercent || 75}% Ready
-                  </span>
+                    {client.package?.progressPercent || 75}<span data-ui-copy="copy-c08bbc24e63d">% Ready
+                  </span></span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
                   <div
@@ -224,10 +224,10 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
         {/* Section Heading & Search */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
           <div>
-            <h2 className="font-display font-black text-xl text-zinc-950 dark:text-white">
+            <h2 className="font-display font-black text-xl text-zinc-950 dark:text-white" data-ui-copy="copy-fe020e7a345b">
               Client Assets & Subfolders
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-zinc-500 mt-0.5" data-ui-copy="copy-1b8c1577ecb2">
               Organized repository for brand assets, production deliverables, and legal master files
             </p>
           </div>
@@ -240,7 +240,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search folders..."
-              className="w-full pl-9 pr-4 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#12111A] text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+              className="w-full pl-9 pr-4 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40" data-ui-placeholder="copy-27a85f23b58f"
             />
           </div>
         </div>
@@ -275,8 +275,8 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
                         d="M 18 54 C 18 42 27 32 40 32 L 108 32 C 117 32 123 36 129 43 L 140 55 C 144 60 149 62 156 62 L 280 62 C 293 62 302 71 302 84 L 302 188 C 302 201 293 210 280 210 L 40 210 C 27 210 18 201 18 188 Z"
                         className={
                           isSelected
-                            ? 'fill-[#7026ED] stroke-[#8B5CF6] stroke-[1.2]'
-                            : 'fill-[#13111D] dark:fill-[#13111D] stroke-[#272338] dark:stroke-[#272338] stroke-[1.2] group-hover:stroke-violet-500/60 transition-colors'
+                            ? 'fill-[var(--ui-color-38078b1381,#7026ED)] stroke-[var(--ui-color-97b1caaa7b,#8B5CF6)] stroke-[1.2]'
+                            : 'fill-[var(--ui-color-698eb89163,#13111D)] dark:fill-[var(--ui-color-698eb89163,#13111D)] stroke-[var(--ui-color-488676966d,#272338)] dark:stroke-[var(--ui-color-488676966d,#272338)] stroke-[1.2] group-hover:stroke-violet-500/60 transition-colors'
                         }
                       />
                     </svg>
@@ -305,8 +305,8 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
                               : 'bg-white/10 text-zinc-300 border-white/10'
                           }`}
                         >
-                          {folderFilesCount} files
-                        </span>
+                          {folderFilesCount}<span data-ui-copy="copy-b6e033c2dd18">files
+                        </span></span>
                       </div>
 
                       {/* Bottom Row: Folder Name, Description & Client Cloud Link */}

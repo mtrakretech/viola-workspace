@@ -18,7 +18,7 @@ export function AdminNav() {
 
   return (
     <div className="space-y-1 font-mono">
-        <div className="hidden px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider lg:block">
+        <div className="hidden px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider lg:block" data-ui-copy="copy-6616fe1172bc">
         // GOVERNANCE
       </div>
 

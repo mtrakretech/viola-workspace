@@ -21,11 +21,11 @@ export default async function AdminLayout({
   await ensureClientSchema();
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#07060a]">
+    <div className="flex h-screen w-screen overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)]">
       {/* Admin Sidebar */}
-      <aside className="w-14 lg:w-64 bg-[#08070d] border-r border-white/10 flex flex-col flex-shrink-0 font-mono">
+      <aside className="w-14 lg:w-64 bg-[var(--ui-color-b4c93f999c,#08070d)] border-r border-white/10 flex flex-col flex-shrink-0 font-mono">
         {/* Brand */}
-        <div className="p-3 border-b border-white/10 bg-[#0b0a12] flex items-center justify-between">
+        <div className="p-3 border-b border-white/10 bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 bg-viola-600 border border-viola-400 text-white flex items-center justify-center font-bold text-xs">
               V
@@ -47,7 +47,7 @@ export default async function AdminLayout({
         </div>
 
         {/* Back to Chat button */}
-        <div className="p-2.5 border-t border-white/10 bg-[#06050a]">
+        <div className="p-2.5 border-t border-white/10 bg-[var(--ui-color-5053fddbe1,#06050a)]">
           <Link
             href="/chat"
             title="Chat workspace"
@@ -64,7 +64,7 @@ export default async function AdminLayout({
       </aside>
 
       {/* Main View Area */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden min-w-0 bg-[#07060a]">
+      <main className="flex-1 flex flex-col h-full overflow-hidden min-w-0 bg-[var(--ui-color-99caaa3535,#07060a)]">
         {children}
       </main>
     </div>

@@ -1,3 +1,4 @@
+import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import React, { useState, useMemo, useEffect } from 'react';
 import { ClientFile, FeedItem, InspirationItem } from '../../types';
 import { Search, X, FileText, Newspaper, ArrowRight, Play, Lightbulb, CalendarDays, Clapperboard, Users } from 'lucide-react';
@@ -28,6 +29,24 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   onOpenInspiration,
 }) => {
   const [query, setQuery] = useState('');
+  const [databaseResults, setDatabaseResults] = useState<{id:string;title:string;subtitle:string;url:string}[]>([]);
+  const [searchError, setSearchError] = useState('');
+  useEffect(() => {
+    let active = true;
+    setDatabaseResults([]); setSearchError('');
+    if (query.trim().length < 2) return;
+    const timer = setTimeout(() => {
+      Promise.allSettled([
+        workspaceRequest('search?q=' + encodeURIComponent(query.trim())),
+        fetch('/api/search?q=' + encodeURIComponent(query.trim())).then(async r => { if (!r.ok) throw new Error('AI search unavailable'); return r.json(); }),
+      ]).then(results => {
+        if (!active) return;
+        setDatabaseResults(results.flatMap(result => result.status === 'fulfilled' ? result.value.items : []));
+        if (results.some(result => result.status === 'rejected')) setSearchError('Some connected sources are unavailable. Showing available results.');
+      });
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [query]);
   const [category, setCategory] = useState<(typeof CATEGORY_TABS)[number]>('All');
 
   useEffect(() => {
@@ -45,7 +64,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
       subtitle: `${item.clientName || 'Inspiration'} · ${item.category} · ${(item.note || '').slice(0, 60)}...`,
       category: 'Inspiration' as const,
       icon: Lightbulb,
-      color: '#f59e0b',
+      color: 'var(--ui-color-251a7b8506, #f59e0b)',
       onClick: () => {
         onClose();
         if (onOpenInspiration) onOpenInspiration(item.clientId);
@@ -58,7 +77,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
       subtitle: `${f.folder} · ${f.size} · Version ${f.version}`,
       category: 'Files' as const,
       icon: f.folder === 'Videos' ? Play : FileText,
-      color: '#f59e0b',
+      color: 'var(--ui-color-251a7b8506, #f59e0b)',
       onClick: () => {
         onClose();
         onOpenAssets();
@@ -71,17 +90,17 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
       subtitle: d.summary || `${d.authorName} · ${d.timestamp}`,
       category: 'Dispatches' as const,
       icon: Newspaper,
-      color: '#ec4899',
+      color: 'var(--ui-color-9b2320b278, #ec4899)',
       onClick: () => {
         onClose();
       },
     }));
 
     const sectionItems = [
-      { id: 'section_calendar', title: 'Calendar', subtitle: 'Open the editorial and production calendar', category: 'Calendar' as const, icon: CalendarDays, color: '#60a5fa', onClick: () => { onClose(); onOpenCalendar(); } },
-      { id: 'section_production', title: 'Production Team', subtitle: 'Open production schedules and crew assignments', category: 'Production' as const, icon: Clapperboard, color: '#a78bfa', onClick: () => { onClose(); onOpenProduction(); } },
-      { id: 'section_client_assets', title: 'Client Assets', subtitle: 'Search client files and creative assets', category: 'Client Assets' as const, icon: FileText, color: '#22d3ee', onClick: () => { onClose(); onOpenAssets(); } },
-      { id: 'section_social_brief', title: 'Social Media Brief', subtitle: 'Open a brief for a social campaign', category: 'Social Brief' as const, icon: Users, color: '#f472b6', onClick: () => { onClose(); onOpenBrief(); } },
+      { id: 'section_calendar', title: 'Calendar', subtitle: 'Open the editorial and production calendar', category: 'Calendar' as const, icon: CalendarDays, color: 'var(--ui-color-8940f2c623, #60a5fa)', onClick: () => { onClose(); onOpenCalendar(); } },
+      { id: 'section_production', title: 'Production Team', subtitle: 'Open production schedules and crew assignments', category: 'Production' as const, icon: Clapperboard, color: 'var(--ui-color-13969980f5, #a78bfa)', onClick: () => { onClose(); onOpenProduction(); } },
+      { id: 'section_client_assets', title: 'Client Assets', subtitle: 'Search client files and creative assets', category: 'Client Assets' as const, icon: FileText, color: 'var(--ui-color-24dade9512, #22d3ee)', onClick: () => { onClose(); onOpenAssets(); } },
+      { id: 'section_social_brief', title: 'Social Media Brief', subtitle: 'Open a brief for a social campaign', category: 'Social Brief' as const, icon: Users, color: 'var(--ui-color-7cca1c5cac, #f472b6)', onClick: () => { onClose(); onOpenBrief(); } },
     ];
 
     return [
@@ -95,7 +114,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         subtitle: 'Production requirements & branding parameters',
         category: 'Files' as const,
         icon: FileText,
-        color: '#10b981',
+        color: 'var(--ui-color-115e018f61, #10b981)',
         onClick: () => {
           onClose();
           onOpenBrief();
@@ -115,12 +134,12 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   }, [allSearchItems, query, category]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] sm:pt-[15vh]">
+    <div data-appearance-shell="search" className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] sm:pt-[15vh]">
       <button
         type="button"
         aria-label="Close search"
         onClick={onClose}
-        className="absolute inset-0 bg-black/20 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/20 backdrop-blur-[2px]" data-ui-aria-label="copy-f5f588d83485"
       />
       <div className="relative z-10 w-full max-w-[min(92vw,520px)] animate-in fade-in zoom-in-[0.98] duration-200 text-white">
         <div className="relative flex h-12 items-center gap-3 rounded-full border border-white/15 bg-zinc-950/55 px-4 shadow-[0_12px_36px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-150">
@@ -132,20 +151,20 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search or Ask"
             aria-label="Search or Ask"
-            className="relative z-10 min-w-0 flex-1 bg-transparent text-sm font-normal tracking-tight text-white outline-none placeholder:text-zinc-400"
+            className="relative z-10 min-w-0 flex-1 bg-transparent text-sm font-normal tracking-tight text-white outline-none placeholder:text-zinc-400" data-ui-aria-label="copy-f3f9235fc655" data-ui-placeholder="copy-699545701463"
           />
           {query && (
             <button
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="relative z-10 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+              className="relative z-10 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" data-ui-aria-label="copy-12c9a8985d4b"
             >
               <X size={16} />
             </button>
           )}
         </div>
 
-        {query.trim() && <div className="mt-2 max-h-[62vh] overflow-hidden rounded-2xl border border-white/10 bg-[#101016]/90 shadow-2xl backdrop-blur-2xl">
+        {query.trim() && <div className="mt-2 max-h-[62vh] overflow-hidden rounded-2xl border border-white/10 bg-[var(--ui-color-b6fcb153e3,#101016)]/90 shadow-2xl backdrop-blur-2xl">
         <div className="grid grid-cols-4 gap-1 border-b border-white/[0.07] px-3 py-2">
           {CATEGORY_TABS.map((cat) => (
             <button
@@ -164,8 +183,10 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
 
         {/* Search Results List */}
         <div className="max-h-[48vh] overflow-y-auto p-2">
-          {filteredResults.length === 0 ? (
-            <div className="px-3 py-7 text-center text-xs text-zinc-400">
+          {searchError && <p role="status" className="p-3 text-sm text-zinc-400">{searchError}</p>}
+          {databaseResults.map(item => <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl p-4 hover:bg-white/10"><Search size={18}/><div><strong className="block text-sm">{item.title}</strong><span className="text-xs text-zinc-400">{item.subtitle}</span></div><ArrowRight size={16} className="ml-auto"/></a>)}
+          {filteredResults.length === 0 && databaseResults.length === 0 ? (
+            <div className="px-3 py-7 text-center text-xs text-zinc-400" data-ui-copy="copy-4842db4f0d16">
               No matching workspace records.
             </div>
           ) : (
@@ -181,7 +202,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border border-white/[0.06]"
-                      style={{ backgroundColor: `${res.color}15`, color: res.color }}
+                      style={{ backgroundColor: `color-mix(in srgb, ${res.color} 8.24%, transparent)`, color: res.color }}
                     >
                       <Icon size={18} />
                     </div>

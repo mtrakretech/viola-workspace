@@ -27,7 +27,7 @@ export default function BrowserSettings({
   return (
     <div className="appearance-stack">
       <div className="panel settings-panel">
-        <PanelHeading title="Browser tab" description="What people see in the tab, and the colour of the address bar on phones." />
+        <PanelHeading title="Browser tab" description="What people see in the tab, and the colour of the address bar on phones." data-ui-title="copy-57210b26e64c" />
 
         <ImageField
           label="Tab icon (favicon)"
@@ -39,7 +39,7 @@ export default function BrowserSettings({
           status={uploads.favicon}
           previewShape="favicon"
           placeholder="/uploads/media/favicon.png or https://…"
-          builtIn={[{ label: "Cat mark", src: "/brand-mark.svg" }, { label: "Bundled", src: "/icon.svg" }]}
+          builtIn={[{ label: "Cat mark", src: "/brand-mark.svg" }, { label: "Bundled", src: "/icon.svg" }]} data-ui-placeholder="copy-ac83e0900ab4"
         />
         {faviconWarning && <p className="field-warning" role="status">{faviconWarning}</p>}
 
@@ -49,19 +49,19 @@ export default function BrowserSettings({
           value={profile.theme.browserTheme}
           onChange={value => updateTheme("browserTheme", value)}
         />
-        <button type="button" className="inline-reset" onClick={() => updateTheme("browserTheme", initial.theme.browserTheme)}>Reset tab colour</button>
+        <button type="button" className="inline-reset" onClick={() => updateTheme("browserTheme", initial.theme.browserTheme)} data-ui-copy="copy-cffe0e900ed2">Reset tab colour</button>
       </div>
 
       <div className="panel settings-panel">
-        <PanelHeading title="Search & sharing" description="Write the title and description that appear in search results and link previews." />
+        <PanelHeading title="Search & sharing" description="Write the title and description that appear in search results and link previews." data-ui-title="copy-16533b8334e3" />
 
         <Field label="Browser and search title" hint="Aim for a clear title under 60 characters.">
-          <input className="text-input" maxLength={70} value={profile.seo.title} onChange={event => updateSeo("title", event.target.value)} placeholder="Your name · What you do" />
+          <input className="text-input" maxLength={70} value={profile.seo.title} onChange={event => updateSeo("title", event.target.value)} placeholder="Your name · What you do" data-ui-placeholder="copy-dd3004321050" />
           <span className="character-count">{profile.seo.title.length}/70</span>
         </Field>
 
         <Field label="Search description" hint="A short summary of your page (up to 160 characters).">
-          <textarea className="text-input text-area" maxLength={160} value={profile.seo.description} onChange={event => updateSeo("description", event.target.value)} placeholder="Describe your page in one sentence…" />
+          <textarea className="text-input text-area" maxLength={160} value={profile.seo.description} onChange={event => updateSeo("description", event.target.value)} placeholder="Describe your page in one sentence…" data-ui-placeholder="copy-ca2aee488cc8" />
           <span className="character-count">{profile.seo.description.length}/160</span>
         </Field>
 
@@ -75,23 +75,23 @@ export default function BrowserSettings({
           status={uploads.shareImage}
           previewShape="tile"
           placeholder="/uploads/media/share.png or https://…"
-          builtIn={[{ label: "Cat mark", src: "/brand-mark.svg" }]}
+          builtIn={[{ label: "Cat mark", src: "/brand-mark.svg" }]} data-ui-placeholder="copy-7d8120eb99fb"
         />
         {imageWarning && <p className="field-warning" role="status">{imageWarning}</p>}
 
         <Field label="Search keywords" hint="Separate phrases with commas.">
-          <input className="text-input" value={profile.seo.keywords} onChange={event => updateSeo("keywords", event.target.value)} placeholder="your name, brand, topic" />
+          <input className="text-input" value={profile.seo.keywords} onChange={event => updateSeo("keywords", event.target.value)} placeholder="your name, brand, topic" data-ui-placeholder="copy-a638795588ec" />
         </Field>
 
         <div className="search-preview">
-          <span className="search-preview-label">SEARCH PREVIEW</span>
+          <span className="search-preview-label" data-ui-copy="copy-34906abbcf06">SEARCH PREVIEW</span>
           <strong>{profile.seo.title || profile.title}</strong>
           <span className="search-preview-url">{site}</span>
-          <p>{profile.seo.description || "Your page description will appear here."}</p>
+          <p>{profile.seo.description || <span data-ui-copy="copy-a0e8fc7ab9df">{"Your page description will appear here."}</span>}</p>
           {profile.seo.image && (
             <div className="search-preview-image">
               <img src={profile.seo.image} alt="" onError={event => { event.currentTarget.parentElement!.classList.add("broken"); }} />
-              <span>How your link looks when shared</span>
+              <span data-ui-copy="copy-bcf7bb778d2b">How your link looks when shared</span>
             </div>
           )}
         </div>

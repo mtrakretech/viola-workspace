@@ -175,34 +175,34 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a] font-sans">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#101015] px-4 py-4">
-        <div><h3 className="text-base font-bold text-white">Users & access</h3><p className="mt-1 text-xs text-zinc-400">{users.length} users · {pendingCount} awaiting approval</p></div>
-        <button type="button" onClick={fetchUsers} disabled={loading} className="flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-sm text-zinc-200 hover:bg-white/5"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}/> Refresh</button>
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-sans">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[var(--ui-color-26d35c171f,#101015)] px-4 py-4">
+        <div><h3 className="text-base font-bold text-white" data-ui-copy="copy-9ecd74b20a76">Users & access</h3><p className="mt-1 text-xs text-zinc-400">{users.length}<span data-ui-copy="copy-4b1d463eb639">users · </span>{pendingCount}<span data-ui-copy="copy-56d75673f6f6">awaiting approval</span></p></div>
+        <button type="button" onClick={fetchUsers} disabled={loading} className="flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-sm text-zinc-200 hover:bg-white/5"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}/><span data-ui-copy="copy-ca708e671104">Refresh</span></button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap gap-2">
-          <input aria-label="Search users" placeholder="Search users" value={search} onChange={e => setSearch(e.target.value)} className="min-w-40 flex-1 rounded-xl border border-white/10 bg-[#17171d] px-3 py-2 text-sm text-white placeholder:text-zinc-500"/>
-          <select aria-label="Filter users by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="max-w-full rounded-xl border border-white/10 bg-[#17171d] px-3 py-2 text-sm text-white"><option value="ALL">All statuses</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="SUSPENDED">Suspended</option></select>
-          <select aria-label="Filter users by role" value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="max-w-full rounded-xl border border-white/10 bg-[#17171d] px-3 py-2 text-sm text-white"><option value="ALL">All roles</option><option value="SUPER_ADMIN">Super admin</option><option value="STAFF">Staff</option></select>
+          <input aria-label="Search users" placeholder="Search users" value={search} onChange={e => setSearch(e.target.value)} className="min-w-40 flex-1 rounded-xl border border-white/10 bg-[var(--ui-color-51bf92e542,#17171d)] px-3 py-2 text-sm text-white placeholder:text-zinc-500" data-ui-placeholder="copy-9111b87f95fb" data-ui-aria-label="copy-ddb0488db28e"/>
+          <select aria-label="Filter users by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="max-w-full rounded-xl border border-white/10 bg-[var(--ui-color-51bf92e542,#17171d)] px-3 py-2 text-sm text-white" data-ui-aria-label="copy-503c47b1efb1"><option value="ALL" data-ui-copy="copy-b6d7193cf541">All statuses</option><option value="PENDING" data-ui-copy="copy-42a0f4112c02">Pending</option><option value="APPROVED" data-ui-copy="copy-c7ea45d4ed52">Approved</option><option value="SUSPENDED" data-ui-copy="copy-87b9ffabc55c">Suspended</option></select>
+          <select aria-label="Filter users by role" value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="max-w-full rounded-xl border border-white/10 bg-[var(--ui-color-51bf92e542,#17171d)] px-3 py-2 text-sm text-white" data-ui-aria-label="copy-1312b19b6b12"><option value="ALL" data-ui-copy="copy-2bb401ff4b9f">All roles</option><option value="SUPER_ADMIN" data-ui-copy="copy-07debb990dec">Super admin</option><option value="STAFF" data-ui-copy="copy-445a07e2a40a">Staff</option></select>
         </div>
         {error && <p role="alert" className="mb-3 text-sm text-rose-300">{error}</p>}{notice && <p role="status" className="mb-3 text-sm text-emerald-300">{notice}</p>}
-        <div className="mb-3 flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={filtered.length > 0 && selectedVisible === filtered.length} onChange={e => setSelectedIds(current => e.target.checked ? Array.from(new Set([...current, ...filtered.map(user => user.id)])) : current.filter(id => !filtered.some(user => user.id === id)))} />Select visible ({filtered.length})</label><span className="text-xs text-zinc-500">{selectedIds.length} selected</span>{selectedIds.length > 0 && <div className="flex flex-wrap gap-2"><button disabled={saving} onClick={() => bulkUpdate({status:'APPROVED'})} className="rounded-lg border border-emerald-500/30 px-2 py-1 text-xs text-emerald-300">Approve</button><button disabled={saving} onClick={() => bulkUpdate({status:'SUSPENDED'})} className="rounded-lg border border-rose-500/30 px-2 py-1 text-xs text-rose-300">Suspend</button><button disabled={saving} onClick={() => bulkUpdate({role:'STAFF'})} className="rounded-lg border border-white/15 px-2 py-1 text-xs text-zinc-200">Make staff</button><button disabled={saving} onClick={() => bulkUpdate({role:'SUPER_ADMIN'})} className="rounded-lg border border-white/15 px-2 py-1 text-xs text-zinc-200">Make admin</button><button onClick={() => setSelectedIds([])} className="px-2 py-1 text-xs text-zinc-400">Clear</button></div>}</div>
-        <div className="space-y-2">{filtered.map(u => <article key={u.id} className="flex flex-wrap items-start gap-3 rounded-2xl border border-white/10 bg-[#15151b] p-4">
+        <div className="mb-3 flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={filtered.length > 0 && selectedVisible === filtered.length} onChange={e => setSelectedIds(current => e.target.checked ? Array.from(new Set([...current, ...filtered.map(user => user.id)])) : current.filter(id => !filtered.some(user => user.id === id)))} /><span data-ui-copy="copy-bdab8b07bca7">Select visible (</span>{filtered.length})</label><span className="text-xs text-zinc-500">{selectedIds.length}<span data-ui-copy="copy-9f1b7c0d82ff">selected</span></span>{selectedIds.length > 0 && <div className="flex flex-wrap gap-2"><button disabled={saving} onClick={() => bulkUpdate({status:'APPROVED'})} className="rounded-lg border border-emerald-500/30 px-2 py-1 text-xs text-emerald-300" data-ui-copy="copy-6ffe924f4316">Approve</button><button disabled={saving} onClick={() => bulkUpdate({status:'SUSPENDED'})} className="rounded-lg border border-rose-500/30 px-2 py-1 text-xs text-rose-300" data-ui-copy="copy-e3fb7ddc4eaf">Suspend</button><button disabled={saving} onClick={() => bulkUpdate({role:'STAFF'})} className="rounded-lg border border-white/15 px-2 py-1 text-xs text-zinc-200" data-ui-copy="copy-fd97d0843f12">Make staff</button><button disabled={saving} onClick={() => bulkUpdate({role:'SUPER_ADMIN'})} className="rounded-lg border border-white/15 px-2 py-1 text-xs text-zinc-200" data-ui-copy="copy-061d67a8dd3d">Make admin</button><button onClick={() => setSelectedIds([])} className="px-2 py-1 text-xs text-zinc-400" data-ui-copy="copy-cdb83379d90f">Clear</button></div>}</div>
+        <div className="space-y-2">{filtered.map(u => <article key={u.id} className="flex flex-wrap items-start gap-3 rounded-2xl border border-white/10 bg-[var(--ui-color-2c9cc2e2a2,#15151b)] p-4">
           <input aria-label={`Select ${u.displayName}`} type="checkbox" checked={selectedIds.includes(u.id)} onChange={e => setSelectedIds(current => e.target.checked ? [...current, u.id] : current.filter(id => id !== u.id))} className="mt-1"/>
-          <div className="min-w-0 flex-1 basis-44"><h4 className="break-words text-sm font-semibold text-white">{u.displayName}</h4><p className="break-all text-xs text-zinc-400">{u.email}</p><div className="mt-2 flex flex-wrap gap-2"><span className="rounded-md bg-white/5 px-2 py-1 text-[11px] text-zinc-300">{u.role === 'SUPER_ADMIN' ? 'Super admin' : 'Staff'}</span><span className={`rounded-md px-2 py-1 text-[11px] ${u.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-300' : u.status === 'PENDING' ? 'bg-amber-500/10 text-amber-300' : 'bg-rose-500/10 text-rose-300'}`}>{u.status}</span></div></div>
-          <div className="min-w-0 flex-1 basis-40 text-xs text-zinc-400"><p>{u.role === 'SUPER_ADMIN' ? 'All models accessible' : `${u.modelGrants.length} model grants`}</p><p className="mt-1">{u._count.conversations} chats · {u._count.memoryFiles} memory files</p></div>
-          <div className="flex flex-wrap gap-2"><button onClick={() => openApproveOrEdit(u)} className="rounded-xl bg-[#f4e8be] px-3 py-2 text-xs font-semibold text-zinc-950">{u.status === 'PENDING' ? 'Review' : 'Edit access'}</button>{u.role !== 'SUPER_ADMIN' && <button onClick={() => handleQuickStatus(u, u.status === 'SUSPENDED' ? 'APPROVED' : 'SUSPENDED')} className="rounded-xl border border-white/15 px-3 py-2 text-xs text-zinc-300">{u.status === 'SUSPENDED' ? 'Unsuspend' : 'Suspend'}</button>}</div>
-        </article>)}{!filtered.length && !loading && <p className="py-8 text-center text-sm text-zinc-500">No users match these filters.</p>}</div>
+          <div className="min-w-0 flex-1 basis-44"><h4 className="break-words text-sm font-semibold text-white">{u.displayName}</h4><p className="break-all text-xs text-zinc-400">{u.email}</p><div className="mt-2 flex flex-wrap gap-2"><span className="rounded-md bg-white/5 px-2 py-1 text-[11px] text-zinc-300">{u.role === 'SUPER_ADMIN' ? <span data-ui-copy="copy-76913258c475">{"Super admin"}</span> : <span data-ui-copy="copy-5ab21cdf795c">{"Staff"}</span>}</span><span className={`rounded-md px-2 py-1 text-[11px] ${u.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-300' : u.status === 'PENDING' ? 'bg-amber-500/10 text-amber-300' : 'bg-rose-500/10 text-rose-300'}`}>{u.status}</span></div></div>
+          <div className="min-w-0 flex-1 basis-40 text-xs text-zinc-400"><p>{u.role === 'SUPER_ADMIN' ? <span data-ui-copy="copy-ca8698e69f0f">{"All models accessible"}</span> : `${u.modelGrants.length} model grants`}</p><p className="mt-1">{u._count.conversations}<span data-ui-copy="copy-dc29daadfb48">chats · </span>{u._count.memoryFiles}<span data-ui-copy="copy-6322e9fa1eb6">memory files</span></p></div>
+          <div className="flex flex-wrap gap-2"><button onClick={() => openApproveOrEdit(u)} className="rounded-xl bg-[var(--workspace-primary,#f4e8be)] px-3 py-2 text-xs font-semibold text-zinc-950">{u.status === 'PENDING' ? <span data-ui-copy="copy-32075b9262cc">{"Review"}</span> : <span data-ui-copy="copy-93b430ca7839">{"Edit access"}</span>}</button>{u.role !== 'SUPER_ADMIN' && <button onClick={() => handleQuickStatus(u, u.status === 'SUSPENDED' ? 'APPROVED' : 'SUSPENDED')} className="rounded-xl border border-white/15 px-3 py-2 text-xs text-zinc-300">{u.status === 'SUSPENDED' ? <span data-ui-copy="copy-a165129cda02">{"Unsuspend"}</span> : <span data-ui-copy="copy-3ee2eb3ad046">{"Suspend"}</span>}</button>}</div>
+        </article>)}{!filtered.length && !loading && <p className="py-8 text-center text-sm text-zinc-500" data-ui-copy="copy-cabaf163520d">No users match these filters.</p>}</div>
       </div>
 
       {/* Grant & Role Configuration Modal */}
       {grantModalOpen && selectedUser && (
         <div className="fixed inset-0 bg-black/80 z-[1100] flex items-center justify-center p-4">
-          <div className="max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-[#15151b] border border-white/20 p-5 shadow-2xl space-y-4">
+          <div className="max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-[var(--ui-color-2c9cc2e2a2,#15151b)] border border-white/20 p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <div className="text-xs text-[#f4e8be] font-bold uppercase">
+                <div className="text-xs text-[var(--workspace-primary,#f4e8be)] font-bold uppercase" data-ui-copy="copy-0a905c03e391">
                   // GOVERNANCE CONFIGURATION
                 </div>
                 <div className="text-sm font-bold text-white font-sans">
@@ -221,31 +221,31 @@ export default function AdminUsersPage() {
             {/* Role & Status */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] text-zinc-400 uppercase font-bold mb-1">
+                <label className="block text-[10px] text-zinc-400 uppercase font-bold mb-1" data-ui-copy="copy-10b50a76ef70">
                   ROLE
                 </label>
                 <select
                   value={editRole}
                   onChange={(e) => setEditRole(e.target.value as any)}
-                  className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
                 >
-                  <option value="STAFF">STAFF</option>
-                  <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                  <option value="STAFF" data-ui-copy="copy-79d762de8bce">STAFF</option>
+                  <option value="SUPER_ADMIN" data-ui-copy="copy-303861963349">SUPER_ADMIN</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-[10px] text-zinc-400 uppercase font-bold mb-1">
+                <label className="block text-[10px] text-zinc-400 uppercase font-bold mb-1" data-ui-copy="copy-865498eb3845">
                   STATUS
                 </label>
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value as any)}
-                  className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
                 >
-                  <option value="APPROVED">APPROVED</option>
-                  <option value="PENDING">PENDING</option>
-                  <option value="SUSPENDED">SUSPENDED</option>
+                  <option value="APPROVED" data-ui-copy="copy-5c059526942b">APPROVED</option>
+                  <option value="PENDING" data-ui-copy="copy-7dab9ecb2ff0">PENDING</option>
+                  <option value="SUSPENDED" data-ui-copy="copy-6cc6ded4afe2">SUSPENDED</option>
                 </select>
               </div>
             </div>
@@ -254,7 +254,7 @@ export default function AdminUsersPage() {
             {editRole === 'STAFF' && (
               <div className="space-y-2 pt-2 border-t border-white/10">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-bold text-zinc-400">
+                  <span className="text-[10px] uppercase font-bold text-zinc-400" data-ui-copy="copy-f07c1fe3aaf9">
                     MODEL ACCESS &amp; CUSTOM ALIASES
                   </span>
                   <button
@@ -262,13 +262,13 @@ export default function AdminUsersPage() {
                     onClick={handleAddGrantRow}
                     className="px-2 py-0.5 bg-white/5 border border-white/15 hover:border-white/30 text-[10px] text-white flex items-center gap-1 uppercase"
                   >
-                    <Plus className="w-3 h-3" /> ADD MODEL
-                  </button>
+                    <Plus className="w-3 h-3" /><span data-ui-copy="copy-5a75ff059be2">ADD MODEL
+                  </span></button>
                 </div>
 
                 <div className="max-h-48 overflow-y-auto space-y-2">
                   {editGrants.map((grant, idx) => (
-                    <div key={idx} className="flex items-center gap-2 p-2 bg-[#06050a] border border-white/10">
+                    <div key={idx} className="flex items-center gap-2 p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/10">
                       <select
                         value={grant.modelId}
                         onChange={(e) => {
@@ -278,7 +278,7 @@ export default function AdminUsersPage() {
                         className="min-w-0 flex-1 p-1 bg-transparent border border-white/10 text-xs text-white focus:outline-none"
                       >
                         {globalModels.map((m) => (
-                          <option key={m.id} value={m.id} className="bg-[#0c0b14]">
+                          <option key={m.id} value={m.id} className="bg-[var(--ui-color-ff7179d5c2,#0c0b14)]">
                             {m.name || m.id} ({m.id})
                           </option>
                         ))}
@@ -292,7 +292,7 @@ export default function AdminUsersPage() {
                           const val = e.target.value;
                           setEditGrants(editGrants.map((g, i) => (i === idx ? { ...g, displayName: val } : g)));
                         }}
-                        className="min-w-0 flex-1 p-1 bg-transparent border border-white/10 text-xs text-white focus:outline-none"
+                        className="min-w-0 flex-1 p-1 bg-transparent border border-white/10 text-xs text-white focus:outline-none" data-ui-placeholder="copy-d5593f7ee79b"
                       />
 
                       <button
@@ -314,7 +314,7 @@ export default function AdminUsersPage() {
                 type="button"
                 onClick={() => setGrantModalOpen(false)}
                 className="px-3 py-1.5 border border-white/10 hover:border-white/30 text-xs text-zinc-400 hover:text-white uppercase"
-              >
+               data-ui-copy="copy-291fd3b431bf">
                 CANCEL
               </button>
               <button
@@ -323,7 +323,7 @@ export default function AdminUsersPage() {
                 onClick={handleSaveGrantsAndStatus}
                 className="px-4 py-1.5 bg-amber-900 hover:bg-amber-800 border border-amber-300 text-xs font-bold text-white uppercase disabled:opacity-50"
               >
-                {saving ? 'SAVING...' : 'SAVE GOVERNANCE'}
+                {saving ? <span data-ui-copy="copy-720c0a2e97fd">{"SAVING..."}</span> : <span data-ui-copy="copy-92a081c8bfa7">{"SAVE GOVERNANCE"}</span>}
               </button>
             </div>
           </div>

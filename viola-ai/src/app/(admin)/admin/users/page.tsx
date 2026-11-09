@@ -163,9 +163,9 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a] font-mono">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-mono">
       {/* Header */}
-      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[#0b0a12] flex-shrink-0">
+      <header className="h-12 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-viola-400" />
           <span className="font-bold text-xs text-white uppercase tracking-wider">
@@ -196,10 +196,10 @@ export default function AdminUsersPage() {
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
         {/* User Spreadsheet Table */}
-        <div className="border border-white/15 bg-[#090810] overflow-x-auto">
+        <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-white/10 bg-[#0c0b14] text-[10px] text-muted-foreground uppercase tracking-wider">
+              <tr className="border-b border-white/10 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] text-[10px] text-muted-foreground uppercase tracking-wider">
                 <th className="p-2.5 border-r border-white/10 font-bold"><input type="checkbox" checked={users.length > 0 && selectedIds.length === users.length} onChange={(e) => setSelectedIds(e.target.checked ? users.map((u) => u.id) : [])} /></th><th className="p-2.5 border-r border-white/10 font-bold">USER</th>
                 <th className="p-2.5 border-r border-white/10 font-bold">ROLE</th>
                 <th className="p-2.5 border-r border-white/10 font-bold">STATUS</th>
@@ -255,7 +255,7 @@ export default function AdminUsersPage() {
                            {u.modelGrants.slice(0, 3).map((g) => (
                             <span
                               key={g.id}
-                              className="px-1.5 py-0.5 bg-[#12101e] border border-white/10 text-[10px] text-white"
+                              className="px-1.5 py-0.5 bg-[var(--ui-color-4da4a75476,#12101e)] border border-white/10 text-[10px] text-white"
                             >
                               {g.displayName} <span className="text-muted-foreground">({g.modelId})</span>
                             </span>
@@ -303,7 +303,7 @@ export default function AdminUsersPage() {
       {/* Grant & Role Configuration Modal */}
       {grantModalOpen && selectedUser && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-xl bg-[#0c0b14] border border-white/20 p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-xl bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border border-white/20 p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
                 <div className="text-xs text-viola-400 font-bold uppercase">
@@ -331,7 +331,7 @@ export default function AdminUsersPage() {
                 <select
                   value={editRole}
                   onChange={(e) => setEditRole(e.target.value as any)}
-                  className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white focus:outline-none focus:border-viola-500"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-viola-500"
                 >
                   <option value="STAFF">STAFF</option>
                   <option value="SUPER_ADMIN">SUPER_ADMIN</option>
@@ -345,7 +345,7 @@ export default function AdminUsersPage() {
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value as any)}
-                  className="w-full p-2 bg-[#06050a] border border-white/15 text-xs text-white focus:outline-none focus:border-viola-500"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-viola-500"
                 >
                   <option value="APPROVED">APPROVED</option>
                   <option value="PENDING">PENDING</option>
@@ -372,7 +372,7 @@ export default function AdminUsersPage() {
 
                 <div className="max-h-48 overflow-y-auto space-y-2">
                   {editGrants.map((grant, idx) => (
-                    <div key={idx} className="flex items-center gap-2 p-2 bg-[#06050a] border border-white/10">
+                    <div key={idx} className="flex items-center gap-2 p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/10">
                       <select
                         value={grant.modelId}
                         onChange={(e) => {
@@ -382,7 +382,7 @@ export default function AdminUsersPage() {
                         className="flex-1 p-1 bg-transparent border border-white/10 text-xs text-white focus:outline-none"
                       >
                         {globalModels.map((m) => (
-                          <option key={m.id} value={m.id} className="bg-[#0c0b14]">
+                          <option key={m.id} value={m.id} className="bg-[var(--ui-color-ff7179d5c2,#0c0b14)]">
                             {m.name || m.id} ({m.id})
                           </option>
                         ))}

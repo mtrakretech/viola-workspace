@@ -26,7 +26,8 @@ createInertiaApp({
             `./Pages/${name}.tsx`,
             import.meta.glob('./Pages/**/*.tsx'),
         ),
-    setup({ el, App, props }) {
+    async setup({ el, App, props }) {
+        await Promise.race([Promise.all([400,700,900].map(weight => document.fonts.load(weight + ' 16px ViolaEng'))), new Promise(resolve => setTimeout(resolve, 1500))]);
         const root = createRoot(el);
 
         root.render(<App {...props} />);

@@ -81,13 +81,13 @@ export default function RolesIndex() {
     };
 
     return (
-        <AuthenticatedLayout title="Roles & Permissions">
-            <Head title="Roles" />
+        <AuthenticatedLayout title="Roles & Permissions" data-ui-title="copy-746bf8df8563">
+            <Head title="Roles" data-ui-title="copy-99dfe5164225" />
 
             <div className="management-page-header">
-                <div><span className="admin-page-eyebrow">WORKSPACE / ACCESS</span><h1 className="admin-page-title">Roles</h1><p className="management-page-meta">{roles.length} roles</p></div>
+                <div><span className="admin-page-eyebrow" data-ui-copy="copy-9c5e9217a4f3">WORKSPACE / ACCESS</span><h1 className="admin-page-title" data-ui-copy="copy-06ce781fed30">Roles</h1><p className="management-page-meta">{roles.length}<span data-ui-copy="copy-edf77b4111ee">roles</span></p></div>
                 <div className="management-page-actions">
-                    <button className="btn btn-primary" onClick={openCreate}>+ New Role</button>
+                    <button className="btn btn-primary" onClick={openCreate} data-ui-copy="copy-c3b1deb08c12">+ New Role</button>
                 </div>
             </div>
 
@@ -112,7 +112,7 @@ export default function RolesIndex() {
                             <div className="role-card-actions">
                                 <button className="btn btn-ghost btn-sm"
                                     onClick={() => setExpandedRole(expandedRole === role.id ? null : role.id)}>
-                                    {role.permissions?.length || 0} perms {expandedRole === role.id ? '▲' : '▼'}
+                                    {role.permissions?.length || 0}<span data-ui-copy="copy-81343fad5b5c">perms </span>{expandedRole === role.id ? '▲' : '▼'}
                                 </button>
                                 {!['super-admin'].includes(role.slug) && (
                                     <>
@@ -133,7 +133,7 @@ export default function RolesIndex() {
                                     </span>
                                 ))}
                                 {(!role.permissions || role.permissions.length === 0) && (
-                                    <span style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>No permissions assigned</span>
+                                    <span style={{ color: 'var(--color-text-muted)', fontSize: '13px' }} data-ui-copy="copy-fbb934b07047">No permissions assigned</span>
                                 )}
                             </div>
                         )}
@@ -145,11 +145,11 @@ export default function RolesIndex() {
             {showModal && (
                 <div className="modal-backdrop" onClick={() => setShowModal(false)}>
                     <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '640px' }}>
-                        <h3 className="modal-title"><Icon name={editRole ? 'edit' : 'plus'} /> {editRole ? 'Edit Role' : 'New Role'}</h3>
+                        <h3 className="modal-title"><Icon name={editRole ? 'edit' : 'plus'} /> {editRole ? <span data-ui-copy="copy-920c08f89a30">{"Edit Role"}</span> : <span data-ui-copy="copy-0cbff597b24c">{"New Role"}</span>}</h3>
                         <form onSubmit={handleSubmit}>
                             <div className="roles-modal-grid">
                                 <div className="form-group">
-                                    <label className="form-label">Role Name</label>
+                                    <label className="form-label" data-ui-copy="copy-f3cc7c53e01f">Role Name</label>
                                     <input className="form-input" value={form.data.name}
                                         onChange={e => {
                                             form.setData('name', e.target.value);
@@ -157,7 +157,7 @@ export default function RolesIndex() {
                                         }} required />
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Slug</label>
+                                    <label className="form-label" data-ui-copy="copy-551bd98fd549">Slug</label>
                                     <input className="form-input" value={form.data.slug}
                                         onChange={e => form.setData('slug', e.target.value)}
                                         required disabled={!!editRole}
@@ -165,12 +165,12 @@ export default function RolesIndex() {
                                 </div>
                             </div>
                             <div className="form-group">
-                                <label className="form-label">Description</label>
+                                <label className="form-label" data-ui-copy="copy-4edb7ca803ef">Description</label>
                                 <textarea className="form-textarea" value={form.data.description}
                                     onChange={e => form.setData('description', e.target.value)} />
                             </div>
                             <div className="form-group">
-                                <label className="form-label">Permissions</label>
+                                <label className="form-label" data-ui-copy="copy-894c3a24487d">Permissions</label>
                                 {Object.entries(permissions).map(([group, perms]) => (
                                     <div key={group} className="roles-permission-group">
                                         <div className="roles-permission-group-title">
@@ -190,9 +190,9 @@ export default function RolesIndex() {
                                 ))}
                             </div>
                             <div className="modal-actions">
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
+                                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} data-ui-copy="copy-d5c91024bf83">Cancel</button>
                                 <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                                    {form.processing ? 'Saving...' : editRole ? 'Update' : 'Create'}
+                                    {form.processing ? <span data-ui-copy="copy-1c51a319485a">{"Saving..."}</span> : editRole ? <span data-ui-copy="copy-7a8ac2f6e76c">{"Update"}</span> : <span data-ui-copy="copy-9664b0839e57">{"Create"}</span>}
                                 </button>
                             </div>
                         </form>
@@ -206,7 +206,7 @@ export default function RolesIndex() {
                 message="Are you sure you want to delete this role? This might affect users currently assigned to it."
                 type="danger"
                 onConfirm={executeDelete}
-                onCancel={() => setConfirmDelete(null)}
+                onCancel={() => setConfirmDelete(null)} data-ui-title="copy-89e225130865"
             />
         </AuthenticatedLayout>
     );

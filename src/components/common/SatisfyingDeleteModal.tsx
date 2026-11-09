@@ -44,11 +44,11 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
             exit={{ opacity: 0, scale: 0.92, y: 12 }}
             transition={{ type: 'spring', stiffness: 450, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm rounded-[32px] bg-[#120D1D] border border-white/15 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] text-white overflow-hidden"
+            className="relative w-full max-w-sm rounded-[32px] bg-[var(--ui-color-20f17cf6c8,#120D1D)] border border-white/15 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] text-white overflow-hidden"
           >
             {/* Ambient purple gradient lighting */}
-            <div className="absolute -top-20 -right-20 w-44 h-44 bg-[#7026ED]/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-20 -left-20 w-44 h-44 bg-[#9333EA]/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -top-20 -right-20 w-44 h-44 bg-[var(--ui-color-38078b1381,#7026ED)]/20 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-20 -left-20 w-44 h-44 bg-[var(--ui-color-5dc02463b1,#9333EA)]/15 rounded-full blur-3xl pointer-events-none" />
 
             {/* Header with Close */}
             <div className="flex items-center justify-between pb-3">
@@ -72,11 +72,10 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
             <div className="my-3 space-y-2 text-left">
               {itemName && (
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 font-mono break-all">
-                  <span className="text-zinc-500 block text-[10px] uppercase tracking-wider mb-0.5 font-sans">
+                  <span className="text-zinc-500 block text-[10px] uppercase tracking-wider mb-0.5 font-sans" data-ui-copy="copy-5dee2f5f6320">
                     Selected Item:
-                  </span>
-                  &ldquo;{itemName}&rdquo;
-                </div>
+                  </span><span data-ui-copy="copy-575e0ac704af">&ldquo;</span>{itemName}<span data-ui-copy="copy-de33f459d3a4">&rdquo;
+                </span></div>
               )}
               <p className="text-xs text-zinc-400 leading-relaxed">{description}</p>
             </div>
@@ -87,7 +86,7 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
                 type="button"
                 onClick={onClose}
                 className="px-4 py-2.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
-              >
+               data-ui-copy="copy-db4ba2573c89">
                 Cancel
               </button>
 

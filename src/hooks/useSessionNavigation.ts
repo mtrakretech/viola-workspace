@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 export function useSessionNavigation<T extends string>(key: string, fallback: T, allowed: readonly T[]) {
   const [value, setValue] = useState<T>(() => {
     try {
+      const linked = key === 'viola_active_tab' ? new URLSearchParams(window.location.search).get('tab') : null;
+      if (linked && allowed.includes(linked as T)) return linked as T;
       const saved = sessionStorage.getItem(key);
       if (saved && allowed.includes(saved as T)) return saved as T;
     } catch { /* Storage can be unavailable in private browsing. */ }

@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('src/components/branding/SectionAppearance.tsx','utf8');
+const start=source.indexOf('frameObservers.forEach((observer,doc)=>'),end=source.indexOf('frames.forEach(frame=>',start);
+let disconnected=0;
+const current={},old={},observers=new Map([[current,{disconnect:()=>disconnected++}],[old,{disconnect:()=>disconnected++}]]);
+vm.runInNewContext(source.slice(start,end),{frameObservers:observers,frames:[{contentDocument:current}]});
+assert.equal(disconnected,1);assert.ok(observers.has(current));assert.ok(!observers.has(old));
+vm.runInNewContext(source.slice(start,end),{frameObservers:observers,frames:[]});
+assert.equal(disconnected,2);assert.equal(observers.size,0);
+console.log('Detached iframe appearance observers are released.');

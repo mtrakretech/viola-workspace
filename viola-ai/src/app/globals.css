@@ -44,13 +44,13 @@
 }
 
 * {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--ui-color-350ef69dbf, rgba(255, 255, 255, 0.08));
 }
 
 body {
   font-family: "Viola Eng", sans-serif;
-  color: #f4f4f5;
-  background: #07060a;
+  color: var(--ui-color-e14186f0dd, #f4f4f5);
+  background: var(--ui-color-99caaa3535, #07060a);
   font-feature-settings: "rlig" 1, "calt" 1;
   overflow-x: hidden;
 }
@@ -70,13 +70,13 @@ button, a { touch-action: manipulation; }
   height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: #07060a;
+  background: var(--ui-color-99caaa3535, #07060a);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--ui-color-d94a0933d7, rgba(255, 255, 255, 0.2));
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--ui-color-3c7a757cc4, rgba(255, 255, 255, 0.4));
 }
 
 /* Animations */
@@ -110,7 +110,7 @@ button, a { touch-action: manipulation; }
 }
 
 .animate-shimmer-text {
-  background-image: linear-gradient(90deg, #71717a 30%, #f4f4f5 50%, #71717a 70%);
+  background-image: linear-gradient(90deg, var(--ui-color-db37420787, #71717a) 30%, var(--ui-color-e14186f0dd, #f4f4f5) 50%, var(--ui-color-db37420787, #71717a) 70%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -121,20 +121,20 @@ button, a { touch-action: manipulation; }
 .bg-tech-grid {
   background-size: 32px 32px;
   background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, var(--ui-color-14926f741f, rgba(255, 255, 255, 0.03)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ui-color-14926f741f, rgba(255, 255, 255, 0.03)) 1px, transparent 1px);
 }
 
 .bg-tech-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(var(--ui-color-350ef69dbf, rgba(255, 255, 255, 0.08)) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
 /* Inline code formatting */
 .prose :not(pre) > code {
-  background-color: rgba(139, 92, 246, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.25);
-  color: #c4b5fd;
+  background-color: var(--ui-color-4dd40ea486, rgba(139, 92, 246, 0.15));
+  border: 1px solid var(--ui-color-8d3784d701, rgba(167, 139, 250, 0.25));
+  color: var(--ui-color-2d796aaf85, #c4b5fd);
   padding: 0.15em 0.4em;
   border-radius: 0px;
   font-family: "Viola Eng", sans-serif;
@@ -147,7 +147,7 @@ button, a { touch-action: manipulation; }
 .hljs {
   display: block;
   overflow-x: auto;
-  color: #e6edf3;
+  color: var(--ui-color-3bb924dcdd, #e6edf3);
   background: transparent;
 }
 
@@ -156,7 +156,7 @@ button, a { touch-action: manipulation; }
 .hljs-selector-tag,
 .hljs-tag,
 .hljs-name {
-  color: #ff7b72;
+  color: var(--ui-color-7b900cef9a, #ff7b72);
   font-weight: 600;
 }
 
@@ -166,7 +166,7 @@ button, a { touch-action: manipulation; }
 .hljs-symbol,
 .hljs-bullet,
 .hljs-addition {
-  color: #7ee787;
+  color: var(--ui-color-8d7dac4ddd, #7ee787);
 }
 
 /* Functions, method calls, definitions (Sky Blue / Cyan) */
@@ -174,7 +174,7 @@ button, a { touch-action: manipulation; }
 .hljs-section,
 .hljs-title.hljs-function,
 .hljs-function {
-  color: #79c0ff;
+  color: var(--ui-color-be03309eed, #79c0ff);
   font-weight: 600;
 }
 
@@ -184,7 +184,7 @@ button, a { touch-action: manipulation; }
 .hljs-attr,
 .hljs-attribute,
 .hljs-property {
-  color: #d2a8ff;
+  color: var(--ui-color-cc671099ca, #d2a8ff);
 }
 
 /* Numbers, booleans, literals (Gold / Amber / Orange) */
@@ -193,24 +193,24 @@ button, a { touch-action: manipulation; }
 .hljs-type,
 .hljs-params,
 .hljs-meta {
-  color: #ffa657;
+  color: var(--ui-color-29a618f188, #ffa657);
 }
 
 /* Built-in objects, classes (Cyan / Teal) */
 .hljs-built_in,
 .hljs-class .hljs-title {
-  color: #56d4dd;
+  color: var(--ui-color-1e1039238e, #56d4dd);
 }
 
 /* Comments, documentation (Muted Slate / Italic) */
 .hljs-comment,
 .hljs-quote,
 .hljs-deletion {
-  color: #8b949e;
+  color: var(--ui-color-645bca023f, #8b949e);
   font-style: italic;
 }
 
 /* Punctuation and brackets */
 .hljs-punctuation {
-  color: #c9d1d9;
+  color: var(--ui-color-286563b032, #c9d1d9);
 }

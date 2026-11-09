@@ -193,40 +193,40 @@ export default function TasksIndex() {
     };
 
     return (
-        <AuthenticatedLayout title="Tasks">
-            <Head title="Tasks" />
+        <AuthenticatedLayout title="Tasks" data-ui-title="copy-d137987c96c7">
+            <Head title="Tasks" data-ui-title="copy-d137987c96c7" />
 
             <section className="task-workspace">
-                <header className="task-workspace-heading"><div><h1>Tasks</h1><p>{totalCount} tasks · {activePhaseLabel}</p></div>
-                    {auth.isSuperAdmin && <button className="btn btn-primary" onClick={openCreateModal}><Icon name="plus" /> New Task</button>}
+                <header className="task-workspace-heading"><div><h1 data-ui-copy="copy-d4f6c5b469ae">Tasks</h1><p>{totalCount}<span data-ui-copy="copy-7f132622d23c">tasks · </span>{activePhaseLabel}</p></div>
+                    {auth.isSuperAdmin && <button className="btn btn-primary" onClick={openCreateModal}><Icon name="plus" /><span data-ui-copy="copy-63c71c9bf3d8">New Task</span></button>}
                 </header>
                 <div className="task-primary-filters">
-                    <label><span className="form-label">Schedule</span><select aria-label="Task schedule type" className="form-select" value={activePhase} onChange={e => handleFilter('phase_filter', e.target.value)}>{PHASE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-                    <label><span className="form-label">Date range</span><select className="form-select" value={filters.date_filter || 'today'} onChange={e => handleFilter('date_filter', e.target.value)}>{DATE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-                    <label><span className="form-label">Status</span><select className="form-select" value={filters.status || ''} onChange={e => handleFilter('status', e.target.value)}><option value="">All statuses</option><option value="pending">Pending</option><option value="completed">Completed</option></select></label>
-                    <label><span className="form-label">Rows per page</span><select className="form-select" value={filters.per_page || '20'} onChange={e => handleFilter('per_page', e.target.value)}>{PER_PAGE_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}</select></label>
+                    <label><span className="form-label" data-ui-copy="copy-a4e7fc54a784">Schedule</span><select aria-label="Task schedule type" className="form-select" value={activePhase} onChange={e => handleFilter('phase_filter', e.target.value)} data-ui-aria-label="copy-ea5f14c91cea">{PHASE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                    <label><span className="form-label" data-ui-copy="copy-a4fc003f7312">Date range</span><select className="form-select" value={filters.date_filter || 'today'} onChange={e => handleFilter('date_filter', e.target.value)}>{DATE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                    <label><span className="form-label" data-ui-copy="copy-3911314d0171">Status</span><select className="form-select" value={filters.status || ''} onChange={e => handleFilter('status', e.target.value)}><option value="" data-ui-copy="copy-e7e15347e18d">All statuses</option><option value="pending" data-ui-copy="copy-3fdf28ab7f02">Pending</option><option value="completed" data-ui-copy="copy-de1873457b16">Completed</option></select></label>
+                    <label><span className="form-label" data-ui-copy="copy-f1cb796893b8">Rows per page</span><select className="form-select" value={filters.per_page || '20'} onChange={e => handleFilter('per_page', e.target.value)}>{PER_PAGE_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}</select></label>
                 </div>
                 <details className="task-extra-filters" open={Boolean(filters.client_id || filters.work_type_id || filters.user_id)}>
-                    <summary>More filters</summary><div className="task-secondary-filters">
-                        <label><span className="form-label">Client</span><select className="form-select" value={filters.client_id || ''} onChange={e => handleFilter('client_id', e.target.value)}><option value="">All clients</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
-                        <label><span className="form-label">Work type</span><select className="form-select" value={filters.work_type_id || ''} onChange={e => handleFilter('work_type_id', e.target.value)}><option value="">All types</option>{workTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
-                        {auth.isSuperAdmin && <label><span className="form-label">Employee</span><select className="form-select" value={filters.user_id || ''} onChange={e => handleFilter('user_id', e.target.value)}><option value="">All employees</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>}
+                    <summary data-ui-copy="copy-ba812d895bea">More filters</summary><div className="task-secondary-filters">
+                        <label><span className="form-label" data-ui-copy="copy-28d410b81c90">Client</span><select className="form-select" value={filters.client_id || ''} onChange={e => handleFilter('client_id', e.target.value)}><option value="" data-ui-copy="copy-e5587120d7db">All clients</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
+                        <label><span className="form-label" data-ui-copy="copy-3c7c052523c1">Work type</span><select className="form-select" value={filters.work_type_id || ''} onChange={e => handleFilter('work_type_id', e.target.value)}><option value="" data-ui-copy="copy-bf7b56a719b1">All types</option>{workTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
+                        {auth.isSuperAdmin && <label><span className="form-label" data-ui-copy="copy-5aa224135223">Employee</span><select className="form-select" value={filters.user_id || ''} onChange={e => handleFilter('user_id', e.target.value)}><option value="" data-ui-copy="copy-53fd8ab99bfd">All employees</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>}
                     </div>
                 </details>
-                <div className="task-result-summary"><span>{rangeLabel}</span><button className="btn btn-ghost btn-sm" onClick={() => router.get('/clients-calendar/tasks', { phase_filter: activePhase, date_filter: 'today' })}>Reset filters</button></div>
+                <div className="task-result-summary"><span>{rangeLabel}</span><button className="btn btn-ghost btn-sm" onClick={() => router.get('/clients-calendar/tasks', { phase_filter: activePhase, date_filter: 'today' })} data-ui-copy="copy-cfba64636123">Reset filters</button></div>
             </section>
 
             <div className="table-container management-table-desktop tasks-workspace-table">
                 <table>
                     <thead>
                         <tr>
-                            <th>Client</th>
-                            <th>Type</th>
-                            <th>Date</th>
-                            {auth.isSuperAdmin && <th>Employee</th>}
-                            <th>Status</th>
-                            <th>Notes</th>
-                            <th>Actions</th>
+                            <th data-ui-copy="copy-28d410b81c90">Client</th>
+                            <th data-ui-copy="copy-4f3ee81bdffc">Type</th>
+                            <th data-ui-copy="copy-f06bb1c03e2c">Date</th>
+                            {auth.isSuperAdmin && <th data-ui-copy="copy-5aa224135223">Employee</th>}
+                            <th data-ui-copy="copy-3911314d0171">Status</th>
+                            <th data-ui-copy="copy-8378c15a4695">Notes</th>
+                            <th data-ui-copy="copy-3abe8ab26e84">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -247,7 +247,7 @@ export default function TasksIndex() {
                                             <span className="badge" style={{
                                                 width: 'fit-content',
                                                 background: `${task.work_type.color}18`,
-                                                color: task.work_type.color,
+                                                color: task.work_type.slug === 'post' ? 'var(--workspace-primary)' : task.work_type.color,
                                                 border: `1px solid ${task.work_type.color}35`,
                                             }}>
                                                 {task.work_type.name}
@@ -255,9 +255,9 @@ export default function TasksIndex() {
                                         )}
                                         <span className="badge" style={{
                                             width: 'fit-content',
-                                            background: `${getTaskModeColor(getTaskMode(task))}20`,
+                                            background: `color-mix(in srgb, ${getTaskModeColor(getTaskMode(task))} 12.55%, transparent)`,
                                             color: getTaskModeColor(getTaskMode(task)),
-                                            border: `1px solid ${getTaskModeColor(getTaskMode(task))}35`,
+                                            border: `1px solid color-mix(in srgb, ${getTaskModeColor(getTaskMode(task))} 20.78%, transparent)`,
                                         }}>
                                             {getTaskModeLabel(getTaskMode(task))}
                                         </span>
@@ -274,10 +274,10 @@ export default function TasksIndex() {
                                         {renderTaskActionButtons(task, openActionModal)}
                                         {auth.isSuperAdmin && (
                                             <>
-                                                <button className="btn btn-ghost btn-sm" title="Edit task" onClick={() => openEditModal(task)} style={{ padding: '6px' }}>
+                                                <button className="btn btn-ghost btn-sm" title="Edit task" onClick={() => openEditModal(task)} style={{ padding: '6px' }} data-ui-title="copy-e34ad6d77b84">
                                                     <EditIcon />
                                                 </button>
-                                                <button className="btn btn-ghost btn-sm" title="Delete task" onClick={() => setTaskToDelete(task)} style={{ padding: '6px', color: 'var(--color-danger)' }}>
+                                                <button className="btn btn-ghost btn-sm" title="Delete task" onClick={() => setTaskToDelete(task)} style={{ padding: '6px', color: 'var(--color-danger)' }} data-ui-title="copy-7718258c43c5">
                                                     <DeleteIcon />
                                                 </button>
                                             </>
@@ -290,8 +290,8 @@ export default function TasksIndex() {
                                 <td colSpan={auth.isSuperAdmin ? 7 : 6}>
                                     <div className="empty-state">
                                         <div className="empty-state-icon"><Icon name="clipboard" size={40} /></div>
-                                        <div className="empty-state-title">No tasks found</div>
-                                        <div className="empty-state-text">Try adjusting the current phase or date filters.</div>
+                                        <div className="empty-state-title" data-ui-copy="copy-9e2e3989ec52">No tasks found</div>
+                                        <div className="empty-state-text" data-ui-copy="copy-8f90a62e5ed5">Try adjusting the current phase or date filters.</div>
                                     </div>
                                 </td>
                             </tr>
@@ -306,20 +306,20 @@ export default function TasksIndex() {
                         <h2 className="management-mobile-card-title">{task.client?.name}</h2><p className="management-mobile-card-subtitle">{task.work_type?.name} · {getTaskModeLabel(getTaskMode(task))}</p>
                     </div></div>
                     <div className="task-mobile-fields">
-                        <div><span className="management-mobile-card-label">Dates</span>{renderTaskDateCell(task, activePhase)}</div>
-                        <div><span className="management-mobile-card-label">Status</span>{renderTaskStatusCell(task, activePhase)}</div>
-                        {auth.isSuperAdmin && <div><span className="management-mobile-card-label">Employee</span><p>{task.user?.name || '—'}</p></div>}
+                        <div><span className="management-mobile-card-label" data-ui-copy="copy-0c53e8aaec63">Dates</span>{renderTaskDateCell(task, activePhase)}</div>
+                        <div><span className="management-mobile-card-label" data-ui-copy="copy-3911314d0171">Status</span>{renderTaskStatusCell(task, activePhase)}</div>
+                        {auth.isSuperAdmin && <div><span className="management-mobile-card-label" data-ui-copy="copy-5aa224135223">Employee</span><p>{task.user?.name || '—'}</p></div>}
                     </div>
                     {task.notes && <p className="task-mobile-notes">{task.notes}</p>}
                     <div className="management-action-row">
                         {renderTaskActionButtons(task, openActionModal)}
                         {auth.isSuperAdmin && <>
-                            <button className="btn btn-secondary btn-sm" onClick={() => openEditModal(task)}><EditIcon /> Edit</button>
-                            <button className="btn btn-ghost btn-sm" onClick={() => setTaskToDelete(task)}><DeleteIcon /> Delete</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => openEditModal(task)}><EditIcon /><span data-ui-copy="copy-654568e7a2ae">Edit</span></button>
+                            <button className="btn btn-ghost btn-sm" onClick={() => setTaskToDelete(task)}><DeleteIcon /><span data-ui-copy="copy-e4b97667b7bb">Delete</span></button>
                         </>}
                     </div>
                 </article>)}
-                {tasks.data.length === 0 && <div className="empty-state"><Icon name="clipboard" size={40} /><h2 className="empty-state-title">No tasks found</h2><p className="empty-state-text">Try adjusting the current phase or date filters.</p></div>}
+                {tasks.data.length === 0 && <div className="empty-state"><Icon name="clipboard" size={40} /><h2 className="empty-state-title" data-ui-copy="copy-9e2e3989ec52">No tasks found</h2><p className="empty-state-text" data-ui-copy="copy-8f90a62e5ed5">Try adjusting the current phase or date filters.</p></div>}
             </div>
 
             {tasks.last_page > 1 && (
@@ -356,27 +356,26 @@ export default function TasksIndex() {
                         <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             {renderActionTitle(actionType)}
                         </h3>
-                        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginBottom: '20px' }}>
-                            You are marking <strong>{actionTask.client?.name}</strong>&apos;s task as {getTaskActionPastTense(actionType)}.
+                        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginBottom: '20px' }}><span data-ui-copy="copy-7cab97e81d88">You are marking </span><strong>{actionTask.client?.name}</strong><span data-ui-copy="copy-68dbc30b0adc">&apos;s task as </span>{getTaskActionPastTense(actionType)}.
                         </p>
                         <form onSubmit={submitAction}>
                             <div className="form-group">
-                                <label className="form-label">Add a Note (Optional)</label>
+                                <label className="form-label" data-ui-copy="copy-3c24d45374ce">Add a Note (Optional)</label>
                                 <textarea
                                     className="form-textarea"
                                     value={actionNotes}
                                     onChange={event => setActionNotes(event.target.value)}
                                     placeholder="Any details about what was done..."
                                     rows={4}
-                                    autoFocus
+                                    autoFocus data-ui-placeholder="copy-30f9edbcaa5c"
                                 />
                             </div>
                             <div className="modal-actions" style={{ marginTop: '24px' }}>
-                                <button type="button" className="btn btn-secondary" onClick={closeActionModal}>Cancel</button>
+                                <button type="button" className="btn btn-secondary" onClick={closeActionModal} data-ui-copy="copy-295f05fe1c37">Cancel</button>
                                 <button type="submit" className="btn btn-primary" style={{
                                     background: getTaskModeColor(actionType),
                                     borderColor: getTaskModeColor(actionType),
-                                    color: '#fff',
+                                    color: "var(--ui-color-e08de71387,#fff)",
                                 }}>
                                     {getActionConfirmLabel(actionType)}
                                 </button>
@@ -393,7 +392,7 @@ export default function TasksIndex() {
                 type="danger"
                 confirmText="Delete Task"
                 onConfirm={deleteTask}
-                onCancel={() => setTaskToDelete(null)}
+                onCancel={() => setTaskToDelete(null)} data-ui-title="copy-b0bcad5ef235"
             />
 
             <ConfirmModal
@@ -403,7 +402,7 @@ export default function TasksIndex() {
                 type="warning"
                 confirmText="Revert"
                 onConfirm={revertTaskPhase}
-                onCancel={() => setConfirmRevert(null)}
+                onCancel={() => setConfirmRevert(null)} data-ui-title="copy-43851e060eca"
             />
         </AuthenticatedLayout>
     );
@@ -433,7 +432,7 @@ function TaskFormModal({
     return (
         <div className="modal-backdrop" onClick={onClose}>
             <div className="modal" onClick={event => event.stopPropagation()}>
-                <h3 className="modal-title">{task ? 'Edit Task' : 'New Task'}</h3>
+                <h3 className="modal-title">{task ? <span data-ui-copy="copy-4d1187a0b0db">{"Edit Task"}</span> : <span data-ui-copy="copy-e4017fc182ea">{"New Task"}</span>}</h3>
 
                 <form onSubmit={onSubmit}>
                     <TaskFormFields
@@ -447,28 +446,28 @@ function TaskFormModal({
 
                     {task && hasAnyCompletedTaskPhase(task) && (
                         <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--color-border)', display: 'grid', gap: '10px' }}>
-                            <div className="form-label" style={{ color: 'var(--color-text-muted)' }}>Admin Revert Actions</div>
+                            <div className="form-label" style={{ color: 'var(--color-text-muted)' }} data-ui-copy="copy-b9e06f8fdcc7">Admin Revert Actions</div>
 
                             {task.prepare_date && task.prepare_status === 'completed' && (
-                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'prepare' }); }}>
+                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'prepare' }); }} data-ui-copy="copy-a768dfa53e25">
                                     Revert Prepare
                                 </button>
                             )}
 
                             {task.scheduled_date && task.status === 'completed' && (
-                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'post' }); }}>
+                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'post' }); }} data-ui-copy="copy-b49cba78e3cc">
                                     Revert Post
                                 </button>
                             )}
 
                             {task.production_date && task.production_status === 'completed' && (
-                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'production' }); }}>
+                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'production' }); }} data-ui-copy="copy-61fa21da9cc7">
                                     Revert Production
                                 </button>
                             )}
 
                             {task.cgi_date && task.cgi_status === 'completed' && (
-                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'cgi' }); }}>
+                                <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'cgi' }); }} data-ui-copy="copy-9a4fbd978037">
                                     Revert CGI
                                 </button>
                             )}
@@ -476,9 +475,9 @@ function TaskFormModal({
                     )}
 
                     <div className="modal-actions" style={{ marginTop: '24px' }}>
-                        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+                        <button type="button" className="btn btn-secondary" onClick={onClose} data-ui-copy="copy-295f05fe1c37">Cancel</button>
                         <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                            {form.processing ? 'Saving...' : task ? 'Update Task' : 'Create Task'}
+                            {form.processing ? <span data-ui-copy="copy-5fc7b61cb066">{"Saving..."}</span> : task ? <span data-ui-copy="copy-2065dbe137d8">{"Update Task"}</span> : <span data-ui-copy="copy-5a2fa12b6292">{"Create Task"}</span>}
                         </button>
                     </div>
                 </form>
@@ -532,7 +531,7 @@ function renderTaskActionButtons(task: Task, onAction: (task: Task, type: TaskAc
 
     if ((mode === 'prepare' || mode === 'both') && getTaskPhaseStatus(task, 'prepare') === 'pending') {
         buttons.push(
-            <button key="prepare" className="btn btn-primary btn-sm" title="Complete Prepare" onClick={() => onAction(task, 'prepare')} style={{ padding: '6px' }}>
+            <button key="prepare" className="btn btn-primary btn-sm" title="Complete Prepare" onClick={() => onAction(task, 'prepare')} style={{ padding: '6px' }} data-ui-title="copy-9de608b0efe2">
                 <PrepareIcon />
             </button>
         );
@@ -540,7 +539,7 @@ function renderTaskActionButtons(task: Task, onAction: (task: Task, type: TaskAc
 
     if ((mode === 'post' || mode === 'both') && getTaskPhaseStatus(task, 'post') === 'pending') {
         buttons.push(
-            <button key="post" className="btn btn-success btn-sm" title="Complete Post" onClick={() => onAction(task, 'post')} style={{ padding: '6px' }}>
+            <button key="post" className="btn btn-success btn-sm" title="Complete Post" onClick={() => onAction(task, 'post')} style={{ padding: '6px' }} data-ui-title="copy-092dd64ba5f1">
                 <PostIcon />
             </button>
         );
@@ -548,7 +547,7 @@ function renderTaskActionButtons(task: Task, onAction: (task: Task, type: TaskAc
 
     if (mode === 'production' && getTaskPhaseStatus(task, 'production') === 'pending') {
         buttons.push(
-            <button key="production" className="btn btn-sm" title="Complete Production" onClick={() => onAction(task, 'production')} style={{ padding: '6px', background: '#2563EB', color: '#fff', border: '1px solid #2563EB' }}>
+            <button key="production" className="btn btn-sm" title="Complete Production" onClick={() => onAction(task, 'production')} style={{ padding: '6px', background: '#2563EB', color: "var(--ui-color-e08de71387,#fff)", border: '1px solid #2563EB' }} data-ui-title="copy-c9a87c5ab5a6">
                 <ProductionIcon />
             </button>
         );
@@ -556,7 +555,7 @@ function renderTaskActionButtons(task: Task, onAction: (task: Task, type: TaskAc
 
     if (mode === 'cgi' && getTaskPhaseStatus(task, 'cgi') === 'pending') {
         buttons.push(
-            <button key="cgi" className="btn btn-sm" title="Complete CGI" onClick={() => onAction(task, 'cgi')} style={{ padding: '6px', background: '#F97316', color: '#fff', border: '1px solid #F97316' }}>
+            <button key="cgi" className="btn btn-sm" title="Complete CGI" onClick={() => onAction(task, 'cgi')} style={{ padding: '6px', background: '#F97316', color: "var(--ui-color-e08de71387,#fff)", border: '1px solid #F97316' }} data-ui-title="copy-cbc6cd18f6d0">
                 <CgiIcon />
             </button>
         );

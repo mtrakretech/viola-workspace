@@ -12,7 +12,7 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
       handle: '@violakrd',
       desc: 'Cinematography reels & behind-the-scenes photography',
       icon: Instagram,
-      color: '#E1306C',
+      color: 'var(--ui-color-4c5e97fe12, #E1306C)',
       url: 'https://instagram.com',
     },
     {
@@ -20,7 +20,7 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
       handle: '@violakrd',
       desc: 'Technical dispatches, design system updates & notes',
       icon: Twitter,
-      color: '#1DA1F2',
+      color: 'var(--ui-color-3542b94a5d, #1DA1F2)',
       url: 'https://twitter.com',
     },
     {
@@ -28,7 +28,7 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
       handle: '@viola_agency',
       desc: '4K Commercial masters & brand showcases',
       icon: Youtube,
-      color: '#FF0000',
+      color: 'var(--ui-color-7672e1d56e, #FF0000)',
       url: 'https://youtube.com',
     },
     {
@@ -36,27 +36,27 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
       handle: 'Viola Creative Agency',
       desc: 'Corporate insights & regional architectural publications',
       icon: Linkedin,
-      color: '#0A66C2',
+      color: 'var(--ui-color-c5457d75e4, #0A66C2)',
       url: 'https://linkedin.com',
     },
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#141819] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md p-6 relative overflow-hidden shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
+    <div data-appearance-shell="social" className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md p-6 relative overflow-hidden shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
         {/* Glow ambient circles */}
         <div className="absolute -top-16 -right-16 w-48 h-48 bg-amber-500/10 dark:bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-[#f4e8be]/10 dark:bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-[var(--workspace-primary,#f4e8be)]/10 dark:bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
 
         {/* Header */}
         <div className="flex items-center justify-between relative z-10">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-gradient-to-tr from-[#f4e8be] to-amber-500 text-zinc-950 shadow-md font-bold">
+            <div className="p-2 rounded-xl bg-gradient-to-tr from-[var(--workspace-primary,#f4e8be)] to-amber-500 text-zinc-950 shadow-md font-bold">
               <Sparkles size={18} />
             </div>
             <div>
-              <h3 className="font-display font-black text-lg text-zinc-900 dark:text-white">Viola Social Network</h3>
-              <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400">Verified official channels</p>
+              <h3 className="font-display font-black text-lg text-zinc-900 dark:text-white" data-ui-copy="copy-242973982f3d">Viola Social Network</h3>
+              <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-7c8bcbccc8d4">Verified official channels</p>
             </div>
           </div>
 
@@ -70,12 +70,12 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
 
         {/* Studio Location */}
         <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center gap-3 relative z-10">
-          <div className="p-2 rounded-xl bg-[#f4e8be]/30 dark:bg-[#f4e8be]/20 text-amber-800 dark:text-[#f4e8be]">
+          <div className="p-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--workspace-primary,#f4e8be)]/20 text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]">
             <MapPin size={18} />
           </div>
           <div>
-            <h4 className="font-bold text-xs text-zinc-900 dark:text-white">Viola Studios</h4>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">Erbil & Duhok · Kurdistan Region</p>
+            <h4 className="font-bold text-xs text-zinc-900 dark:text-white" data-ui-copy="copy-e63c09b527e4">Viola Studios</h4>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono" data-ui-copy="copy-736b3ab4c3e4">Erbil & Duhok · Kurdistan Region</p>
           </div>
         </div>
 
@@ -94,7 +94,7 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-zinc-200 dark:border-zinc-800"
-                    style={{ backgroundColor: `${s.color}15`, color: s.color }}
+                    style={{ backgroundColor: `color-mix(in srgb, ${s.color} 8.24%, transparent)`, color: s.color }}
                   >
                     <Icon size={18} />
                   </div>
@@ -107,14 +107,14 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
                   </div>
                 </div>
 
-                <ExternalLink size={14} className="text-zinc-400 dark:text-zinc-500 group-hover:text-amber-600 dark:group-hover:text-[#f4e8be] shrink-0 transition-colors" />
+                <ExternalLink size={14} className="text-zinc-400 dark:text-zinc-500 group-hover:text-amber-600 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] shrink-0 transition-colors" />
               </a>
             );
           })}
         </div>
 
         <div className="pt-2 text-center relative z-10">
-          <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-widest">
+          <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-widest" data-ui-copy="copy-47f1f152a314">
             Viola Creative Agency & Intelligence Labs
           </span>
         </div>

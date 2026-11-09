@@ -86,12 +86,12 @@ export default function AdminUsagePage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#07060a] font-sans">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-sans">
       {/* Header */}
-      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[#0b0a12] flex-shrink-0">
+      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-amber-700" />
-          <span className="font-bold text-xs text-white uppercase tracking-wider">
+          <span className="font-bold text-xs text-white uppercase tracking-wider" data-ui-copy="copy-be2b81ffad9b">
             TOKEN USAGE METRICS &amp; COST ACCOUNTING
           </span>
         </div>
@@ -100,11 +100,11 @@ export default function AdminUsagePage() {
           <select
             value={days}
             onChange={(e) => setDays(parseInt(e.target.value))}
-            className="p-1 bg-[#06050a] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
+            className="p-1 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
           >
-            <option value="7">LAST 7 DAYS</option>
-            <option value="30">LAST 30 DAYS</option>
-            <option value="90">LAST 90 DAYS</option>
+            <option value="7" data-ui-copy="copy-0a71d514bda0">LAST 7 DAYS</option>
+            <option value="30" data-ui-copy="copy-26e022c9a20a">LAST 30 DAYS</option>
+            <option value="90" data-ui-copy="copy-15b1c13f68d3">LAST 90 DAYS</option>
           </select>
 
           <button
@@ -113,7 +113,7 @@ export default function AdminUsagePage() {
             className="px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/15 text-xs uppercase font-bold text-white flex items-center gap-1.5 transition"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>EXPORT CSV</span>
+            <span data-ui-copy="copy-f85a6c6e861d">EXPORT CSV</span>
           </button>
         </div>
       </header>
@@ -122,29 +122,29 @@ export default function AdminUsagePage() {
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-5">
         {/* KPI Top Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <div className="p-3 bg-[#090810] border border-white/15">
-            <div className="text-[10px] text-zinc-400 uppercase font-bold">TOTAL REQUESTS</div>
+          <div className="p-3 bg-[var(--ui-color-8b969826d8,#090810)] border border-white/15">
+            <div className="text-[10px] text-zinc-400 uppercase font-bold" data-ui-copy="copy-f4e2cc9c3ad7">TOTAL REQUESTS</div>
             <div className="text-xl font-bold text-white mt-1">
               {summary?.totalRequests.toLocaleString() || '0'}
             </div>
           </div>
 
-          <div className="p-3 bg-[#090810] border border-white/15">
-            <div className="text-[10px] text-zinc-400 uppercase font-bold">PROMPT TOKENS</div>
+          <div className="p-3 bg-[var(--ui-color-8b969826d8,#090810)] border border-white/15">
+            <div className="text-[10px] text-zinc-400 uppercase font-bold" data-ui-copy="copy-32be5a078407">PROMPT TOKENS</div>
             <div className="text-xl font-bold text-amber-200 mt-1">
               {summary?.totalPromptTokens.toLocaleString() || '0'}
             </div>
           </div>
 
-          <div className="p-3 bg-[#090810] border border-white/15">
-            <div className="text-[10px] text-zinc-400 uppercase font-bold">OUTPUT TOKENS</div>
+          <div className="p-3 bg-[var(--ui-color-8b969826d8,#090810)] border border-white/15">
+            <div className="text-[10px] text-zinc-400 uppercase font-bold" data-ui-copy="copy-190defb10134">OUTPUT TOKENS</div>
             <div className="text-xl font-bold text-emerald-400 mt-1">
               {summary?.totalCompletionTokens.toLocaleString() || '0'}
             </div>
           </div>
 
-          <div className="p-3 bg-[#090810] border border-white/15">
-            <div className="text-[10px] text-zinc-400 uppercase font-bold">ESTIMATED SPEND</div>
+          <div className="p-3 bg-[var(--ui-color-8b969826d8,#090810)] border border-white/15">
+            <div className="text-[10px] text-zinc-400 uppercase font-bold" data-ui-copy="copy-5d67d1be06b4">ESTIMATED SPEND</div>
             <div className="text-xl font-bold text-amber-400 mt-1">
               ${summary?.totalCost.toFixed(4) || '0.0000'}
             </div>
@@ -152,22 +152,22 @@ export default function AdminUsagePage() {
         </div>
 
         {/* Breakdown by Model */}
-        <div className="border border-white/15 bg-[#090810]">
-          <div className="p-2.5 bg-[#0c0b14] border-b border-white/10 text-xs font-bold text-white uppercase flex items-center justify-between">
-            <span>// USAGE BY MODEL</span>
-            <span className="text-[10px] text-zinc-400">{byModel.length} MODELS</span>
+        <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)]">
+          <div className="p-2.5 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border-b border-white/10 text-xs font-bold text-white uppercase flex items-center justify-between">
+            <span data-ui-copy="copy-75d9266dbfb2">// USAGE BY MODEL</span>
+            <span className="text-[10px] text-zinc-400">{byModel.length}<span data-ui-copy="copy-954bb2a90cb3">MODELS</span></span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-white/10 bg-white/[0.02] text-[10px] text-zinc-400 uppercase">
-                  <th className="p-2 border-r border-white/10">MODEL</th>
-                  <th className="p-2 border-r border-white/10">REQUESTS</th>
-                  <th className="p-2 border-r border-white/10">PROMPT TOKENS</th>
-                  <th className="p-2 border-r border-white/10">COMPLETION TOKENS</th>
-                  <th className="p-2 border-r border-white/10">TOTAL TOKENS</th>
-                  <th className="p-2 text-right">EST. COST</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-aaeec8547090">MODEL</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-8245cbee06c7">REQUESTS</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-32be5a078407">PROMPT TOKENS</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-dd94bb3ea6b8">COMPLETION TOKENS</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-cbbe9ad5326b">TOTAL TOKENS</th>
+                  <th className="p-2 text-right" data-ui-copy="copy-e702fc0b8860">EST. COST</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-[11px]">
@@ -187,22 +187,22 @@ export default function AdminUsagePage() {
         </div>
 
         {/* Breakdown by User */}
-        <div className="border border-white/15 bg-[#090810]">
-          <div className="p-2.5 bg-[#0c0b14] border-b border-white/10 text-xs font-bold text-white uppercase flex items-center justify-between">
-            <span>// USAGE BY USER</span>
-            <span className="text-[10px] text-zinc-400">{byUser.length} USERS</span>
+        <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)]">
+          <div className="p-2.5 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border-b border-white/10 text-xs font-bold text-white uppercase flex items-center justify-between">
+            <span data-ui-copy="copy-ff85f68c74c9">// USAGE BY USER</span>
+            <span className="text-[10px] text-zinc-400">{byUser.length}<span data-ui-copy="copy-9fd9f5d4ab67">USERS</span></span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-white/10 bg-white/[0.02] text-[10px] text-zinc-400 uppercase">
-                  <th className="p-2 border-r border-white/10">USER</th>
-                  <th className="p-2 border-r border-white/10">REQUESTS</th>
-                  <th className="p-2 border-r border-white/10">PROMPT TOKENS</th>
-                  <th className="p-2 border-r border-white/10">COMPLETION TOKENS</th>
-                  <th className="p-2 border-r border-white/10">TOTAL TOKENS</th>
-                  <th className="p-2 text-right">EST. COST</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-486656fb4588">USER</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-8245cbee06c7">REQUESTS</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-32be5a078407">PROMPT TOKENS</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-dd94bb3ea6b8">COMPLETION TOKENS</th>
+                  <th className="p-2 border-r border-white/10" data-ui-copy="copy-cbbe9ad5326b">TOTAL TOKENS</th>
+                  <th className="p-2 text-right" data-ui-copy="copy-e702fc0b8860">EST. COST</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-[11px]">

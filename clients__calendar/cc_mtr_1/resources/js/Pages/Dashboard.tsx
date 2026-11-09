@@ -11,7 +11,7 @@ import {
 } from '@/lib/taskMode';
 import { PageProps, Task } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface DashboardProps extends PageProps {
     todayTasks: Task[];
@@ -29,7 +29,15 @@ interface DashboardProps extends PageProps {
 }
 
 export default function Dashboard() {
-    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth } = usePage<DashboardProps>().props;
+    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings } = usePage<DashboardProps>().props;
+    const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#94a3b8', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
+    useEffect(() => {
+        let active = true;
+        const update = (event: Event) => setWelcome(current => ({...current, ...(event as CustomEvent).detail}));
+        fetch('/clients-calendar/workspace/branding', {headers:{Accept:'application/json'}}).then(response => { if (!response.ok) throw new Error('Branding unavailable'); return response.json(); }).then(data => { if (active) setWelcome(current => ({...current,...data})); }).catch(() => {});
+        window.addEventListener('workspace-theme', update);
+        return () => { active = false; window.removeEventListener('workspace-theme', update); };
+    }, []);
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
     const firstName = auth.user.name.split(' ')[0];
@@ -87,8 +95,8 @@ export default function Dashboard() {
     };
 
     return (
-        <AuthenticatedLayout title="Dashboard">
-            <Head title="Dashboard" />
+        <AuthenticatedLayout title="Dashboard" data-ui-title="copy-69ef05c5a5cc">
+            <Head title="Dashboard" data-ui-title="copy-69ef05c5a5cc" />
 
             <div className="workspace-dashboard">
             <div className="dashboard-welcome">
@@ -96,8 +104,8 @@ export default function Dashboard() {
                     {auth.user.avatar_url ? <img src={auth.user.avatar_url} alt={`${auth.user.name} profile`} /> : auth.user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
                 </div>
                 <div>
-                    <h1 className="dashboard-greeting">{greeting}, {firstName}!</h1>
-                    <p className="dashboard-subtitle">Here&apos;s your work overview.</p>
+                    <h1 className="dashboard-greeting" style={{color:welcome.dashboard_use_primary === '1' ? welcome.primary_color : welcome.dashboard_title_color}}>{welcome.dashboard_title.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</h1>
+                    <p className="dashboard-subtitle" style={{color:welcome.dashboard_subtitle_color}}>{welcome.dashboard_subtitle.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</p>
                 </div>
             </div>
 
@@ -110,35 +118,34 @@ export default function Dashboard() {
 
 
             <div className="dashboard-columns">
-                <DayColumn title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
-                <DayColumn title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
-                <DayColumn title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
+                <DayColumn title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-a50582d6b402" />
+                <DayColumn title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-919bebf2613d" />
+                <DayColumn title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-89f3f12c9f97" />
             </div>
 
             {canManageTaskPhases && showNotesModal && actionTask && actionType && (
                 <div className="modal-backdrop" onClick={closeActionModal}>
                     <div className="modal" onClick={event => event.stopPropagation()} style={{ maxWidth: '420px' }}>
                         <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            {actionType === 'prepare' && 'Complete Prepare Day'}
-                            {actionType === 'post' && 'Complete Post Day'}
-                            {actionType === 'production' && 'Complete Production Day'}
-                            {actionType === 'cgi' && 'Complete CGI Day'}
+                            {actionType === 'prepare' && <span data-ui-copy="copy-449bdd882f9d">{"Complete Prepare Day"}</span>}
+                            {actionType === 'post' && <span data-ui-copy="copy-f69aada9ce6f">{"Complete Post Day"}</span>}
+                            {actionType === 'production' && <span data-ui-copy="copy-a7ca64660cca">{"Complete Production Day"}</span>}
+                            {actionType === 'cgi' && <span data-ui-copy="copy-41fa628acb8f">{"Complete CGI Day"}</span>}
                         </h3>
-                        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginBottom: '20px' }}>
-                            You are marking <strong>{actionTask.client?.name}</strong>&apos;s task as {getTaskActionPastTense(actionType)}.
+                        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginBottom: '20px' }}><span data-ui-copy="copy-a771865272e5">You are marking </span><strong>{actionTask.client?.name}</strong><span data-ui-copy="copy-bd67d2aa1c61">&apos;s task as </span>{getTaskActionPastTense(actionType)}.
                         </p>
                         <form onSubmit={submitAction}>
                             <div className="form-group">
-                                <label className="form-label">Add a Note (Optional)</label>
+                                <label className="form-label" data-ui-copy="copy-db9a08476efa">Add a Note (Optional)</label>
                                 <textarea className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} autoFocus />
                             </div>
                             <div className="modal-actions" style={{ marginTop: '24px' }}>
-                                <button type="button" className="btn btn-secondary" onClick={closeActionModal}>Cancel</button>
+                                <button type="button" className="btn btn-secondary" onClick={closeActionModal} data-ui-copy="copy-e2f579344700">Cancel</button>
                                 <button type="submit" className="btn btn-primary">
-                                    {actionType === 'prepare' && 'Confirm Prepare'}
-                                    {actionType === 'post' && 'Confirm Post'}
-                                    {actionType === 'production' && 'Confirm Production'}
-                                    {actionType === 'cgi' && 'Confirm CGI'}
+                                    {actionType === 'prepare' && <span data-ui-copy="copy-dcfbe52c869d">{"Confirm Prepare"}</span>}
+                                    {actionType === 'post' && <span data-ui-copy="copy-a671131c3cb0">{"Confirm Post"}</span>}
+                                    {actionType === 'production' && <span data-ui-copy="copy-82ccf2214d28">{"Confirm Production"}</span>}
+                                    {actionType === 'cgi' && <span data-ui-copy="copy-f1ff69ea98e5">{"Confirm CGI"}</span>}
                                 </button>
                             </div>
                         </form>
@@ -229,12 +236,12 @@ function TaskRow({
                 <ClientPrimaryLogo client={task.client} size="sm" />
 
                 <div className="task-info">
-                    <div className="task-client-name">{task.client?.name || 'Unknown'}</div>
+                    <div className="task-client-name">{task.client?.name || <span data-ui-copy="copy-d84505a26744">{"Unknown"}</span>}</div>
                     <div className="task-meta" style={{ flexWrap: 'wrap' }}>
                         {task.work_type && (
                             <span className="badge" style={{
                                 background: `${task.work_type.color}18`,
-                                color: task.work_type.color,
+                                color: task.work_type.slug === 'post' ? 'var(--workspace-primary)' : task.work_type.color,
                                 border: `1px solid ${task.work_type.color}30`,
                                 fontSize: '11px',
                             }}>
@@ -242,9 +249,9 @@ function TaskRow({
                             </span>
                         )}
                         {mode !== 'post' && <span className="badge" style={{
-                            background: `${getTaskModeColor(mode)}18`,
+                            background: `color-mix(in srgb, ${getTaskModeColor(mode)} 9.41%, transparent)`,
                             color: getTaskModeColor(mode),
-                            border: `1px solid ${getTaskModeColor(mode)}30`,
+                            border: `1px solid color-mix(in srgb, ${getTaskModeColor(mode)} 18.82%, transparent)`,
                             fontSize: '11px',
                         }}>
                             {getTaskModeLabel(mode)}
@@ -272,7 +279,7 @@ function TaskRow({
                     fontStyle: task.notes ? 'normal' : 'italic',
                     whiteSpace: 'pre-wrap',
                 }}>
-                    {task.notes || 'No notes provided for this task.'}
+                    {task.notes || <span data-ui-copy="copy-fc7dfa96cdbe">{"No notes provided for this task."}</span>}
                 </div>
             )}
         </div>
@@ -284,24 +291,21 @@ function renderScheduleBadges(task: Task) {
 
     if (task.prepare_date) {
                 badges.push(
-                    <span key="prepare" className="badge" style={{ fontSize: '10px' }}>
-                        Preparing Day: {new Date(task.prepare_date).toLocaleDateString()}
+                    <span key="prepare" className="badge" style={{ fontSize: '10px' }}><span data-ui-copy="copy-35dc93570fc6">Preparing Day: </span>{new Date(task.prepare_date).toLocaleDateString()}
                     </span>
                 );
     }
 
     if (task.production_date) {
         badges.push(
-            <span key="production" className="badge" style={{ fontSize: '10px' }}>
-                Production: {new Date(task.production_date).toLocaleDateString()}
+            <span key="production" className="badge" style={{ fontSize: '10px' }}><span data-ui-copy="copy-aa1008824b0e">Production: </span>{new Date(task.production_date).toLocaleDateString()}
             </span>
         );
     }
 
     if (task.cgi_date) {
         badges.push(
-            <span key="cgi" className="badge" style={{ fontSize: '10px', background: 'rgba(249, 115, 22, 0.18)', color: '#F97316', border: '1px solid rgba(249, 115, 22, 0.32)' }}>
-                CGI Day: {new Date(task.cgi_date).toLocaleDateString()}
+            <span key="cgi" className="badge" style={{ fontSize: '10px', background: 'rgba(249, 115, 22, 0.18)', color: "var(--ui-color-367909d8ce,#F97316)", border: '1px solid rgba(249, 115, 22, 0.32)' }}><span data-ui-copy="copy-6ef5490ea5a7">CGI Day: </span>{new Date(task.cgi_date).toLocaleDateString()}
             </span>
         );
     }
@@ -318,7 +322,7 @@ function renderActionButtons(task: Task, mode: ReturnType<typeof getTaskMode>, o
 
     if ((mode === 'prepare' || mode === 'both') && getTaskPhaseStatus(task, 'prepare') === 'pending') {
         buttons.push(
-            <button key="prepare" className="btn btn-ghost btn-icon" title="Complete Prepare" onClick={event => { event.stopPropagation(); onAction(task, 'prepare'); }}>
+            <button key="prepare" className="btn btn-ghost btn-icon" title="Complete Prepare" onClick={event => { event.stopPropagation(); onAction(task, 'prepare'); }} data-ui-title="copy-ca7f26b6a32e">
                 <Icon name="edit" />
             </button>
         );
@@ -326,7 +330,7 @@ function renderActionButtons(task: Task, mode: ReturnType<typeof getTaskMode>, o
 
     if ((mode === 'post' || mode === 'both') && getTaskPhaseStatus(task, 'post') === 'pending') {
         buttons.push(
-            <button key="post" className="btn btn-ghost btn-icon" title="Complete Post" onClick={event => { event.stopPropagation(); onAction(task, 'post'); }}>
+            <button key="post" className="btn btn-ghost btn-icon" title="Complete Post" onClick={event => { event.stopPropagation(); onAction(task, 'post'); }} data-ui-title="copy-c559473b2b83">
                 <Icon name="check" />
             </button>
         );
@@ -334,7 +338,7 @@ function renderActionButtons(task: Task, mode: ReturnType<typeof getTaskMode>, o
 
     if (mode === 'production' && getTaskPhaseStatus(task, 'production') === 'pending') {
         buttons.push(
-            <button key="production" className="btn btn-ghost btn-icon" title="Complete Production" onClick={event => { event.stopPropagation(); onAction(task, 'production'); }}>
+            <button key="production" className="btn btn-ghost btn-icon" title="Complete Production" onClick={event => { event.stopPropagation(); onAction(task, 'production'); }} data-ui-title="copy-89d8cc2afdbf">
                 <Icon name="film" />
             </button>
         );
@@ -342,7 +346,7 @@ function renderActionButtons(task: Task, mode: ReturnType<typeof getTaskMode>, o
 
     if (mode === 'cgi' && getTaskPhaseStatus(task, 'cgi') === 'pending') {
         buttons.push(
-            <button key="cgi" className="btn btn-ghost btn-icon" title="Complete CGI" onClick={event => { event.stopPropagation(); onAction(task, 'cgi'); }} style={{ color: '#F97316' }}>
+            <button key="cgi" className="btn btn-ghost btn-icon" title="Complete CGI" onClick={event => { event.stopPropagation(); onAction(task, 'cgi'); }} style={{ color: "var(--ui-color-367909d8ce,#F97316)" }} data-ui-copy="copy-7cd1e49d82a8" data-ui-title="copy-73f01652063c">
                 ◈
             </button>
         );
