@@ -12,10 +12,11 @@ export default function DatePopover({ value, onChange, disabled = false, beforeO
     const [cursor, setCursor] = useState(() => value ? new Date(`${value}T12:00:00`) : new Date());
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
+        if (!open) return;
         const close = (event: MouseEvent) => { if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false); };
         document.addEventListener('mousedown', close);
         return () => document.removeEventListener('mousedown', close);
-    }, []);
+    }, [open]);
     const year = cursor.getFullYear();
     const month = cursor.getMonth();
     const firstDay = new Date(year, month, 1).getDay();

@@ -37,7 +37,8 @@ class ProductionTeamController extends Controller
         $plansByClient = ProductionPlan::query()
             ->where(fn ($q) => $q->whereBetween('month', [$firstMonth, $lastMonth])
                 ->orWhereHas('entries', fn ($entries) => $entries->whereDate('recorded_at', '>=', $startDate)->whereDate('recorded_at', '<=', $endDate)))
-            ->with('entries.editor:id,name')->get()->groupBy('client_id');
+            ->with(['entries' => fn ($entries) => $entries->whereDate('recorded_at', '>=', $startDate)
+                ->whereDate('recorded_at', '<=', $endDate)->with('editor:id,name')])->get()->groupBy('client_id');
         $targets = ClientMonthlyTarget::whereBetween('month', [$firstMonth, $lastMonth])->get()->groupBy('client_id');
         $allClients = Client::query()->orderBy('name')->get()->keyBy('id');
         $pendingEntries = fn ($query) => $query->where('editing', false)->where('cancelled', false)
@@ -59,7 +60,11 @@ class ProductionTeamController extends Controller
                         'xam_changed_at' => $entry->xam_changed_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
                     ]);
             })->sortBy(fn ($entry) => $entry['date'] ?? '9999-12-31')->values();
-        $clientRows = $allClients->map(function ($client) use ($plansByClient, $targets, $startDate, $endDate, $logoUrls) {
+        $planMonths = collect();
+        $cursor = $start->copy()->startOfMonth();
+        $last = $end->copy()->startOfMonth();
+        while ($cursor <= $last) { $planMonths->push($cursor->format('Y-m')); $cursor->addMonth(); }
+        $clientRows = $allClients->map(function ($client) use ($plansByClient, $targets, $startDate, $endDate, $logoUrls, $planMonths) {
             $plans = $plansByClient->get($client->id, collect());
             $planInfo = $plans->map(function ($plan) use ($client, $targets, $startDate, $endDate) {
                 $target = $targets->get($client->id, collect())->firstWhere('month', $plan->month);
@@ -69,10 +74,6 @@ class ProductionTeamController extends Controller
                 return ['plan' => $plan, 'row_count' => $rowCount, 'entries' => $entries,
                     'active_entries' => $entries->filter(fn ($entry) => $entry->position <= $rowCount)];
             });
-            $planMonths = collect();
-            $cursor = Carbon::parse($startDate)->startOfMonth();
-            $last = Carbon::parse($endDate)->startOfMonth();
-            while ($cursor <= $last) { $planMonths->push($cursor->format('Y-m')); $cursor->addMonth(); }
             $planned = $planMonths->sum(function ($month) use ($plans, $targets, $client) {
                 $plan = $plans->firstWhere('month', $month);
                 if ($plan) return $plan->rowCount();

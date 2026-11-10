@@ -181,6 +181,8 @@
 .production-client-page .production-table-header { display: grid; grid-template-columns: var(--production-columns); justify-content: center; align-items: center; gap: 28px; margin-bottom: 12px; color: var(--ui-color-ffaab17434, #e2e6ed); font-size: 13px; font-weight: 750; }
 .production-client-page .production-table-autosave { position: absolute; top: -18px; right: 0; color: var(--ui-color-c527d9dec6, #66748c); font-size: 10px; }
 .production-client-page .production-entry-list { width: 100%; margin: 0; gap: 52px; }
+.production-client-page .production-entry-list { gap: 28px; }
+.production-entry-month-heading { margin: 0; }
 .production-client-page .production-entry { background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 0; overflow: visible; }
 .production-client-page .production-entry:hover, .production-client-page .production-entry:focus-within { background: transparent; border-color: transparent; box-shadow: none; transform: none; }
 .production-client-page .production-entry:has(.date-popover) { position: relative; z-index: 100; }

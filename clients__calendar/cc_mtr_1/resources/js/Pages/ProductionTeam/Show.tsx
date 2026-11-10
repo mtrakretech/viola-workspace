@@ -58,10 +58,10 @@ export default function ProductionClientPage() {
                 <span className="production-table-autosave" data-ui-copy="copy-73192086f1bd">Autosave enabled</span>
             </div>
             <div className="production-entry-list">
-                {rowMonths.map(recordingMonth => <div className="production-entry-month" key={recordingMonth || 'undated'}>
-                    <h3>{monthLabel(recordingMonth)}</h3>
-                    {rows.filter(row => (row.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(row => <ProductionEntryForm key={`${client.id}-${month}-${row.position}`} row={row} month={month} clientId={client.id} canFill={canFill} />)}
-                </div>)}
+                {rowMonths.flatMap(recordingMonth => [
+                    <h3 className="production-entry-month-heading" key={`heading-${recordingMonth || 'undated'}`}>{monthLabel(recordingMonth)}</h3>,
+                    ...rows.filter(row => (row.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(row => <ProductionEntryForm key={`${client.id}-${month}-${row.position}`} row={row} month={month} clientId={client.id} canFill={canFill} />),
+                ])}
             </div>
         </div>
         {pageCount > 1 && <nav className="production-pagination" aria-label="Production rows pages" data-ui-aria-label="copy-bc4df983dc6b">
