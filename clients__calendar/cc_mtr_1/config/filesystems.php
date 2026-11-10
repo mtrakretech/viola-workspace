@@ -41,7 +41,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/'.trim(env('WORKSPACE_PREFIX', ''), '/').'/storage',
+            'url' => '/'.trim(trim(env('WORKSPACE_PREFIX', ''), '/').'/storage', '/'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

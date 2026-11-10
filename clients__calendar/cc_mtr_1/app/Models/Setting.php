@@ -29,11 +29,12 @@ class Setting extends Model
 
         Cache::forget("setting.{$key}");
         Cache::forget('all_settings');
+        Cache::forget('all_settings_relative_assets_v1');
     }
 
     public static function getAllSettings(): array
     {
-        return Cache::rememberForever('all_settings', function () {
+        return Cache::rememberForever('all_settings_relative_assets_v1', function () {
             $settings = static::pluck('value', 'key')->toArray();
             foreach (CalendarSettings::legacyKeys() as $legacyKey) {
                 unset($settings[$legacyKey]);
@@ -51,6 +52,7 @@ class Setting extends Model
             Cache::forget("setting.{$key}");
         }
         Cache::forget('all_settings');
+        Cache::forget('all_settings_relative_assets_v1');
     }
 
     private static function resolvePublicAssetUrl(mixed $path): ?string

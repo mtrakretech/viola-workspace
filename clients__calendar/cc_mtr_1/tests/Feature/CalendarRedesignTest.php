@@ -11,12 +11,54 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\WorkType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class CalendarRedesignTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_settings_cache_refreshes_after_logo_change(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('settings/first.png', 'image');
+        Storage::disk('public')->put('settings/second.png', 'image');
+        Setting::set('logo', 'settings/first.png');
+        $this->assertSame('/storage/settings/first.png', Setting::getAllSettings()['logo']);
+        Setting::set('logo', 'settings/second.png');
+        $this->assertSame('/storage/settings/second.png', Setting::getAllSettings()['logo']);
+    }
+
+    public function test_public_upload_urls_use_the_current_origin(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('clients/logo.png', 'image');
+        $client = Client::create(['name' => 'LAN client', 'is_active' => true, 'main_logo_path' => 'clients/logo.png']);
+        $this->assertSame('/storage/clients/logo.png', $client->main_logo_url);
+        $this->assertStringStartsWith('/', config('filesystems.disks.public.url'));
+    }
+
+    public function test_calendar_batches_connected_space_assets_and_keeps_them_isolated(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::create(['name' => 'Calendar client', 'is_active' => true]);
+        $type = WorkType::create(['name' => 'Post', 'slug' => 'post', 'color' => '#123456', 'is_active' => true]);
+        $space = DB::table('spaces')->insertGetId(['name' => 'Work', 'created_at' => now(), 'updated_at' => now()]);
+        $otherSpace = DB::table('spaces')->insertGetId(['name' => 'Other', 'created_at' => now(), 'updated_at' => now()]);
+        $task = Task::create(['user_id' => $user->id, 'client_id' => $client->id, 'work_type_id' => $type->id, 'scheduled_date' => '2026-03-12', 'status' => 'pending', 'created_by' => $user->id]);
+        $node = \App\Models\SpaceNode::create(['space_id' => $space, 'task_id' => $task->id, 'kind' => 'text', 'content' => 'Task node']);
+        $linked = \App\Models\SpaceNode::create(['space_id' => $space, 'kind' => 'text', 'content' => 'Linked node']);
+        $other = \App\Models\SpaceNode::create(['space_id' => $otherSpace, 'kind' => 'text', 'content' => 'Other space']);
+        DB::table('space_connections')->insert([['source_id' => $node->id, 'target_id' => $linked->id], ['source_id' => $node->id, 'target_id' => $other->id]]);
+        DB::table('space_assets')->insert(['space_node_id' => $linked->id, 'kind' => 'link', 'name' => 'Reference', 'value' => 'https://example.com', 'created_at' => now(), 'updated_at' => now()]);
+        $response = $this->actingAs($user)->get('/calendar?month=3&year=2026');
+        $response->assertOk();
+        $nodes = collect(data_get($response->viewData('page'), 'props.dayTasksByDate.2026-03-12.post.0.space_nodes'));
+        $this->assertEqualsCanonicalizing([$node->id, $linked->id], $nodes->pluck('id')->all());
+        $this->assertSame('https://example.com', $nodes->firstWhere('id', $linked->id)['assets'][0]['url']);
+    }
 
     public function test_calendar_payload_excludes_xam_recordings(): void
     {

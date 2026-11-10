@@ -103,6 +103,11 @@ function styleSection(doc: Document, section: Section, palette?: Palette, shell?
 export function AppearanceRuntime({section}:{section:Section}) {
   useEffect(()=>{
     let active=true;
+    let pendingFrame = 0;
+    const scheduleApply = () => {
+      if (pendingFrame) return;
+      pendingFrame = requestAnimationFrame(() => { pendingFrame = 0; if (active) apply(); });
+    };
     const apply=()=>{
       styleSection(document,section,saved[section]);
       document.querySelectorAll<HTMLElement>('[data-appearance-shell]').forEach(shell=>{
@@ -127,7 +132,7 @@ export function AppearanceRuntime({section}:{section:Section}) {
           if (!frameObservers.has(doc)) {
             const observer = new doc.defaultView!.MutationObserver(records => {
               if (records.every(record => (record.target.nodeType === 1 ? record.target as Element : record.target.parentElement)?.closest('#section-appearance'))) return;
-              apply();
+              scheduleApply();
             });
             observer.observe(doc.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-appearance-shell','data-appearance-owner','placeholder','aria-label','title','data-ui-copy','data-ui-label','data-ui-label-key','data-ui-placeholder','data-ui-aria-label','data-ui-title']}); frameObservers.set(doc,observer);
           }
@@ -136,12 +141,13 @@ export function AppearanceRuntime({section}:{section:Section}) {
     };
     const load=()=>{const startedAt=revision;return workspaceRequest('appearance').then(data=>{if(active && revision===startedAt)publish(data.sections);}).catch(()=>{});};
     const frameObservers = new Map<Document, MutationObserver>();
-    const observer=new MutationObserver(records=>{if(records.some(record=>((record.target.nodeType===1 ? record.target as Element : record.target.parentElement)?.matches('[data-appearance-shell],[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]')) || [...record.addedNodes,...record.removedNodes].some(node=>node instanceof Element && (node.matches('[data-appearance-shell],iframe,[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]') || node.querySelector('[data-appearance-shell],iframe,[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]')))))apply();});
+    const observer=new MutationObserver(records=>{if(records.some(record=>((record.target.nodeType===1 ? record.target as Element : record.target.parentElement)?.matches('[data-appearance-shell],[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]')) || [...record.addedNodes,...record.removedNodes].some(node=>node instanceof Element && (node.matches('[data-appearance-shell],iframe,[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]') || node.querySelector('[data-appearance-shell],iframe,[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]')))))scheduleApply();});
     observer.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-appearance-shell','data-appearance-owner','placeholder','aria-label','title','data-ui-copy','data-ui-label','data-ui-label-key','data-ui-placeholder','data-ui-aria-label','data-ui-title']});
     const ready=(event:MessageEvent)=>{if(event.data?.type!=='viola:theme-ready')return;const frame=Array.from(document.querySelectorAll('iframe')).find(frame=>frame.contentWindow===event.source);if(frame&&new URL(frame.src).origin===event.origin&&new URL(frame.src).port==='3006')apply();};
     window.addEventListener('message',ready);
-    listeners.add(apply);load();apply();document.addEventListener('load',apply,true);window.addEventListener('focus',load);
-    return()=>{active=false;window.removeEventListener('message',ready);observer.disconnect();frameObservers.forEach(observer=>observer.disconnect());listeners.delete(apply);document.removeEventListener('load',apply,true);window.removeEventListener('focus',load);};
+    const frameLoaded = (event: Event) => { if (event.target instanceof HTMLIFrameElement) scheduleApply(); };
+    listeners.add(apply);load();apply();document.addEventListener('load',frameLoaded,true);window.addEventListener('focus',load);
+    return()=>{active=false;if(pendingFrame)cancelAnimationFrame(pendingFrame);window.removeEventListener('message',ready);observer.disconnect();frameObservers.forEach(observer=>observer.disconnect());listeners.delete(apply);document.removeEventListener('load',frameLoaded,true);window.removeEventListener('focus',load);};
   },[section]);
   return null;
 }

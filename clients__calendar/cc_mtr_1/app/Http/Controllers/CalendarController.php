@@ -121,9 +121,20 @@ class CalendarController extends Controller
 
         $calendarOccurrencesByDate = [];
         $dayTasksByDate = [];
+        $allNodes = collect();
+        $connections = collect();
+        $assets = collect();
+        if (! $hidePrivateFields) {
+            $spaceIds = $tasks->flatMap(fn ($task) => $task->spaceNodes->pluck('space_id'))->filter()->unique();
+            if ($spaceIds->isNotEmpty()) {
+                $allNodes = \App\Models\SpaceNode::whereIn('space_id', $spaceIds)->get()->keyBy('id');
+                $connections = DB::table('space_connections')->whereIn('source_id', $allNodes->keys())->get();
+                $assets = DB::table('space_assets')->whereIn('space_node_id', $allNodes->keys())->get()->groupBy('space_node_id');
+            }
+        }
 
         foreach ($tasks as $task) {
-            $taskPayload = $this->serializeTask($task, $hidePrivateFields);
+            $taskPayload = $this->serializeTask($task, $hidePrivateFields, $allNodes, $connections, $assets);
 
             foreach ($this->buildCalendarOccurrences($task, $hidePrivateFields) as $occurrence) {
                 $dateKey = $occurrence['calendar_date'];
@@ -290,7 +301,7 @@ class CalendarController extends Controller
         return $occurrences;
     }
 
-    private function serializeTask(Task $task, bool $hidePrivateFields): array
+    private function serializeTask(Task $task, bool $hidePrivateFields, $allNodes, $connections, $assets): array
     {
         $payload = $task->toArray();
 
@@ -298,20 +309,19 @@ class CalendarController extends Controller
             unset($payload['notes'], $payload['user'], $payload['references'], $payload['space_nodes']);
         } else {
             $spaceNodes = $task->spaceNodes;
-            $allNodes = \App\Models\SpaceNode::whereIn('space_id', $spaceNodes->pluck('space_id')->filter())->get()->keyBy('id');
-            $connections = DB::table('space_connections')->whereIn('source_id', $allNodes->keys())->get();
+            $taskNodes = $allNodes->whereIn('space_id', $spaceNodes->pluck('space_id')->filter());
             $ids = $spaceNodes->pluck('id')->all();
             do {
                 $before = count($ids);
-                foreach ($connections as $connection) {
+                foreach ($connections->whereIn('source_id', $taskNodes->keys()) as $connection) {
                     if (in_array($connection->source_id, $ids) && !in_array($connection->target_id, $ids)) $ids[] = $connection->target_id;
                     if (in_array($connection->target_id, $ids) && !in_array($connection->source_id, $ids)) $ids[] = $connection->source_id;
                 }
             } while (count($ids) !== $before);
-            $payload['space_nodes'] = $allNodes->only($ids)->map(fn ($node) => [
+            $payload['space_nodes'] = $taskNodes->only($ids)->map(fn ($node) => [
                 'id' => $node->id, 'kind' => $node->kind, 'content' => $node->content,
-                'file_name' => $node->file_name, 'url' => $node->file_path ? url('/clients-calendar/spaces/files/'.$node->id) : ($node->kind === 'link' ? $node->content : null),
-                'assets' => DB::table('space_assets')->where('space_node_id', $node->id)->get()->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? url('/clients-calendar/spaces/assets/'.$asset->id) : $asset->value])->all(),
+                'file_name' => $node->file_name, 'url' => $node->file_path ? '/clients-calendar/spaces/files/'.$node->id : ($node->kind === 'link' ? $node->content : null),
+                'assets' => $assets->get($node->id, collect())->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? '/clients-calendar/spaces/assets/'.$asset->id : $asset->value])->all(),
             ])->values()->all();
             $payload['references'] = $task->references->map(fn ($reference) => [
                 'id' => $reference->id, 'kind' => $reference->kind, 'name' => $reference->name,
