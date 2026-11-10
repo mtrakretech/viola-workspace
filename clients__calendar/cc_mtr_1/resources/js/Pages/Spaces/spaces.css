@@ -30,3 +30,23 @@ body:has(.space-shell) .app-layout,body:has(.space-shell) .main-content,body:has
 .space-lines path{stroke-width:1.5;transition:stroke .2s ease}.space-task-person img{width:44px;height:44px}.space-node-body form button{margin-top:8px}.space-node.is-connected,.space-task-node.is-connected{animation:space-connected 1.1s ease-out}@keyframes space-connected{0%{box-shadow:0 0 0 0 #b8a5ffbb}55%{box-shadow:0 0 0 5px #b8a5ff66,0 0 22px #a78bfa77}100%{box-shadow:0 0 0 12px transparent}}@media(prefers-reduced-motion:reduce){.space-node.is-connected,.space-task-node.is-connected{animation:none}.space-wire-preview{animation:none}}
 
 .spaces-client-card{position:relative}.spaces-client-link{text-decoration:none}.space-delete{position:absolute;right:12px;top:12px;border:0;background:transparent;color:#a1a1aa;font-size:20px;cursor:pointer}.space-delete:hover{color:#fff}
+
+/* Keep canvas controls above the workspace dock at every screen size. */
+.space-zoom { bottom: calc(110px + env(safe-area-inset-bottom)); }
+.space-shell input,.space-shell select,.space-shell textarea,.space-shell [contenteditable],.spaces-page input { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.space-task-form { box-sizing: border-box; max-width: calc(100% - 24px); }
+.space-task-node { box-sizing: border-box; padding-bottom: 58px; }
+.space-task-node .space-remove-task { top: auto; bottom: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; }
+@media(max-width:640px) {
+  .space-shell input,.space-shell select,.space-shell textarea,.space-shell [contenteditable],.spaces-page input { font-size: 16px !important; }
+  .space-header { box-sizing: border-box; min-height: 108px; padding: 10px 14px; align-items: flex-start; }
+  .space-header h1 { display: inline-block; max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .space-tools { top: 49px; left: 12px; right: 12px; transform: none; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding: 2px; gap: 5px; }
+  .space-tools button { flex: 0 0 40px; width: 40px; height: 40px; min-width: 40px; border-radius: 12px; }
+  .space-viewport { top: 108px; }
+  .space-task-form.space-task-draft { position: absolute; top: 120px; left: 50%; right: auto; transform: translateX(-50%); width: min(300px,calc(100% - 28px)); max-height: calc(100dvh - 250px); overflow-y: auto; display: grid; }
+  .space-task-form :is(input,select,button) { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; }
+  .space-task-node { width: 240px; }
+  .space-canvas-controls { left: 8px; }
+  .space-empty { max-width: calc(100vw - 100px); }
+}

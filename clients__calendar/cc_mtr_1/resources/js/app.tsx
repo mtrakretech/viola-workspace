@@ -1,3 +1,4 @@
+import './escapeCancel';
 import '../css/app.css';
 import '../css/production-team.css';
 import '../css/client-filters.css';

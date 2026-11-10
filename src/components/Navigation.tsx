@@ -146,7 +146,7 @@ export const BottomTabBar: React.FC<{
               { id: 'spaces', icon: Workflow, label: 'Spaces' },
               { id: 'management', icon: ListTodo, label: 'Tasks and team' },
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
-            ].map(({id, icon: Icon, label}) => <button key={id} type="button" aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
+            ].map(({id, icon: Icon, label}) => <button key={id} type="button" onDoubleClick={() => { if (id === 'back') return; const frames = Array.from(document.querySelectorAll('iframe')).filter(frame => frame.getClientRects().length); const frame = frames[0]; if (frame?.contentWindow) frame.contentWindow.location.reload(); else window.location.reload(); }} aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
               onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}
               className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>)}
           </>
@@ -158,6 +158,7 @@ export const BottomTabBar: React.FC<{
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
+              onDoubleClick={() => window.location.reload()}
               aria-label={tab.ariaLabel}
               className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer relative group ${
                 isActive

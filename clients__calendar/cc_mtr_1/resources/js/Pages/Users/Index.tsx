@@ -1,3 +1,4 @@
+import WorkspaceMailSettings from '@/Components/WorkspaceMailSettings';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { Client, PageProps, Role, User } from '@/types';
@@ -20,10 +21,21 @@ type UserFormData = {
     client_id: string;
     telegram_usernames: string;
     avatar: File | null;
+    attendance_employee_id: string;
 }
 
 export default function UsersIndex() {
-    const { users, roles, clients } = usePage<UsersProps>().props;
+    const { users, roles, clients, auth } = usePage<UsersProps>().props;
+    const [attendanceEmployees, setAttendanceEmployees] = useState<{ employee_id: string; name: string }[]>([]);
+    const [attendanceState, setAttendanceState] = useState<'loading' | 'ready' | 'error'>('loading');
+    const pendingUsers = users.filter(user => (user as User & { signup_pending?: boolean }).signup_pending && !user.is_active);
+    const [query, setQuery] = useState('');
+    const [category, setCategory] = useState('all');
+    const [memberGroup, setMemberGroup] = useState('team');
+    const members = users.filter(user => !pendingUsers.includes(user));
+    const clientMembers = members.filter(user => user.roles?.some(role => role.slug === 'client'));
+    const groupedMembers = members.filter(user => memberGroup === 'clients' ? clientMembers.includes(user) : !clientMembers.includes(user));
+    const visibleUsers = groupedMembers.filter(user => (category === 'all' || (category === 'active' ? user.is_active : !user.is_active)) && (user.name + ' ' + user.email).toLowerCase().includes(query.toLowerCase()));
     const [showModal, setShowModal] = useState(false);
     const [editUser, setEditUser] = useState<User | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
@@ -39,10 +51,22 @@ export default function UsersIndex() {
         client_id: '',
         telegram_usernames: '',
         avatar: null,
+        attendance_employee_id: '',
     });
 
     const selectedAvatarUrl = useMemo(() => form.data.avatar ? URL.createObjectURL(form.data.avatar) : null, [form.data.avatar]);
     useEffect(() => () => { if (selectedAvatarUrl) URL.revokeObjectURL(selectedAvatarUrl); }, [selectedAvatarUrl]);
+
+    useEffect(() => {
+        if (!showModal || !auth.isSuperAdmin) return;
+        const controller = new AbortController();
+        setAttendanceState('loading');
+        fetch('/clients-calendar/workspace/attendance/employees', { headers: { Accept: 'application/json' }, signal: controller.signal, cache: 'no-store' })
+            .then(async response => { if (!response.ok) throw new Error(); return response.json(); })
+            .then(data => { setAttendanceEmployees(data.employees); setAttendanceState('ready'); })
+            .catch(() => { if (!controller.signal.aborted) setAttendanceState('error'); });
+        return () => controller.abort();
+    }, [showModal, auth.isSuperAdmin]);
 
     const isClientRoleSelected = clientRoleId !== null && form.data.roles.includes(clientRoleId);
 
@@ -64,6 +88,7 @@ export default function UsersIndex() {
             client_id: user.client_id ? String(user.client_id) : '',
             telegram_usernames: (user.telegram_usernames || []).join(', '),
             avatar: null,
+            attendance_employee_id: user.attendance_employee_id ?? '',
         });
         form.clearErrors();
         setShowModal(true);
@@ -122,7 +147,7 @@ export default function UsersIndex() {
         if (confirmDelete) {
             router.delete(`/clients-calendar/users/${confirmDelete}`, {
                 preserveScroll: true,
-                onSuccess: () => setConfirmDelete(null)
+                onSuccess: () => { setConfirmDelete(null); setShowModal(false); setEditUser(null); }
             });
         }
     };
@@ -168,13 +193,10 @@ export default function UsersIndex() {
         <AuthenticatedLayout title="Users" data-ui-title="copy-f401915964e4">
             <Head title="Users" data-ui-title="copy-f401915964e4" />
 
-            <div className="management-page-header">
-                <div><span className="admin-page-eyebrow" data-ui-copy="copy-7d2280628e51">WORKSPACE / ACCESS</span><h1 className="admin-page-title" data-ui-copy="copy-2231c70d54f2">Users</h1><p className="management-page-meta">{users.length}<span data-ui-copy="copy-8d6e7583d0be">users</span></p></div>
-                <div className="management-page-actions">
-                    <button className="btn btn-primary" onClick={openCreate} data-ui-copy="copy-29bdd37960c4">+ New User</button>
-                </div>
-            </div>
-
+            <h1 className="users-visually-hidden">Users</h1>
+            {auth.isSuperAdmin && <section className="users-approval-section" aria-labelledby="approval-title"><div className="users-section-title"><div><h2 id="approval-title">Approval requests <span className="users-request-count">{pendingUsers.length}</span></h2><p>Verified accounts waiting for workspace access.</p></div></div>{pendingUsers.length ? <div className="users-approval-grid">{pendingUsers.map(user => <article key={user.id} className="users-approval-card"><span className="users-pending-dot" aria-hidden="true"/><div><h3>{user.name}</h3><p>{user.email}</p><small>Email verified · Pending approval</small></div><button type="button" className="btn users-delete-button" aria-label={"Delete " + user.name} onClick={() => handleDelete(user.id)}><Icon name="trash" /></button><button className="btn users-review-button" onClick={() => openEdit(user)}>Review</button></article>)}</div> : <p className="users-empty">All caught up. No accounts waiting for approval.</p>}</section>}
+            <div className="users-directory-controls"><nav className="users-group-tabs" aria-label="User categories"><button type="button" aria-pressed={memberGroup === 'team'} onClick={() => setMemberGroup('team')}>Members <span>{members.length - clientMembers.length}</span></button><button type="button" aria-pressed={memberGroup === 'clients'} onClick={() => setMemberGroup('clients')}>Clients <span>{clientMembers.length}</span></button></nav>
+            <section className="users-directory-toolbar" aria-label="User filters"><span className="users-total">{users.length} total users</span><input className="form-input" aria-label="Search users" placeholder="Search name or email" value={query} onChange={e => setQuery(e.target.value)}/><select className="form-select" aria-label="Account status" value={category} onChange={e => setCategory(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Disabled</option></select><button type="button" className="btn btn-primary" onClick={openCreate}>+ Add user</button></section></div>
             <div className="table-container management-table-desktop">
                 <table>
                     <thead>
@@ -188,12 +210,12 @@ export default function UsersIndex() {
                         </tr>
                     </thead>
                     <tbody>
-                        {users.map(user => (
+                        {visibleUsers.map(user => (
                             <tr key={user.id}>
                                 <td>
                                     <div className="management-user-cell">
                                         <div className="sidebar-user-avatar" style={{ width: 32, height: 32, fontSize: 12 }}>
-                                            {user.avatar_url ? <img src={user.avatar_url} alt={`${user.name} profile`} /> : user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                                            {user.avatar_url ? <img src={user.avatar_url} alt={`${user.name} profile`} /> : <img src="/clients-calendar/images/user-placeholder.svg" alt="" />}
                                         </div>
                                         {user.name}
                                     </div>
@@ -233,12 +255,12 @@ export default function UsersIndex() {
             </div>
 
             <div className="management-mobile-list">
-                {users.map(user => (
+                {visibleUsers.map(user => (
                     <div key={user.id} className="management-mobile-card">
                         <div className="management-mobile-card-head">
                             <div className="management-mobile-card-identity">
                                 <div className="sidebar-user-avatar management-mobile-avatar">
-                                    {user.avatar_url ? <img src={user.avatar_url} alt={`${user.name} profile`} /> : user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                                    {user.avatar_url ? <img src={user.avatar_url} alt={`${user.name} profile`} /> : <img src="/clients-calendar/images/user-placeholder.svg" alt="" />}
                                 </div>
                                 <div className="management-mobile-card-copy">
                                     <div className="management-mobile-card-title">{user.name}</div>
@@ -289,14 +311,16 @@ export default function UsersIndex() {
             {/* Create/Edit Modal */}
             {showModal && (
                 <div className="modal-backdrop" onClick={() => setShowModal(false)}>
-                    <div className="modal workspace-user-modal" onClick={e => e.stopPropagation()}>
+                    <div className="modal workspace-user-modal" role="dialog" aria-modal="true" aria-label={editUser ? "Edit account" : "New account"} onClick={e => e.stopPropagation()}>
                         <h3 className="modal-title"><Icon name={editUser ? 'edit' : 'plus'} /> {editUser ? <span data-ui-copy="copy-7247e3094985">{"Edit User"}</span> : <span data-ui-copy="copy-ee30d73dc26d">{"New User"}</span>}</h3>
                         <form onSubmit={handleSubmit}>
+
+
                             <div className="form-group user-avatar-editor">
                                 <div className="sidebar-user-avatar user-avatar-editor-preview">
                                     {selectedAvatarUrl || editUser?.avatar_url
                                         ? <img src={selectedAvatarUrl || editUser?.avatar_url || ''} alt="User profile preview" />
-                                        : form.data.name.trim().split(/\s+/).map(part => part[0]).join('').toUpperCase().slice(0, 2) || 'U'}
+                                        : <img src="/clients-calendar/images/user-placeholder.svg" alt="" />}
                                 </div>
                                 <div className="user-avatar-editor-fields">
                                     <label className="form-label" htmlFor="user-avatar" data-ui-copy="copy-f1b46ac9906a">Profile picture</label>
@@ -317,13 +341,19 @@ export default function UsersIndex() {
                                     onChange={e => form.setData('email', e.target.value)} required />
                                 {form.errors.email && <div className="form-error">{form.errors.email}</div>}
                             </div>
-                            <div className="form-group">
-                                <label className="form-label" data-ui-copy="copy-594b90c74f8c">Telegram usernames (optional)</label>
-                                <input className="form-input" value={form.data.telegram_usernames} onChange={e => form.setData('telegram_usernames', e.target.value)} placeholder="@ahmed_1, @another_user" data-ui-placeholder="copy-042762045b3e" />
-                                <small className="batch-task-help" data-ui-copy="copy-96a4badc3b1c">Separate multiple public Telegram usernames with commas or spaces. They will be mentioned in the selected Production Team Telegram groups when this user changes a status.</small>
-                                {form.errors.telegram_usernames && <div className="form-error">{form.errors.telegram_usernames}</div>}
-                                {Object.entries(form.errors).filter(([key]) => key.startsWith('telegram_usernames.')).map(([key, error]) => <div className="form-error" key={key}>{error}</div>)}
-                            </div>
+                            {auth.isSuperAdmin && <div className="form-group">
+                                <label className="form-label" htmlFor="attendance-employee">Attendance employee</label>
+                                <select id="attendance-employee" className="form-select" value={form.data.attendance_employee_id} onChange={e => form.setData('attendance_employee_id', e.target.value)} disabled={attendanceState === 'loading'} aria-describedby="attendance-help">
+                                    <option value="">Not linked</option>
+                                    {form.data.attendance_employee_id && !attendanceEmployees.some(employee => employee.employee_id === form.data.attendance_employee_id) && <option value={form.data.attendance_employee_id}>Current link · {form.data.attendance_employee_id}</option>}
+                                    {attendanceEmployees.map(employee => {
+                                        const assigned = users.some(user => user.id !== editUser?.id && user.attendance_employee_id === employee.employee_id);
+                                        return <option key={employee.employee_id} value={employee.employee_id} disabled={assigned}>{employee.name} · {employee.employee_id}{assigned ? ' (already linked)' : ''}</option>;
+                                    })}
+                                </select>
+                                <small id="attendance-help" className="batch-task-help">{attendanceState === 'loading' ? 'Loading attendance employees…' : attendanceState === 'error' ? 'Attendance service unavailable. Current link is preserved. Reopen this form to retry.' : 'Connect a Work Timer profile.'}</small>
+                                {form.errors.attendance_employee_id && <div className="form-error">{form.errors.attendance_employee_id}</div>}
+                            </div>}
                             <div className="form-group">
                                 <label className="form-label">{editUser ? <span data-ui-copy="copy-a0c84d1655d0">{"New Password (leave blank to keep)"}</span> : <span data-ui-copy="copy-6f53507d8cc4">{"Password"}</span>}</label>
                                 <input type="password" className="form-input" value={form.data.password}
@@ -333,10 +363,7 @@ export default function UsersIndex() {
                             </div>
                             <div className="form-group">
                                 <label className="form-label" data-ui-copy="copy-4f9e8fe8088e">Roles</label>
-                                {productionRoleId !== null && <label className="production-access-toggle">
-                                    <input type="checkbox" checked={form.data.roles.includes(productionRoleId)} onChange={() => toggleRole(productionRoleId)} />
-                                    <div><strong><Icon name="film" /><span data-ui-copy="copy-68c8d84cc0e3">Production-only access</span></strong><span data-ui-copy="copy-0e2282e3db93">Built-in permission preset: view clients and fill production forms only. Selecting this replaces other roles.</span></div>
-                                </label>}
+
                                 <div className="management-role-picker">
                                     {roles.map(role => (
                                         <button type="button" key={role.id}
@@ -348,8 +375,9 @@ export default function UsersIndex() {
                                     ))}
                                 </div>
                                 {form.errors.roles && <div className="form-error">{form.errors.roles}</div>}
-                                {productionRoleId !== null && form.data.roles.includes(productionRoleId) && <p className="batch-task-help" data-ui-copy="copy-1f4f3411d88a">Production-only account: can fill production tracking forms, but cannot access other screens or change monthly row counts.</p>}
+
                             </div>
+                            <label className="user-account-status"><span><strong>Account access</strong><small>{form.data.is_active ? 'Active · can sign in' : 'Disabled · access blocked'}</small></span><input type="checkbox" role="switch" aria-label="Account active" checked={form.data.is_active} onChange={e => form.setData('is_active', e.target.checked)}/></label>
                             {isClientRoleSelected && (
                                 <div className="form-group">
                                     <label className="form-label" data-ui-copy="copy-ab5fcd167703">Linked Client</label>
@@ -367,14 +395,7 @@ export default function UsersIndex() {
                                     {form.errors.client_id && <div className="form-error">{form.errors.client_id}</div>}
                                 </div>
                             )}
-                            <div className="form-group">
-                                <label className="management-checkbox-row">
-                                    <input type="checkbox" checked={form.data.is_active}
-                                        onChange={e => form.setData('is_active', e.target.checked)} />
-                                    <span className="form-label" style={{ marginBottom: 0 }} data-ui-copy="copy-4005a10c8378">Active</span>
-                                </label>
-                            </div>
-                            <div className="modal-actions">
+                            <div className="modal-actions">{editUser && !editUser.roles?.some(role => role.slug === 'super-admin') && <button type="button" className="btn users-delete-button" onClick={() => { setShowModal(false); handleDelete(editUser.id); }}>Delete account</button>}
                                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} data-ui-copy="copy-8d2fff6e9a13">Cancel</button>
                                 <button type="submit" className="btn btn-primary" disabled={form.processing}>
                                     {form.processing ? <span data-ui-copy="copy-b06bdf3d351c">{"Saving..."}</span> : editUser ? <span data-ui-copy="copy-2c8ac619792e">{"Update"}</span> : <span data-ui-copy="copy-e18053e48b3e">{"Create"}</span>}
@@ -393,6 +414,7 @@ export default function UsersIndex() {
                 onConfirm={executeDelete}
                 onCancel={() => setConfirmDelete(null)} data-ui-title="copy-50ab62ed4bff"
             />
+            {auth.isSuperAdmin && <WorkspaceMailSettings />}
         </AuthenticatedLayout>
     );
 }

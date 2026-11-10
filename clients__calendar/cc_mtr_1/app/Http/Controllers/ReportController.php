@@ -22,13 +22,13 @@ class ReportController extends Controller
         // Get date ranges from query or default to current month
         $startDateStr = $request->get('start_date');
         $endDateStr = $request->get('end_date');
-        
-        $startDate = $startDateStr 
-            ? Carbon::parse($startDateStr)->startOfDay() 
+
+        $startDate = $startDateStr
+            ? Carbon::parse($startDateStr)->startOfDay()
             : Carbon::now()->startOfMonth();
-            
-        $endDate = $endDateStr 
-            ? Carbon::parse($endDateStr)->endOfDay() 
+
+        $endDate = $endDateStr
+            ? Carbon::parse($endDateStr)->endOfDay()
             : Carbon::now()->endOfMonth();
 
         // Base Query - Tasks that fall within the range based on any tracked phase date.
@@ -46,7 +46,7 @@ class ReportController extends Controller
             'cgi_status',
             'status'
         )
-            ->with(['user:id,name', 'client:id,name', 'workType:id,name,color'])
+            ->with(['user:id,name,avatar', 'client:id,name', 'workType:id,name,color'])
             ->where(function ($q) use ($startDate, $endDate) {
                 $q->whereBetween('scheduled_date', [$startDate, $endDate])
                   ->orWhereBetween('prepare_date', [$startDate, $endDate])
@@ -59,6 +59,7 @@ class ReportController extends Controller
         foreach ($tasks->groupBy('user_id') as $userId => $group) {
             $employeeStats[] = [
                 'name' => $group->first()->user->name ?? 'Unassigned',
+                'avatar_url' => $group->first()->user?->avatar_url,
                 'count' => $group->count()
             ];
         }
@@ -103,6 +104,7 @@ class ReportController extends Controller
 
             $completionStats[] = [
                 'name' => $group->first()->user->name ?? 'Unassigned',
+                'avatar_url' => $group->first()->user?->avatar_url,
                 'completed' => $completedCount,
                 'pending' => $group->count() - $completedCount,
             ];
@@ -114,12 +116,12 @@ class ReportController extends Controller
         $currentDate = $startDate->copy();
         while ($currentDate->lte($endDate)) {
             $dateString = $currentDate->format('Y-m-d');
-            
+
             // Count tasks scheduled for this day
             $postCount = $tasks->filter(function($t) use ($dateString) {
                 return $t->scheduled_date && Carbon::parse($t->scheduled_date)->format('Y-m-d') === $dateString;
             })->count();
-                               
+
             $prepareCount = $tasks->filter(function($t) use ($dateString) {
                 return $t->prepare_date && Carbon::parse($t->prepare_date)->format('Y-m-d') === $dateString;
             })->count();
@@ -136,7 +138,7 @@ class ReportController extends Controller
                 'productions' => $productionCount,
                 'total' => $postCount + $prepareCount + $productionCount
             ];
-            
+
             $currentDate->addDay();
         }
 

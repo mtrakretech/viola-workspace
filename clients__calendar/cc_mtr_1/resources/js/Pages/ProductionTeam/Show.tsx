@@ -35,7 +35,7 @@ export default function ProductionClientPage() {
     return <UnsavedChangesGuard><AuthenticatedLayout title="Production Team" data-ui-title="copy-6f82541e382a"><div className="production-client-page">
         <Head title={`${client.name} - Production Team`} />
         <Link className="btn btn-ghost production-back" href={`/clients-calendar/production-team?month=${month}`}>← All production clients</Link>
-        <header className="production-client-header">
+<header className="production-client-header">
             {client.logo_url ? <img className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}
             <div className="production-client-heading"><h1>{client.name}</h1>
                 {!client.is_active && <span className="badge badge-danger" data-ui-copy="copy-de14805daada">Inactive client</span>}</div>
@@ -131,7 +131,7 @@ function ProductionEntryForm({ row, month, clientId, canFill }: { row: Productio
     return <form id={`production-row-${row.position}`} onSubmit={save} className={`production-entry${row.archived ? ' production-entry-archived' : ''}`} aria-label={`Production row ${row.position}`}>
         <div className="production-entry-heading"><h2><span data-ui-copy="copy-2646455366c5">Row </span>{String(row.position).padStart(2, '0')}</h2>
             <span className={`badge ${row.archived ? 'badge-warning' : row.version > 0 ? 'badge-success' : ''}`}>{row.archived ? <span data-ui-copy="copy-1669dad802a6">{"Archived · outside monthly plan"}</span> : row.version > 0 ? <span data-ui-copy="copy-3219511f6db3">{"Saved"}</span> : <span data-ui-copy="copy-b02e34b8f2ec">{"Not saved yet"}</span>}</span></div>
-        <fieldset disabled={disabled} className="production-entry-fields">
+         {row.editor_name && <span className="production-entry-person" title="Last updated by"><img src={row.editor_avatar || '/clients-calendar/images/user-placeholder.svg'} alt=""/>{row.editor_name}</span>}<div className="production-row-activity">{row.activity?.map((item,index) => <span key={index} className="production-entry-person"><img src="/clients-calendar/images/user-placeholder.svg" alt=""/><span>{item.actor} · {item.fields.map(field => ({recorded_at:'Date',recording_name:'XAM',notes:'Note',editing:'Edited',posted:'Posted',cancelled:'Canceled'}[field] || field)).join(', ')}</span></span>)}</div><fieldset disabled={disabled} className="production-entry-fields">
             <div className="production-entry-reference-fields">
                 <label><span className="form-label" data-ui-copy="copy-419b35251d0f">Date</span><DatePopover value={form.data.recorded_at} onChange={value => form.setData('recorded_at', value)} disabled={disabled} beforeOpen={requireName} />
                     {form.errors.recorded_at && <span className="form-error">{form.errors.recorded_at}</span>}</label>

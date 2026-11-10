@@ -1,3 +1,4 @@
+import ApprovalNotice from './components/calendar/ApprovalNotice';
 import { AppearanceRuntime, type Section } from './components/branding/SectionAppearance';
 import { ClientsCalendarIntegration } from './components/calendar/ClientsCalendarIntegration';
 import { WorkspaceAuth } from './components/calendar/WorkspaceAuth';
@@ -112,7 +113,7 @@ export default function App() {
   };
 
   // Core domain states
-  const [feedItems, setFeedItems] = useState<FeedItem[]>(INITIAL_FEED_ITEMS);
+  const [feedItems, setFeedItems] = useState<FeedItem[]>([]);
   const [clients, setClients] = useState<ViolaClient[]>(() => {
     try {
       const saved = localStorage.getItem('viola_clients');
@@ -123,12 +124,19 @@ export default function App() {
     } catch {
       // Fall back to the bundled client list if local data is unavailable.
     }
-    return VIOLA_CLIENTS;
+    return [];
   });
-  const [clientFiles, setClientFiles] = useState<ClientFile[]>(INITIAL_CLIENT_FILES);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/clients-calendar/workspace/clients').then(response => response.ok ? response.json() : null).then(data => {
+      if (!cancelled && Array.isArray(data?.clients)) setClients(data.clients);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  const [clientFiles, setClientFiles] = useState<ClientFile[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(() => {
     try { const saved = localStorage.getItem('viola_calendar_events'); if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed.filter(event => event && typeof event.id === 'string' && typeof event.title === 'string'); } } catch {}
-    return INITIAL_CALENDAR_EVENTS;
+    return [];
   });
   useEffect(() => { try { localStorage.setItem('viola_calendar_events', JSON.stringify(calendarEvents)); } catch { console.warn('Calendar changes could not be saved to browser storage.'); } }, [calendarEvents]);
   const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'spaces', 'production', 'management', 'reports']);
@@ -405,6 +413,7 @@ export default function App() {
       return (
         <ProfileView
           isDark={isDark}
+          onLogout={() => window.postMessage({ type: 'viola:signout' }, window.location.origin)}
           onToggleTheme={handleToggleTheme}
           onSetThemeMode={handleSetThemeMode}
           onOpenBrief={() => setActiveTab('social-brief')}
@@ -426,7 +435,7 @@ export default function App() {
   return (
     <>
       <AppearanceRuntime section={({feed:'dashboard',viola:'workspace','logo-brief':'logo-brief','social-brief':'social-brief','google-maps-review':'reviews','branding-presentation':'branding','monthly-report':'monthly-report','bio-link':'bio-link','font-studio':'font-studio',ai:'ai',assets:'assets',profile:'profile',inspiration:'inspiration',calendar:'calendar',production:'production','activity-log':'activity','telegram-settings':'telegram',users:'users',roles:'roles','calendar-settings':'calendar'} as Record<string,Section>)[activeTab] || 'workspace'} />
-    <WorkspaceAuth>
+    <WorkspaceAuth><ApprovalNotice onReview={() => setActiveTab('users')} />
       <div className={`h-[100dvh] w-full flex flex-col overflow-hidden ${isDark ? 'dark bg-[var(--ui-color-0345b83006,#0A0A0B)]' : 'bg-[var(--ui-color-bd97df11e6,#F6F7FB)]'}`}>
         <ScrollEnhancer />
 

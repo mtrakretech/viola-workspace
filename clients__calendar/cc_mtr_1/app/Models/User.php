@@ -25,6 +25,7 @@ class User extends Authenticatable
         'is_active',
         'client_id',
         'telegram_usernames',
+        'attendance_employee_id',
     ];
 
     protected $hidden = [

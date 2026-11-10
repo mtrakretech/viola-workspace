@@ -41,6 +41,7 @@ class UserController extends Controller
             'is_active' => $validated['is_active'] ?? true,
             'client_id' => $validated['client_id'] ?? null,
             'telegram_usernames' => $validated['telegram_usernames'] ?? [],
+            'attendance_employee_id' => $validated['attendance_employee_id'] ?? null,
         ]);
 
         if (!empty($validated['avatar'])) {
@@ -70,6 +71,7 @@ class UserController extends Controller
             $updateData['email_verified_at'] = now();
         }
 
+        if (!empty($updateData['is_active'])) { $user->signup_pending = false; $user->save(); }
         $user->update($updateData);
 
         if ($avatar) {
@@ -105,6 +107,13 @@ class UserController extends Controller
             'client_id' => $request->filled('client_id') ? (int) $request->input('client_id') : null,
         ]);
 
+        if ($request->exists('attendance_employee_id')) {
+            $employeeId = $request->input('attendance_employee_id');
+            $employeeId = $employeeId === '' ? null : $employeeId;
+            abort_unless($request->user()->isSuperAdmin() || $employeeId === $user?->attendance_employee_id, 403);
+            $request->merge(['attendance_employee_id' => $employeeId]);
+        }
+
         $validated = $request->validate([
             'name' => [$user ? 'sometimes' : 'required', 'string', 'max:255'],
             'email' => [
@@ -123,7 +132,19 @@ class UserController extends Controller
             'telegram_usernames' => 'sometimes|array|max:10',
             'telegram_usernames.*' => ['string', 'regex:/^@[A-Za-z][A-Za-z0-9_]{4,31}$/', 'distinct'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'attendance_employee_id' => ['sometimes', 'nullable', 'string', 'max:100', Rule::unique('users', 'attendance_employee_id')->ignore($user?->id)],
         ]);
+
+        if (isset($validated['attendance_employee_id']) && $validated['attendance_employee_id'] !== $user?->attendance_employee_id) {
+            try {
+                $attendance = app(\App\Services\Attendance::class)->fetch();
+            } catch (\Throwable $e) {
+                throw ValidationException::withMessages(['attendance_employee_id' => 'Attendance service unavailable. The link was not changed. Try again.']);
+            }
+            if (!collect($attendance['employees'])->contains(fn ($employee) => $employee['employee_id'] === $validated['attendance_employee_id'])) {
+                throw ValidationException::withMessages(['attendance_employee_id' => 'Select an existing attendance employee.']);
+            }
+        }
 
         $roleIds = array_key_exists('roles', $validated)
             ? ($validated['roles'] ?? [])
@@ -155,6 +176,11 @@ class UserController extends Controller
         }
 
         $validated['client_id'] = $hasClientRole ? $linkedClientId : null;
+
+        $attendanceId = array_key_exists('attendance_employee_id', $validated) ? $validated['attendance_employee_id'] : $user?->attendance_employee_id;
+        if ($hasClientRole && $attendanceId !== null) {
+            throw ValidationException::withMessages(['attendance_employee_id' => 'Client accounts cannot be linked to attendance employees. Unlink attendance first.']);
+        }
 
         return $validated;
     }

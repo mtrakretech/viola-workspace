@@ -1584,16 +1584,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             </div>
 
-            <div className="space-y-2 rounded-2xl border border-zinc-200/60 dark:border-zinc-800/60 p-3.5">
-              <div className="flex items-center justify-between gap-3">
-                <h4 className="text-xs font-bold text-zinc-900 dark:text-white" data-ui-copy="copy-62cd6be4e1fd">Profile background</h4>
-                <button type="button" onClick={() => bannerInputRef.current?.click()} className="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-200/70 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold transition-colors" data-ui-copy="copy-af862e45fd7d">
-                  Upload image
-                </button>
-              </div>
-
-            </div>
-
             {profileError && <p role="alert" className="text-xs text-rose-500">{profileError}</p>}
             {/* Quick Avatar Row */}
             <div className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60">
@@ -1616,6 +1606,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                data-ui-copy="copy-b3553a85a37b">
                 Change Photo
               </button>
+            </div>
+
+            <div className="space-y-2 rounded-2xl border border-zinc-200/60 dark:border-zinc-800/60 p-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <h4 className="text-xs font-bold text-zinc-900 dark:text-white" data-ui-copy="copy-62cd6be4e1fd">Profile background</h4>
+                <button type="button" onClick={() => bannerInputRef.current?.click()} className="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-200/70 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold transition-colors" data-ui-copy="copy-af862e45fd7d">
+                  Upload image
+                </button>
+              </div>
+
             </div>
 
             {/* Editable Form Inputs */}

@@ -151,7 +151,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search or Ask"
             aria-label="Search or Ask"
-            className="relative z-10 min-w-0 flex-1 bg-transparent text-sm font-normal tracking-tight text-white outline-none placeholder:text-zinc-400" data-ui-aria-label="copy-f3f9235fc655" data-ui-placeholder="copy-699545701463"
+            className="relative z-10 min-w-0 flex-1 bg-transparent text-base sm:text-sm font-normal tracking-tight text-white outline-none placeholder:text-zinc-400" data-ui-aria-label="copy-f3f9235fc655" data-ui-placeholder="copy-699545701463"
           />
           {query && (
             <button

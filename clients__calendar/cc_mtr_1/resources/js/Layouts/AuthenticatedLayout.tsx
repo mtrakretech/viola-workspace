@@ -167,10 +167,10 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                         <h2 className="topbar-title">{title || header}</h2>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <button type="button" onClick={signOut} disabled={signingOut} className="btn btn-ghost btn-sm"
+                        {title !== 'Spaces' && <button type="button" onClick={signOut} disabled={signingOut} className="btn btn-ghost btn-sm"
                             style={{ color: 'var(--color-text-muted)' }}>
                             {signingOut ? <span data-ui-copy="copy-737521a8b49c">{"Signing Out…"}</span> : <span data-ui-copy="copy-a65788214c8a">{"Sign Out"}</span>}
-                        </button>
+                        </button>}
                     </div>
                 </header>
 

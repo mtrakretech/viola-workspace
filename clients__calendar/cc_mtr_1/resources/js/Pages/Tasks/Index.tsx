@@ -111,10 +111,13 @@ export default function TasksIndex() {
     };
 
     const openActionModal = (task: Task, type: TaskActionType) => {
-        setActionTask(task);
-        setActionType(type);
-        setActionNotes(task.notes || '');
-        setShowNotesModal(true);
+        const payload = { notes: task.notes || '' };
+        const options = { preserveScroll: true };
+        const base = '/clients-calendar/tasks/' + task.id;
+        if (type === 'prepare') router.post(base + '/prepare', payload, options);
+        else if (type === 'production') router.post(base + '/produce', payload, options);
+        else if (type === 'cgi') router.post(base + '/cgi', payload, options);
+        else router.put(base + '/complete', payload, options);
     };
 
     const closeActionModal = () => {
@@ -235,7 +238,7 @@ export default function TasksIndex() {
                                     </div>
                                 </td>
                                 <td>{renderTaskDateCell(task, activePhase)}</td>
-                                {auth.isSuperAdmin && <td>{task.user?.name || '—'}</td>}
+                                {auth.isSuperAdmin && <td>{task.user ? <span className="calendar-task-employee"><img src={task.user.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{task.user.name}</span></span> : '—'}</td>}
                                 <td>{renderTaskStatusCell(task, activePhase)}</td>
                                 <td style={{ maxWidth: '220px' }}>
                                     <span className="truncate" style={{ display: 'block' }}>{task.notes || '—'}</span>
@@ -279,7 +282,7 @@ export default function TasksIndex() {
                     <div className="task-mobile-fields">
                         <div><span className="management-mobile-card-label" data-ui-copy="copy-0c53e8aaec63">Dates</span>{renderTaskDateCell(task, activePhase)}</div>
                         <div><span className="management-mobile-card-label" data-ui-copy="copy-3911314d0171">Status</span>{renderTaskStatusCell(task, activePhase)}</div>
-                        {auth.isSuperAdmin && <div><span className="management-mobile-card-label" data-ui-copy="copy-5aa224135223">Employee</span><p>{task.user?.name || '—'}</p></div>}
+                        {auth.isSuperAdmin && <div><span className="management-mobile-card-label" data-ui-copy="copy-5aa224135223">Employee</span><p>{task.user ? <span className="calendar-task-employee"><img src={task.user.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{task.user.name}</span></span> : '—'}</p></div>}
                     </div>
                     {task.notes && <p className="task-mobile-notes">{task.notes}</p>}
                     <div className="management-action-row">

@@ -8,6 +8,7 @@ export interface User {
     is_active: boolean;
     client_id?: number | null;
     telegram_usernames?: string[];
+    attendance_employee_id?: string | null;
     client?: Client | null;
     roles?: Role[];
     permissions?: Permission[];

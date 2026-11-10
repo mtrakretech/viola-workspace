@@ -38,7 +38,7 @@ class ProductionTeamController extends Controller
             ->where(fn ($q) => $q->whereBetween('month', [$firstMonth, $lastMonth])
                 ->orWhereHas('entries', fn ($entries) => $entries->whereDate('recorded_at', '>=', $startDate)->whereDate('recorded_at', '<=', $endDate)))
             ->with(['entries' => fn ($entries) => $entries->whereDate('recorded_at', '>=', $startDate)
-                ->whereDate('recorded_at', '<=', $endDate)->with('editor:id,name')])->get()->groupBy('client_id');
+                ->whereDate('recorded_at', '<=', $endDate)->with('editor:id,name,avatar')])->get()->groupBy('client_id');
         $targets = ClientMonthlyTarget::whereBetween('month', [$firstMonth, $lastMonth])->get()->groupBy('client_id');
         $allClients = Client::query()->orderBy('name')->get()->keyBy('id');
         $pendingEntries = fn ($query) => $query->where('editing', false)->where('cancelled', false)
@@ -54,6 +54,7 @@ class ProductionTeamController extends Controller
                     ?? $allTargets->get($client->id, collect())->firstWhere('month', $plan->month)?->reels ?? $client->monthly_reels;
                 return $plan->entries->filter(fn ($entry) => $entry->position <= $rowCount && trim((string) $entry->recording_name) !== '')
                     ->map(fn ($entry) => [
+                        'editor_name' => $entry->editor?->name, 'editor_avatar' => $entry->editor?->avatar_url,
                         'client_id' => $client->id, 'client_name' => $client->name, 'logo_url' => $logoUrls->get($client->id),
                         'month' => $plan->month, 'position' => $entry->position,
                         'date' => $entry->recorded_at?->toDateString(), 'recording_name' => $entry->recording_name, 'notes' => $entry->notes,
@@ -126,7 +127,7 @@ class ProductionTeamController extends Controller
     {
         $month = $this->month($request);
         $allXams = ProductionPlan::query()->where('client_id', $client->id)
-            ->with('entries.editor:id,name')->get()->flatMap(function ($plan) {
+            ->with('entries.editor:id,name,avatar')->get()->flatMap(function ($plan) {
                 $rowCount = $plan->rowCount();
                 $archivedIndexes = $plan->entries->filter(fn ($entry) => $entry->position > $rowCount)
                     ->sortBy('position')->values()->mapWithKeys(fn ($entry, $index) => [$entry->id => $index]);
@@ -169,10 +170,10 @@ class ProductionTeamController extends Controller
         $page = min((int) $request->input('page', 1), $pageCount);
         $start = ($page - 1) * 20 + 1;
         $end = min($page * 20, $count);
-        $saved = $plan?->entries()->with('editor:id,name')->whereBetween('position', [$start, $end])->get()->keyBy('position') ?? collect();
+        $saved = $plan?->entries()->with('editor:id,name,avatar')->whereBetween('position', [$start, $end])->get()->keyBy('position') ?? collect();
         $positions = $start <= $end ? range($start, $end) : [];
         $archivedOffset = max(0, ($page - 1) * 20 - $count);
-        $archivedEntries = $plan?->entries()->with('editor:id,name')->where('position', '>', $count)->orderBy('position')
+        $archivedEntries = $plan?->entries()->with('editor:id,name,avatar')->where('position', '>', $count)->orderBy('position')
             ->offset($archivedOffset)->limit(20 - count($positions))->get() ?? collect();
         foreach ($archivedEntries as $entry) {
             $positions[] = $entry->position;
@@ -191,6 +192,8 @@ class ProductionTeamController extends Controller
                 'notes' => $entry?->notes ?? '', 'version' => $entry?->version ?? 0,
                 'archived' => $position > $count,
                 'editor_name' => $entry?->editor?->name,
+                'editor_avatar' => $entry?->editor?->avatar_url,
+                'activity' => $entry ? DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->orderByDesc('id')->limit(12)->get()->map(fn ($item) => ['actor' => $item->actor, 'fields' => array_keys(json_decode($item->changes, true) ?: []), 'at' => (string) $item->created_at])->all() : [],
                 'saved_at' => $entry?->updated_at?->format('Y-m-d H:i'),
             ];
         }

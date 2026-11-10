@@ -390,7 +390,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                           exit={{ opacity: 0 }}
                           className="p-3 rounded-xl bg-white/10 border border-white/20 text-xs sm:text-sm text-white leading-relaxed font-light text-center"
                         >
-                          ⚡ {challengeFeedback}
+                          {challengeFeedback}
                         </motion.div>
                       )}
                     </AnimatePresence>

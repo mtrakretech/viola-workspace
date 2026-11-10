@@ -2597,6 +2597,7 @@ tr:hover td {
 
 .calendar-day-logo-grid {
     display: grid;
+    grid-auto-rows: minmax(0, 1fr);
     width: 100%;
     min-height: 0;
     flex: 1;
@@ -2643,6 +2644,7 @@ tr:hover td {
     position: relative;
     width: var(--calendar-day-logo-width);
     height: var(--calendar-day-logo-height);
+    max-height: 100%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -5574,3 +5576,96 @@ input[type="file"]::file-selector-button:hover {
 
 .calendar-space-image{display:inline-flex;vertical-align:top;margin:4px 8px 4px 0;border-radius:10px;overflow:hidden;border:1px solid var(--color-border,#34313c);background:#101014}.calendar-space-image img{display:block;width:120px;height:100px;object-fit:cover}.calendar-space-image:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px}
 @media screen { .page-content-calendar-focus { padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px)); } }
+/* Scoped administration layout; existing workspace forms remain unchanged. */
+.workspace-mail-admin { width: 100%; max-width: 1100px; margin: 0 auto 24px; padding: clamp(16px, 3vw, 32px); min-width: 0; }
+.workspace-mail-admin summary { cursor: pointer; padding: 10px 0; font-size: 17px; font-weight: 700; list-style-position: inside; }
+.workspace-mail-admin > div { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px !important; }
+.workspace-mail-admin label { display: flex; flex-direction: column; gap: 9px; min-width: 0; font-size: 13px; font-weight: 600; }
+.workspace-mail-admin input:not([type=radio]), .workspace-mail-admin select, .workspace-mail-admin textarea { width: 100%; max-width: 100%; margin: 0; min-height: 44px; }
+.workspace-mail-admin small { font-weight: 400; color: var(--color-text-secondary); line-height: 1.6; }
+.workspace-mail-admin p, .workspace-mail-admin h3, .workspace-mail-admin fieldset { grid-column: 1 / -1; }
+.workspace-mail-admin fieldset { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; padding: 20px !important; }
+.workspace-mail-admin fieldset label:first-child { flex-direction: row; align-items: center; }
+.workspace-mail-admin fieldset label:first-child, .workspace-mail-admin fieldset label:last-child { grid-column: 1 / -1; }
+.workspace-mail-admin .btn { min-height: 44px; width: fit-content; max-width: 100%; }
+.workspace-mail-admin [role=status] { padding: 12px; border-radius: 10px; background: var(--color-bg-input); overflow-wrap: anywhere; }
+@media(max-width: 640px) { .workspace-mail-admin > div, .workspace-mail-admin fieldset { grid-template-columns: minmax(0,1fr); } .workspace-mail-admin .btn { width: 100%; } }
+.users-approval-section { margin: 24px 0 32px; padding: 24px; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-bg-card-solid); }
+.users-section-title h2,.users-directory-toolbar h2 { font-size: 18px; font-weight: 650; letter-spacing: -.025em; }
+.users-section-title p,.users-directory-toolbar p { margin-top: 6px; font-size: 12px; color: var(--color-text-secondary); }
+.users-request-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-left: 8px; border-radius: 99px; background: #ef44441a; color: #fb7185; font-size: 12px; }
+.users-approval-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); gap: 12px; margin-top: 20px; }
+.users-approval-card { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid var(--color-border); border-radius: 14px; min-width: 0; }
+.users-approval-card > div { flex: 1; min-width: 0; }
+.users-approval-card h3 { font-size: 14px; font-weight: 650; }
+.users-approval-card p { font-size: 12px; overflow-wrap: anywhere; color: var(--color-text-secondary); margin: 4px 0; }
+.users-approval-card small { font-size: 10px; color: #d4b985; }
+.users-pending-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; flex-shrink: 0; }
+.users-empty { padding-top: 20px; color: var(--color-text-secondary); font-size: 13px; }
+.users-directory-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; }
+.users-directory-toolbar > div { flex: 1; min-width: 180px; }
+.users-directory-toolbar input { width: min(100%,280px); margin: 0; }
+.users-directory-toolbar select { width: 150px; margin: 0; }
+@media(max-width:600px) { .users-approval-section { padding: 18px; } .users-approval-card { flex-wrap: wrap; } .users-approval-card .btn { margin-left: 21px; } .users-directory-toolbar input,.users-directory-toolbar select { width: 100%; } }
+.workspace-mail-admin { max-width: none; padding: 0; margin: 28px 0; border-radius: 20px; background: var(--color-bg-card-solid); box-shadow: none; overflow: hidden; }
+.workspace-mail-admin summary { display: flex; align-items: center; gap: 14px; padding: 22px 24px; list-style: none; }
+.workspace-mail-admin summary::-webkit-details-marker { display: none; }
+.mail-summary-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--color-primary-light); background: #f4e8be0a; font-size: 20px; }
+.workspace-mail-admin summary strong { display: block; font-size: 15px; font-weight: 600; }
+.workspace-mail-admin summary small { display: block; margin-top: 3px; font-size: 12px; }
+.mail-summary-chevron { margin-left: auto; color: var(--color-text-secondary); transition: transform .2s; }
+.workspace-mail-admin[open] .mail-summary-chevron { transform: rotate(180deg); }
+.workspace-mail-admin > .mail-settings-body { display: block !important; border-top: 1px solid var(--color-border); }
+.mail-settings-tabs { display: flex; gap: 6px; padding: 16px 24px 0; flex-wrap: wrap; }
+.mail-settings-tabs button { padding: 9px 14px; border-radius: 9px; font-size: 12px; color: var(--color-text-secondary); background: transparent; min-height: 40px; }
+.mail-settings-tabs button[aria-pressed=true] { background: #f4e8be12; color: var(--color-primary-light); }
+.mail-settings-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; padding: 20px 24px 28px; max-width: 960px; }
+.mail-settings-intro { font-size: 12px; color: var(--color-text-secondary); }
+.mail-settings-fields label { font-weight: 500; font-size: 12px; }
+.mail-settings-fields input,.mail-settings-fields textarea,.mail-settings-fields select { background: #ffffff03; border-radius: 10px; }
+.mail-settings-fields fieldset { background: #ffffff02; border-color: var(--color-border) !important; }
+.mail-settings-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--color-border); }
+.mail-settings-footer > span { font-size: 11px; color: var(--color-text-secondary); }
+.mail-settings-footer .btn { min-width: 130px; }
+@media(max-width:640px) { .mail-settings-fields { grid-template-columns: minmax(0,1fr); padding: 18px; } .mail-settings-tabs { padding: 12px 12px 0; } .workspace-mail-admin summary { padding: 18px; } }
+.workspace-user-modal { width: min(720px,calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0 !important; border-radius: 22px; border: 1px solid var(--color-border); background: var(--color-bg-card-solid); overflow-y: auto; box-shadow: 0 24px 100px #0006; }
+.workspace-user-modal > h2,.workspace-user-modal > h3,.workspace-user-modal .modal-title { padding: 24px 28px 0; font-size: 19px; letter-spacing: -.03em; }
+.workspace-user-modal form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; padding: 24px 28px 0; }
+.workspace-user-modal .form-group { margin: 0; min-width: 0; }
+.workspace-user-modal .form-label { font-size: 12px; font-weight: 500; margin-bottom: 8px; }
+.workspace-user-modal .form-input,.workspace-user-modal .form-select { margin: 0; min-height: 44px; background: #ffffff03; border-radius: 10px; }
+.workspace-user-modal .batch-task-help { display: block; margin-top: 8px; font-size: 11px; line-height: 1.6; }
+.workspace-user-modal .user-avatar-editor,.workspace-user-modal .form-group:has(.management-role-picker),.workspace-user-modal .modal-actions { grid-column: 1 / -1; }
+.workspace-user-modal .user-avatar-editor { padding: 16px; border: 1px solid var(--color-border); border-radius: 14px; margin: 0; }
+.workspace-user-modal .user-avatar-editor-preview { background: #292832; box-shadow: none; width: 56px; height: 56px; }
+.workspace-user-modal input[type=file]::file-selector-button { border: 0; border-radius: 7px; padding: 8px 12px; background: #ffffff0a; color: inherit; margin-right: 10px; }
+.workspace-user-modal .modal-actions { position: sticky; bottom: 0; background: var(--color-bg-card-solid); margin: 0 -28px; padding: 16px 28px; border-top: 1px solid var(--color-border); z-index: 1; }
+.workspace-user-modal .management-role-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.workspace-user-modal .management-role-picker .btn { border-radius: 99px; font-size: 11px; font-weight: 500; }
+.users-approval-card .users-review-button { background: #f4e8be0a; color: var(--color-primary-light); border: 1px solid #f4e8be25; border-radius: 99px; padding: 9px 18px; font-size: 12px; }
+.management-user-cell .sidebar-user-avatar:has(img) { background: #292832; box-shadow: none; overflow: hidden; }
+@media(max-width:600px) { .workspace-user-modal form { grid-template-columns: minmax(0,1fr); padding: 20px 18px 0; } .workspace-user-modal .modal-actions { margin: 0 -18px; padding: 14px 18px; } .workspace-user-modal { max-height: calc(100dvh - 24px); } }
+.workspace-user-modal .modal-actions { background: var(--color-bg-card-solid, #15111d) !important; border-top: 1px solid var(--color-border); display: flex; justify-content: flex-end; gap: 10px; box-shadow: 0 -8px 24px #00000010; }
+.workspace-user-modal .modal-actions .btn { min-height: 44px; min-width: 96px; border-radius: 11px; font-size: 13px; font-weight: 600; box-shadow: none; }
+.workspace-user-modal .modal-actions .btn-secondary { background: transparent; color: var(--color-text-secondary); border: 1px solid var(--color-border); }
+.workspace-user-modal .modal-actions .btn-secondary:hover { background: #ffffff06; color: var(--color-text-primary); }
+.workspace-user-modal .modal-actions .btn-primary { background: var(--workspace-primary, #f4e8be); color: #211b10; border: 1px solid transparent; }
+.workspace-user-modal .modal-actions .btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+.users-group-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 22px; border-bottom: 1px solid var(--color-border); padding-bottom: 12px; }
+.users-group-tabs button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 16px; border-radius: 10px; font-size: 13px; color: var(--color-text-secondary); background: transparent; }
+.users-group-tabs button[aria-pressed=true] { background: #f4e8be0d; color: var(--color-primary-light); }
+.users-group-tabs span { padding: 2px 7px; border-radius: 99px; background: #ffffff07; font-size: 11px; }
+.users-group-tabs button:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
+.workspace-user-modal .user-account-status { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px; border: 1px solid var(--color-border); border-radius: 14px; background: #ffffff03; cursor: pointer; }
+.user-account-status strong { display: block; font-size: 13px; font-weight: 600; }
+.user-account-status small { display: block; margin-top: 5px; font-size: 11px; color: var(--color-text-secondary); }
+.user-account-status input { appearance: none; width: 42px; height: 24px; border-radius: 99px; background: #ffffff20; position: relative; cursor: pointer; flex-shrink: 0; transition: background .2s; }
+.user-account-status input::after { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.user-account-status input:checked { background: #bda46c; }
+.user-account-status input:checked::after { transform: translateX(18px); }
+.user-account-status input:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 4px; }
+@media(prefers-reduced-motion:reduce) { .user-account-status input,.user-account-status input::after { transition: none; } }
+
+/* Hide scrollbar chrome without disabling scrolling. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }

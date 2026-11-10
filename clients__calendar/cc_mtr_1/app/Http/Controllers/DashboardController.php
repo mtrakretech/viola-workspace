@@ -25,6 +25,7 @@ class DashboardController extends Controller
         $baseQuery = $this->buildTaskQueryForUser($user);
 
         $eagerLoad = [
+            'user:id,name,avatar',
             'client:id,name,main_logo_path,prepare_logo_path,post_logo_path,production_logo_path,cgi_logo_path',
             'workType:id,name,slug,color,prepare_bg_color,post_bg_color',
         ];

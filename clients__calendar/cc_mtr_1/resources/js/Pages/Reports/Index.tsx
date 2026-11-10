@@ -42,7 +42,7 @@ interface ReportProps extends PageProps {
     totalTasks: number;
     completedTasks: number;
     stats: {
-        employees: { name: string; count: number }[];
+        employees: { name: string; count: number; avatar_url?: string }[];
         clients: { name: string; count: number }[];
         workTypes: { name: string; color: string; count: number }[];
         phases: { name: string; count: number }[];
@@ -179,6 +179,8 @@ export default function ReportsIndex() {
     const commonOptions = {
         responsive: true,
         maintainAspectRatio: false,
+        animation: false as const,
+        resizeDelay: 120,
         plugins: {
             legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB') } },
         },
@@ -192,6 +194,8 @@ export default function ReportsIndex() {
     const circularOptions = {
         responsive: true,
         maintainAspectRatio: false,
+        animation: false as const,
+        resizeDelay: 120,
         plugins: {
             legend: { position: 'bottom' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB') } },
         }
@@ -200,6 +204,8 @@ export default function ReportsIndex() {
     const radarOptions = {
         responsive: true,
         maintainAspectRatio: false,
+        animation: false as const,
+        resizeDelay: 120,
         scales: {
             r: {
                 angleLines: { color: chartColor('--ui-color-d371ff6396', 'rgba(255, 255, 255, 0.1)') },
@@ -260,8 +266,7 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-18ea90731c72">Tasks per Employee</h3>
                     <div className="reports-chart-canvas">
-                        <Bar options={commonOptions} data={employeeData} />
-                    </div>
+                        <Bar options={commonOptions} data={employeeData} /></div><div className="report-employee-people">{stats.employees.map(employee => <span key={employee.name} className="calendar-task-employee"><img src={employee.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{employee.name}</span></span>)}</div>
                 </div>
 
                 {/* 6. Line Chart */}

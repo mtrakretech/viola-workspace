@@ -55,7 +55,7 @@ class TaskController extends Controller
             ->with([
                 'client:id,name,main_logo_path,prepare_logo_path,post_logo_path,production_logo_path,cgi_logo_path',
                 'workType:id,name,slug,color,prepare_bg_color,post_bg_color',
-                'user:id,name',
+                'user:id,name,avatar',
                 'creator:id,name',
             ]);
 

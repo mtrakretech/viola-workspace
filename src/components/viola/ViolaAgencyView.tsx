@@ -123,29 +123,23 @@ const STUDIO_TOOLS: StudioTool[] = [
   { id: 'password-manager', title: 'Password Manager', description: 'Keep agency and client account access organized', icon: KeyRound, fields: [] },
 ];
 
-const formatWorkTimer = (totalSeconds: number) => {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-    : `${minutes}:${String(seconds).padStart(2, '0')}`;
-};
+const formatWorkTimer = (seconds: number) => Math.floor(seconds / 3600) + 'h ' + String(Math.floor(seconds % 3600 / 60)).padStart(2, '0') + 'm';
 
-type WorkspaceCard = { id: string; title: string; description: string; count?: string; icon: React.ElementType; onClick: () => void };
+type AttendanceToday = { state: 'ready'; seconds: number; estimated: boolean; date: string } | { state: 'unlinked'; date: string } | { state: 'missing'; date: string };
+type WorkspaceCard = { id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void };
 
-function SortableWorkspaceCard({ card, timerRunning, timerSeconds }: { card: WorkspaceCard; timerRunning: boolean; timerSeconds: number }) {
+function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   const Icon = card.icon;
+  const CardElement = card.onClick ? 'button' : 'div';
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`relative rounded-2xl ${isDragging ? 'opacity-70 shadow-xl' : ''}`}>
-      <button type="button" onClick={card.onClick} aria-pressed={card.id === 'Work Timer' ? timerRunning : undefined}
-        aria-label={card.id === 'Work Timer' ? `${timerRunning ? 'Pause' : 'Start'} work timer, ${formatWorkTimer(timerSeconds)}` : card.title}
-        className="w-full h-full bg-white dark:bg-[var(--ui-color-33ca933de9,#171221)] hover:bg-zinc-50 dark:hover:bg-[var(--ui-color-4daa8717e6,#1F182C)] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-colors group flex flex-col justify-between min-h-[140px] cursor-pointer shadow-xs">
+      <CardElement {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })}
+        className={'w-full h-full bg-white dark:bg-[var(--ui-color-33ca933de9,#171221)] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-colors group flex flex-col justify-between min-h-[140px] shadow-xs ' + (card.onClick ? 'hover:bg-zinc-50 dark:hover:bg-[var(--ui-color-4daa8717e6,#1F182C)] cursor-pointer' : 'cursor-default')}>
         <div className="w-10 h-10 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/50 dark:border-[var(--workspace-primary,#f4e8be)]/20 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]"><Icon size={19} /></div>
-        <div className="w-full"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-label={card.title}>{card.title}</h3><ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" /></div>
+        <div className="w-full"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-label={card.title}>{card.title}</h3>{card.onClick && <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" />}</div>
           <div className="flex items-center justify-between gap-2 mt-0.5"><p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate" data-ui-label={card.description}>{card.description}</p>{card.count && <span className="text-[10px] font-mono text-zinc-400 shrink-0">{card.count}</span>}</div></div>
-      </button>
+      </CardElement>
       <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`Reorder ${card.title}`} title="Drag to reorder" className="absolute top-3 right-3 p-2 rounded-lg text-zinc-400 hover:text-amber-700 dark:hover:text-[var(--workspace-primary,#f4e8be)] hover:bg-black/5 dark:hover:bg-white/10 cursor-grab active:cursor-grabbing touch-none" data-ui-title="copy-9cc895dfba53"><GripVertical size={18} /></button>
     </div>
   );
@@ -198,14 +192,27 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   // Packages billing toggle (monthly vs annual)
   const [isAnnual, setIsAnnual] = useState(false);
-  const [isWorkTimerRunning, setIsWorkTimerRunning] = useState(false);
-  const [workTimerSeconds, setWorkTimerSeconds] = useState(0);
-
+  const [attendance, setAttendance] = useState<AttendanceToday | null>(null);
+  const [attendanceError, setAttendanceError] = useState(false);
   useEffect(() => {
-    if (!isWorkTimerRunning) return;
-    const timer = window.setInterval(() => setWorkTimerSeconds((seconds) => seconds + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [isWorkTimerRunning]);
+    let active = true;
+    let pending = false;
+    const refresh = async () => {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const data = await workspaceRequest('attendance/today');
+        if (active) { setAttendance(data); setAttendanceError(false); }
+      } catch { if (active) setAttendanceError(true); }
+      finally { pending = false; }
+    };
+    void refresh();
+    const interval = window.setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => { active = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh); };
+  }, []);
+  const attendanceDescription = attendanceError ? 'Attendance unavailable · retrying' : !attendance ? 'Loading attendance…' : attendance.state === 'unlinked' ? 'Ask an admin to link your attendance' : attendance.state === 'missing' ? 'Employee not found · contact admin' : attendance.estimated ? 'Today · excluding breaks · estimated' : 'Today · excluding breaks';
 
   // Job application toast
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
@@ -213,7 +220,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { title: 'Inspiration', description: 'Creative references and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Browse Viola links and social channels', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and creative assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
-    { title: 'Work Timer', description: isWorkTimerRunning ? 'Timer running · tap to pause' : 'Track time spent on studio work', count: formatWorkTimer(workTimerSeconds), icon: TimerIcon, onClick: () => setIsWorkTimerRunning((running) => !running) },
+    { title: 'Work Timer', description: attendanceDescription, count: !attendanceError && attendance?.state === 'ready' ? formatWorkTimer(attendance.seconds) : '—', detail: 'Asia/Baghdad · Refreshes every minute. Device sync may lag about 10 minutes. Open shifts are estimates, not proof of presence.', icon: TimerIcon },
   ];
   const [cardOrder, setCardOrder] = useState<string[]>([]);
   const [orderReady, setOrderReady] = useState(false);
@@ -318,7 +325,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
           {orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={sortedCards.map(card => card.id)} strategy={rectSortingStrategy}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
-                {sortedCards.map(card => <SortableWorkspaceCard key={card.id} card={card} timerRunning={isWorkTimerRunning} timerSeconds={workTimerSeconds} />)}
+                {sortedCards.map(card => <SortableWorkspaceCard key={card.id} card={card} />)}
               </div>
             </SortableContext>
           </DndContext>}

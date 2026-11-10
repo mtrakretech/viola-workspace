@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class WorkspaceAttendanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixture(): array
+    {
+        return [
+            'timezone' => 'Asia/Baghdad',
+            'employees' => [['employee_id' => '00000001', 'name' => 'Worker'], ['employee_id' => '1', 'name' => 'Another worker']],
+            'records' => [
+                ['employee_id' => '00000001', 'date' => '2026-11-10', 'seconds' => 7200, 'status' => 'Manually corrected', 'verified_overtime_seconds' => 600],
+                ['employee_id' => '1', 'date' => '2026-11-10', 'seconds' => 32000, 'status' => 'Checked in'],
+                ['employee_id' => '00000001', 'date' => '2026-11-09', 'seconds' => 8000, 'status' => 'Checked out'],
+            ],
+            'punches' => [['private' => 'must not reach browser']],
+        ];
+    }
+
+    private function admin(): User
+    {
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->roles()->attach(Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
+        return $admin;
+    }
+
+    public function test_today_uses_baghdad_date_exact_string_id_and_corrected_seconds_only(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-09T22:30:00Z'));
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($this->fixture())]);
+        $user = User::factory()->create(['is_active' => true, 'attendance_employee_id' => '00000001']);
+        $this->actingAs($user)->getJson('/workspace/attendance/today?employee_id=1')
+            ->assertOk()->assertJsonPath('date', '2026-11-10')->assertJsonPath('seconds', 7200)
+            ->assertJsonPath('estimated', false)->assertJsonMissingPath('employees')->assertJsonMissingPath('punches')
+            ->assertJsonMissingPath('records')->assertHeader('Cache-Control', 'no-store, private');
+        $user->update(['attendance_employee_id' => '1']);
+        $this->getJson('/workspace/attendance/today')->assertJsonPath('seconds', 32000)->assertJsonPath('estimated', true);
+    }
+
+    public function test_guests_inactive_clients_and_staff_cannot_read_roster(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake();
+        $this->getJson('/workspace/attendance/today')->assertUnauthorized();
+        $this->getJson('/workspace/attendance/employees')->assertUnauthorized();
+        $staff = User::factory()->create(['is_active' => true]);
+        $this->actingAs($staff)->getJson('/workspace/attendance/employees')->assertForbidden();
+        $staff->roles()->attach(Role::firstOrCreate(['slug' => 'client'], ['name' => 'Client']));
+        $this->getJson('/workspace/attendance/today')->assertForbidden();
+        $inactive = User::factory()->create(['is_active' => false]);
+        $this->actingAs($inactive)->getJson('/workspace/attendance/today')->assertUnauthorized();
+        Http::assertNothingSent();
+    }
+
+    public function test_unlinked_empty_missing_and_upstream_failures_are_distinct(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-10T12:00:00Z'));
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake();
+        $user = User::factory()->create(['is_active' => true]);
+        $this->actingAs($user)->getJson('/workspace/attendance/today')->assertJsonPath('state', 'unlinked')->assertJsonMissingPath('seconds');
+        Http::assertNothingSent();
+        $user->update(['attendance_employee_id' => '00000001']);
+        $data = $this->fixture();
+        $data['records'] = [];
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($data)]);
+        $this->getJson('/workspace/attendance/today')->assertJsonPath('seconds', 0)->assertJsonPath('estimated', false);
+        $user->update(['attendance_employee_id' => 'deleted']);
+        $this->getJson('/workspace/attendance/today')->assertJsonPath('state', 'missing')->assertJsonMissingPath('seconds');
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response([], 503)]);
+        $this->getJson('/workspace/attendance/today')->assertStatus(502)->assertJsonMissingPath('seconds');
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response(['timezone' => 'UTC'])]);
+        $this->getJson('/workspace/attendance/today')->assertStatus(502);
+    }
+
+    public function test_only_admin_can_link_valid_unique_employees_and_unlink(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($this->fixture())]);
+        $admin = $this->admin();
+        $worker = User::factory()->create(['is_active' => true]);
+        $this->actingAs($admin)->getJson('/workspace/attendance/employees')->assertExactJson(['employees' => $this->fixture()['employees']]);
+        $this->putJson('/users/'.$worker->id, ['attendance_employee_id' => '00000001'])->assertRedirect();
+        $this->assertSame('00000001', $worker->fresh()->attendance_employee_id);
+        $other = User::factory()->create(['is_active' => true]);
+        $this->putJson('/users/'.$other->id, ['attendance_employee_id' => '00000001'])->assertUnprocessable();
+        $this->putJson('/users/'.$worker->id, ['attendance_employee_id' => 'unknown'])->assertUnprocessable();
+        $this->putJson('/users/'.$worker->id, ['attendance_employee_id' => 1])->assertUnprocessable();
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response([], 503)]);
+        $this->putJson('/users/'.$worker->id, ['attendance_employee_id' => '1'])->assertUnprocessable();
+        $this->assertSame('00000001', $worker->fresh()->attendance_employee_id);
+        $this->putJson('/users/'.$worker->id, ['attendance_employee_id' => null])->assertRedirect();
+        $this->assertNull($worker->fresh()->attendance_employee_id);
+        // Even staff with edit-users permission must not manage attendance links.
+        $permission = \App\Models\Permission::firstOrCreate(['slug' => 'edit-users'], ['name' => 'Edit users', 'group' => 'users']);
+        $worker->permissions()->attach($permission);
+        $this->actingAs($worker)->putJson('/users/'.$other->id, ['attendance_employee_id' => '1'])->assertForbidden();
+    }
+}

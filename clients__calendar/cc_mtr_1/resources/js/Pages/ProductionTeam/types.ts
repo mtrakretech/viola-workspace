@@ -6,6 +6,7 @@ export type ProductionClient = {
 };
 
 export type ProductionRow = {
+    activity?: { actor: string; fields: string[]; at: string }[];
     position: number;
     recording_name: string;
     recorded_at: string;
@@ -18,6 +19,7 @@ export type ProductionRow = {
     notes: string;
     version: number;
     archived: boolean;
+    editor_avatar?: string | null;
     editor_name?: string | null;
     saved_at?: string | null;
 };

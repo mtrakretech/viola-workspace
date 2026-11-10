@@ -1,3 +1,4 @@
+import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
 import ConfirmModal from '@/Components/ConfirmModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { TaskActionType } from '@/lib/taskMode';
@@ -35,7 +36,7 @@ interface CalendarProps extends PageProps {
     selectedClientId: number | null;
     selectedEmployee: { id: number; name: string } | null;
     previewClient: Client | null;
-    employees: { id: number; name: string }[];
+    employees: { id: number; name: string; avatar_url?: string }[];
     scheduleImportEmployees: { id: number; name: string }[];
     recentScheduleImports: {
         id: string;
@@ -47,7 +48,7 @@ interface CalendarProps extends PageProps {
         removed_at: string | null;
         created_at: string;
     }[];
-    clientPreviewClients: Pick<Client, 'id' | 'name'>[];
+    clientPreviewClients: Pick<Client, 'id' | 'name' | 'main_logo_url'>[];
     clients: Client[];
     workTypes: WorkType[];
     users: { id: number; name: string }[];
@@ -304,26 +305,11 @@ export default function CalendarIndex() {
                             <div className="calendar-compact-filters">
                             {auth.isSuperAdmin && clientPreviewClients.length > 0 && (
                                 <label><span data-ui-copy="copy-83e6b6ad4785">Client preview</span>
-                                    <select
-                                        aria-label="Client preview"
-                                        className="form-select calendar-filter-select calendar-client-preview-select"
-                                        value={filterClientId}
-                                        onChange={event => handleClientFilter(event.target.value)} data-ui-aria-label="copy-6718444bd9b2"
-                                    >
-                                        <option value="" data-ui-copy="copy-cb2d5f30f541">Client Preview</option>
-                                        {clientPreviewClients.map(clientOption => (
-                                            <option key={clientOption.id} value={clientOption.id}>{clientOption.name}</option>
-                                        ))}
-                                    </select>
+                                    <CalendarPersonPicker label="Client preview" value={String(filterClientId || '')} onChange={handleClientFilter} options={[{id:'',name:'Client Preview'}, ...clientPreviewClients.map(client => ({id:String(client.id),name:client.name,image:client.main_logo_url}))]} />
                                 </label>
                             )}
                                     {canShowEmployeeFilter && (
-                                        <label><span data-ui-copy="copy-38012cc52940">Employee</span><select aria-label="Employee" className="form-select calendar-filter-select" value={filterUserId} onChange={event => handleUserFilter(event.target.value)} data-ui-aria-label="copy-f73f5f66cb2e">
-                                            <option value="">{settings.calendar_all_employees_text}</option>
-                                            {employees.map(employee => (
-                                                <option key={employee.id} value={employee.id}>{employee.name}</option>
-                                            ))}
-                                        </select></label>
+                                        <label><span data-ui-copy="copy-38012cc52940">Employee</span><CalendarPersonPicker label="Employee" value={String(filterUserId || '')} onChange={handleUserFilter} options={[{id:'',name:settings.calendar_all_employees_text}, ...employees.map(employee => ({id:String(employee.id),name:employee.name,image:employee.avatar_url || '/clients-calendar/images/user-placeholder.svg'}))]} /></label>
                                     )}
                             </div>
                         </div>
@@ -357,6 +343,7 @@ export default function CalendarIndex() {
                                 return (
                                     <button
                                         key={day.key}
+                                        style={day.isCurrentMonth && day.date === 1 ? { gridColumnStart: index % 7 + 1 } : undefined}
                                         type="button"
                                         className={['calendar-day-card', day.isCurrentMonth ? '' : 'calendar-day-card-muted', isToday ? 'calendar-day-card-today' : '', index % 7 === 5 ? 'calendar-day-card-friday' : ''].filter(Boolean).join(' ')}
                                         onClick={() => canOpen && setSelectedDate(day.key)}
@@ -372,7 +359,7 @@ export default function CalendarIndex() {
                                             <div className={footerClassName}>
                                                 {occurrences.length > 0 ? (
                                                     <>
-                                                        <span className="calendar-day-count">{occurrences.length}<span data-ui-copy="copy-001ff562a64e">item</span>{occurrences.length === 1 ? '' : 's'}</span>
+                                                        <span className="calendar-day-count">{occurrences.length}<span>Task</span>{occurrences.length === 1 ? '' : 's'}</span>
                                                         <div className="calendar-day-phase-pills">
                                                             {getUniquePhases(occurrences).map(phase => (
                                                                 <span key={`${day.key}-${phase}`} className="calendar-phase-pill" style={{ background: `${getPhaseColor(phase, settings)}20`, color: getPhaseColor(phase, settings) }}>

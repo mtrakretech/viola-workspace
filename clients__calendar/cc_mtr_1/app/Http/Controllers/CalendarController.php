@@ -70,7 +70,7 @@ class CalendarController extends Controller
         ];
 
         if (! $hidePrivateFields) {
-            $eagerLoad[] = 'user:id,name';
+            $eagerLoad[] = 'user:id,name,avatar';
             $eagerLoad[] = 'references';
             $eagerLoad[] = 'spaceNodes';
         }
@@ -153,7 +153,7 @@ class CalendarController extends Controller
             ? User::query()
                 ->where('is_active', true)
                 ->whereDoesntHave('roles', fn ($builder) => $builder->where('slug', 'client'))
-                ->select('id', 'name')
+                ->select('id', 'name', 'avatar')
                 ->orderBy('name')
                 ->get()
             : collect();
@@ -167,7 +167,7 @@ class CalendarController extends Controller
                     $builder->where('is_active', true)
                         ->whereHas('roles', fn ($roleQuery) => $roleQuery->where('slug', 'client'));
                 })
-                ->select('id', 'name')
+                ->select('id', 'name', 'main_logo_path')
                 ->orderBy('name')
                 ->get()
             : collect();
@@ -257,6 +257,7 @@ class CalendarController extends Controller
             'user' => ! $hidePrivateFields && $task->user ? [
                 'id' => $task->user->id,
                 'name' => $task->user->name,
+                'avatar_url' => $task->user->avatar_url,
             ] : null,
             'work_type' => $task->workType ? [
                 'id' => $task->workType->id,

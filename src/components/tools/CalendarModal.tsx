@@ -41,7 +41,7 @@ const REFERENCE_TODAY = '2026-11-05';
 const TEAM_MEMBERS = [
   { id: 'user_me', name: 'Shahad (Lead Partner)', role: 'Owner', avatar: CURRENT_USER.avatar },
   { id: 'u_sarah', name: 'Sarah Jenkins', role: 'Video Lead', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&h=120&q=80' },
-  { id: 'u_arman', name: 'armanezaat🎬', role: 'Senior Director', avatar: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?auto=format&fit=crop&w=120&h=120&q=80' },
+  { id: 'u_arman', name: 'armanezaat', role: 'Senior Director', avatar: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?auto=format&fit=crop&w=120&h=120&q=80' },
   { id: 'u_elena', name: 'Elena Rostova', role: 'Lead Photographer', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&h=120&q=80' },
   { id: 'u_marcus', name: 'Marcus Vance', role: 'Brand Strategist', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=120&h=120&q=80' },
   { id: 'u_jomaa', name: 'Jomaa Akreyi', role: 'Production Lead', avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&h=120&q=80' }

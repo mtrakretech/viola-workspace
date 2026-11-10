@@ -238,6 +238,7 @@ function TaskRow({
                 <div className="task-info">
                     <div className="task-client-name">{task.client?.name || <span data-ui-copy="copy-d84505a26744">{"Unknown"}</span>}</div>
                     <div className="task-meta" style={{ flexWrap: 'wrap' }}>
+                        {task.user && <span className="calendar-task-employee"><img src={task.user.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{task.user.name}</span></span>}
                         {task.work_type && (
                             <span className="badge" style={{
                                 background: `${task.work_type.color}18`,

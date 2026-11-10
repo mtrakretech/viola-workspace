@@ -1,5 +1,8 @@
 <?php
 
+Route::post("/workspace/signup", [\App\Http\Controllers\WorkspaceSignupController::class, "start"])->middleware("throttle:3,10");
+Route::post("/workspace/signup/verify", [\App\Http\Controllers\WorkspaceSignupController::class, "verify"])->middleware("throttle:10,10");
+
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -7,6 +10,17 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/workspace/session', function (Request $request) {
     $user = $request->user();
+    if (!$user && $request->session()->has('workspace_pending_user')) {
+        $pending = \App\Models\User::find($request->session()->get('workspace_pending_user'));
+        if ($pending && $pending->is_active && $pending->email_verified_at) {
+            Auth::login($pending);
+            $request->session()->forget('workspace_pending_user');
+            $request->session()->regenerate();
+            $user = $pending;
+        } elseif ($pending && $pending->signup_pending) {
+            return response()->json(['user' => null, 'pending' => true])->header('Cache-Control', 'no-store');
+        }
+    }
     if (!$user?->is_active) {
         return response()->json(['user' => null]);
     }
@@ -19,12 +33,18 @@ Route::get('/workspace/session', function (Request $request) {
 Route::post('/workspace/login', function (LoginRequest $request) {
     $request->authenticate();
     if (!$request->user()->is_active) {
+        $pending = $request->user();
         Auth::logout();
+        if ($pending->signup_pending && $pending->email_verified_at) {
+            $request->session()->regenerate();
+            $request->session()->put('workspace_pending_user', $pending->id);
+            return response()->json(['ok' => true, 'pending' => true]);
+        }
         return response()->json(['message' => 'This account is inactive.'], 403);
     }
     $request->session()->regenerate();
     return response()->json(['ok' => true]);
-})->middleware('throttle:10,1');
+})->middleware('throttle:60,1');
 
 Route::post('/workspace/logout', function (Request $request) {
     Auth::guard('web')->logout();
@@ -36,6 +56,19 @@ Route::post('/workspace/logout', function (Request $request) {
 Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()]));
 
 Route::middleware('auth')->group(function () {
+    Route::get('/workspace/clients', function (Request $request) {
+        $user = $request->user();
+        abort_unless($user->is_active && ($user->isSuperAdmin() || in_array('view-clients', $user->getAllPermissions())), 403);
+        $query = \App\Models\Client::query()->orderBy('name');
+        if (!$user->isSuperAdmin()) $query->whereHas('tasks', fn ($q) => $q->where('user_id', $user->id));
+        return response()->json(['clients' => $query->get()->map(fn ($client) => [
+            'id' => (string) $client->id, 'name' => $client->name,
+            'logo' => $client->main_logo_url, 'description' => $client->description,
+        ])])->header('Cache-Control', 'no-store');
+    });
+
+    Route::get('/workspace/attendance/today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'today'])->middleware('throttle:30,1');
+    Route::get('/workspace/attendance/employees', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'employees'])->middleware('throttle:30,1');
     Route::get('/workspace/passwords', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
         $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id)->orderByDesc('id')->get();
@@ -125,3 +158,16 @@ Route::post('/workspace/branding/logo', [\App\Http\Controllers\WorkspaceBranding
 Route::post('/workspace/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->middleware('auth');
 Route::get('/workspace/appearance', [\App\Http\Controllers\SectionAppearanceController::class, 'index']);
 Route::post('/workspace/appearance', [\App\Http\Controllers\SectionAppearanceController::class, 'update'])->middleware('auth');
+
+Route::post('/workspace/recovery', [\App\Http\Controllers\WorkspaceRecoveryController::class, 'start'])->middleware('throttle:3,10');
+Route::post('/workspace/recovery/reset', [\App\Http\Controllers\WorkspaceRecoveryController::class, 'reset'])->middleware('throttle:10,10');
+Route::middleware('auth')->group(function () {
+ Route::get('/workspace/mail-settings', [\App\Http\Controllers\WorkspaceMailAdminController::class, 'show']);
+ Route::post('/workspace/mail-settings', [\App\Http\Controllers\WorkspaceMailAdminController::class, 'save'])->middleware('throttle:60,1');
+ Route::post('/workspace/mail-settings/test', [\App\Http\Controllers\WorkspaceMailAdminController::class, 'test'])->middleware('throttle:60,1');
+});
+
+Route::get('/workspace/approval-requests', function (Request $request) {
+ abort_unless($request->user()?->is_active && $request->user()->isSuperAdmin(),403);
+ return response()->json(['users'=>\App\Models\User::where('signup_pending',true)->where('is_active',false)->get(['id','name','email','created_at'])])->header('Cache-Control','no-store');
+})->middleware(['auth','throttle:60,1']);

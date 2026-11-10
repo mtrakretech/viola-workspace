@@ -32,7 +32,7 @@ export function PasswordManager({ onClose }: { onClose: () => void }) {
     finally { setBusy(false); }
   }
   const input = 'w-full mt-1 rounded-xl border border-zinc-300 dark:border-white/15 bg-white dark:bg-[var(--ui-color-d374542c56,#1a1624)] p-3 text-sm';
-  return <section role="dialog" aria-modal="true" aria-labelledby="password-manager-title" className="fixed inset-0 z-[70] overflow-auto bg-[var(--ui-color-9a527891ad,#FAF7FC)] dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] text-zinc-900 dark:text-white p-5 sm:p-8">
+  return <section role="dialog" aria-modal="true" aria-labelledby="password-manager-title" className="workspace-password-manager fixed inset-0 z-[70] overflow-auto bg-[var(--ui-color-9a527891ad,#FAF7FC)] dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] text-zinc-900 dark:text-white p-5 sm:p-8">
     <div className="max-w-5xl mx-auto space-y-6">
       <header className="flex items-center gap-4"><button type="button" onClick={draft ? () => { setDraft(null); setEditing(false); } : onClose} aria-label="Back" className="rounded-xl border border-zinc-400 px-4 py-2" data-ui-copy="copy-91e7772b56c4" data-ui-aria-label="copy-9e38cd4fab62">←</button><div><h2 id="password-manager-title" className="text-2xl font-bold" data-ui-copy="copy-ebefa33a56ed">Password Manager</h2><p className="text-sm text-zinc-500" data-ui-copy="copy-420c16f24376">Your saved accounts, available when you sign in.</p></div></header>
       {error && <p role="alert" className="text-rose-500">{error}</p>}

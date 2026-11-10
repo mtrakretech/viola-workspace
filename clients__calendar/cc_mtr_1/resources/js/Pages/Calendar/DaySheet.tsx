@@ -185,7 +185,7 @@ function DayTaskCard({
                                     {task.work_type.name}
                                 </span>
                             )}
-                            {task.user?.name && <span>{task.user.name}</span>}
+                            {task.user?.name && <span className="calendar-task-employee"><img src={task.user.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt="" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/clients-calendar/images/user-placeholder.svg'; }}/><span>{task.user.name}</span></span>}
                         </div>
                     </div>
                 </div>
