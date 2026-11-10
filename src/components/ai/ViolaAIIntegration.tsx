@@ -71,7 +71,8 @@ export function ViolaAIIntegration({ workspaceClients, active = true }: { worksp
     try { if (id && session?.user?.email) sessionStorage.setItem('viola_ai_conversation', JSON.stringify({ id, email: session.user.email })); else sessionStorage.removeItem('viola_ai_conversation'); } catch { /* Navigation remains usable without storage. */ }
   };
   const refreshSession = async () => {
-    const existing = await api('/api/auth/session', { signal: AbortSignal.timeout(12000) });
+    setError('');
+    const existing = await api('/api/auth/session', { signal: AbortSignal.timeout(12000) }).catch(() => { throw new Error('AI service is not responding. Run npm start from the workspace folder.'); });
     if (existing?.user) {
       // This protected endpoint verifies the current workspace session server-side.
       const verified = await fetch('/api/conversations', { signal: AbortSignal.timeout(12000) });
@@ -85,7 +86,7 @@ export function ViolaAIIntegration({ workspaceClients, active = true }: { worksp
   const refreshMemory = async () => setMemories((await api('/api/memory')).files);
   const refreshClients = async () => { const version = clientsVersion.current; const data = await api('/api/clients'); if (version === clientsVersion.current) setClients(data.clients); };
   const addClientToContext = (client: Client) => { clientsVersion.current++; setClients(current => [...current.filter(item => item.id !== client.id), client].sort((a, b) => a.name.localeCompare(b.name))); setClientId(client.id); };
-  useEffect(() => { refreshSession().catch(() => { setSession(null); setError('AI access could not be connected. Your email needs an active matching AI account, and both services must be running.'); }); }, []);
+  useEffect(() => { refreshSession().catch(e => { setSession(null); setError(e.message); }); }, []);
   useEffect(() => {
     if (!session?.user) return;
     let cancelled = false;

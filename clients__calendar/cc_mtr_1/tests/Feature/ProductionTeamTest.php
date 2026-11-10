@@ -119,12 +119,14 @@ class ProductionTeamTest extends TestCase
     {
         $client = Client::create(['name' => 'Previous client', 'monthly_reels' => 0, 'is_active' => false]);
         $plan = ProductionPlan::create(['client_id' => $client->id, 'month' => '2025-12', 'source_count' => 3, 'override_count' => 2]);
-        $plan->entries()->create(['position' => 1, 'recording_name' => 'Old XAM', 'recorded_at' => '2025-12-20']);
+        $plan->entries()->create(['position' => 1, 'recording_name' => 'Old XAM', 'recorded_at' => '2025-12-20', 'notes' => str_repeat('Long note ', 100)."\nSecond line"]);
         $plan->entries()->create(['position' => 2, 'recording_name' => 'Undated XAM']);
         $plan->entries()->create(['position' => 3, 'recording_name' => 'Archived XAM', 'recorded_at' => '2025-12-20']);
         $this->actingAs($this->admin())->get('/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page
             ->has('clients', 0)->has('pendingEditing', 2)
             ->where('pendingEditing.0.recording_name', 'Old XAM')
+            ->where('pendingEditing.0.notes', str_repeat('Long note ', 100)."\nSecond line")
+            ->where('pendingEditing.1.notes', null)
             ->where('pendingEditing.1.recording_name', 'Undated XAM'));
         $plan->entries()->where('position', 1)->update(['editing' => true]);
         $this->get('/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page

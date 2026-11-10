@@ -28,7 +28,7 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
       const requestHeaders = await headers();
       const response = await fetch(`${process.env.WORKSPACE_CALENDAR_URL}/workspace/session`, {
         headers: { cookie: requestHeaders.get('cookie') || '', accept: 'application/json' },
-        cache: 'no-store', redirect: 'error',
+        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
       });
       if (!response.ok) return null;
       const workspace = await response.json();

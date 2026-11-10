@@ -56,7 +56,7 @@ class ProductionTeamController extends Controller
                     ->map(fn ($entry) => [
                         'client_id' => $client->id, 'client_name' => $client->name, 'logo_url' => $logoUrls->get($client->id),
                         'month' => $plan->month, 'position' => $entry->position,
-                        'date' => $entry->recorded_at?->toDateString(), 'recording_name' => $entry->recording_name,
+                        'date' => $entry->recorded_at?->toDateString(), 'recording_name' => $entry->recording_name, 'notes' => $entry->notes,
                         'xam_changed_at' => $entry->xam_changed_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
                     ]);
             })->sortBy(fn ($entry) => $entry['date'] ?? '9999-12-31')->values();

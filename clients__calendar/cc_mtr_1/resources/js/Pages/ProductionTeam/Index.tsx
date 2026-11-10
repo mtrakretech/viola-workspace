@@ -14,7 +14,7 @@ type ClientSummary = ProductionClient & {
     reel_target: number; row_count: number; saved_count: number; posted_count: number; recordings: Recording[]; primary_color: string | null;
     needs_editing: { month: string; position: number; date: string; recording_name: string; xam_changed_at: string | null }[];
 };
-type PendingEditing = { client_id: number; client_name: string; logo_url: string | null; month: string; position: number; date: string | null; recording_name: string; xam_changed_at: string | null };
+type PendingEditing = { client_id: number; client_name: string; logo_url: string | null; month: string; position: number; date: string | null; recording_name: string; notes: string | null; xam_changed_at: string | null };
 interface Props extends PageProps { startDate: string; endDate: string; clients: ClientSummary[]; pendingEditing: PendingEditing[] }
 
 const prettyDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -47,7 +47,7 @@ export default function ProductionTeamIndex() {
                 {pendingEditing.map((entry, index) => <Link key={`${entry.client_id}-${entry.month}-${entry.position}`} className={`production-needs-editing-item${index === 0 && entry.date ? ' production-needs-editing-oldest' : ''}`} href={`/clients-calendar/production-team/${entry.client_id}?month=${entry.month}&page=${Math.floor((entry.position - 1) / 20) + 1}#production-row-${entry.position}`}>
                     {index === 0 && entry.date && <svg className="production-comet" aria-hidden="true"><rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /><rect className="production-comet-head" x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /></svg>}
                     {entry.logo_url ? <img className="production-needs-editing-logo" src={entry.logo_url} alt="" decoding="async" /> : <span className="production-needs-editing-logo production-needs-editing-logo-fallback"><Icon name="film" size={20} /></span>}
-                    <span className="production-needs-editing-client">{entry.client_name}</span><span className="production-needs-editing-date">{entry.date ? prettyDate(entry.date) : 'No recording date'}</span><span className="production-needs-editing-arrow" data-ui-copy="copy-f1fbf80004cd">→</span>
+                    <span className="production-needs-editing-client">{entry.client_name}</span><span className="production-needs-editing-date">{entry.date ? prettyDate(entry.date) : 'No recording date'}</span>{entry.notes?.trim() && <span className="production-needs-editing-note" dir="auto">{entry.notes}</span>}<span className="production-needs-editing-arrow" data-ui-copy="copy-f1fbf80004cd">→</span>
                 </Link>)}
             </div>
         </section>}

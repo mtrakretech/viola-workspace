@@ -309,7 +309,8 @@ app.post('/api/share/:token', (request, response) => {
   response.json({ submission: publicSubmission(row) });
 });
 
-app.use(express.static(dist, { etag: false, maxAge: 0 }));
+app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true }));
+app.use(express.static(dist, { etag: true, maxAge: 0 }));
 app.get('*', (_request, response) => {
   response.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   response.sendFile(path.join(dist, 'index.html'));

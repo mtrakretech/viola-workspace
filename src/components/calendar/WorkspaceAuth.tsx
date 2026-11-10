@@ -26,6 +26,8 @@ export function connectWorkspaceAI() {
 }
 
 async function connectWorkspaceAIOnce() {
+  const health = await fetch('/api/health', { signal: AbortSignal.timeout(8000), cache: 'no-store' }).catch(() => { throw new Error('AI service is not responding. Run npm start from the workspace folder.'); });
+  if (!health.ok) throw new Error('AI service or its database is unavailable. Check the workspace server logs.');
   const { csrfToken } = await fetch('/api/auth/csrf', { signal: AbortSignal.timeout(12000) }).then(r => { if (!r.ok) throw new Error('AI service is unavailable.'); return r.json(); });
   const response = await fetch('/api/auth/callback/workspace', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Auth-Return-Redirect': '1' },

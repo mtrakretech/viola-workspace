@@ -18,6 +18,10 @@ The supplied databases originally had **zero matching account emails**. The loca
 
 ## Run locally
 
+Build Workspace, Calendar, AI, Logo and Bio Link with `npm run build`. Start services together with `npm start` (or `npm run dev`). AI and Bio Link use built Next.js servers, avoiding request-time development compilation. Stop running Next.js services before rebuilding their output. Keep the startup terminal running. Services started by this runner restart up to three times after an unexpected exit; unrelated healthy services remain available. Reused services are not supervised by this runner.
+
+Run `node scripts/check-services.mjs` to check shared health endpoints and Logo asset caching. Set `WORKSPACE_URL=http://192.168.1.6:3000` to test the LAN origin. Generate Calendar display logos with `php artisan logos:display`; originals remain unchanged. Private API responses intentionally remain uncached.
+
 From the workspace root, run `npm run dev`. It starts MySQL, Calendar, AI, the logo brief service and the workspace, and builds the logo frontend. Existing healthy services are reused; Ctrl+C stops only the services started by this command. The individual `dev:db`, `dev:calendar`, `dev:ai`, `dev:logo` and `dev:web` scripts remain available for troubleshooting.
 
 Open `http://localhost:3000` and use an existing Calendar account. Use the same hostname consistently for session cookies. Local PHP 8.4 and Composer are in the ignored `.local-runtime` folder; `dev:calendar` uses this machine's installed runtime. Other machines should install PHP 8.2+ with required Laravel/MySQL extensions, run `composer install` and `npm ci` inside the Calendar directory, and configure their own private `.env`.

@@ -22,7 +22,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (!base) return null;
         const response = await fetch(`${base}/workspace/session`, {
           headers: { cookie: request.headers.get('cookie') || '', accept: 'application/json' },
-          cache: 'no-store', redirect: 'error',
+          cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
         });
         if (!response.ok) return null;
         const session = await response.json();
