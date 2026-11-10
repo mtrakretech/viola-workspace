@@ -285,11 +285,9 @@ export default function ScheduleImportModal({
             <div className="modal schedule-import-modal" role="dialog" aria-modal="true" aria-labelledby="schedule-import-title" onClick={event => event.stopPropagation()}>
                 <div className="schedule-import-heading">
                     <div className="schedule-import-title-group">
-                        <span className="schedule-import-mark" aria-hidden="true" data-ui-copy="copy-9166b49ac156">PDF</span>
                         <div>
-                            <div className="schedule-import-kicker"><span data-ui-copy="copy-e791a6d40fb0">Calendar </span><span data-ui-copy="copy-fdb4776934c3">/</span><span data-ui-copy="copy-b8a6c72ea911">Schedule import</span></div>
-                            <h2 id="schedule-import-title" className="schedule-import-title" data-ui-copy="copy-a0dd8b464bdf">Review team schedule</h2>
-                            <p className="schedule-import-description" data-ui-copy="copy-5c563a22c76e">Check the dates, employee assignments, and client matches before adding tasks.</p>
+                            <h2 id="schedule-import-title" className="schedule-import-title">Import schedule</h2>
+                            <p className="schedule-import-description">Choose a PDF and review the schedule before adding tasks.</p>
                         </div>
                     </div>
                     <button type="button" className="calendar-day-sheet-close" onClick={onClose} disabled={isSubmitting || isDeleting} aria-label="Close schedule import" data-ui-copy="copy-d2a8236db524" data-ui-aria-label="copy-fe5eac913a49">×</button>
@@ -327,7 +325,7 @@ export default function ScheduleImportModal({
                     </div>
                 </div>
 
-                <div className="schedule-import-policy"><span aria-hidden="true" data-ui-copy="copy-ae76222725ce">i</span><p data-ui-copy="copy-4b7e93041aec">The PDF fills an editable draft. Change every date, client assignment, and employee mapping before adding tasks. Employee names printed in the PDF are suggestions only; Deyar and Bejar start selected and may be replaced by other active employees.</p></div>
+                <div className="schedule-import-policy"><span aria-hidden="true">i</span><p>Review dates, clients and employees before adding tasks. Employee assignments can be changed.</p></div>
 
                 {isParsing && <div className="schedule-import-status" role="status" data-ui-copy="copy-ed8e36e899bc">Reading PDF and building preview…</div>}
                 {error && <div className="form-error schedule-import-error" role="alert">{error}</div>}

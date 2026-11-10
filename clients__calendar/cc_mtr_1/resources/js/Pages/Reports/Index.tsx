@@ -219,16 +219,8 @@ export default function ReportsIndex() {
             {/* Header & Filters */}
             <div className="card reports-hero">
                 <div className="reports-hero-copy">
-                    <span className="workspace-section-eyebrow" data-ui-copy="copy-e80d994d9dcd">PERFORMANCE OVERVIEW</span>
-                    <h1 className="reports-hero-title"><span data-ui-copy="copy-b82ac86768c3">Reports </span><span style={{ color: 'var(--gold-500)' }} data-ui-copy="copy-2adb5564b5f5">& Analytics</span></h1>
-                    <p className="reports-hero-subtitle"><span data-ui-copy="copy-e3256a7828a3">Showing data from </span>{(() => {
-                            const [y, m, d] = startDate.split('-').map(Number);
-                            return new Date(y, m - 1, d).toLocaleDateString();
-                        })()}<span data-ui-copy="copy-6436c6679716">to </span>{(() => {
-                            const [y, m, d] = endDate.split('-').map(Number);
-                            return new Date(y, m - 1, d).toLocaleDateString();
-                        })()}
-                    </p>
+                    <h1 className="reports-hero-title">Reports &amp; Analytics</h1>
+                    <p className="reports-hero-subtitle">Your performance at a glance.</p>
                 </div>
 
                 <div className="reports-toolbar">

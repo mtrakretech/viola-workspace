@@ -18,18 +18,24 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const pages = import.meta.glob('./Pages/**/*.tsx');
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.tsx`,
-            import.meta.glob('./Pages/**/*.tsx'),
+            pages,
         ),
     setup({ el, App, props }) {
         const root = createRoot(el);
 
         root.render(<App {...props} />);
+        if (props.initialPage.component !== 'ProductionTeam/Index') {
+            const preloadProduction = () => { void pages['./Pages/ProductionTeam/Index.tsx']?.().catch(() => {}); };
+            if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(preloadProduction, { timeout: 5000 });
+            else setTimeout(preloadProduction, 1000);
+        }
     },
     progress: {
         color: '#4B5563',

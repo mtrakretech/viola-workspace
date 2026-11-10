@@ -286,7 +286,6 @@ export default function CalendarIndex() {
                             <div className="calendar-month-nav">
                                 <button type="button" className="calendar-nav-button" onClick={() => navigate(-1)} aria-label="Previous month" data-ui-copy="copy-7b61d083eb13" data-ui-aria-label="copy-834ed9e90684">←</button>
                                 <div className="calendar-month-heading">
-                                    <span className="calendar-month-heading-number">{String(month).padStart(2, '0')}</span>
                                     <span className="calendar-month-heading-name">{DEFAULT_MONTH_NAMES[month - 1]}</span>
                                     <span className="calendar-month-heading-year">{year}</span>
                                     {selectedEmployee && !isClientPreview && (

@@ -38,13 +38,6 @@ interface TasksProps extends PageProps {
     filters: Record<string, string>;
 }
 
-const PHASE_FILTER_OPTIONS: Array<{ value: TaskMode; label: string }> = [
-    { value: 'post', label: 'Post date' },
-    { value: 'prepare', label: 'Preparing Day' },
-    { value: 'both', label: 'Both' },
-    { value: 'production', label: 'Production Day' },
-];
-
 const DATE_FILTER_OPTIONS = [
     { value: 'today', label: 'Today' },
     { value: 'tomorrow', label: 'Tomorrow' },
@@ -53,17 +46,11 @@ const DATE_FILTER_OPTIONS = [
     { value: 'all', label: 'All Dates' },
 ];
 
-const PER_PAGE_OPTIONS = ['10', '20', '50', '100'];
-
 export default function TasksIndex() {
     const { tasks, clients, workTypes, employees, filters, auth } = usePage<TasksProps>().props;
     const activePhase = (filters.phase_filter as TaskMode) || 'post';
-    const activePhaseLabel = getTaskModeLabel(activePhase);
     const visibleCount = tasks.data.length;
     const totalCount = tasks.total ?? visibleCount;
-    const rangeLabel = visibleCount > 0 && tasks.from && tasks.to
-        ? `Showing ${tasks.from}-${tasks.to} of ${totalCount} ${activePhaseLabel} items`
-        : `Showing ${visibleCount} of ${totalCount} ${activePhaseLabel} items`;
     const [showModal, setShowModal] = useState(false);
     const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
     const [showNotesModal, setShowNotesModal] = useState(false);
@@ -197,23 +184,16 @@ export default function TasksIndex() {
             <Head title="Tasks" data-ui-title="copy-d137987c96c7" />
 
             <section className="task-workspace">
-                <header className="task-workspace-heading"><div><h1 data-ui-copy="copy-d4f6c5b469ae">Tasks</h1><p>{totalCount}<span data-ui-copy="copy-7f132622d23c">tasks · </span>{activePhaseLabel}</p></div>
+                <header className="task-workspace-heading"><div><h1 data-ui-copy="copy-d4f6c5b469ae">Tasks</h1><p>{totalCount} {totalCount === 1 ? 'task' : 'tasks'}</p></div>
                     {auth.isSuperAdmin && <button className="btn btn-primary" onClick={openCreateModal}><Icon name="plus" /><span data-ui-copy="copy-63c71c9bf3d8">New Task</span></button>}
                 </header>
-                <div className="task-primary-filters">
-                    <label><span className="form-label" data-ui-copy="copy-a4e7fc54a784">Schedule</span><select aria-label="Task schedule type" className="form-select" value={activePhase} onChange={e => handleFilter('phase_filter', e.target.value)} data-ui-aria-label="copy-ea5f14c91cea">{PHASE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                <div className="task-filter-grid">
                     <label><span className="form-label" data-ui-copy="copy-a4fc003f7312">Date range</span><select className="form-select" value={filters.date_filter || 'today'} onChange={e => handleFilter('date_filter', e.target.value)}>{DATE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                     <label><span className="form-label" data-ui-copy="copy-3911314d0171">Status</span><select className="form-select" value={filters.status || ''} onChange={e => handleFilter('status', e.target.value)}><option value="" data-ui-copy="copy-e7e15347e18d">All statuses</option><option value="pending" data-ui-copy="copy-3fdf28ab7f02">Pending</option><option value="completed" data-ui-copy="copy-de1873457b16">Completed</option></select></label>
-                    <label><span className="form-label" data-ui-copy="copy-f1cb796893b8">Rows per page</span><select className="form-select" value={filters.per_page || '20'} onChange={e => handleFilter('per_page', e.target.value)}>{PER_PAGE_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}</select></label>
-                </div>
-                <details className="task-extra-filters" open={Boolean(filters.client_id || filters.work_type_id || filters.user_id)}>
-                    <summary data-ui-copy="copy-ba812d895bea">More filters</summary><div className="task-secondary-filters">
                         <label><span className="form-label" data-ui-copy="copy-28d410b81c90">Client</span><select className="form-select" value={filters.client_id || ''} onChange={e => handleFilter('client_id', e.target.value)}><option value="" data-ui-copy="copy-e5587120d7db">All clients</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
                         <label><span className="form-label" data-ui-copy="copy-3c7c052523c1">Work type</span><select className="form-select" value={filters.work_type_id || ''} onChange={e => handleFilter('work_type_id', e.target.value)}><option value="" data-ui-copy="copy-bf7b56a719b1">All types</option>{workTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
                         {auth.isSuperAdmin && <label><span className="form-label" data-ui-copy="copy-5aa224135223">Employee</span><select className="form-select" value={filters.user_id || ''} onChange={e => handleFilter('user_id', e.target.value)}><option value="" data-ui-copy="copy-53fd8ab99bfd">All employees</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>}
-                    </div>
-                </details>
-                <div className="task-result-summary"><span>{rangeLabel}</span><button className="btn btn-ghost btn-sm" onClick={() => router.get('/clients-calendar/tasks', { phase_filter: activePhase, date_filter: 'today' })} data-ui-copy="copy-cfba64636123">Reset filters</button></div>
+                </div>
             </section>
 
             <div className="table-container management-table-desktop tasks-workspace-table">
@@ -237,7 +217,6 @@ export default function TasksIndex() {
                                         <ClientPrimaryLogo client={task.client} size="sm" />
                                         <div>
                                             <div style={{ fontWeight: 700 }}>{task.client?.name}</div>
-                                            <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{getTaskModeLabel(getTaskMode(task))}</div>
                                         </div>
                                     </div>
                                 </td>
@@ -253,14 +232,6 @@ export default function TasksIndex() {
                                                 {task.work_type.name}
                                             </span>
                                         )}
-                                        <span className="badge" style={{
-                                            width: 'fit-content',
-                                            background: `color-mix(in srgb, ${getTaskModeColor(getTaskMode(task))} 12.55%, transparent)`,
-                                            color: getTaskModeColor(getTaskMode(task)),
-                                            border: `1px solid color-mix(in srgb, ${getTaskModeColor(getTaskMode(task))} 20.78%, transparent)`,
-                                        }}>
-                                            {getTaskModeLabel(getTaskMode(task))}
-                                        </span>
                                     </div>
                                 </td>
                                 <td>{renderTaskDateCell(task, activePhase)}</td>
@@ -270,14 +241,14 @@ export default function TasksIndex() {
                                     <span className="truncate" style={{ display: 'block' }}>{task.notes || '—'}</span>
                                 </td>
                                 <td>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                    <div className="task-row-actions">
                                         {renderTaskActionButtons(task, openActionModal)}
                                         {auth.isSuperAdmin && (
                                             <>
-                                                <button className="btn btn-ghost btn-sm" title="Edit task" onClick={() => openEditModal(task)} style={{ padding: '6px' }} data-ui-title="copy-e34ad6d77b84">
+                                                <button className="btn btn-ghost btn-sm task-action-edit" title="Edit task" aria-label="Edit task" onClick={() => openEditModal(task)} data-ui-title="copy-e34ad6d77b84">
                                                     <EditIcon />
                                                 </button>
-                                                <button className="btn btn-ghost btn-sm" title="Delete task" onClick={() => setTaskToDelete(task)} style={{ padding: '6px', color: 'var(--color-danger)' }} data-ui-title="copy-7718258c43c5">
+                                                <button className="btn btn-ghost btn-sm task-action-delete" title="Delete task" aria-label="Delete task" onClick={() => setTaskToDelete(task)} data-ui-title="copy-7718258c43c5">
                                                     <DeleteIcon />
                                                 </button>
                                             </>
@@ -303,7 +274,7 @@ export default function TasksIndex() {
             <div className="management-mobile-list task-mobile-list">
                 {tasks.data.map(task => <article key={task.id} className="card management-mobile-card">
                     <div className="management-mobile-card-identity"><ClientPrimaryLogo client={task.client} size="sm" /><div className="management-mobile-card-copy">
-                        <h2 className="management-mobile-card-title">{task.client?.name}</h2><p className="management-mobile-card-subtitle">{task.work_type?.name} · {getTaskModeLabel(getTaskMode(task))}</p>
+                        <h2 className="management-mobile-card-title">{task.client?.name}</h2><p className="management-mobile-card-subtitle">{task.work_type?.name}</p>
                     </div></div>
                     <div className="task-mobile-fields">
                         <div><span className="management-mobile-card-label" data-ui-copy="copy-0c53e8aaec63">Dates</span>{renderTaskDateCell(task, activePhase)}</div>
@@ -431,8 +402,8 @@ function TaskFormModal({
 }) {
     return (
         <div className="modal-backdrop" onClick={onClose}>
-            <div className="modal" onClick={event => event.stopPropagation()}>
-                <h3 className="modal-title">{task ? <span data-ui-copy="copy-4d1187a0b0db">{"Edit Task"}</span> : <span data-ui-copy="copy-e4017fc182ea">{"New Task"}</span>}</h3>
+            <div className="modal task-editor-modal" role="dialog" aria-modal="true" aria-labelledby="task-editor-title" onClick={event => event.stopPropagation()}>
+                <div className="task-editor-heading"><div><h3 id="task-editor-title" className="modal-title">{task ? 'Edit task' : 'New task'}</h3><p>{task ? 'Update the task details.' : 'Add a task to the schedule.'}</p></div><button type="button" className="task-editor-close" onClick={onClose} aria-label="Close">×</button></div>
 
                 <form onSubmit={onSubmit}>
                     <TaskFormFields
@@ -566,10 +537,7 @@ function renderTaskActionButtons(task: Task, onAction: (task: Task, type: TaskAc
 
 function TaskDateLine({ icon, label, date, color }: { icon: React.ReactNode; label: string; date?: string | null; color: string }) {
     return (
-        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-            <span style={{ color }}>{icon}</span>
-            <span>{label}: <span style={{ color: 'var(--color-text-primary)' }}>{formatShortDate(date)}</span></span>
-        </span>
+        <span className="task-date-value"><span className="sr-only">{label}: </span>{formatShortDate(date)}</span>
     );
 }
 
