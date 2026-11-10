@@ -7,7 +7,7 @@ function label(value: string) {
     return `${String(month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
 }
 
-export default function DatePopover({ value, onChange, disabled = false }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
+export default function DatePopover({ value, onChange, disabled = false, beforeOpen }: { value: string; onChange: (value: string) => void; disabled?: boolean; beforeOpen?: () => boolean }) {
     const [open, setOpen] = useState(false);
     const [cursor, setCursor] = useState(() => value ? new Date(`${value}T12:00:00`) : new Date());
     const ref = useRef<HTMLDivElement>(null);
@@ -23,7 +23,7 @@ export default function DatePopover({ value, onChange, disabled = false }: { val
     const today = new Date();
     const choose = (day: number) => { onChange(`${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`); setOpen(false); };
     return <div ref={ref} className="date-popover-wrap">
-        <button type="button" className={`date-popover-trigger${value ? ' has-value' : ' is-empty'}`} onClick={() => { if (!open) setCursor(value ? new Date(`${value}T12:00:00`) : new Date()); setOpen(!open); }} disabled={disabled} aria-label={value ? `Change date ${label(value)}` : 'Select date'} aria-expanded={open} aria-haspopup="dialog">
+        <button type="button" className={`date-popover-trigger${value ? ' has-value' : ' is-empty'}`} onClick={() => { if (!open && beforeOpen && !beforeOpen()) return; if (!open) setCursor(value ? new Date(`${value}T12:00:00`) : new Date()); setOpen(!open); }} disabled={disabled} aria-label={value ? `Change date ${label(value)}` : 'Select date'} aria-expanded={open} aria-haspopup="dialog">
             <span>{value ? label(value) : <span data-ui-copy="copy-4db89ddda12a">{"Date"}</span>}</span><Icon name="calendar" size={17} />
         </button>
         {open && <div className="date-popover" role="dialog" aria-label="Date picker" data-ui-aria-label="copy-85200976f434">

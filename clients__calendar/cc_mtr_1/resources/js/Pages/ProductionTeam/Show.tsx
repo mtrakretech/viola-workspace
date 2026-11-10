@@ -3,7 +3,7 @@ import { UnsavedChangesGuard, useDirtyProductionForm } from '@/Components/Unsave
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { type PageProps } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { type FormEvent, useEffect, useRef } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type ProductionClient, type ProductionRow } from './types';
 import DatePopover from '@/Components/DatePopover';
 
@@ -14,7 +14,7 @@ interface Props extends PageProps {
     sourceCount: number;
     overrideCount: number | null;
     rows: ProductionRow[];
-    allXams: { month: string; position: number; page: number; recording_name: string; recorded_at: string | null; editing: boolean; posted: boolean; cancelled: boolean; editor_name: string | null }[];
+    allXams: { month: string; position: number; page: number; recording_name: string; recorded_at: string | null; editing: boolean; posted: boolean; cancelled: boolean; archived: boolean; editor_name: string | null }[];
     page: number;
     pageCount: number;
     canFill: boolean;
@@ -24,8 +24,11 @@ export default function ProductionClientPage() {
     const props = usePage<Props>().props;
     const { client, month, rows, allXams, page, pageCount, canFill, auth } = props;
     const url = `/clients-calendar/production-team/${client.id}`;
-    const postedXams = allXams.filter(xam => xam.posted && !xam.cancelled);
-    const otherXams = allXams.filter(xam => !xam.posted || xam.cancelled);
+    const activeXams = allXams.filter(xam => !xam.archived && !xam.cancelled);
+    const pendingXams = activeXams.filter(xam => !xam.editing);
+    const pendingMonths = [...new Set(pendingXams.map(xam => xam.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
+    const rowMonths = [...new Set(rows.map(row => row.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
+    const monthLabel = (value: string) => value ? new Date(`${value}-01T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'No recording date';
     const renderXams = (xams: Props['allXams']) => <div className="production-client-xam-list">{xams.map(xam => <Link className="production-client-xam-item" key={`${xam.month}-${xam.position}`} href={`${url}?month=${xam.month}&page=${xam.page}#production-row-${xam.position}`} aria-label={`Go to ${xam.recording_name}, plan ${xam.month}, row ${xam.position}`}>
         <strong>{xam.recording_name}</strong><span>{xam.recorded_at ? new Date(`${xam.recorded_at}T12:00:00`).toLocaleDateString() : <span data-ui-copy="copy-97201abdb41d">{"No recording date"}</span>}</span><span><span data-ui-copy="copy-46a137c3308b">Plan </span>{xam.month}<span data-ui-copy="copy-35cb085e3470">· row </span>{xam.position}</span><span className={`production-client-xam-status${!xam.cancelled && !xam.posted && !xam.editing ? ' is-waiting' : ''}`}>{xam.cancelled ? <span data-ui-copy="copy-c64551d6e13a">{"Canceled"}</span> : xam.posted ? <span data-ui-copy="copy-1fc5b3eb6031">{"Posted"}</span> : xam.editing ? <span data-ui-copy="copy-80466be4729b">{"Edited"}</span> : <span data-ui-copy="copy-28fbeca6d70d">{"Waiting for editing"}</span>}</span>
     </Link>)}</div>;
@@ -38,14 +41,13 @@ export default function ProductionClientPage() {
                 {!client.is_active && <span className="badge badge-danger" data-ui-copy="copy-de14805daada">Inactive client</span>}</div>
         </header>
         {auth.isSuperAdmin && <MonthlyPlan key={`${client.id}-${month}-${props.overrideCount}-${props.sourceCount}`} {...props} />}
-        <section className="card production-client-xam-history" aria-labelledby="production-client-xam-history-title">
-            <div className="production-needs-editing-heading"><div><h2 id="production-client-xam-history-title" data-ui-copy="copy-e96cdf05de9d">All XAM recordings</h2><p className="batch-task-help" data-ui-copy="copy-549f741a1f68">Every saved XAM for this client, across all plan months. This history is not filtered by the selected tracker month.</p></div><strong>{allXams.length}</strong></div>
-            {!allXams.length && <p className="batch-task-help" data-ui-copy="copy-2ecd8a8a318d">No XAM recordings saved yet.</p>}
-            {postedXams.length > 0 && <details className="production-client-xam-posted" open={postedXams.length <= 3}>
-                <summary><span data-ui-copy="copy-22c5262a7874">Posted recordings</span><span className="production-client-xam-posted-count">{postedXams.length}</span><span className="production-client-xam-posted-hint">{postedXams.length > 3 ? <span data-ui-copy="copy-34a786ea9fea">{"Tap to view"}</span> : <span data-ui-copy="copy-606d7dc65748">{"Tap to hide"}</span>}</span></summary>
-                {renderXams(postedXams)}
-            </details>}
-            {otherXams.length > 0 && <section className="production-client-xam-other" aria-label="Other XAM recordings" data-ui-aria-label="copy-fee313666588">{renderXams(otherXams)}</section>}
+        <section className="production-needs-editing" aria-labelledby="client-pending-xams-title">
+            <div className="production-needs-editing-heading"><div><h2 id="client-pending-xams-title">XAM recordings waiting for editing</h2><p className="batch-task-help">Outstanding recordings grouped by recording month.</p></div><strong>{pendingXams.length}</strong></div>
+            {pendingMonths.length === 0 && <p className="batch-task-help">No XAM recordings are waiting for editing.</p>}
+            {pendingMonths.map(recordingMonth => <div key={recordingMonth || 'undated'} className="production-client-xam-other">
+                <h3>{monthLabel(recordingMonth)}</h3>
+                {renderXams(pendingXams.filter(xam => (xam.recorded_at?.slice(0, 7) ?? '') === recordingMonth))}
+            </div>)}
         </section>
         <p className="production-tracking-help" data-ui-copy="copy-ade0a0c56feb">Editing and POSTED are production tracking fields only; they do not change calendar task statuses. Dates and times use Asia/Baghdad.</p>
         {!canFill && <p className="production-tracking-help" data-ui-copy="copy-4c526dc0505d">Read-only access. Ask an admin for Fill Production Team Forms permission to edit.</p>}
@@ -56,7 +58,10 @@ export default function ProductionClientPage() {
                 <span className="production-table-autosave" data-ui-copy="copy-73192086f1bd">Autosave enabled</span>
             </div>
             <div className="production-entry-list">
-                {rows.map(row => <ProductionEntryForm key={`${client.id}-${month}-${row.position}`} row={row} month={month} clientId={client.id} canFill={canFill} />)}
+                {rowMonths.map(recordingMonth => <div className="production-entry-month" key={recordingMonth || 'undated'}>
+                    <h3>{monthLabel(recordingMonth)}</h3>
+                    {rows.filter(row => (row.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(row => <ProductionEntryForm key={`${client.id}-${month}-${row.position}`} row={row} month={month} clientId={client.id} canFill={canFill} />)}
+                </div>)}
             </div>
         </div>
         {pageCount > 1 && <nav className="production-pagination" aria-label="Production rows pages" data-ui-aria-label="copy-bc4df983dc6b">
@@ -67,7 +72,7 @@ export default function ProductionClientPage() {
     </div></AuthenticatedLayout></UnsavedChangesGuard>;
 }
 
-function MonthlyPlan({ client, month, overrideCount, sourceCount }: Props) {
+function MonthlyPlan({ client, month, overrideCount, rowCount }: Props) {
     const form = useForm({ month, override_count: overrideCount === null ? '' : String(overrideCount), add_count: '1' });
     useDirtyProductionForm('monthly-plan', form.isDirty);
     const save = (event: FormEvent) => {
@@ -76,19 +81,32 @@ function MonthlyPlan({ client, month, overrideCount, sourceCount }: Props) {
         form.put(`/clients-calendar/production-team/${client.id}/plan`, { preserveScroll: true });
     };
     return <div className="production-plan-controls">
-        <form onSubmit={event => { event.preventDefault(); form.transform(data => ({ ...data, action: 'set', override_count: data.override_count === '' ? null : Number(data.override_count) })); save(event); }}><input className="production-plan-number" type="number" min={0} max={10000} value={form.data.override_count} placeholder={String(client.monthly_reels)} onChange={e => form.setData('override_count', e.target.value)} aria-label="Set row count" data-ui-aria-label="copy-898a5b800bfc" /><button type="submit" className="production-plan-button set" disabled={form.processing} data-ui-copy="copy-23ec12aba6c5">Set rows</button></form>
-        <form onSubmit={event => { event.preventDefault(); form.transform(data => ({ ...data, action: 'add', add_count: Number(data.add_count) })); form.put(`/clients-calendar/production-team/${client.id}/plan`, { preserveScroll: true }); }}><input className="production-plan-number" type="number" min={1} max={10000} value={form.data.add_count} onChange={e => form.setData('add_count', e.target.value)} aria-label="Rows to add" data-ui-aria-label="copy-4f6028509d59" /><button type="submit" className="production-plan-button add" disabled={form.processing}><Icon name="plus" size={15} /><span data-ui-copy="copy-7107df362923">Add rows</span></button></form>
+        <div className="production-plan-intro"><strong>Production rows</strong><span>{month} · {rowCount} planned</span></div>
+        <div className="production-plan-actions">
+            <form onSubmit={event => { event.preventDefault(); form.transform(data => ({ ...data, action: 'set', override_count: data.override_count === '' ? null : Number(data.override_count) })); save(event); }}><input className="production-plan-number" type="number" min={0} max={10000} value={form.data.override_count} placeholder={String(client.monthly_reels)} onChange={e => form.setData('override_count', e.target.value)} aria-label="Set row count" /><button type="submit" className="production-plan-button set" disabled={form.processing}>Set total</button></form>
+            <form onSubmit={event => { event.preventDefault(); form.transform(data => ({ ...data, action: 'add', add_count: Number(data.add_count) })); form.put(`/clients-calendar/production-team/${client.id}/plan`, { preserveScroll: true }); }}><input className="production-plan-number" type="number" min={1} max={10000} value={form.data.add_count} onChange={e => form.setData('add_count', e.target.value)} aria-label="Rows to add" /><button type="submit" className="production-plan-button add" disabled={form.processing}><Icon name="plus" size={15} /><span>Add rows</span></button></form>
+        </div>
     </div>;
 }
 
 function ProductionEntryForm({ row, month, clientId, canFill }: { row: ProductionRow; month: string; clientId: number; canFill: boolean }) {
     const form = useForm({ month, recording_name: row.recording_name, recorded_at: row.recorded_at, editing: row.editing, posted: row.posted, cancelled: row.cancelled, notes: row.notes, version: row.version });
     const disabled = !canFill || row.archived;
+    const [nameWarning, setNameWarning] = useState(false);
+    const [shake, setShake] = useState(0);
+    const nameRef = useRef<HTMLInputElement>(null);
+    const requireName = () => {
+        if (form.data.recording_name.trim()) return true;
+        setNameWarning(true);
+        setShake(value => value + 1);
+        return false;
+    };
+    useEffect(() => { if (shake) nameRef.current?.focus(); }, [shake]);
     const latest = useRef(form.data);
     latest.current = form.data;
     useDirtyProductionForm(`row-${row.position}`, !disabled && form.isDirty);
     useEffect(() => {
-        if (disabled || !form.isDirty || form.processing || form.hasErrors) return;
+        if (disabled || !form.isDirty || form.processing || form.hasErrors || (form.data.recorded_at && !form.data.recording_name.trim())) return;
         const timer = window.setTimeout(() => {
             const submitted = { ...latest.current };
             form.transform(() => submitted);
@@ -115,9 +133,10 @@ function ProductionEntryForm({ row, month, clientId, canFill }: { row: Productio
             <span className={`badge ${row.archived ? 'badge-warning' : row.version > 0 ? 'badge-success' : ''}`}>{row.archived ? <span data-ui-copy="copy-1669dad802a6">{"Archived · outside monthly plan"}</span> : row.version > 0 ? <span data-ui-copy="copy-3219511f6db3">{"Saved"}</span> : <span data-ui-copy="copy-b02e34b8f2ec">{"Not saved yet"}</span>}</span></div>
         <fieldset disabled={disabled} className="production-entry-fields">
             <div className="production-entry-reference-fields">
-                <label><span className="form-label" data-ui-copy="copy-419b35251d0f">Date</span><DatePopover value={form.data.recorded_at} onChange={value => form.setData('recorded_at', value)} disabled={disabled} />
+                <label><span className="form-label" data-ui-copy="copy-419b35251d0f">Date</span><DatePopover value={form.data.recorded_at} onChange={value => form.setData('recorded_at', value)} disabled={disabled} beforeOpen={requireName} />
                     {form.errors.recorded_at && <span className="form-error">{form.errors.recorded_at}</span>}</label>
-                <label><span className="form-label" data-ui-copy="copy-540e82461943">XAM Recording Day</span><input type="text" className="form-input" maxLength={255} value={form.data.recording_name} onChange={e => form.setData('recording_name', e.target.value)} placeholder="Recording day" data-ui-placeholder="copy-8211e2c6983f" />
+                <label><span className="form-label" data-ui-copy="copy-540e82461943">XAM Recording Day</span><input key={shake} ref={nameRef} type="text" className={`form-input${nameWarning ? ' production-name-warning' : ''}`} maxLength={255} value={form.data.recording_name} onChange={e => { form.setData('recording_name', e.target.value); setNameWarning(!e.target.value.trim() && !!form.data.recorded_at); }} placeholder="Recording day" aria-invalid={nameWarning} data-ui-placeholder="copy-8211e2c6983f" />
+                    {nameWarning && <span className="form-error" role="alert">Enter an XAM recording name before selecting a date.</span>}
                     {form.errors.recording_name && <span className="form-error">{form.errors.recording_name}</span>}</label>
             </div>
             <div className="production-entry-status">

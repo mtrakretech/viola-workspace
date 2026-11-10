@@ -77,6 +77,16 @@ class ProductionTeamTest extends TestCase
         $this->assertNull(ProductionEntry::first()->recorded_at);
     }
 
+    public function test_recording_date_requires_a_nonempty_xam_name(): void
+    {
+        $client = $this->client();
+        $this->actingAs($this->team())->put('/production-team/'.$client->id.'/entries/1', $this->entry(['recording_name' => '  ', 'recorded_at' => '2026-10-15']))
+            ->assertSessionHasErrors('recording_name');
+        $this->assertDatabaseCount('production_entries', 0);
+        $this->put('/production-team/'.$client->id.'/entries/1', $this->entry(['recording_name' => 'XAM', 'recorded_at' => '2026-10-15']))
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_directory_counts_only_dated_active_rows_and_posted_completion(): void
     {
         $client = $this->client();
@@ -105,7 +115,23 @@ class ProductionTeamTest extends TestCase
             ->where('clients.0.needs_editing.0.recording_name', 'Needs edit'));
     }
 
-    public function test_directory_defaults_to_full_year_and_finds_old_plan_xam_by_actual_recording_date(): void
+    public function test_editing_reminders_include_all_months_and_clients_outside_the_selected_range(): void
+    {
+        $client = Client::create(['name' => 'Previous client', 'monthly_reels' => 0, 'is_active' => false]);
+        $plan = ProductionPlan::create(['client_id' => $client->id, 'month' => '2025-12', 'source_count' => 3, 'override_count' => 2]);
+        $plan->entries()->create(['position' => 1, 'recording_name' => 'Old XAM', 'recorded_at' => '2025-12-20']);
+        $plan->entries()->create(['position' => 2, 'recording_name' => 'Undated XAM']);
+        $plan->entries()->create(['position' => 3, 'recording_name' => 'Archived XAM', 'recorded_at' => '2025-12-20']);
+        $this->actingAs($this->admin())->get('/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page
+            ->has('clients', 0)->has('pendingEditing', 2)
+            ->where('pendingEditing.0.recording_name', 'Old XAM')
+            ->where('pendingEditing.1.recording_name', 'Undated XAM'));
+        $plan->entries()->where('position', 1)->update(['editing' => true]);
+        $this->get('/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page
+            ->has('pendingEditing', 1)->where('pendingEditing.0.recording_name', 'Undated XAM'));
+    }
+
+    public function test_directory_defaults_to_current_month_and_finds_old_plan_xam_by_actual_recording_date(): void
     {
         $client = $this->client();
         $plan = ProductionPlan::create(['client_id' => $client->id, 'month' => '2026-08', 'source_count' => 3]);
@@ -115,8 +141,8 @@ class ProductionTeamTest extends TestCase
         ]);
 
         $this->actingAs($this->admin())->get('/production-team')->assertInertia(fn (Assert $page) => $page
-            ->where('startDate', '2026-01-01')->where('endDate', '2026-12-31')
-            ->where('clients.0.reel_target', 3)->where('clients.0.row_count', 36)
+            ->where('startDate', '2026-10-01')->where('endDate', '2026-10-31')
+            ->where('clients.0.reel_target', 3)->where('clients.0.row_count', 3)
             ->where('clients.0.recordings.0.recording_name', 'August shoot edited later')
             ->where('clients.0.needs_editing.0.month', '2026-08')
             ->where('clients.0.needs_editing.0.date', '2026-10-28'));
@@ -159,7 +185,9 @@ class ProductionTeamTest extends TestCase
                 ->where('allXams.0.recording_name', 'Recorded in October')
                 ->where('allXams.0.month', '2026-08')
                 ->where('allXams.0.page', 2)
+                ->where('allXams.0.archived', false)
                 ->where('allXams.1.recording_name', 'Archived recording')
+                ->where('allXams.1.archived', true)
                 ->where('allXams.1.page', 3));
     }
 

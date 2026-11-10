@@ -25,8 +25,8 @@ class ProductionTeamController extends Controller
             $start = Carbon::createFromFormat('Y-m', $request->input('month'))->startOfMonth();
             $end = $start->copy()->endOfMonth();
         } else {
-            $start = Carbon::parse($request->input('start_date', now()->startOfYear()->toDateString()))->startOfDay();
-            $end = Carbon::parse($request->input('end_date', now()->endOfYear()->toDateString()))->endOfDay();
+            $start = Carbon::parse($request->input('start_date', now()->startOfMonth()->toDateString()))->startOfDay();
+            $end = Carbon::parse($request->input('end_date', now()->endOfMonth()->toDateString()))->endOfDay();
         }
         $startDate = $start->toDateString();
         $endDate = $end->toDateString();
@@ -39,7 +39,27 @@ class ProductionTeamController extends Controller
                 ->orWhereHas('entries', fn ($entries) => $entries->whereDate('recorded_at', '>=', $startDate)->whereDate('recorded_at', '<=', $endDate)))
             ->with('entries.editor:id,name')->get()->groupBy('client_id');
         $targets = ClientMonthlyTarget::whereBetween('month', [$firstMonth, $lastMonth])->get()->groupBy('client_id');
-        $clientRows = Client::query()->orderBy('name')->get()->map(function ($client) use ($plansByClient, $targets, $startDate, $endDate) {
+        $allClients = Client::query()->orderBy('name')->get()->keyBy('id');
+        $pendingEntries = fn ($query) => $query->where('editing', false)->where('cancelled', false)
+            ->whereNotNull('recording_name')->where('recording_name', '!=', '');
+        $pendingPlans = ProductionPlan::query()->whereHas('entries', $pendingEntries)->with(['entries' => $pendingEntries])->get();
+        $allTargets = ClientMonthlyTarget::query()->whereIn('client_id', $pendingPlans->pluck('client_id')->unique())
+            ->whereIn('month', $pendingPlans->pluck('month')->unique())->get()->groupBy('client_id');
+        $logoUrls = $allClients->map(fn ($client) => $client->main_logo_url);
+        $pendingEditing = $pendingPlans->flatMap(function ($plan) use ($allClients, $allTargets, $logoUrls) {
+                $client = $allClients->get($plan->client_id);
+                if (! $client) return collect();
+                $rowCount = $plan->override_count ?? $plan->source_count
+                    ?? $allTargets->get($client->id, collect())->firstWhere('month', $plan->month)?->reels ?? $client->monthly_reels;
+                return $plan->entries->filter(fn ($entry) => $entry->position <= $rowCount && trim((string) $entry->recording_name) !== '')
+                    ->map(fn ($entry) => [
+                        'client_id' => $client->id, 'client_name' => $client->name, 'logo_url' => $logoUrls->get($client->id),
+                        'month' => $plan->month, 'position' => $entry->position,
+                        'date' => $entry->recorded_at?->toDateString(), 'recording_name' => $entry->recording_name,
+                        'xam_changed_at' => $entry->xam_changed_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
+                    ]);
+            })->sortBy(fn ($entry) => $entry['date'] ?? '9999-12-31')->values();
+        $clientRows = $allClients->map(function ($client) use ($plansByClient, $targets, $startDate, $endDate, $logoUrls) {
             $plans = $plansByClient->get($client->id, collect());
             $planInfo = $plans->map(function ($plan) use ($client, $targets, $startDate, $endDate) {
                 $target = $targets->get($client->id, collect())->firstWhere('month', $plan->month);
@@ -84,7 +104,7 @@ class ProductionTeamController extends Controller
 
             return [
                 'id' => $client->id, 'name' => $client->name, 'is_active' => $client->is_active,
-                'logo_url' => $client->main_logo_url,
+                'logo_url' => $logoUrls->get($client->id), 'primary_color' => $client->print_primary_color,
                 'reel_target' => $client->monthly_reels,
                 'row_count' => $planned, 'saved_count' => $dated, 'posted_count' => $posted,
                 'recordings' => $recordings->all(), 'needs_editing' => $needsEditing->all(),
@@ -97,6 +117,7 @@ class ProductionTeamController extends Controller
             'startDate' => $startDate,
             'endDate' => $endDate,
             'clients' => $clientRows,
+            'pendingEditing' => $pendingEditing,
         ]);
     }
 
@@ -131,6 +152,7 @@ class ProductionTeamController extends Controller
                             'editing' => (bool) $entry->editing,
                             'posted' => (bool) $entry->posted,
                             'cancelled' => (bool) $entry->cancelled,
+                            'archived' => $entry->position > $rowCount,
                             'editor_name' => $entry->editor?->name,
                         ];
                     });
@@ -207,7 +229,7 @@ class ProductionTeamController extends Controller
     {
         $month = $this->month($request);
         $validated = $request->validate([
-            'recording_name' => 'nullable|string|max:255',
+            'recording_name' => 'nullable|required_with:recorded_at|string|max:255',
             'recorded_at' => 'present|nullable|date_format:Y-m-d',
             'editing' => 'required|boolean', 'posted' => 'required|boolean',
             'cancelled' => 'required|boolean',
