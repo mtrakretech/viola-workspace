@@ -26,7 +26,6 @@ export default function CalendarLogoTile({
                     src={logoUrl || undefined}
                     alt={clientName}
                     className="calendar-logo-image"
-                    loading="lazy"
                     decoding="async"
                     onError={() => setImageError(true)}
                 />

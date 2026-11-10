@@ -29,12 +29,12 @@ class Setting extends Model
 
         Cache::forget("setting.{$key}");
         Cache::forget('all_settings');
-        Cache::forget('all_settings_relative_assets_v1');
+        Cache::forget('all_settings_display_assets_v2');
     }
 
     public static function getAllSettings(): array
     {
-        return Cache::rememberForever('all_settings_relative_assets_v1', function () {
+        return Cache::rememberForever('all_settings_display_assets_v2', function () {
             $settings = static::pluck('value', 'key')->toArray();
             foreach (CalendarSettings::legacyKeys() as $legacyKey) {
                 unset($settings[$legacyKey]);
@@ -52,7 +52,7 @@ class Setting extends Model
             Cache::forget("setting.{$key}");
         }
         Cache::forget('all_settings');
-        Cache::forget('all_settings_relative_assets_v1');
+        Cache::forget('all_settings_display_assets_v2');
     }
 
     private static function resolvePublicAssetUrl(mixed $path): ?string
@@ -69,6 +69,6 @@ class Setting extends Model
             return null;
         }
 
-        return Storage::disk('public')->url($path);
+        return \App\Support\DisplayLogo::url($path);
     }
 }

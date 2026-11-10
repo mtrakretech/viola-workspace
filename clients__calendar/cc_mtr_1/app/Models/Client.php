@@ -109,6 +109,6 @@ class Client extends Model
             return null;
         }
 
-        return Storage::disk('public')->url($path);
+        return \App\Support\DisplayLogo::url($path);
     }
 }

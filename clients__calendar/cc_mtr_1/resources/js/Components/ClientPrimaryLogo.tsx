@@ -20,7 +20,6 @@ export default function ClientPrimaryLogo({
                     src={logoUrl}
                     alt={client?.name || 'Client'}
                     className="client-primary-logo-image"
-                    loading="lazy"
                     decoding="async"
                 />
             ) : (

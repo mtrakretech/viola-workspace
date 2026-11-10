@@ -35,8 +35,9 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
     const frames = () => document.querySelectorAll('iframe').forEach(frame => {
       try { if (frame.contentDocument) applyTheme(frame.contentDocument, branding); } catch { /* Cross-origin client content retains its branding. */ }
     });
-    frames(); document.addEventListener('load', frames, true);
-    return () => document.removeEventListener('load', frames, true);
+    const frameLoaded = (event: Event) => { if (event.target instanceof HTMLIFrameElement) frames(); };
+    frames(); document.addEventListener('load', frameLoaded, true);
+    return () => document.removeEventListener('load', frameLoaded, true);
   }, [branding]);
   return <Context.Provider value={{ branding, refresh }}>{children}</Context.Provider>;
 }

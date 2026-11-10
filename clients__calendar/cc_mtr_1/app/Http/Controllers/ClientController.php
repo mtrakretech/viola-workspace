@@ -178,6 +178,7 @@ class ClientController extends Controller
             }
 
             $paths[$column] = $request->file($input)->store('clients', 'public');
+            \App\Support\DisplayLogo::generate($paths[$column]);
         }
 
         return $paths;

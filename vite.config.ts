@@ -1,10 +1,46 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import {defineConfig} from 'vite';
+import { createReadStream, realpathSync, statSync } from 'node:fs';
+import path from 'node:path';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), {
+      name: 'calendar-public-assets',
+      configureServer(server) {
+        const roots = {
+          '/clients-calendar/storage/clients/': path.resolve('clients__calendar/cc_mtr_1/storage/app/public/clients'),
+          '/clients-calendar/storage/settings/': path.resolve('clients__calendar/cc_mtr_1/storage/app/public/settings'),
+          '/clients-calendar/build/assets/': path.resolve('clients__calendar/cc_mtr_1/public/build/assets'),
+        };
+        const types: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.js': 'application/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.mjs': 'application/javascript' };
+        server.middlewares.use((req, res, next) => {
+          if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+          let pathname: string;
+          try { pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname); } catch { return next(); }
+          const entry = Object.entries(roots).find(([prefix]) => pathname.startsWith(prefix));
+          if (!entry) return next();
+          try {
+            const [prefix, base] = entry;
+            const root = realpathSync(base);
+            const file = realpathSync(path.resolve(root, pathname.slice(prefix.length)));
+            const type = types[path.extname(file).toLowerCase()];
+            if (!file.startsWith(root + path.sep) || !type) return next();
+            const stat = statSync(file);
+            if (!stat.isFile()) return next();
+            const etag = `"${stat.size.toString(16)}-${Math.trunc(stat.mtimeMs).toString(16)}"`;
+            res.setHeader('Content-Type', type);
+            res.setHeader('ETag', etag);
+            res.setHeader('Cache-Control', prefix.includes('/build/') ? 'public, max-age=31536000, immutable' : 'public, max-age=3600');
+            if (req.headers['if-none-match'] === etag) { res.statusCode = 304; return res.end(); }
+            res.setHeader('Content-Length', stat.size);
+            if (req.method === 'HEAD') return res.end();
+            createReadStream(file).on('error', () => res.destroy()).pipe(res);
+          } catch { next(); }
+        });
+      },
+    }],
     resolve: {
       alias: {
           '@': import.meta.dirname,

@@ -54,6 +54,7 @@ class SettingController extends Controller
         }
 
         $path = $request->file('logo')->store('settings', 'public');
+        \App\Support\DisplayLogo::generate($path);
         Setting::set('logo', $path, 'image');
         Setting::clearCache();
 

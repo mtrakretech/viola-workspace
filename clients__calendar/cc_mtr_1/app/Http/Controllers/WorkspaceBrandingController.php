@@ -8,7 +8,7 @@ class WorkspaceBrandingController extends Controller
     public const DEFAULTS = ['dashboard_title' => '{greeting}, {name}!', 'dashboard_subtitle' => "Here's your work overview.", 'dashboard_title_color' => '#f4e8be', 'dashboard_subtitle_color' => '#94a3b8', 'dashboard_use_primary' => '1', 'header_logo_size' => '40', 'header_text_size' => '13', 'header_gap' => '12', 'header_show_name' => '1', 'app_name' => 'Viola Workspace', 'app_tagline' => 'Marketing and Technology Agency', 'footer_text' => '', 'primary_color' => '#f4e8be', 'secondary_color' => '#a78bfa', 'background_color' => '#0c0b10', 'surface_color' => '#15141b', 'text_color' => '#f1f5f9', 'border_color' => '#34313c'];
     public function show() {
         $values = Setting::getAllSettings();
-        return response()->json(array_merge(self::DEFAULTS, array_filter(array_combine(array_keys(self::DEFAULTS), array_map(fn ($key) => Setting::get('workspace_'.$key), array_keys(self::DEFAULTS))), fn ($value) => $value !== null), ['logo' => Setting::get('workspace_logo') ? \Illuminate\Support\Facades\Storage::disk('public')->url(Setting::get('workspace_logo')) : null]));
+        return response()->json(array_merge(self::DEFAULTS, array_filter(array_combine(array_keys(self::DEFAULTS), array_map(fn ($key) => Setting::get('workspace_'.$key), array_keys(self::DEFAULTS))), fn ($value) => $value !== null), ['logo' => Setting::get('workspace_logo') ? \App\Support\DisplayLogo::url(Setting::get('workspace_logo')) : null]));
     }
     public function update(Request $request) {
         abort_unless($request->user()?->is_active && $request->user()->isSuperAdmin(), 403);
@@ -24,6 +24,7 @@ class WorkspaceBrandingController extends Controller
         abort_unless($request->user()?->is_active && $request->user()->isSuperAdmin(), 403);
         $request->validate(['logo' => 'required|image|mimes:png,jpg,jpeg,webp|max:2048']);
         $path = $request->file('logo')->store('settings', 'public');
+        \App\Support\DisplayLogo::generate($path);
         abort_unless($path, 500, 'Logo could not be saved.');
         Setting::set('workspace_logo', $path, 'image');
         Setting::clearCache();
