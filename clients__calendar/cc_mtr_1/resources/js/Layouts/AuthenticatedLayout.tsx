@@ -25,6 +25,13 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
         return () => document.removeEventListener('scroll', scroll, true);
     }, []);
     const { auth, appSettings, flash } = usePage<PageProps>().props;
+    const workspaceUrl = usePage().url;
+    useEffect(() => {
+        const path = new URL(workspaceUrl, window.location.origin);
+        if (!path.pathname.startsWith('/clients-calendar/')) return;
+        try { sessionStorage.setItem('viola_calendar_current_path', path.pathname + path.search + path.hash); } catch {}
+    }, [workspaceUrl]);
+
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [signingOut, setSigningOut] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {

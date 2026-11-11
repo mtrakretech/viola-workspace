@@ -1129,3 +1129,15 @@ select.form-select:not([multiple]):not([size]) {
 
 /* Red-gradient delete affordance in the spaces list. */
 .spaces-client-card .space-delete { width: 36px; height: 36px; min-width: 36px; min-height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(248,113,113,.28); border-radius: 50%; color: #fecaca; background: linear-gradient(145deg,#7f1d1d,#3b1115) !important; }
+
+/* Shared Viola typography for the calendar and all workspace screens. */
+html, body, body :is(button,input,select,textarea) { font-family:'ViolaEng','Viola Eng',sans-serif !important; }
+
+/* Match the space-delete action's pill curve, retaining equal responsive widths. */
+body:has(.spaces-page) .workspace-confirm-modal > div:last-child { width:min(324px,100%) !important; }
+body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1 1 0; width:0; height:44px; border-radius:9999px; }
+.spaces-client-card .space-delete { color:#d89b9b; border-color:rgba(196,108,108,.22); background:linear-gradient(145deg,#4b282d,#291b1e) !important; }
+.spaces-client-card .space-delete:hover { color:#ffc0c0; border-color:rgba(224,135,135,.5); background:linear-gradient(145deg,#683238,#391f23) !important; }
+/* Spaces index: remove the redundant header while keeping responsive breathing room. */
+.workspace-embedded-layout:has(.spaces-page) > .main-content > .topbar { display:none; }
+.app-layout.workspace-embedded-layout > .main-content > main.page-content:has(.spaces-page) { padding-top:calc(clamp(24px,5vw,64px) + env(safe-area-inset-top,0px)); }

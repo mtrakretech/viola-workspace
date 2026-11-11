@@ -28,14 +28,21 @@ function serialize(node: ChildNode): string {
 
 export default function RichText({ value, editable, onSave }: { value: string; editable: boolean; onSave: (value: string) => void }) {
     const editor = useRef<HTMLDivElement>(null);
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const onSaveRef = useRef(onSave);
+    onSaveRef.current = onSave;
     useEffect(() => {
-        if (editor.current && document.activeElement !== editor.current) editor.current.replaceChildren(render(value));
+        if (editor.current && document.activeElement !== editor.current) {
+            editor.current.replaceChildren(render(value));
+        }
     }, [value]);
+    useEffect(() => () => clearTimeout(timer.current), []);
     const save = () => {
+        clearTimeout(timer.current);
         const result = Array.from(editor.current?.childNodes || []).map(serialize).join('');
-        if (result !== value) onSave(result);
+        if (result !== value) onSaveRef.current(result);
     };
     return <div className="space-rich-text">
-        <div ref={editor} className="space-rich-editor" role="textbox" aria-label="Content idea" aria-multiline="true" contentEditable={editable} suppressContentEditableWarning onBlur={save} onPaste={event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); }} />
+        <div ref={editor} className="space-rich-editor" role="textbox" aria-label="Content idea" aria-multiline="true" contentEditable={editable} suppressContentEditableWarning onInput={() => { clearTimeout(timer.current); timer.current = setTimeout(save, 800); }} onBlur={save} onPaste={event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); }} />
     </div>;
 }

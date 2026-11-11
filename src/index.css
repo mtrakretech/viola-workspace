@@ -959,3 +959,649 @@ img,video,canvas { max-width: 100%; }
 --color-yellow-900: var(--workspace-primary,#f4e8be);
 --color-yellow-950: var(--workspace-primary,#f4e8be);
 }
+
+/* Keep native form controls aligned with the workspace typeface. */
+html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',sans-serif !important; }
+
+.ai-tool-dock { position:absolute; z-index:30; right:max(12px,env(safe-area-inset-right)); top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:8px; padding:8px; border:1px solid #3a3a40; border-radius:999px; background:#19191d; box-shadow:0 8px 30px #0006; max-height:calc(100% - 24px); overflow-y:auto; scrollbar-width:none; }
+.ai-tool-dock::-webkit-scrollbar { display:none; }
+.ai-tool-dock button { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:#252529; color:#f4f4f5; cursor:pointer; transition:background-color .16s,color .16s; }
+.ai-tool-dock button:hover { background:#37373e; }
+.ai-tool-dock button[aria-pressed=true] { background:#ececee; color:#111; }
+.ai-tool-dock button:focus-visible { outline:2px solid #f4e8be; outline-offset:2px; }
+.ai-studio-shell > div:last-child { padding-right:76px; }
+@media(max-width:600px) { .ai-tool-dock { right:6px; gap:4px; padding:5px; } .ai-studio-shell > div:last-child { padding-right:60px; } }
+.ai-tool-dock button.ai-tool-exit { border:1px solid #a3484b; background:linear-gradient(145deg,#71363a,#391d22); color:#ffa3a3; }
+.ai-tool-dock button.ai-tool-exit:hover { background:linear-gradient(145deg,#874148,#4c2429); }
+.ai-reference-composer .ai-composer-box::after { content:none !important; animation:none !important; }
+.ai-developer > div { max-width:760px; }
+.ai-developer header h2 { font-size:clamp(24px,3vw,32px); letter-spacing:-.03em; }
+.ai-developer-card,.ai-memory-editor { background:#161618 !important; border:1px solid #303034 !important; border-radius:20px !important; box-shadow:0 14px 40px #0003; }
+.ai-developer-card { padding:clamp(20px,3vw,28px); }
+.ai-developer-card input[type=text],.ai-developer-card input:not([type]) { min-height:44px; background:#101012; border-color:#39393f; }
+.ai-developer-card input[type=checkbox] { accent-color:#e9ddb2; width:16px; height:16px; }
+.ai-developer .ai-scope { min-height:40px; background:#1c1c20; border-color:#38383e; border-radius:10px; cursor:pointer; }
+.ai-developer button:focus-visible,.ai-memory-editor button:focus-visible,#ai-memory-client:focus-visible { outline:2px solid #f4e8be; outline-offset:2px; }
+.ai-memory-editor textarea { background:#101012; border:1px solid #303035; border-radius:12px; line-height:1.6; }
+.ai-studio-shell header:has(#ai-memory-client) > div { gap:16px; flex-wrap:wrap; }
+@media(max-width:600px) { .ai-studio-shell header:has(#ai-memory-client) { padding:16px; } #ai-memory-client { max-width:45vw; } }
+
+/* Glitch-Free Section-Blended Viola Multi-Agent Bot Animation (10s Loop = 1.5x Speed) */
+.viola-bot-stage {
+  --section-bg: #0B0E14;
+  position: relative;
+  width: 340px;
+  height: 340px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+}
+
+/* Ambient Glows: Soft radial feathering + screen blend into any section background */
+.viola-glow {
+  position: absolute;
+  inset: -24px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: blur(18px);
+  will-change: opacity;
+}
+.viola-glow-emerald {
+  background: radial-gradient(60% 50% at 50% 78%, rgba(34, 197, 94, .42) 0%, rgba(21, 128, 61, .18) 45%, transparent 76%);
+  animation: violaEmeraldGlow 10s infinite ease-in-out;
+}
+.viola-glow-ocean {
+  background: radial-gradient(60% 50% at 50% 78%, rgba(14, 165, 233, .42) 0%, rgba(3, 105, 161, .18) 45%, transparent 76%);
+  animation: violaOceanGlow 10s infinite ease-in-out;
+}
+
+/* 2x2 Grid Outer Rings (Translucent glass blending with section background) */
+.viola-grid-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 138px;
+  height: 138px;
+  margin-left: -69px;
+  margin-top: -69px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  will-change: transform, opacity;
+}
+.ring-tl {
+  background: rgba(13, 39, 43, .58);
+  border: 1.6px solid rgba(69, 181, 170, .38);
+  animation: violaRingTL 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.ring-tr {
+  background: rgba(43, 25, 11, .58);
+  border: 1.6px solid rgba(232, 139, 45, .38);
+  animation: violaRingTR 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.ring-bl {
+  background: rgba(46, 14, 18, .58);
+  border: 1.6px solid rgba(225, 58, 62, .38);
+  animation: violaRingBL 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.ring-br {
+  background: rgba(25, 17, 52, .58);
+  border: 1.6px solid rgba(124, 77, 255, .38);
+  animation: violaRingBR 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+
+/* Stacked Pill List Rows (Smooth clip-path capsule unfurl + frosted backdrop) */
+.viola-pill {
+  position: absolute;
+  left: 28px;
+  height: 64px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  padding-left: 70px;
+  padding-right: 24px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  will-change: clip-path, transform, opacity;
+}
+.viola-pill span {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.pill-1 {
+  top: 36px;
+  width: 236px;
+  background: rgba(11, 33, 38, 0.68);
+  border: 1.5px solid rgba(69, 181, 170, 0.42);
+  color: #5ED4C8;
+  animation: violaPillUnfurl 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.pill-2 {
+  top: 104px;
+  width: 266px;
+  background: rgba(38, 22, 9, 0.68);
+  border: 1.5px solid rgba(232, 139, 45, 0.42);
+  color: #FF9E75;
+  animation: violaPillUnfurl 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.pill-3 {
+  top: 172px;
+  width: 276px;
+  background: rgba(42, 12, 17, 0.68);
+  border: 1.5px solid rgba(225, 58, 62, 0.42);
+  color: #FF8A8E;
+  animation: violaPillUnfurl 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.pill-4 {
+  top: 240px;
+  width: 258px;
+  background: rgba(22, 15, 46, 0.68);
+  border: 1.5px solid rgba(124, 77, 255, 0.42);
+  color: #CCA8FF;
+  animation: violaPillUnfurl 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+
+/* Actors: Fixed Base Sizes, Scaled 100% via GPU transform */
+.viola-actor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.actor-hero {
+  width: 224px;
+  height: 224px;
+  margin-left: -112px;
+  margin-top: -112px;
+  z-index: 20;
+  animation: violaHeroTransform 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.actor-orange, .actor-red, .actor-purple {
+  width: 86px;
+  height: 86px;
+  margin-left: -43px;
+  margin-top: -43px;
+}
+.actor-orange {
+  z-index: 15;
+  background: #E88B2D;
+  animation: violaOrangeTransform 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.actor-red {
+  z-index: 14;
+  background: #E13A3E;
+  animation: violaRedTransform 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.actor-purple {
+  z-index: 13;
+  background: #7C4DFF;
+  animation: violaPurpleTransform 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+
+/* Hero 3-Layer Surface Stack (Smooth GPU Opacity Crossfades, Zero Gradient Snap) */
+.viola-surface-clip {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.viola-surface {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  will-change: opacity;
+}
+.surface-silver {
+  background: radial-gradient(circle at 36% 28%, #F6F7F9 0%, #D5D8DC 58%, #9AA0A6 100%);
+  box-shadow: inset -10px -14px 28px rgba(0, 0, 0, 0.24), inset 8px 8px 20px rgba(255, 255, 255, 0.65);
+}
+.surface-working {
+  background: radial-gradient(circle at 44% 26%, #D9DDE2 0%, #B4BCC6 46%, #5CA9D8 88%, #3B9AEF 100%);
+  box-shadow: inset 0 -18px 34px rgba(14, 165, 233, .42);
+  animation: violaSurfaceWorking 10s infinite ease-in-out;
+}
+.surface-teal {
+  background: #45B5AA;
+  animation: violaSurfaceTeal 10s infinite ease-in-out;
+}
+
+/* Eyes Rig (Pure GPU translate3d + rotate + scale, Zero width/height/gap animation) */
+.viola-eyes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  will-change: transform;
+}
+.viola-eyes i {
+  width: 14px;
+  height: 36px;
+  flex: none;
+  display: block;
+  background: #070707;
+  border-radius: 999px;
+  transform-origin: center;
+  will-change: transform;
+}
+.eyes-hero {
+  gap: 14px;
+  animation: violaHeroEyesPose 6.5s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.eyes-hero i {
+  animation: violaHeroEyeScale 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.eyes-orange, .eyes-red, .eyes-purple { gap: 6px; }
+.eyes-orange i, .eyes-red i, .eyes-purple i {
+  width: 11px;
+  height: 24px;
+  animation: violaSecondaryEyeBlink 10s infinite ease-in-out;
+}
+.viola-pill-avatar .viola-eyes i,
+.viola-eyes-pill i {
+  width: 6px;
+  height: 12px;
+  border-radius: 999px;
+}
+.eyes-orange {
+  animation: violaOrangeEyesPose 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.eyes-red {
+  animation: violaRedEyesPose 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.eyes-purple {
+  animation: violaPurpleEyesPose 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+
+/* 10 O-Clock Status Badges (Cutout ring blends with --section-bg) */
+.viola-badge {
+  position: absolute;
+  border-radius: 50%;
+  background: #050505;
+  box-shadow: 0 0 0 5px #050505;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 25;
+  will-change: transform, opacity;
+}
+.badge-green {
+  width: 44px;
+  height: 44px;
+  top: 24px;
+  left: 2px;
+  animation: violaBadgeGreen 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.badge-green span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #1EFF00;
+  box-shadow: 0 0 10px rgba(30, 255, 0, .55);
+}
+.badge-wave {
+  width: 56px;
+  height: 56px;
+  top: 18px;
+  left: -2px;
+  gap: 4px;
+  background: radial-gradient(circle, #0088FF 0 21px, #050505 21.5px 100%);
+  animation: violaBadgeWave 10s infinite cubic-bezier(0.37, 0, 0.22, 1);
+}
+.badge-wave b {
+  width: 5px;
+  height: 18px;
+  background: #050505;
+  border-radius: 999px;
+  animation: violaWaveBar 0.42s infinite ease-in-out alternate;
+}
+.badge-wave b:nth-child(2) { animation-delay: 0.12s; }
+.badge-wave b:nth-child(3) { animation-delay: 0.24s; }
+
+/* ==========================================================================
+   SYNCHRONIZED C1-SMOOTH GPU KEYFRAMES (Zero Mid-Air Stops, Zero Reflow)
+   ========================================================================== */
+@keyframes violaHeroTransform {
+  0%, 6% { transform: translate3d(0px, 0px, 0px) scale(1); }
+  11%, 28% { transform: translate3d(-75px, -75px, 0px) scale(0.3839); }
+  33.5%, 50.5% { transform: translate3d(0px, 0px, 0px) scale(1); }
+  56%, 71% { transform: translate3d(-106px, -102px, 0px) scale(0.2143); }
+  76.5%, 100% { transform: translate3d(0px, 0px, 0px) scale(1); }
+}
+@keyframes violaHeroEyesPose {
+  0%, 6% { transform: translate3d(28px, -22px, 0px) rotate(-25deg); }
+  11%, 28% { transform: translate3d(-6px, 31px, 0px) rotate(14deg); }
+  33.5%, 38% { transform: translate3d(0px, 6px, 0px) rotate(0deg); }
+  42%, 50.5% { transform: translate3d(-26px, 6px, 0px) rotate(0deg); }
+  56%, 71% { transform: translate3d(-32px, -32px, 0px) rotate(-25deg); }
+  76.5%, 100% { transform: translate3d(28px, -22px, 0px) rotate(-25deg); }
+}
+@keyframes violaHeroEyeScale {
+  0%, 2.8% { transform: scale(1, 1); }
+  4% { transform: scale(1, 0.08); }
+  5.2%, 6% { transform: scale(1, 1); }
+  11%, 21.5% { transform: scale(1, 1); }
+  23% { transform: scale(1, 0.08); }
+  24.5%, 28% { transform: scale(1, 1); }
+  33.5%, 38% { transform: scale(1, 1); }
+  39.5% { transform: scale(1, 0.08); }
+  41%, 50.5% { transform: scale(1, 1); }
+  56%, 63% { transform: scale(1, 1); }
+  64.5% { transform: scale(1, 0.08); }
+  66%, 71% { transform: scale(1, 1); }
+  75.5% { transform: scale(1, 0.08); }
+  78%, 87% { transform: scale(1, 1); }
+  89% { transform: scale(1, 0.08); }
+  91%, 100% { transform: scale(1, 1); }
+}
+@keyframes violaSurfaceTeal {
+  0%, 6% { opacity: 0; }
+  10.5%, 28% { opacity: 1; }
+  33%, 51% { opacity: 0; }
+  55.5%, 71% { opacity: 1; }
+  76%, 100% { opacity: 0; }
+}
+@keyframes violaSurfaceWorking {
+  0%, 28% { opacity: 0; }
+  33%, 50.5% { opacity: 1; }
+  55.5%, 100% { opacity: 0; }
+}
+@keyframes violaBadgeGreen {
+  0%, 6% { opacity: 1; transform: scale(1); }
+  9.5%, 72.5% { opacity: 0; transform: scale(0.2); }
+  76.5%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes violaBadgeWave {
+  0%, 29% { opacity: 0; transform: scale(0.2); }
+  33.5%, 50.5% { opacity: 1; transform: scale(1); }
+  54.5%, 100% { opacity: 0; transform: scale(0.2); }
+}
+@keyframes violaWaveBar {
+  0% { transform: scaleY(0.55); }
+  100% { transform: scaleY(1.25); }
+}
+@keyframes violaOrangeTransform {
+  0%, 6.5% { opacity: 0; transform: translate3d(65px, -20px, 0px) scale(0.45); }
+  11.5%, 24.5% { opacity: 1; transform: translate3d(75px, -75px, 0px) scale(1); }
+  27.5% { opacity: 0.45; transform: translate3d(75px, -63px, 0px) scale(0.95); }
+  32.5%, 51.5% { opacity: 0; transform: translate3d(35px, -30px, 0px) scale(0.4); }
+  56.5%, 71% { opacity: 1; transform: translate3d(-106px, -34px, 0px) scale(0.5581); }
+  75.5%, 100% { opacity: 0; transform: translate3d(-85px, -12px, 0px) scale(0.3); }
+}
+@keyframes violaRedTransform {
+  0%, 7% { opacity: 0; transform: translate3d(-25px, 125px, 0px) scale(0.45); }
+  12%, 24.5% { opacity: 1; transform: translate3d(-75px, 75px, 0px) scale(1); }
+  27.5% { opacity: 0.45; transform: translate3d(-75px, 87px, 0px) scale(0.95); }
+  32.5%, 52% { opacity: 0; transform: translate3d(-35px, 50px, 0px) scale(0.4); }
+  57%, 71% { opacity: 1; transform: translate3d(-106px, 34px, 0px) scale(0.5581); }
+  75.5%, 100% { opacity: 0; transform: translate3d(-85px, 56px, 0px) scale(0.3); }
+}
+@keyframes violaPurpleTransform {
+  0%, 7.5% { opacity: 0; transform: translate3d(105px, 115px, 0px) scale(0.45); }
+  12.5%, 24.5% { opacity: 1; transform: translate3d(75px, 75px, 0px) scale(1); }
+  27.5% { opacity: 0.45; transform: translate3d(75px, 87px, 0px) scale(0.95); }
+  32.5%, 52.5% { opacity: 0; transform: translate3d(35px, 50px, 0px) scale(0.4); }
+  57.5%, 71% { opacity: 1; transform: translate3d(-106px, 102px, 0px) scale(0.5581); }
+  75.5%, 100% { opacity: 0; transform: translate3d(-85px, 124px, 0px) scale(0.3); }
+}
+@keyframes violaSecondaryEyeBlink {
+  0%, 19%, 22%, 61%, 64%, 100% { transform: scale(1, 1); }
+  20.5%, 62.5% { transform: scale(1, 0.08); }
+}
+@keyframes violaOrangeEyesPose {
+  0%, 12% { transform: translate3d(6px, 12px, 0px) rotate(-14deg); }
+  16%, 50% { transform: translate3d(-2px, 12px, 0px) rotate(14deg); }
+  56%, 60% { transform: translate3d(8px, -8px, 0px) rotate(18deg); }
+  64%, 100% { transform: translate3d(-7px, -8px, 0px) rotate(4deg); }
+}
+@keyframes violaRedEyesPose {
+  0%, 14% { transform: translate3d(8px, 10px, 0px) rotate(10deg); }
+  18%, 50% { transform: translate3d(-4px, 5px, 0px) rotate(10deg); }
+  56%, 100% { transform: translate3d(-8px, 8px, 0px) rotate(14deg); }
+}
+@keyframes violaPurpleEyesPose {
+  0%, 12.5% { transform: translate3d(-2px, 12px, 0px) rotate(14deg); }
+  16.5%, 50% { transform: translate3d(14px, -12px, 0px) rotate(-28deg); }
+  56%, 62% { transform: translate3d(-5px, 2px, 0px) rotate(6deg); }
+  66%, 100% { transform: translate3d(-8px, 8px, 0px) rotate(14deg); }
+}
+@keyframes violaRingTL {
+  0%, 6.5% { opacity: 0; transform: translate3d(-75px, -75px, 0px) scale(0.7); }
+  11%, 28% { opacity: 1; transform: translate3d(-75px, -75px, 0px) scale(1); }
+  32.5%, 100% { opacity: 0; transform: translate3d(0px, 0px, 0px) scale(1.2); }
+}
+@keyframes violaRingTR {
+  0%, 6.5% { opacity: 0; transform: translate3d(65px, -20px, 0px) scale(0.5); }
+  11.5%, 24.5% { opacity: 1; transform: translate3d(75px, -75px, 0px) scale(1); }
+  27.5% { opacity: 0.45; transform: translate3d(75px, -63px, 0px) scale(0.95); }
+  32.5%, 100% { opacity: 0; transform: translate3d(35px, -30px, 0px) scale(0.45); }
+}
+@keyframes violaRingBL {
+  0%, 7% { opacity: 0; transform: translate3d(-25px, 125px, 0px) scale(0.5); }
+  12%, 24.5% { opacity: 1; transform: translate3d(-75px, 75px, 0px) scale(1); }
+  27.5% { opacity: 0.45; transform: translate3d(-75px, 87px, 0px) scale(0.95); }
+  32.5%, 100% { opacity: 0; transform: translate3d(-35px, 50px, 0px) scale(0.45); }
+}
+@keyframes violaRingBR {
+  0%, 7.5% { opacity: 0; transform: translate3d(105px, 115px, 0px) scale(0.5); }
+  12.5%, 24.5% { opacity: 1; transform: translate3d(75px, 75px, 0px) scale(1); }
+  27.5% { opacity: 0.45; transform: translate3d(75px, 87px, 0px) scale(0.95); }
+  32.5%, 100% { opacity: 0; transform: translate3d(35px, 50px, 0px) scale(0.45); }
+}
+@keyframes violaPillUnfurl {
+  0%, 54.5% { opacity: 0; clip-path: inset(0 calc(100% - 64px) 0 0 round 999px); transform: translate3d(0px, 12px, 0px); }
+  58.5%, 70.5% { opacity: 1; clip-path: inset(0 0% 0 0 round 999px); transform: translate3d(0px, 0px, 0px); }
+  74.5%, 100% { opacity: 0; clip-path: inset(0 calc(100% - 64px) 0 0 round 999px); transform: translate3d(0px, 14px, 0px); }
+}
+@keyframes violaEmeraldGlow {
+  0%, 6% { opacity: 1; }
+  10.5%, 72% { opacity: 0; }
+  76.5%, 100% { opacity: 1; }
+}
+@keyframes violaOceanGlow {
+  0%, 28.5% { opacity: 0; }
+  33%, 50.5% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+
+/* Responsive stage scale; the authored 340px coordinate system remains uniform. */
+.viola-bot-stage-v2 {
+  width: min(340px, 88vw, 42dvh);
+  height: auto;
+  aspect-ratio: 1;
+  transform-origin: center;
+}
+.ai-reference-welcome:has(.viola-bot-stage-v2) {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.viola-bot-stage-v2 .badge-green,
+.viola-bot-stage-v2 .badge-wave {
+  z-index: 25;
+}
+.viola-bot-stage-v2 .actor-hero { z-index: 20; }
+.viola-bot-stage-v2 .eyes-hero i { width:14px; height:36px; transform-origin:center; }
+@media (prefers-reduced-motion: reduce) {
+  .viola-bot-stage-v2 *, .viola-bot-stage-v2 *::before, .viola-bot-stage-v2 *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+.ai-studio-shell .ai-reference-welcome:has(.viola-welcome-bot) h2 { margin-top: clamp(8px, 2vh, 20px); }
+@keyframes viola-bot-morph {
+  0% { border-radius: 48% 52% 55% 45% / 47% 42% 58% 53%; transform: rotate(-5deg) scale(.97, 1.02); }
+  50% { border-radius: 58% 42% 47% 53% / 43% 56% 44% 57%; transform: rotate(2deg) scale(1.03, .98); }
+  100% { border-radius: 43% 57% 58% 42% / 55% 45% 55% 45%; transform: rotate(6deg) scale(.98, 1.01); }
+}
+@keyframes viola-bot-orbit { to { transform: rotate(360deg); } }
+@keyframes viola-bot-halo-drift { 0% { transform: rotate(-4deg) scale(.96, 1.02); } 100% { transform: rotate(5deg) scale(1.02, .97); } }
+@keyframes viola-bot-glow-blue { 0% { transform: translate(-5px, -3px) scale(.8); opacity: .42; } 100% { transform: translate(9px, 8px) scale(1.25); opacity: .85; } }
+@keyframes viola-bot-glow-red { 0% { transform: translate(8px, 6px) scale(1.15); opacity: .6; } 100% { transform: translate(-8px, -6px) scale(.75); opacity: .85; } }
+@keyframes viola-bot-glow-violet { 0% { transform: translate(-4px, 8px); opacity: .38; } 100% { transform: translate(5px, -6px); opacity: .8; } }
+@keyframes viola-bot-twinkle { 0%, 100% { opacity: .12; transform: scale(.7); } 50% { opacity: .9; transform: scale(1.35); } }
+@keyframes viola-bot-look {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  13% { transform: translate(-2.5%, -2%) rotate(-1.5deg); }
+  27% { transform: translate(2.5%, -1%) rotate(1deg); }
+  42% { transform: translate(2%, 2%) rotate(1.5deg); }
+  56% { transform: translate(-2%, 2.5%) rotate(-1deg); }
+  71% { transform: translate(-2.5%, 0) rotate(-1.5deg); }
+  86% { transform: translate(1%, -2.5%) rotate(1deg); }
+}
+@keyframes viola-bot-blink { 0%, 38%, 43%, 72%, 76%, 100% { transform: scaleY(1); } 40.5%, 74% { transform: scaleY(.12); } }
+@media (prefers-reduced-motion: reduce) {
+  .viola-welcome-bot * { animation: none; }
+}
+
+/* Responsive, transparent bot stage. Actors and the two status badges stay in one transform hierarchy. */
+.viola-bot-stage-v2 {
+  width: min(340px, 88vw, 42dvh);
+  height: auto;
+  aspect-ratio: 1;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
+}
+.viola-bot-stage-v2 .actor-hero { z-index: 20; }
+.viola-bot-stage-v2 .badge-green,
+.viola-bot-stage-v2 .badge-wave { z-index: 25; }
+.ai-reference-welcome:has(.viola-bot-stage-v2) {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viola-bot-stage-v2 *,
+  .viola-bot-stage-v2 *::before,
+  .viola-bot-stage-v2 *::after { animation: none !important; }
+}
+
+/* AI welcome layout: center the bot, heading and composer with responsive side gutters. */
+.ai-studio-shell > div:last-child { padding-right: 0; }
+.ai-studio-shell > div:last-child > div:has(.ai-reference-welcome) {
+  width: 100%; min-width: 0; padding-inline: clamp(18px, 6vw, 96px);
+}
+.ai-studio-shell .ai-reference-welcome { width: 100%; margin-inline: auto; }
+.ai-studio-shell .ai-studio-composer {
+  width: min(100%, 768px); padding-inline: clamp(16px, 4vw, 32px); margin-inline: auto;
+}
+.ai-tool-dock {
+  left: max(12px, env(safe-area-inset-left)); right: auto; width: 60px;
+  overflow: hidden; transition: width .28s cubic-bezier(.2,.8,.2,1), padding .28s ease;
+}
+.ai-tool-dock:hover, .ai-tool-dock:focus-within { width: 60px; }
+.ai-tool-dock button {
+  opacity: 0; transform: translateX(-8px) scale(.88);
+  transition: opacity .2s ease, transform .24s ease, background-color .16s, color .16s;
+}
+.ai-tool-dock button[aria-pressed="true"], .ai-tool-dock:hover button, .ai-tool-dock:focus-within button {
+  opacity: 1; transform: translateX(0) scale(1);
+}
+.ai-tool-dock:not(:hover):not(:focus-within) button[aria-pressed="true"] { outline: 1px solid #ffffff22; }
+@media (max-width: 900px) {
+  .viola-bot-stage-v2 { zoom: .86; margin-bottom: -48px; }
+}
+@media (max-width: 600px) {
+  .ai-tool-dock { left: max(6px, env(safe-area-inset-left)); padding: 4px; gap: 3px; width: 48px; }
+  .ai-tool-dock:hover, .ai-tool-dock:focus-within { width: 48px; }
+  .ai-tool-dock button { width: 36px; height: 36px; }
+  .ai-studio-shell > div:last-child > div:has(.ai-reference-welcome) { padding-inline: 54px; }
+  .ai-studio-shell .ai-studio-composer { padding-inline: 14px; }
+  .viola-bot-stage-v2 { zoom: .72; margin-bottom: -95px; }
+  .ai-studio-shell .ai-reference-welcome h2 { font-size: clamp(21px, 6vw, 32px); margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .ai-tool-dock, .ai-tool-dock button { transition: none; } }
+.ai-tool-dock:not(:hover):not(:focus-within) button:first-child { opacity: 1; transform: none; }
+.ai-tool-dock button:first-child { transition-delay: .02s; }
+/* Collapsed AI dock: only the selected section icon; expand on hover/focus. */
+.ai-tool-dock {
+  width: 60px; height: 60px; min-height: 60px; padding: 7px;
+  align-items: center; justify-content: center; overflow: hidden;
+  transition: height .28s cubic-bezier(.2,.8,.2,1), background-color .2s ease;
+}
+.ai-tool-dock button { display: none; opacity: 0; transform: scale(.82); }
+.ai-tool-dock button[aria-pressed="true"] { display: grid; opacity: 1; transform: scale(1); }
+.ai-tool-dock:hover, .ai-tool-dock:focus-within {
+  height: auto; max-height: calc(100% - 24px); justify-content: flex-start;
+}
+.ai-tool-dock:hover button, .ai-tool-dock:focus-within button {
+  display: grid; opacity: 1; transform: scale(1);
+}
+.ai-tool-dock button:first-child { display: none; }
+.ai-tool-dock:hover button:first-child, .ai-tool-dock:focus-within button:first-child { display: grid; }
+@media (max-width: 600px) {
+  .ai-tool-dock { width: 48px; height: 48px; min-height: 48px; padding: 5px; }
+  .ai-tool-dock:hover, .ai-tool-dock:focus-within { width: 48px; height: auto; }
+}
+/* Final responsive welcome layout and dock placement. */
+.ai-tool-dock { position:absolute; top:50%; left:max(12px,env(safe-area-inset-left)); right:auto; width:56px; height:56px; min-height:56px; padding:6px; border-radius:50%; transform:translateY(-50%); align-items:center; justify-content:center; overflow:hidden; transition:width .26s ease,height .26s ease,border-radius .26s ease; }
+.ai-tool-dock button { width:44px; height:44px; }
+.ai-tool-dock:not(:hover):not(:focus-within) button { display:none; }
+.ai-tool-dock:not(:hover):not(:focus-within) button[aria-pressed=true] { display:grid; }
+.ai-tool-dock:hover,.ai-tool-dock:focus-within { width:60px; height:auto; min-height:0; max-height:calc(100% - 24px); border-radius:999px; justify-content:flex-start; }
+.ai-tool-dock:hover button,.ai-tool-dock:focus-within button { display:grid; }
+.ai-studio-shell > div:last-child { padding-right:0; }
+.ai-studio-shell > div:last-child > div:has(.ai-reference-welcome) { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; align-items:center; justify-content:center; padding:20px clamp(68px,8vw,112px); }
+.ai-studio-shell .ai-reference-welcome { gap:clamp(18px,3vh,32px); }
+.ai-studio-shell .ai-reference-welcome h2 { margin-top:0; }
+.ai-studio-shell .ai-studio-composer { flex:0 0 auto; width:min(100%,800px); padding-inline:clamp(16px,4vw,36px); margin-inline:auto; }
+.viola-bot-stage-v2 { width:340px; height:340px; flex:none; zoom:.9; margin:0; }
+@media(max-width:900px) { .viola-bot-stage-v2 { zoom:.78; } .ai-studio-shell > div:last-child > div:has(.ai-reference-welcome) { padding-inline:76px; } }
+@media(max-width:600px) {
+ .ai-tool-dock { left:max(8px,env(safe-area-inset-left)); width:48px; height:48px; min-height:48px; padding:4px; }
+ .ai-tool-dock button { width:38px; height:38px; }
+ .ai-tool-dock:hover,.ai-tool-dock:focus-within { width:50px; }
+ .ai-studio-shell > div:last-child > div:has(.ai-reference-welcome) { padding:16px 62px; }
+ .ai-studio-shell .ai-studio-composer { padding-inline:8px; }
+ .viola-bot-stage-v2 { zoom:.62; }
+ .ai-studio-shell .ai-reference-welcome { gap:20px; }
+ .ai-studio-shell .ai-reference-welcome h2 { font-size:clamp(21px,6vw,30px); }
+}
+@media(max-height:700px) { .ai-studio-shell > div:last-child > div:has(.ai-reference-welcome) { padding-block:8px; } .viola-bot-stage-v2 { zoom:.72; } }
+@media(prefers-reduced-motion:reduce) { .ai-tool-dock { transition:none; } }
+/* Dock target: upper-left; collapsed to the active section icon on every viewport. */
+.ai-tool-dock {
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  right: auto;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  border-radius: 50%;
+  transform: none;
+}
+.ai-tool-dock:hover,
+.ai-tool-dock:focus-within {
+  width: 60px;
+  height: auto;
+  max-height: calc(100% - 24px);
+  border-radius: 999px;
+}
+@media (max-width: 600px) {
+  .ai-tool-dock {
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+  }
+  .ai-tool-dock:hover, .ai-tool-dock:focus-within { width: 52px; }
+}
+.ai-composer-client-warning { display:block; margin:8px 16px 0; text-align:right; line-height:1.4; }
+@media(max-width:600px) { .ai-composer-client-warning { margin:8px 12px 0; text-align:left; } }

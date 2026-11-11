@@ -55,7 +55,7 @@ class SpaceController extends Controller
     {
         return Inertia::render('Spaces/Show', [
             'client' => $space->only('id', 'name'),
-            'clients' => Client::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
+            'clients' => Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
             'nodes' => SpaceNode::where('space_id', $space->id)->get()->map(function ($node) {
                 $data = $node->only('id', 'task_id', 'kind', 'content', 'file_name', 'x', 'y', 'wire_color', 'title');
                 $data['assets'] = DB::table('space_assets')->where('space_node_id', $node->id)->select('id', 'kind', 'name', 'value')->get()->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? '/clients-calendar/spaces/assets/'.$asset->id : $asset->value]);
@@ -70,7 +70,7 @@ class SpaceController extends Controller
                 }
                 return $data;
             }),
-            'employees' => User::where('is_active', true)->whereDoesntHave('roles', fn ($q) => $q->where('slug', 'client'))->select('id', 'name')->orderBy('name')->get(),
+            'employees' => User::where('is_active', true)->whereDoesntHave('roles', fn ($q) => $q->where('slug', 'client'))->select('id', 'name', 'avatar')->orderBy('name')->get(),
             'workTypes' => WorkType::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
             'canEdit' => $this->canEdit($request),
             'canCreateTask' => $request->user()->isSuperAdmin() || $request->user()->hasPermission('create-tasks'),
@@ -85,6 +85,7 @@ class SpaceController extends Controller
             'target_id' => ['required', 'different:source_id', Rule::exists('space_nodes', 'id')->where('space_id', $space->id)],
         ]);
         DB::table('space_connections')->insertOrIgnore($data);
+        if ($request->wantsJson()) return response()->json(DB::table('space_connections')->where($data)->first());
         return back();
     }
 
@@ -145,7 +146,7 @@ class SpaceController extends Controller
             'wire_color' => ['sometimes', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'title' => ['nullable', 'string', 'max:255'],
         ]));
-        return back();
+        return $request->wantsJson() ? response()->json(['ok' => true]) : back();
     }
 
     public function historyContent(Request $request, Space $space, SpaceNode $node)
@@ -185,8 +186,8 @@ class SpaceController extends Controller
         ]);
         $query = SpaceNode::whereKey($node->id)->where('space_id', $space->id);
         $data['expected'] === null ? $query->whereNull('task_id') : $query->where('task_id', $data['expected']);
-        if (!$query->update(['task_id' => $data['task_id']])) return back()->withErrors(['history' => 'Undo cancelled: this task connection changed.']);
-        return back();
+        if (!$query->update(['task_id' => $data['task_id']])) return $request->wantsJson() ? response()->json(['message' => 'Connection changed. Refresh and retry.'], 409) : back()->withErrors(['history' => 'Undo cancelled: this task connection changed.']);
+        return $request->wantsJson() ? response()->json(['ok' => true]) : back();
     }
 
     public function duplicate(Request $request, Space $space, SpaceNode $node)

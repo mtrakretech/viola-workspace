@@ -11,6 +11,8 @@ const paths = {
     lock: 'M6 10V7a6 6 0 0 1 12 0v3M4 10h16v11H4zM12 14v3',
     send: 'M22 2L9 15M22 2l-8 20-5-7-7-5z',
     ruler: 'M3 16L16 3l5 5L8 21zM12 7l3 3M8 11l3 3',
+    keyboard: 'M3 6h18v12H3zM6 9h.01M9 9h.01M12 9h.01M15 9h.01M18 9h.01M6 12h.01M9 12h.01M12 12h.01M15 12h.01M18 12h.01M7 15h10',
+    back: 'M19 12H5M12 5l-7 7 7 7',
     layers: 'M12 3L2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
     film: 'M3 3h18v18H3zM7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M7 12h10',
     cube: 'M12 2L3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7 4.8l9 5',
