@@ -90,14 +90,14 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
   );
 
   return (
-    <div className="h-full flex flex-col bg-[var(--ui-color-9a527891ad,#FAF7FC)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] text-zinc-900 dark:text-zinc-100 overflow-hidden font-sans select-none transition-colors">
+    <div className="h-full flex flex-col bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] text-zinc-900 dark:text-zinc-100 overflow-hidden font-sans select-none transition-colors">
       
       {/* Top Workspace Bar */}
-      <div className="shrink-0 px-6 pt-5 pb-4 border-b border-zinc-200/90 dark:border-white/10 bg-white/80 dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)]/80 backdrop-blur-xl">
+      <div className="shrink-0 px-6 pt-5 pb-4 border-b border-zinc-200/90 dark:border-white/10 bg-white/80 dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)]/80 backdrop-blur-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[var(--workspace-primary,#f4e8be)] via-amber-200 to-[var(--ui-color-5002967e32,#fdf8e6)] p-[1.5px] shadow-sm shadow-[var(--workspace-primary,#f4e8be)]/20 shrink-0">
-              <div className="w-full h-full rounded-[14px] bg-white dark:bg-[var(--ui-color-6cf07bec6f,#0E0B16)] flex items-center justify-center text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]">
+              <div className="w-full h-full rounded-[14px] bg-white dark:bg-[var(--ui-color-6cf07bec6f,#101010)] flex items-center justify-center text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]">
                 <Sparkles size={20} strokeWidth={2.2} />
               </div>
             </div>
@@ -150,7 +150,7 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
               onClick={() => changeActiveTab('all')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                 activeTab === 'all'
-                  ? 'bg-white dark:bg-[var(--ui-color-b7a54e7f72,#1A1424)] text-zinc-950 dark:text-[var(--workspace-primary,#f4e8be)] shadow-xs'
+                  ? 'bg-white dark:bg-[var(--ui-color-b7a54e7f72,#1c1c1c)] text-zinc-950 dark:text-[var(--workspace-primary,#f4e8be)] shadow-xs'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
@@ -161,7 +161,7 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
               onClick={() => changeActiveTab('inspiration')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                 activeTab === 'inspiration'
-                  ? 'bg-white dark:bg-[var(--ui-color-b7a54e7f72,#1A1424)] text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] shadow-xs'
+                  ? 'bg-white dark:bg-[var(--ui-color-b7a54e7f72,#1c1c1c)] text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] shadow-xs'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
@@ -175,7 +175,7 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
               onClick={() => changeActiveTab('clients')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                 activeTab === 'clients'
-                  ? 'bg-white dark:bg-[var(--ui-color-b7a54e7f72,#1A1424)] text-violet-700 dark:text-violet-300 shadow-xs'
+                  ? 'bg-white dark:bg-[var(--ui-color-b7a54e7f72,#1c1c1c)] text-violet-700 dark:text-violet-300 shadow-xs'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
@@ -189,7 +189,7 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
               onClick={() => changeActiveTab('udrive')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                 activeTab === 'udrive'
-                  ? 'bg-white dark:bg-[var(--ui-color-b7a54e7f72,#1A1424)] text-cyan-700 dark:text-cyan-300 shadow-xs'
+                  ? 'bg-white dark:bg-[var(--ui-color-b7a54e7f72,#1c1c1c)] text-cyan-700 dark:text-cyan-300 shadow-xs'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
@@ -254,7 +254,7 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
               {filteredInspirations.slice(0, activeTab === 'all' ? 3 : 12).map((item) => (
                 <div
                   key={item.id}
-                  className="group rounded-3xl bg-white dark:bg-[var(--ui-color-a40cfeef2a,#140F1D)] border border-zinc-200/90 dark:border-white/10 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
+                  className="group rounded-3xl bg-white dark:bg-[var(--ui-color-a40cfeef2a,#161616)] border border-zinc-200/90 dark:border-white/10 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
                 >
                   {/* Thumbnail / Image with overlay */}
                   <div className="relative aspect-[16/10] overflow-hidden bg-zinc-900">
@@ -389,7 +389,7 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
                 return (
                   <div
                     key={client.id}
-                    className="p-4 rounded-3xl bg-white dark:bg-[var(--ui-color-a40cfeef2a,#140F1D)] border border-zinc-200/90 dark:border-white/10 shadow-xs hover:border-[var(--workspace-primary,#f4e8be)]/60 transition-all flex flex-col justify-between group"
+                    className="p-4 rounded-3xl bg-white dark:bg-[var(--ui-color-a40cfeef2a,#161616)] border border-zinc-200/90 dark:border-white/10 shadow-xs hover:border-[var(--workspace-primary,#f4e8be)]/60 transition-all flex flex-col justify-between group"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -458,7 +458,7 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
             </div>
 
             {/* Storage Metric Strip */}
-            <div className="p-4 rounded-3xl bg-white dark:bg-[var(--ui-color-a40cfeef2a,#140F1D)] border border-zinc-200/90 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div className="p-4 rounded-3xl bg-white dark:bg-[var(--ui-color-a40cfeef2a,#161616)] border border-zinc-200/90 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="space-y-1.5 flex-1">
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-c18f1d82a20d">Storage Usage</span>
@@ -489,7 +489,7 @@ export const CreativeWorkspacePanel: React.FC<CreativeWorkspacePanelProps> = ({
                 return (
                   <div
                     key={file.id}
-                    className="p-4 rounded-3xl bg-white dark:bg-[var(--ui-color-a40cfeef2a,#140F1D)] border border-zinc-200/90 dark:border-white/10 shadow-xs hover:border-cyan-400/50 transition-all flex flex-col justify-between group"
+                    className="p-4 rounded-3xl bg-white dark:bg-[var(--ui-color-a40cfeef2a,#161616)] border border-zinc-200/90 dark:border-white/10 shadow-xs hover:border-cyan-400/50 transition-all flex flex-col justify-between group"
                   >
                     <div className="flex items-start gap-3">
                       <div className="w-11 h-11 rounded-2xl bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 border border-cyan-400/20 flex items-center justify-center shrink-0">

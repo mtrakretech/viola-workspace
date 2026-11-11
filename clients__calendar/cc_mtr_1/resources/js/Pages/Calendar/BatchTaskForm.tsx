@@ -1,4 +1,5 @@
 import Icon from '@/Components/Icon';
+import AvatarSelect from '@/Components/AvatarSelect';
 import TaskFormFields, { createEmptyTaskForm, type TaskFormData } from '@/Components/TaskFormFields';
 import { type Client, type WorkType } from '@/types';
 import { useForm } from '@inertiajs/react';
@@ -11,7 +12,7 @@ const emptyRow = (date: string): BatchRow => ({ ...createEmptyTaskForm('post', d
 export default function BatchTaskForm({ clients, workTypes, users, defaultDate, settings, onClose }: {
     clients: Client[];
     workTypes: WorkType[];
-    users: { id: number; name: string }[];
+    users: { id: number; name: string; avatar_url?: string | null }[];
     defaultDate: string;
     settings: CalendarSettings;
     onClose: () => void;
@@ -24,7 +25,7 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
         const handleKey = (event: KeyboardEvent) => {
             if (event.key === 'Escape' && !form.processing) onClose();
             if (event.key === 'Tab') {
-                const controls = [...(modalRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled)') ?? [])];
+                const controls = [...(modalRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), summary') ?? [])].filter(control => control.getClientRects().length > 0);
                 const first = controls[0];
                 const last = controls[controls.length - 1];
                 if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
@@ -42,6 +43,7 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        if (!form.data.client_id || !form.data.user_id) { setReferenceError('Select a client and employee.'); return; }
         const files = form.data.tasks.flatMap(task => task.files);
         if (files.length > 50 || files.reduce((total, file) => total + file.size, 0) > 200 * 1024 * 1024) { setReferenceError('The batch can include up to 50 files and 200 MB in total.'); return; }
         if (files.some(file => file.size > 50 * 1024 * 1024)) { setReferenceError('Each file must be 50 MB or smaller.'); return; }
@@ -70,16 +72,14 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                     <fieldset disabled={form.processing} className="batch-task-fields">
                         <div className="batch-section-heading"><div><span className="batch-section-number" data-ui-copy="copy-365e1b86923f">01</span><div><h4 data-ui-copy="copy-4263c696e279">Assignment</h4><p data-ui-copy="copy-7ac8e0cb61f8">Applies to every task below</p></div></div></div>
                         <div className="batch-task-shared">
-                            <label className="form-group"><span className="form-label" data-ui-copy="copy-30a102b1bf68">Client</span>
-                                <select autoFocus className="form-select" value={form.data.client_id} onChange={e => form.setData('client_id', e.target.value)} required>
-                                    <option value="" data-ui-copy="copy-3dc0722bfa6b">Select client</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
-                                </select>{errors.client_id && <span className="form-error">{errors.client_id}</span>}
-                            </label>
-                            <label className="form-group"><span className="form-label" data-ui-copy="copy-0980a2efa458">Employee</span>
-                                <select className="form-select" value={form.data.user_id} onChange={e => form.setData('user_id', e.target.value)} required>
-                                    <option value="" data-ui-copy="copy-f95de53f50a6">Select employee</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
-                                </select>{errors.user_id && <span className="form-error">{errors.user_id}</span>}
-                            </label>
+                            <div className="form-group"><span className="form-label" data-ui-copy="copy-30a102b1bf68">Client</span>
+                                <AvatarSelect logo label="Select client" value={form.data.client_id} items={clients.map(client => ({ ...client, image: client.main_logo_url }))} onChange={value => form.setData('client_id', value)} />
+                                {errors.client_id && <span className="form-error">{errors.client_id}</span>}
+                            </div>
+                            <div className="form-group"><span className="form-label" data-ui-copy="copy-0980a2efa458">Employee</span>
+                                <AvatarSelect label="Select employee" value={form.data.user_id} items={users.map(user => ({ ...user, image: user.avatar_url }))} onChange={value => form.setData('user_id', value)} />
+                                {errors.user_id && <span className="form-error">{errors.user_id}</span>}
+                            </div>
                         </div>
                         {errors.tasks && <p className="form-error" role="alert">{errors.tasks}</p>}
                         {referenceError && <p className="form-error" role="alert">{referenceError}</p>}
@@ -91,7 +91,7 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                                         <button type="button" className="btn btn-ghost btn-sm" disabled={form.data.tasks.length === 1} aria-label={`Remove task ${index + 1}`} onClick={() => {
                                             form.setData(current => ({ ...current, tasks: current.tasks.filter((_, i) => i !== index) })); form.clearErrors();
                                         }}><Icon name="trash" /><span data-ui-copy="copy-c80c546cb090">Remove</span></button></div>
-                                    <div className="batch-task-content"><div className="batch-task-details"><TaskFormFields clients={clients} users={users} workTypes={workTypes} showUserSelector={false} showClientSelector={false} showScheduleType={false} fieldPrefix={`Task ${index + 1}`}
+                                    <div className="batch-task-content"><div className="batch-task-details"><TaskFormFields clients={clients} users={users} workTypes={workTypes} showUserSelector={false} showClientSelector={false}  fieldPrefix={`Task ${index + 1}`}
                                         form={{ data: row, setData: (key, value) => updateRow(index, key, value), errors: Object.fromEntries(Object.entries(errors).filter(([key]) => key.startsWith(`tasks.${index}.`)).map(([key, value]) => [key.split('.').pop()!, value])) }}
                                         labels={{ prepareDay: settings.calendar_prepare_day_text, postDay: settings.calendar_post_day_text, productionDay: settings.calendar_production_day_text, cgiDay: settings.calendar_cgi_day_text }}
                                         modeColors={{ post: settings.day_color_post, prepare: settings.day_color_prepare, both: settings.calendar_action_button_bg_color, production: settings.day_color_production, cgi: settings.day_color_cgi }} /></div>

@@ -34,7 +34,7 @@ export default function ProductionClientPage() {
     </Link>)}</div>;
     return <UnsavedChangesGuard><AuthenticatedLayout title="Production Team" data-ui-title="copy-6f82541e382a"><div className="production-client-page">
         <Head title={`${client.name} - Production Team`} />
-        <Link className="btn btn-ghost production-back" href={`/clients-calendar/production-team?month=${month}`}>← All production clients</Link>
+        <Link className="btn btn-ghost production-back" href={`/clients-calendar/production-team?month=${month}`} aria-label="All production clients" title="All production clients">←</Link>
 <header className="production-client-header">
             {client.logo_url ? <img className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}
             <div className="production-client-heading"><h1>{client.name}</h1>
@@ -53,10 +53,7 @@ export default function ProductionClientPage() {
         {!canFill && <p className="production-tracking-help" data-ui-copy="copy-4c526dc0505d">Read-only access. Ask an admin for Fill Production Team Forms permission to edit.</p>}
         {rows.length === 0 && <div className="empty-state"><Icon name="film" size={36} /><h2 className="empty-state-title" data-ui-copy="copy-dd3fe78d92a0">No production rows planned</h2><p className="empty-state-text">{auth.isSuperAdmin ? <span data-ui-copy="copy-1ca3fb893cd5">{"Set the client’s monthly Reels target or enter a monthly override above."}</span> : <span data-ui-copy="copy-cc6d31475826">{"An admin needs to set this client’s monthly Reels target or monthly override."}</span>}</p></div>}
         <div className="production-table">
-            <div className="production-table-heading">
-                <div className="production-table-header" aria-hidden="true"><span data-ui-copy="copy-419b35251d0f">Date</span><span data-ui-copy="copy-540e82461943">XAM Recording Day</span><span data-ui-copy="copy-114c05529d48">Edited</span><span data-ui-copy="copy-b40bde88256c">Posted</span><span data-ui-copy="copy-7b7029b732ff">Canceled</span></div>
-                <span className="production-table-autosave" data-ui-copy="copy-73192086f1bd">Autosave enabled</span>
-            </div>
+            <div className="production-table-heading" aria-hidden="true" />
             <div className="production-entry-list">
                 {rowMonths.flatMap(recordingMonth => [
                     <h3 className="production-entry-month-heading" key={`heading-${recordingMonth || 'undated'}`}>{monthLabel(recordingMonth)}</h3>,
@@ -135,14 +132,14 @@ function ProductionEntryForm({ row, month, clientId, canFill }: { row: Productio
             <div className="production-entry-reference-fields">
                 <label><span className="form-label" data-ui-copy="copy-419b35251d0f">Date</span><DatePopover value={form.data.recorded_at} onChange={value => form.setData('recorded_at', value)} disabled={disabled} beforeOpen={requireName} />
                     {form.errors.recorded_at && <span className="form-error">{form.errors.recorded_at}</span>}</label>
-                <label><span className="form-label" data-ui-copy="copy-540e82461943">XAM Recording Day</span><input key={shake} ref={nameRef} type="text" className={`form-input${nameWarning ? ' production-name-warning' : ''}`} maxLength={255} value={form.data.recording_name} onChange={e => { form.setData('recording_name', e.target.value); setNameWarning(!e.target.value.trim() && !!form.data.recorded_at); }} placeholder="Recording day" aria-invalid={nameWarning} data-ui-placeholder="copy-8211e2c6983f" />
+                <label><span className="form-label">Content Idea</span><input key={shake} ref={nameRef} type="text" className={`form-input${nameWarning ? ' production-name-warning' : ''}`} maxLength={255} value={form.data.recording_name} onChange={e => { form.setData('recording_name', e.target.value); setNameWarning(!e.target.value.trim() && !!form.data.recorded_at); }} placeholder="Add Note" aria-invalid={nameWarning} />
                     {nameWarning && <span className="form-error" role="alert">Enter an XAM recording name before selecting a date.</span>}
                     {form.errors.recording_name && <span className="form-error">{form.errors.recording_name}</span>}</label>
             </div>
             <div className="production-entry-status">
-                <button type="button" className="production-status-toggle edited" role="checkbox" aria-checked={form.data.editing} aria-label="Edited" onClick={() => form.setData('editing', !form.data.editing)} data-ui-aria-label="copy-2fd9174e1ad1"><Icon name="check" />{form.data.editing && row.editing_at && <small className="production-status-time">{row.editing_at.slice(11, 16)}</small>}</button>
-                <button type="button" className="production-status-toggle posted" role="checkbox" aria-checked={form.data.posted} aria-label="Posted" onClick={() => form.setData('posted', !form.data.posted)} data-ui-aria-label="copy-12344b97d376"><Icon name="check" />{form.data.posted && row.posted_at && <small className="production-status-time">{row.posted_at.slice(11, 16)}</small>}</button>
-                <button type="button" className="production-status-toggle cancelled" role="checkbox" aria-checked={form.data.cancelled} aria-label="Canceled" onClick={() => form.setData('cancelled', !form.data.cancelled)} data-ui-aria-label="copy-b14fea85d6f2"><Icon name="close" />{form.data.cancelled && row.cancelled_at && <small className="production-status-time">{row.cancelled_at.slice(11, 16)}</small>}</button>
+                <button type="button" className="production-status-toggle edited" role="checkbox" aria-checked={form.data.editing} aria-label="Edited" onClick={() => form.setData('editing', !form.data.editing)}><span>Edited</span><Icon name="check" />{form.data.editing && row.editing_at && <small className="production-status-time">{row.editing_at.slice(11, 16)}</small>}</button>
+                <button type="button" className="production-status-toggle posted" role="checkbox" aria-checked={form.data.posted} aria-label="Posted" onClick={() => form.setData('posted', !form.data.posted)}><span>Posted</span><Icon name="check" />{form.data.posted && row.posted_at && <small className="production-status-time">{row.posted_at.slice(11, 16)}</small>}</button>
+                <button type="button" className="production-status-toggle cancelled" role="checkbox" aria-checked={form.data.cancelled} aria-label="Canceled" onClick={() => form.setData('cancelled', !form.data.cancelled)}><span>Canceled</span><Icon name="close" />{form.data.cancelled && row.cancelled_at && <small className="production-status-time">{row.cancelled_at.slice(11, 16)}</small>}</button>
             </div>
         </fieldset>
         {form.errors.version && <p className="form-error" role="alert">{form.errors.version}</p>}

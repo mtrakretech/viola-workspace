@@ -20,7 +20,7 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
       handle: '@violakrd',
       desc: 'Technical dispatches, design system updates & notes',
       icon: Twitter,
-      color: 'var(--ui-color-3542b94a5d, #1DA1F2)',
+      color: 'var(--ui-color-3542b94a5d, #888888)',
       url: 'https://twitter.com',
     },
     {
@@ -36,7 +36,7 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
       handle: 'Viola Creative Agency',
       desc: 'Corporate insights & regional architectural publications',
       icon: Linkedin,
-      color: 'var(--ui-color-c5457d75e4, #0A66C2)',
+      color: 'var(--ui-color-c5457d75e4, #666666)',
       url: 'https://linkedin.com',
     },
   ];

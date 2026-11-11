@@ -219,7 +219,7 @@ class CalendarController extends Controller
             'clientPreviewClients' => $clientPreviewClients,
             'clients' => $isClient
                 ? collect()
-                : Client::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
+                : Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
             'workTypes' => $isClient
                 ? collect()
                 : WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->orderBy('name')->get(),
@@ -305,6 +305,9 @@ class CalendarController extends Controller
     private function serializeTask(Task $task, bool $hidePrivateFields, $allNodes, $connections, $assets): array
     {
         $payload = $task->toArray();
+        foreach (['scheduled_date', 'prepare_date', 'production_date', 'cgi_date'] as $field) {
+            $payload[$field] = $task->$field?->format('Y-m-d');
+        }
 
         if ($hidePrivateFields) {
             unset($payload['notes'], $payload['user'], $payload['references'], $payload['space_nodes']);
@@ -320,8 +323,8 @@ class CalendarController extends Controller
                 }
             } while (count($ids) !== $before);
             $payload['space_nodes'] = $taskNodes->only($ids)->map(fn ($node) => [
-                'id' => $node->id, 'kind' => $node->kind, 'content' => $node->content,
-                'file_name' => $node->file_name, 'url' => $node->file_path ? '/clients-calendar/spaces/files/'.$node->id : ($node->kind === 'link' ? $node->content : null),
+                'id' => $node->id, 'space_id' => $node->space_id, 'title' => $node->title, 'kind' => $node->kind, 'content' => $node->content,
+                'file_name' => $node->file_name, 'url' => $node->file_path ? '/clients-calendar/spaces/files/'.$node->id : (in_array($node->kind, ['link', 'reference']) ? $node->content : null),
                 'assets' => $assets->get($node->id, collect())->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? '/clients-calendar/spaces/assets/'.$asset->id : $asset->value])->all(),
             ])->values()->all();
             $payload['references'] = $task->references->map(fn ($reference) => [

@@ -43,7 +43,7 @@ export default function ConfirmModal({
             case 'primary':
             default:
                 return (
-                    <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(59, 130, 246, 0.1)', color: "var(--ui-color-b51de63d0e,#3b82f6)", display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+                    <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(59, 130, 246, 0.1)', color: "var(--ui-color-b51de63d0e,#989898)", display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                     </div>
                 );

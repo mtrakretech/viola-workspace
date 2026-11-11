@@ -21,12 +21,12 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
 
     if (text.includes('gold')) list.push('#d5c38c');
     if (text.includes('emerald') || text.includes('green')) list.push('#065f46');
-    if (text.includes('blue') || text.includes('navy')) list.push('#1e3a8a');
+    if (text.includes('blue') || text.includes('navy')) list.push('#545454');
     if (text.includes('red') || text.includes('crimson')) list.push('#991b1b');
     if (text.includes('rose') || text.includes('pink')) list.push('#db2777');
-    if (text.includes('black') || text.includes('dark')) list.push('#0f172a');
-    if (text.includes('white') || text.includes('light') || text.includes('cream')) list.push('#f8fafc');
-    if (text.includes('purple') || text.includes('violet')) list.push('#6b21a8');
+    if (text.includes('black') || text.includes('dark')) list.push('#1c1c1c');
+    if (text.includes('white') || text.includes('light') || text.includes('cream')) list.push('#fafafa');
+    if (text.includes('purple') || text.includes('violet')) list.push('#646464');
     if (text.includes('orange') || text.includes('bronze')) list.push('#c2410c');
 
     // Fill up to 3 if short

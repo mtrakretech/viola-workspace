@@ -14,6 +14,26 @@ class SpacesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_nodes_can_move_beyond_old_board_edges(): void
+    {
+        $writer = User::factory()->create(['is_active' => true]);
+        $writer->roles()->attach(Role::where('slug', 'content-writer')->firstOrFail());
+        $space = Space::create(['name' => 'Infinite']);
+        $node = SpaceNode::create(['space_id' => $space->id, 'kind' => 'text', 'x' => 10, 'y' => 10]);
+        $this->actingAs($writer)->put('/spaces/'.$space->id.'/nodes/'.$node->id, ['x' => -50000, 'y' => 90000])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('space_nodes', ['id' => $node->id, 'x' => -50000, 'y' => 90000]);
+    }
+
+    public function test_reference_accepts_a_link_without_files(): void
+    {
+        $writer = User::factory()->create(['is_active' => true]);
+        $writer->roles()->attach(Role::where('slug', 'content-writer')->firstOrFail());
+        $space = Space::create(['name' => 'Links']);
+        $node = SpaceNode::create(['space_id' => $space->id, 'kind' => 'reference', 'x' => 10, 'y' => 10]);
+        $this->actingAs($writer)->post('/spaces/'.$space->id.'/nodes/'.$node->id.'/assets', ['link' => 'https://example.com/reference'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('space_assets', ['space_node_id' => $node->id, 'kind' => 'link', 'value' => 'https://example.com/reference']);
+    }
+
     public function test_only_writers_can_edit_and_nodes_cannot_link_to_another_client(): void
     {
         $writer = User::factory()->create(['is_active' => true]);

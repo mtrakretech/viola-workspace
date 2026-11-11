@@ -44,11 +44,11 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
             exit={{ opacity: 0, scale: 0.92, y: 12 }}
             transition={{ type: 'spring', stiffness: 450, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm rounded-[32px] bg-[var(--ui-color-20f17cf6c8,#120D1D)] border border-white/15 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] text-white overflow-hidden"
+            className="relative w-full max-w-sm rounded-[32px] bg-[var(--ui-color-20f17cf6c8,#151515)] border border-white/15 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] text-white overflow-hidden"
           >
             {/* Ambient purple gradient lighting */}
-            <div className="absolute -top-20 -right-20 w-44 h-44 bg-[var(--ui-color-38078b1381,#7026ED)]/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-20 -left-20 w-44 h-44 bg-[var(--ui-color-5dc02463b1,#9333EA)]/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -top-20 -right-20 w-44 h-44 bg-[var(--ui-color-38078b1381,#8a8a8a)]/20 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-20 -left-20 w-44 h-44 bg-[var(--ui-color-5dc02463b1,#8e8e8e)]/15 rounded-full blur-3xl pointer-events-none" />
 
             {/* Header with Close */}
             <div className="flex items-center justify-between pb-3">

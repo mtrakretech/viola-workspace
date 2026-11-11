@@ -120,7 +120,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="w-full max-w-lg rounded-3xl bg-[var(--ui-color-a5067124a8,#121517)] border border-zinc-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
+        className="w-full max-w-lg rounded-3xl bg-[var(--ui-color-a5067124a8,#141414)] border border-zinc-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

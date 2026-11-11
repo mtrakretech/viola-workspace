@@ -152,6 +152,14 @@ class ReportController extends Controller
                 'phases' => $phaseStats,
                 'completion' => $completionStats,
                 'timeline' => $timeline,
+                'recordings' => \App\Models\ProductionEntry::query()
+                    ->join('production_plans', 'production_plans.id', '=', 'production_entries.production_plan_id')
+                    ->join('clients', 'clients.id', '=', 'production_plans.client_id')
+                    ->whereBetween('production_entries.recorded_at', [$startDate, $endDate])
+                    ->where('production_entries.cancelled', false)
+                    ->whereRaw('production_entries.position <= COALESCE(production_plans.override_count, production_plans.source_count)')
+                    ->selectRaw('clients.name, COUNT(*) as total, SUM(CASE WHEN production_entries.editing = 1 THEN 1 ELSE 0 END) as edited, SUM(CASE WHEN production_entries.posted = 1 THEN 1 ELSE 0 END) as posted')
+                    ->groupBy('clients.id', 'clients.name')->toBase()->get(),
             ],
             'totalTasks' => $tasks->count(),
             'completedTasks' => $tasks->filter->isEffectivelyCompleted()->count(),

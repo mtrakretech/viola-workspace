@@ -29,11 +29,11 @@ export const ProductionTeamView: React.FC = () => {
             <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl" data-ui-copy="copy-fe45dbc7fe4d">Production Team</h1>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:min-w-[290px]">
-            <div className="rounded-2xl border border-white/10 bg-[var(--ui-color-f79501f0c5,#15121c)] px-4 py-3">
+            <div className="rounded-2xl border border-white/10 bg-[var(--ui-color-f79501f0c5,#171717)] px-4 py-3">
               <p className="font-mono text-2xl font-bold text-[var(--workspace-primary,#f4e8be)]">{upcomingShoots.length}</p>
               <p className="text-[11px] text-zinc-400" data-ui-copy="copy-3d62f5e5d427">Scheduled shoots</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-[var(--ui-color-f79501f0c5,#15121c)] px-4 py-3">
+            <div className="rounded-2xl border border-white/10 bg-[var(--ui-color-f79501f0c5,#171717)] px-4 py-3">
               <p className="font-mono text-2xl font-bold text-[var(--workspace-primary,#f4e8be)]">{crewCount}</p>
               <p className="text-[11px] text-zinc-400" data-ui-copy="copy-8fecba33137a">Crew assigned</p>
             </div>
@@ -46,9 +46,9 @@ export const ProductionTeamView: React.FC = () => {
               const shoots = shootsByClient[client.id] || [];
               const reels = client.package?.summary?.match(/(\d+)\s*Reels?/i)?.[1] || '0';
               return (
-                <article key={client.id} className="flex min-h-40 flex-col justify-between rounded-2xl border border-white/[0.08] bg-[var(--ui-color-ec9477858f,#11131b)] p-4 transition-colors hover:border-[var(--workspace-primary,#f4e8be)]/20">
+                <article key={client.id} className="flex min-h-40 flex-col justify-between rounded-2xl border border-white/[0.08] bg-[var(--ui-color-ec9477858f,#161616)] p-4 transition-colors hover:border-[var(--workspace-primary,#f4e8be)]/20">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[var(--ui-color-b156781647,#1a2030)]">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[var(--ui-color-b156781647,#252525)]">
                       {client.logo || client.avatar ? <img src={client.logo || client.avatar} alt="" className="h-full w-full object-cover" /> : <Video size={18} className="text-zinc-500" />}
                     </div>
                     <div className="min-w-0">
@@ -72,10 +72,10 @@ export const ProductionTeamView: React.FC = () => {
 
       {selectedClient && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setSelectedClientId(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="client-tracker-heading" onClick={(event) => event.stopPropagation()} className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/10 bg-[var(--ui-color-ca89e549de,#12101a)] p-5 shadow-2xl sm:p-7">
+          <section role="dialog" aria-modal="true" aria-labelledby="client-tracker-heading" onClick={(event) => event.stopPropagation()} className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/10 bg-[var(--ui-color-ca89e549de,#151515)] p-5 shadow-2xl sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="h-12 w-12 overflow-hidden rounded-xl border border-white/10 bg-[var(--ui-color-b156781647,#1a2030)]">{(selectedClient.logo || selectedClient.avatar) && <img src={selectedClient.logo || selectedClient.avatar} alt="" className="h-full w-full object-cover" />}</div>
+                <div className="h-12 w-12 overflow-hidden rounded-xl border border-white/10 bg-[var(--ui-color-b156781647,#252525)]">{(selectedClient.logo || selectedClient.avatar) && <img src={selectedClient.logo || selectedClient.avatar} alt="" className="h-full w-full object-cover" />}</div>
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--workspace-primary,#f4e8be)]" data-ui-copy="copy-77d9333aba85">Production tracker</p>
                   <h2 id="client-tracker-heading" className="mt-1 text-lg font-bold">{selectedClient.name}</h2>

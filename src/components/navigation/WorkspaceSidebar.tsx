@@ -81,7 +81,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   ];
 
   const content = (
-    <div className="flex flex-col h-full bg-white dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] border-r border-zinc-200/90 dark:border-white/10 select-none transition-colors">
+    <div className="flex flex-col h-full bg-white dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] border-r border-zinc-200/90 dark:border-white/10 select-none transition-colors">
       
       {/* 1. BRAND EMBLEM & WORKSPACE HEADER */}
       <div className="p-4 sm:p-5 border-b border-zinc-200/80 dark:border-white/10">
@@ -89,7 +89,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           <div className="flex items-center gap-3">
             {/* Signature Luxury Logo */}
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[var(--workspace-primary,#f4e8be)] via-amber-300 to-[var(--ui-color-04f61fea99,#e8d99f)] p-[1.5px] shadow-sm shadow-[var(--workspace-primary,#f4e8be)]/30 shrink-0">
-              <div className="w-full h-full rounded-[14px] bg-white dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] flex items-center justify-center">
+              <div className="w-full h-full rounded-[14px] bg-white dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] flex items-center justify-center">
                 <span className="font-display font-black text-lg text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" data-ui-copy="copy-c4625b847657">
                   V
                 </span>
@@ -132,7 +132,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             onOpenSearch();
             onCloseMobile?.();
           }}
-          className="mt-4 w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-494988f5bf,#161222)] border border-zinc-200/90 dark:border-white/10 hover:border-[var(--workspace-primary,#f4e8be)]/60 dark:hover:border-[var(--workspace-primary,#f4e8be)]/50 text-left flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer group shadow-2xs"
+          className="mt-4 w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-494988f5bf,#1a1a1a)] border border-zinc-200/90 dark:border-white/10 hover:border-[var(--workspace-primary,#f4e8be)]/60 dark:hover:border-[var(--workspace-primary,#f4e8be)]/50 text-left flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer group shadow-2xs"
         >
           <div className="flex items-center gap-2">
             <Search size={15} className="text-zinc-400 group-hover:text-amber-700 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] transition-colors" />
@@ -250,7 +250,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 alt={CURRENT_USER.displayName}
                 className="w-9 h-9 rounded-xl object-cover border border-zinc-200 dark:border-white/10"
               />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0C0812)]" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0d0d0d)]" />
             </div>
 
             <div className="min-w-0">
@@ -272,7 +272,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             >
               <Bell size={16} />
               {unreadNotifCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-1 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0C0812)]" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-1 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0d0d0d)]" />
               )}
             </button>
 

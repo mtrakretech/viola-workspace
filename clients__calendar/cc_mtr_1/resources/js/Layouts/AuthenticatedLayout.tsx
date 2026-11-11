@@ -9,6 +9,21 @@ interface Props extends PropsWithChildren {
 }
 
 export default function AuthenticatedLayout({ children, header, title }: Props) {
+    useEffect(() => {
+        const positions = new WeakMap<EventTarget, number>();
+        const scroll = (event: Event) => {
+            const target = event.target as Document | Element;
+            const element = target.nodeType === 9 ? (target as Document).scrollingElement : target as Element;
+            if (!element) return;
+            const y = element.scrollTop;
+            const previous = positions.get(target) || 0;
+            if (Math.abs(y - previous) < 4) return;
+            positions.set(target, y);
+            window.parent.postMessage({ type: 'viola:header-scroll', hidden: y > 16 && y > previous }, window.location.origin);
+        };
+        document.addEventListener('scroll', scroll, true);
+        return () => document.removeEventListener('scroll', scroll, true);
+    }, []);
     const { auth, appSettings, flash } = usePage<PageProps>().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [signingOut, setSigningOut] = useState(false);
@@ -178,9 +193,9 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                     {children}
                 </main>
 
-                <footer className={`app-footer ${isCalendarRoute ? 'app-footer-calendar-focus' : ''}`}>
+                {!currentPath.startsWith('/clients-calendar/spaces') && <footer className={`app-footer ${isCalendarRoute ? 'app-footer-calendar-focus' : ''}`}>
                     {footerText}
-                </footer>
+                </footer>}
             </div>
 
             {/* Toast */}

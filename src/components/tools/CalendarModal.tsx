@@ -319,7 +319,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
     return VIOLA_CLIENTS.find(c => c.name.toLowerCase() === clientName.toLowerCase()) || {
       name: clientName,
       logo: '',
-      color: '#7026ED',
+      color: '#8a8a8a',
       industry: 'Agency Client'
     };
   };
@@ -370,13 +370,13 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
 
   return (
     <div className={isInline 
-      ? "flex-1 w-full h-full overflow-y-auto pb-28 sm:pb-32 bg-[var(--ui-color-b1b2e18351,#080a0e)] flex flex-col items-center justify-start p-2 sm:p-4 lg:p-5 select-none"
+      ? "flex-1 w-full h-full overflow-y-auto pb-28 sm:pb-32 bg-[var(--ui-color-b1b2e18351,#0b0b0b)] flex flex-col items-center justify-start p-2 sm:p-4 lg:p-5 select-none"
       : "fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-0 sm:p-4 overflow-y-auto"
     }>
       {/* Viola Agency Calendar Container matching layout */}
       <div 
         id="viola_calendar_container"
-        className={`bg-[var(--ui-color-14425092b4,#07142b)] text-slate-100 w-full ${
+        className={`bg-[var(--ui-color-14425092b4,#191919)] text-slate-100 w-full ${
           isInline
             ? 'max-w-none min-h-[780px] rounded-3xl sm:rounded-[36px] shadow-lg border border-blue-300/15'
             : 'max-w-[1400px] h-[100dvh] sm:h-[90vh] sm:max-h-[1000px] sm:rounded-[36px] shadow-2xl border-0 sm:border border-blue-300/15'
@@ -384,7 +384,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
       >
         
         <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-7 pb-28">
-          <section className="rounded-[28px] border border-blue-300/15 bg-gradient-to-br from-[var(--ui-color-851efcc73f,#10264a)] via-[var(--ui-color-48a436a387,#081a37)] to-[var(--ui-color-14425092b4,#07142b)] p-4 sm:p-6 lg:p-8 shadow-[0_18px_60px_rgba(0,0,0,0.25)]">
+          <section className="rounded-[28px] border border-blue-300/15 bg-gradient-to-br from-[var(--ui-color-851efcc73f,#2d2d2d)] via-[var(--ui-color-48a436a387,#202020)] to-[var(--ui-color-14425092b4,#191919)] p-4 sm:p-6 lg:p-8 shadow-[0_18px_60px_rgba(0,0,0,0.25)]">
             <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-5">
               <div className="flex min-w-0 items-center gap-2 sm:gap-4">
                 <button
@@ -447,7 +447,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
               <label className="block min-w-0">
                 <span className="block mb-2 text-sm font-semibold text-slate-300" data-ui-copy="copy-b65e364127b7">Client preview</span>
                 <span className="relative block">
-                  <select value={clientFilter} onChange={(event) => setClientFilter(event.target.value)} className="w-full h-12 appearance-none rounded-xl border border-slate-500/50 bg-[var(--ui-color-773abd8807,#122443)] px-4 pr-10 text-sm text-slate-100 outline-none focus:border-amber-400/60">
+                  <select value={clientFilter} onChange={(event) => setClientFilter(event.target.value)} className="w-full h-12 appearance-none rounded-xl border border-slate-500/50 bg-[var(--ui-color-773abd8807,#2b2b2b)] px-4 pr-10 text-sm text-slate-100 outline-none focus:border-amber-400/60">
                     <option value="all" data-ui-copy="copy-3c124de43ef7">Client Preview</option>
                     {VIOLA_CLIENTS.map((client) => <option key={client.id} value={client.name}>{client.name}</option>)}
                   </select>
@@ -457,7 +457,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
               <label className="block min-w-0">
                 <span className="block mb-2 text-sm font-semibold text-slate-300" data-ui-copy="copy-45d0df390133">Employee</span>
                 <span className="relative block">
-                  <select value={employeeFilter} onChange={(event) => setEmployeeFilter(event.target.value)} className="w-full h-12 appearance-none rounded-xl border border-slate-500/50 bg-[var(--ui-color-773abd8807,#122443)] px-4 pr-10 text-sm text-slate-100 outline-none focus:border-amber-400/60">
+                  <select value={employeeFilter} onChange={(event) => setEmployeeFilter(event.target.value)} className="w-full h-12 appearance-none rounded-xl border border-slate-500/50 bg-[var(--ui-color-773abd8807,#2b2b2b)] px-4 pr-10 text-sm text-slate-100 outline-none focus:border-amber-400/60">
                     <option value="all" data-ui-copy="copy-63e950f8d80a">All Employees</option>
                     {TEAM_MEMBERS.map((member) => <option key={member.id} value={member.name}>{member.name}</option>)}
                   </select>
@@ -471,7 +471,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
             <div>
               <div className="grid grid-cols-7 gap-1.5 sm:gap-3 mb-2">
                 {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((day) => (
-                  <div key={day} className="h-9 sm:h-12 rounded-xl sm:rounded-2xl bg-[var(--ui-color-554d6ae057,#0b1424)] flex items-center justify-center text-amber-400 text-[9px] sm:text-sm font-bold tracking-[0.08em] sm:tracking-[0.18em]">
+                  <div key={day} className="h-9 sm:h-12 rounded-xl sm:rounded-2xl bg-[var(--ui-color-554d6ae057,#181818)] flex items-center justify-center text-amber-400 text-[9px] sm:text-sm font-bold tracking-[0.08em] sm:tracking-[0.18em]">
                     {day}
                   </div>
                 ))}
@@ -490,13 +490,13 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                       }}
                       className={`min-h-[68px] sm:min-h-[178px] rounded-xl sm:rounded-[24px] border p-1.5 sm:p-4 text-left flex flex-col transition-colors ${
                         selected
-                          ? 'border-amber-400/50 bg-[var(--ui-color-064f558a8e,#091a36)]'
+                          ? 'border-amber-400/50 bg-[var(--ui-color-064f558a8e,#202020)]'
                           : cell.isCurrentMonth
-                            ? 'border-slate-700/60 bg-[var(--ui-color-01883c13dc,#07162f)] hover:border-slate-500/80'
-                            : 'border-slate-800/50 bg-[var(--ui-color-660b2a7d14,#07142a)]/70 text-slate-500'
+                            ? 'border-slate-700/60 bg-[var(--ui-color-01883c13dc,#1b1b1b)] hover:border-slate-500/80'
+                            : 'border-slate-800/50 bg-[var(--ui-color-660b2a7d14,#181818)]/70 text-slate-500'
                       }`}
                     >
-                      <span className={`w-7 h-7 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs sm:text-base font-bold ${cell.isCurrentMonth ? 'bg-[var(--ui-color-4e7cda6533,#182e4d)] text-white' : 'bg-[var(--ui-color-e72e6f5f07,#142642)] text-slate-500'}`}>
+                      <span className={`w-7 h-7 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs sm:text-base font-bold ${cell.isCurrentMonth ? 'bg-[var(--ui-color-4e7cda6533,#323232)] text-white' : 'bg-[var(--ui-color-e72e6f5f07,#2b2b2b)] text-slate-500'}`}>
                         {cell.dayNumber}
                       </span>
                       <div className="mt-auto w-full space-y-1.5">
@@ -541,7 +541,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
         {/* ============================================================ */}
         {activeDetailEvent && (
           <div className="absolute inset-0 z-40 bg-black/60 backdrop-blur-xs flex flex-col justify-end">
-            <div className="bg-white dark:bg-[var(--ui-color-60f740b9f2,#14121B)] rounded-t-[32px] max-h-[85%] overflow-y-auto border-t border-zinc-200 dark:border-white/10 p-6 space-y-5 shadow-2xl animate-in slide-in-from-bottom duration-200">
+            <div className="bg-white dark:bg-[var(--ui-color-60f740b9f2,#161616)] rounded-t-[32px] max-h-[85%] overflow-y-auto border-t border-zinc-200 dark:border-white/10 p-6 space-y-5 shadow-2xl animate-in slide-in-from-bottom duration-200">
               
               {/* Header with Close */}
               <div className="flex items-center justify-between">
@@ -553,7 +553,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                       className="w-9 h-9 rounded-xl object-cover border border-zinc-200 dark:border-white/10"
                     />
                   ) : (
-                    <div className="w-9 h-9 rounded-xl bg-[var(--ui-color-38078b1381,#7026ED)] text-white flex items-center justify-center font-bold">
+                    <div className="w-9 h-9 rounded-xl bg-[var(--ui-color-38078b1381,#8a8a8a)] text-white flex items-center justify-center font-bold">
                       {activeDetailEvent.clientName.charAt(0)}
                     </div>
                   )}
@@ -607,8 +607,8 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                   />
                   {activeDetailEvent.contentType === 'Reel' && (
                     <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                      <div className="w-12 h-12 rounded-full bg-white/90 text-[var(--ui-color-38078b1381,#7026ED)] flex items-center justify-center shadow-lg">
-                        <Play size={22} className="ml-1 fill-[var(--ui-color-38078b1381,#7026ED)]" />
+                      <div className="w-12 h-12 rounded-full bg-white/90 text-[var(--ui-color-38078b1381,#8a8a8a)] flex items-center justify-center shadow-lg">
+                        <Play size={22} className="ml-1 fill-[var(--ui-color-38078b1381,#8a8a8a)]" />
                       </div>
                     </div>
                   )}
@@ -634,14 +634,14 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
 
               {/* Caption Section with 1-Click Copy */}
               {activeDetailEvent.caption && (
-                <div className="p-4 rounded-2xl bg-purple-500/5 dark:bg-[var(--ui-color-38078b1381,#7026ED)]/10 border border-[var(--ui-color-38078b1381,#7026ED)]/20 space-y-2">
+                <div className="p-4 rounded-2xl bg-purple-500/5 dark:bg-[var(--ui-color-38078b1381,#8a8a8a)]/10 border border-[var(--ui-color-38078b1381,#8a8a8a)]/20 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ui-color-38078b1381,#7026ED)] dark:text-[var(--ui-color-13969980f5,#A78BFA)]" data-ui-copy="copy-53a0ef94723f">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ui-color-38078b1381,#8a8a8a)] dark:text-[var(--ui-color-13969980f5,#c2c2c2)]" data-ui-copy="copy-53a0ef94723f">
                       Social Caption
                     </span>
                     <button
                       onClick={() => handleCopyCaption(activeDetailEvent.caption)}
-                      className="text-xs font-bold text-[var(--ui-color-38078b1381,#7026ED)] dark:text-[var(--ui-color-13969980f5,#A78BFA)] hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-[var(--ui-color-38078b1381,#8a8a8a)] dark:text-[var(--ui-color-13969980f5,#c2c2c2)] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       {copiedCaption ? <Check size={13} /> : <Copy size={13} />}
                       <span>{copiedCaption ? <span data-ui-copy="copy-27ac6496d039">{"Copied"}</span> : <span data-ui-copy="copy-0b5d0a43f254">{"Copy"}</span>}</span>
@@ -703,11 +703,11 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
         {/* ============================================================ */}
         {showAddModal && (
           <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex flex-col justify-end sm:items-center sm:justify-center p-0 sm:p-4">
-            <div className="bg-white dark:bg-[var(--ui-color-9ffdb1158f,#15131C)] w-full max-w-[420px] rounded-t-[32px] sm:rounded-[28px] max-h-[90vh] overflow-y-auto border border-zinc-200 dark:border-white/10 p-6 space-y-5 shadow-2xl animate-in slide-in-from-bottom duration-200">
+            <div className="bg-white dark:bg-[var(--ui-color-9ffdb1158f,#181818)] w-full max-w-[420px] rounded-t-[32px] sm:rounded-[28px] max-h-[90vh] overflow-y-auto border border-zinc-200 dark:border-white/10 p-6 space-y-5 shadow-2xl animate-in slide-in-from-bottom duration-200">
               
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-[var(--ui-color-38078b1381,#7026ED)]/10 text-[var(--ui-color-38078b1381,#7026ED)] flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--ui-color-38078b1381,#8a8a8a)]/10 text-[var(--ui-color-38078b1381,#8a8a8a)] flex items-center justify-center">
                     <Plus size={18} strokeWidth={2.5} />
                   </div>
                   <h3 className="text-lg font-extrabold text-zinc-900 dark:text-white" data-ui-copy="copy-bbedbb979b50">
@@ -742,7 +742,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                       setNewClientName(e.target.value);
                       setIsFormDirty(true);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]"
                   >
                     {VIOLA_CLIENTS.map((client) => (
                       <option key={client.id} value={client.name}>
@@ -768,7 +768,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                         }}
                         className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
                           newContentType === type
-                            ? 'bg-[var(--ui-color-38078b1381,#7026ED)] text-white shadow-xs'
+                            ? 'bg-[var(--ui-color-38078b1381,#8a8a8a)] text-white shadow-xs'
                             : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200'
                         }`}
                       >
@@ -792,7 +792,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                       setNewTaskTitle(e.target.value);
                       setIsFormDirty(true);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]" data-ui-placeholder="copy-a6d750c103d6"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]" data-ui-placeholder="copy-a6d750c103d6"
                   />
                 </div>
 
@@ -809,7 +809,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                         setNewTaskDate(e.target.value);
                         setIsFormDirty(true);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]"
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]"
                     />
                   </div>
 
@@ -825,7 +825,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                         setNewTaskTime(e.target.value);
                         setIsFormDirty(true);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]" data-ui-placeholder="copy-bdcb623b6ecd"
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]" data-ui-placeholder="copy-bdcb623b6ecd"
                     />
                   </div>
                 </div>
@@ -842,7 +842,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                         setNewTaskStatus(e.target.value as CalendarTaskStatus);
                         setIsFormDirty(true);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]"
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]"
                     >
                       {STATUS_OPTIONS.map((status) => (
                         <option key={status} value={status}>
@@ -862,7 +862,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                         setNewAssignedName(e.target.value);
                         setIsFormDirty(true);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]"
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]"
                     >
                       {TEAM_MEMBERS.map((member) => (
                         <option key={member.id} value={member.name}>
@@ -886,7 +886,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                       setNewTaskNote(e.target.value);
                       setIsFormDirty(true);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]" data-ui-placeholder="copy-b5c540c47ec3"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]" data-ui-placeholder="copy-b5c540c47ec3"
                   />
                 </div>
 
@@ -903,7 +903,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                       setNewTaskCaption(e.target.value);
                       setIsFormDirty(true);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]" data-ui-placeholder="copy-0bb43ba3382c"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]" data-ui-placeholder="copy-0bb43ba3382c"
                   />
                 </div>
 
@@ -920,7 +920,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                       setNewMediaPreview(e.target.value);
                       setIsFormDirty(true);
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#7026ED)]" data-ui-placeholder="copy-5520f1485437"
+                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-color-38078b1381,#8a8a8a)]" data-ui-placeholder="copy-5520f1485437"
                   />
                 </div>
 
@@ -928,7 +928,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="w-full py-3 rounded-xl bg-[var(--ui-color-38078b1381,#7026ED)] hover:bg-[var(--ui-color-0d6c96644d,#5E1ECD)] text-white font-bold text-sm shadow-md transition-all active:scale-98 cursor-pointer"
+                    className="w-full py-3 rounded-xl bg-[var(--ui-color-38078b1381,#8a8a8a)] hover:bg-[var(--ui-color-0d6c96644d,#767676)] text-white font-bold text-sm shadow-md transition-all active:scale-98 cursor-pointer"
                    data-ui-copy="copy-6cace9db0ff9">
                     Create Task
                   </button>
@@ -943,7 +943,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
         {/* ============================================================ */}
         {showDiscardConfirm && (
           <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-6">
-            <div className="bg-white dark:bg-[var(--ui-color-878259411b,#181520)] rounded-2xl max-w-[320px] w-full p-5 border border-zinc-200 dark:border-white/10 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150 text-center">
+            <div className="bg-white dark:bg-[var(--ui-color-878259411b,#1a1a1a)] rounded-2xl max-w-[320px] w-full p-5 border border-zinc-200 dark:border-white/10 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150 text-center">
               <div className="w-11 h-11 rounded-full bg-amber-500/10 text-amber-600 mx-auto flex items-center justify-center">
                 <AlertTriangle size={22} />
               </div>

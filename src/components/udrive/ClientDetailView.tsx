@@ -35,9 +35,9 @@ interface SubfolderDefinition {
 }
 
 const CLIENT_SUBFOLDERS: SubfolderDefinition[] = [
-  { name: 'Brief', sub: 'Strategy & Directives', icon: FileText, color: '#8B5CF6' },
+  { name: 'Brief', sub: 'Strategy & Directives', icon: FileText, color: '#a9a9a9' },
   { name: 'Logos', sub: 'Vectors & Marks', icon: Layers, color: '#EC4899' },
-  { name: 'Fonts', sub: 'Typography & Glyphs', icon: Type, color: '#3B82F6' },
+  { name: 'Fonts', sub: 'Typography & Glyphs', icon: Type, color: '#989898' },
   { name: 'Brand Assets', sub: 'Colors & Guidelines', icon: Palette, color: '#F59E0B' },
 ];
 
@@ -127,11 +127,11 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
       {/* Main Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-7 w-full">
         {/* Top Client Overview Card */}
-        <div className="p-5 sm:p-7 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] shadow-sm relative overflow-hidden">
+        <div className="p-5 sm:p-7 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] shadow-sm relative overflow-hidden">
           {/* Subtle ambient accent flare */}
           <div 
             className="absolute -right-20 -top-20 w-64 h-64 rounded-full blur-3xl opacity-20 pointer-events-none"
-            style={{ backgroundColor: client.color || '#7C3AED' }}
+            style={{ backgroundColor: client.color || '#949494' }}
           />
 
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -139,7 +139,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
             <div className="flex items-center gap-4 sm:gap-5">
               <div
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl p-1 border-2 shadow-md flex items-center justify-center overflow-hidden bg-white dark:bg-zinc-900 shrink-0"
-                style={{ borderColor: client.color || '#7C3AED' }}
+                style={{ borderColor: client.color || '#949494' }}
               >
                 {client.logo ? (
                   <img
@@ -181,7 +181,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
                           src={m.avatar}
                           alt={m.name}
                           title={`${m.name} (${m.role})`}
-                          className="w-6 h-6 rounded-full object-cover border-2 border-white dark:border-[var(--ui-color-de8e4a8dd4,#12111A)]"
+                          className="w-6 h-6 rounded-full object-cover border-2 border-white dark:border-[var(--ui-color-de8e4a8dd4,#161616)]"
                         />
                       ))}
                     </div>
@@ -240,7 +240,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search folders..."
-              className="w-full pl-9 pr-4 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40" data-ui-placeholder="copy-27a85f23b58f"
+              className="w-full pl-9 pr-4 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40" data-ui-placeholder="copy-27a85f23b58f"
             />
           </div>
         </div>
@@ -275,8 +275,8 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
                         d="M 18 54 C 18 42 27 32 40 32 L 108 32 C 117 32 123 36 129 43 L 140 55 C 144 60 149 62 156 62 L 280 62 C 293 62 302 71 302 84 L 302 188 C 302 201 293 210 280 210 L 40 210 C 27 210 18 201 18 188 Z"
                         className={
                           isSelected
-                            ? 'fill-[var(--ui-color-38078b1381,#7026ED)] stroke-[var(--ui-color-97b1caaa7b,#8B5CF6)] stroke-[1.2]'
-                            : 'fill-[var(--ui-color-698eb89163,#13111D)] dark:fill-[var(--ui-color-698eb89163,#13111D)] stroke-[var(--ui-color-488676966d,#272338)] dark:stroke-[var(--ui-color-488676966d,#272338)] stroke-[1.2] group-hover:stroke-violet-500/60 transition-colors'
+                            ? 'fill-[var(--ui-color-38078b1381,#8a8a8a)] stroke-[var(--ui-color-97b1caaa7b,#a9a9a9)] stroke-[1.2]'
+                            : 'fill-[var(--ui-color-698eb89163,#171717)] dark:fill-[var(--ui-color-698eb89163,#171717)] stroke-[var(--ui-color-488676966d,#2e2e2e)] dark:stroke-[var(--ui-color-488676966d,#2e2e2e)] stroke-[1.2] group-hover:stroke-violet-500/60 transition-colors'
                         }
                       />
                     </svg>

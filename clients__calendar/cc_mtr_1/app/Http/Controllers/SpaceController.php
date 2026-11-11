@@ -63,7 +63,13 @@ class SpaceController extends Controller
             }),
             'connections' => DB::table('space_connections')->join('space_nodes', 'space_nodes.id', '=', 'space_connections.source_id')->where('space_nodes.space_id', $space->id)->select('space_connections.id', 'source_id', 'target_id')->get(),
             'library' => DB::table('space_library')->select('id', 'title', 'kind')->orderByDesc('id')->get(),
-            'tasks' => Task::with(['user:id,name,avatar', 'workType:id,name', 'client:id,name,main_logo_path'])->orderByDesc('id')->get(),
+            'tasks' => Task::with(['user:id,name,avatar', 'workType:id,name', 'client:id,name,main_logo_path'])->orderByDesc('id')->get()->map(function ($task) {
+                $data = $task->toArray();
+                foreach (['scheduled_date', 'prepare_date', 'production_date', 'cgi_date'] as $field) {
+                    $data[$field] = $task->$field?->format('Y-m-d');
+                }
+                return $data;
+            }),
             'employees' => User::where('is_active', true)->whereDoesntHave('roles', fn ($q) => $q->where('slug', 'client'))->select('id', 'name')->orderBy('name')->get(),
             'workTypes' => WorkType::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
             'canEdit' => $this->canEdit($request),
@@ -111,7 +117,7 @@ class SpaceController extends Controller
             'content' => ['nullable', 'string', 'max:10000', Rule::requiredIf($request->input('kind') === 'link'), ...($request->input('kind') === 'link' ? ['url:http,https', 'max:2048'] : [])],
             'file' => [Rule::requiredIf($request->input('kind') === 'file'), 'nullable', 'file', 'max:51200'],
             'task_id' => ['nullable', Rule::exists('tasks', 'id')],
-            'x' => ['required', 'integer', 'between:0,10000'], 'y' => ['required', 'integer', 'between:0,10000'],
+            'x' => ['required', 'integer', 'between:-2147483000,2147483000'], 'y' => ['required', 'integer', 'between:-2147483000,2147483000'],
         ]);
         $path = null;
         try {
@@ -135,7 +141,7 @@ class SpaceController extends Controller
         $node->update($request->validate([
             'content' => ['nullable', 'string', 'max:10000', ...($node->kind === 'link' ? ['required', 'url:http,https', 'max:2048'] : ($node->kind === 'reference' ? ['url:http,https', 'max:2048'] : []))],
             'task_id' => ['nullable', Rule::exists('tasks', 'id')],
-            'x' => ['sometimes', 'integer', 'between:0,10000'], 'y' => ['sometimes', 'integer', 'between:0,10000'],
+            'x' => ['sometimes', 'integer', 'between:-2147483000,2147483000'], 'y' => ['sometimes', 'integer', 'between:-2147483000,2147483000'],
             'wire_color' => ['sometimes', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'title' => ['nullable', 'string', 'max:255'],
         ]));
@@ -158,10 +164,10 @@ class SpaceController extends Controller
     {
         abort_unless($this->canEdit($request) && $node->space_id === $space->id, 403);
         $data = $request->validate([
-            'expected_x' => ['required', 'integer', 'between:0,10000'],
-            'expected_y' => ['required', 'integer', 'between:0,10000'],
-            'x' => ['required', 'integer', 'between:0,10000'],
-            'y' => ['required', 'integer', 'between:0,10000'],
+            'expected_x' => ['required', 'integer', 'between:-2147483000,2147483000'],
+            'expected_y' => ['required', 'integer', 'between:-2147483000,2147483000'],
+            'x' => ['required', 'integer', 'between:-2147483000,2147483000'],
+            'y' => ['required', 'integer', 'between:-2147483000,2147483000'],
         ]);
         $updated = SpaceNode::whereKey($node->id)->where('space_id', $space->id)
             ->where('x', $data['expected_x'])->where('y', $data['expected_y'])
@@ -187,8 +193,8 @@ class SpaceController extends Controller
     {
         abort_unless($this->canEdit($request) && $node->space_id === $space->id && in_array($node->kind, ['text', 'note', 'comment', 'list'], true), 403);
         $copy = $node->replicate(['task_id', 'file_name', 'file_path']);
-        $copy->x = min(10000, $node->x + 40);
-        $copy->y = min(10000, $node->y + 40);
+        $copy->x = min(2147483000, $node->x + 40);
+        $copy->y = min(2147483000, $node->y + 40);
         $copy->save();
         return back();
     }
@@ -204,7 +210,7 @@ class SpaceController extends Controller
     public function insertLibrary(Request $request, Space $space, int $item)
     {
         abort_unless($this->canEdit($request), 403);
-        $data = $request->validate(['x' => ['required', 'integer', 'between:0,10000'], 'y' => ['required', 'integer', 'between:0,10000']]);
+        $data = $request->validate(['x' => ['required', 'integer', 'between:-2147483000,2147483000'], 'y' => ['required', 'integer', 'between:-2147483000,2147483000']]);
         $entry = DB::table('space_library')->where('id', $item)->first();
         abort_unless($entry, 404);
         SpaceNode::create(['space_id' => $space->id, 'kind' => $entry->kind, 'title' => $entry->title, 'content' => $entry->content, 'wire_color' => $entry->wire_color] + $data);

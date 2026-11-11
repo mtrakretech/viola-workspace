@@ -155,21 +155,21 @@ select:focus[data-flux-control] {
     --viola-font-english: 'Viola English';
     --viola-font-arabic: 'Viola Arabic';
     --viola-active-font: var(--viola-font-english), var(--viola-font-arabic), sans-serif;
-    --viola-ink: var(--ui-color-62d3216a2f, #111022);
-    --viola-soft-ink: var(--ui-color-1428148d1a, #332f45);
+    --viola-ink: var(--ui-color-62d3216a2f, #191919);
+    --viola-soft-ink: var(--ui-color-1428148d1a, #3a3a3a);
     --viola-muted: var(--ui-color-fc5d43e05d, #777189);
-    --viola-faint: var(--ui-color-b64ba8616e, #9a94aa);
+    --viola-faint: var(--ui-color-b64ba8616e, #9f9f9f);
     --viola-violet: var(--ui-color-24afd39ef2, #f4e8be);
     --viola-violet-2: var(--ui-color-03c5f62d72, #d4b84e);
     --viola-accent: var(--ui-color-630c0c8ded, #8a6d12);
     --viola-lilac: var(--ui-color-85abaddaab, #fdf8e8);
     --viola-lilac-2: var(--ui-color-1c3b3a83d6, #fefcf5);
-    --viola-blue: var(--ui-color-e7b00c296b, #2563eb);
+    --viola-blue: var(--ui-color-e7b00c296b, #888888);
     --viola-gold: var(--ui-color-e748b2360c, #c79b45);
-    --viola-border: var(--ui-color-fe0dcadd33, #e6deef);
-    --viola-border-strong: var(--ui-color-104b8a4236, #d6c8e3);
+    --viola-border: var(--ui-color-fe0dcadd33, #e6e6e6);
+    --viola-border-strong: var(--ui-color-104b8a4236, #d5d5d5);
     --viola-surface: var(--ui-color-f2074b6cef, #ffffff);
-    --viola-page: var(--ui-color-836f1da608, #f5f3f8);
+    --viola-page: var(--ui-color-836f1da608, #f5f5f5);
     --viola-success: var(--ui-color-6db6c79522, #0f8a83);
     --viola-error: var(--ui-color-0dcdbfad72, #b42318);
     --viola-shadow: 0 26px 80px rgba(29, 21, 45, 0.12);
@@ -448,7 +448,7 @@ select:focus[data-flux-control] {
 
 .brief-language-buttons button.is-active {
     background: var(--viola-violet);
-    color: var(--ui-color-62d3216a2f, #111022);
+    color: var(--ui-color-62d3216a2f, #191919);
 }
 
 .brief-workspace {
@@ -489,7 +489,7 @@ select:focus[data-flux-control] {
     height: 8px;
     overflow: hidden;
     border-radius: 999px;
-    background: var(--ui-color-8d76e447a4, #ece7f3);
+    background: var(--ui-color-8d76e447a4, #ededed);
     margin-top: 10px;
 }
 
@@ -546,7 +546,7 @@ select:focus[data-flux-control] {
     height: 26px;
     place-items: center;
     border-radius: 8px;
-    background: var(--ui-color-590b8a77e5, #eee7f5);
+    background: var(--ui-color-590b8a77e5, #eeeeee);
     color: var(--viola-accent);
     font-family: var(--viola-active-font) !important;
     font-size: 14px;
@@ -556,7 +556,7 @@ select:focus[data-flux-control] {
 
 .brief-section-nav button.is-active .brief-step-number {
     background: var(--viola-violet);
-    color: var(--ui-color-62d3216a2f, #111022);
+    color: var(--ui-color-62d3216a2f, #191919);
 }
 
 .brief-step-copy {
@@ -630,7 +630,7 @@ select:focus[data-flux-control] {
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    color: var(--ui-color-20bbda8432, #0f0d18);
+    color: var(--ui-color-20bbda8432, #121212);
     font-family: var(--viola-active-font) !important;
     font-size: 15px;
     font-weight: 600;
@@ -654,7 +654,7 @@ select:focus[data-flux-control] {
     width: 18px;
     height: 18px;
     place-items: center;
-    color: var(--ui-color-2899cee875, #6d657d);
+    color: var(--ui-color-2899cee875, #717171);
     transform: translateY(-50%);
     pointer-events: none;
 }
@@ -676,7 +676,7 @@ select:focus[data-flux-control] {
     width: 100%;
     min-width: 0;
     min-height: 38px;
-    border: 1px solid var(--ui-color-af909b057b, #d8cfdf);
+    border: 1px solid var(--ui-color-af909b057b, #d7d7d7);
     border-radius: 7px;
     background: var(--ui-color-e08de71387, #fff);
     color: var(--viola-ink);
@@ -701,7 +701,7 @@ select:focus[data-flux-control] {
 .brief-input::placeholder,
 .brief-textarea::placeholder {
     font-family: var(--viola-active-font) !important;
-    color: var(--ui-color-b64ba8616e, #9a94aa);
+    color: var(--ui-color-b64ba8616e, #9f9f9f);
     font-weight: 400;
 }
 
@@ -801,9 +801,9 @@ select:focus[data-flux-control] {
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    border: 1px solid var(--ui-color-72fd8c84a6, #ddd5ff);
+    border: 1px solid var(--ui-color-72fd8c84a6, #eaeaea);
     border-radius: 7px;
-    background: var(--ui-color-336b3a9781, #fbfaff);
+    background: var(--ui-color-336b3a9781, #fcfcfc);
     color: var(--viola-accent);
     padding: 10px 12px;
     font-family: var(--viola-active-font) !important;
@@ -921,7 +921,7 @@ select:focus[data-flux-control] {
     align-items: center;
     justify-self: start;
     gap: 9px;
-    border: 1px dashed var(--ui-color-5e5f6c4298, #b8a7ce);
+    border: 1px dashed var(--ui-color-5e5f6c4298, #bbbbbb);
     border-radius: 8px;
     background: var(--viola-lilac-2);
     color: var(--viola-accent);
@@ -1025,7 +1025,7 @@ select:focus[data-flux-control] {
 .brief-button-primary {
     border: 1px solid var(--ui-color-aa0e73fd05, #a88820);
     background: var(--viola-violet);
-    color: var(--ui-color-62d3216a2f, #111022);
+    color: var(--ui-color-62d3216a2f, #191919);
     box-shadow: 0 12px 28px var(--ui-color-14734f8071, rgba(92, 43, 179, 0.2));
 }
 

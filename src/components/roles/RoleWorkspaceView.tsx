@@ -188,10 +188,10 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-[var(--ui-color-bd97df11e6,#F6F7FB)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-hidden select-none">
+    <div className="flex-1 flex flex-col min-h-0 bg-[var(--ui-color-bd97df11e6,#f8f8f8)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-hidden select-none">
       
       {/* 1. TOP ROLE IDENTITY BAR & WORKSPACE CONTROLS */}
-      <div className="px-4 sm:px-8 py-5 border-b border-zinc-200/90 dark:border-white/10 bg-white/95 dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)]/95 backdrop-blur-xl shrink-0 transition-colors">
+      <div className="px-4 sm:px-8 py-5 border-b border-zinc-200/90 dark:border-white/10 bg-white/95 dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)]/95 backdrop-blur-xl shrink-0 transition-colors">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
           
           {/* User Persona & Position Badge */}
@@ -202,7 +202,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                 alt={currentEmployee.displayName}
                 className="w-12 h-12 rounded-2xl object-cover ring-2 ring-[var(--workspace-primary,#f4e8be)]/60 shadow-md"
               />
-              <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0C0812)]" />
+              <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0d0d0d)]" />
             </div>
 
             <div className="min-w-0">
@@ -290,7 +290,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
               </div>
 
               {/* Workload Table */}
-              <div className="border border-zinc-200/90 dark:border-white/10 rounded-2xl overflow-hidden bg-white dark:bg-[var(--ui-color-8a3cd9e609,#110D1D)] shadow-xs">
+              <div className="border border-zinc-200/90 dark:border-white/10 rounded-2xl overflow-hidden bg-white dark:bg-[var(--ui-color-8a3cd9e609,#151515)] shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs text-zinc-600 dark:text-zinc-300">
                     <thead className="bg-zinc-50 dark:bg-white/5 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400 border-b border-zinc-200 dark:border-white/10">
@@ -354,7 +354,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
 
           {/* B. SPECIALIZED CONTENT WRITER DESK */}
           {(currentPosition === 'content_writer' || activeRoleSection.toLowerCase() === 'captions' || activeRoleSection.toLowerCase() === 'brand tone') && (
-            <div className="p-6 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-zinc-50/50 dark:bg-[var(--ui-color-544dcf9a77,#120E1C)] space-y-4">
+            <div className="p-6 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-zinc-50/50 dark:bg-[var(--ui-color-544dcf9a77,#151515)] space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
@@ -390,7 +390,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                 onChange={(e) => setCaptionInput(e.target.value)}
                 rows={3}
                 placeholder="Draft post caption, hashtags, and editorial storytelling hook..."
-                className="w-full p-3.5 rounded-2xl bg-white dark:bg-[var(--ui-color-1b9ed7b9bc,#1A1428)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]" data-ui-placeholder="copy-dddddbaa06da"
+                className="w-full p-3.5 rounded-2xl bg-white dark:bg-[var(--ui-color-1b9ed7b9bc,#1e1e1e)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]" data-ui-placeholder="copy-dddddbaa06da"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -419,7 +419,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
 
           {/* C. SPECIALIZED GRAPHIC DESIGNER QUEUE & BRAND DRAWER */}
           {(currentPosition === 'graphic_designer' || activeRoleSection.toLowerCase() === 'brand guidelines' || activeRoleSection.toLowerCase() === 'design queue') && (
-            <div className="p-6 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-zinc-50/50 dark:bg-[var(--ui-color-544dcf9a77,#120E1C)] space-y-4">
+            <div className="p-6 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-zinc-50/50 dark:bg-[var(--ui-color-544dcf9a77,#151515)] space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)] flex items-center justify-center font-bold">
@@ -437,7 +437,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
 
                 <button
                   onClick={() => setShowBrandDrawer(!showBrandDrawer)}
-                  className="px-3.5 py-1.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1b9ed7b9bc,#1A1428)] text-xs font-mono font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 hover:border-[var(--workspace-primary,#f4e8be)]"
+                  className="px-3.5 py-1.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1b9ed7b9bc,#1e1e1e)] text-xs font-mono font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 hover:border-[var(--workspace-primary,#f4e8be)]"
                 >
                   <Folder size={14} className="text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]" />
                   <span>{showBrandDrawer ? <span data-ui-copy="copy-48d4072fc667">{"Hide Brand Kit"}</span> : <span data-ui-copy="copy-75726ff51880">{"Quick Brand Kit"}</span>}</span>
@@ -446,7 +446,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
 
               {/* Brand Guidelines Quick Drawer */}
               {showBrandDrawer && (
-                <div className="p-4 rounded-2xl bg-white dark:bg-[var(--ui-color-9910e5c5ec,#181324)] border border-[var(--workspace-primary,#f4e8be)]/40 space-y-3 animate-in fade-in">
+                <div className="p-4 rounded-2xl bg-white dark:bg-[var(--ui-color-9910e5c5ec,#1c1c1c)] border border-[var(--workspace-primary,#f4e8be)]/40 space-y-3 animate-in fade-in">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] block" data-ui-copy="copy-1673f60a86c7">
                     ACTIVE CLIENT BRAND ASSETS: ZOFIA COFFEE
                   </span>
@@ -498,7 +498,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                 {shoots.map((shoot) => (
                   <div
                     key={shoot.id}
-                    className="p-5 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-8a3cd9e609,#110D1D)] shadow-xs space-y-4"
+                    className="p-5 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-8a3cd9e609,#151515)] shadow-xs space-y-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -637,7 +637,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
             </div>
 
             {/* Search & Filter Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl bg-zinc-50 dark:bg-[var(--ui-color-8a3cd9e609,#110D1D)] border border-zinc-200/80 dark:border-white/10">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-2xl bg-zinc-50 dark:bg-[var(--ui-color-8a3cd9e609,#151515)] border border-zinc-200/80 dark:border-white/10">
               <div className="relative w-full sm:w-72">
                 <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
                 <input
@@ -645,7 +645,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                   value={taskSearch}
                   onChange={(e) => setTaskSearch(e.target.value)}
                   placeholder="Filter tasks by client or keyword..."
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-white dark:bg-[var(--ui-color-1b9ed7b9bc,#1A1428)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]" data-ui-placeholder="copy-99f17b8286ac"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-white dark:bg-[var(--ui-color-1b9ed7b9bc,#1e1e1e)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)]" data-ui-placeholder="copy-99f17b8286ac"
                 />
               </div>
 
@@ -682,7 +682,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                 return (
                   <div
                     key={task.id}
-                    className="p-5 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-8a3cd9e609,#110D1D)] shadow-xs flex flex-col justify-between space-y-4 hover:border-[var(--workspace-primary,#f4e8be)]/60 transition-all"
+                    className="p-5 rounded-3xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-8a3cd9e609,#151515)] shadow-xs flex flex-col justify-between space-y-4 hover:border-[var(--workspace-primary,#f4e8be)]/60 transition-all"
                   >
                     <div>
                       {/* Top Header: Client Logo + Priority + Status */}
@@ -891,7 +891,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                           value={uploadNotes}
                           onChange={(e) => setUploadNotes(e.target.value)}
                           placeholder="Version notes (e.g., tightened kerning, corrected color grade)..."
-                          className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[var(--ui-color-639c2c9e3b,#151122)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white" data-ui-placeholder="copy-b523aac56b90"
+                          className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[var(--ui-color-639c2c9e3b,#1a1a1a)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white" data-ui-placeholder="copy-b523aac56b90"
                         />
                         <div className="flex justify-end gap-2">
                           <button
@@ -920,7 +920,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                           onChange={(e) => setRevisionFeedback(e.target.value)}
                           rows={2}
                           placeholder="State exact changes required before client or internal sign-off..."
-                          className="w-full p-2.5 rounded-xl bg-white dark:bg-[var(--ui-color-639c2c9e3b,#151122)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400" data-ui-placeholder="copy-a39f49c0c466"
+                          className="w-full p-2.5 rounded-xl bg-white dark:bg-[var(--ui-color-639c2c9e3b,#1a1a1a)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400" data-ui-placeholder="copy-a39f49c0c466"
                         />
                         <div className="flex justify-end gap-2">
                           <button
@@ -951,7 +951,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
           <form
             onSubmit={handleCreateTaskSubmit}
-            className="w-full max-w-lg bg-white dark:bg-[var(--ui-color-b067b41243,#0D0A14)] border border-zinc-200 dark:border-white/10 rounded-3xl p-6 shadow-2xl space-y-4 select-none"
+            className="w-full max-w-lg bg-white dark:bg-[var(--ui-color-b067b41243,#0f0f0f)] border border-zinc-200 dark:border-white/10 rounded-3xl p-6 shadow-2xl space-y-4 select-none"
           >
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-white/10 pb-3">
               <h3 className="font-display font-bold text-base text-zinc-950 dark:text-white" data-ui-copy="copy-a549461c935d">

@@ -3,7 +3,7 @@ import { CalendarOccurrence, DEFAULT_MONTH_NAMES, buildCalendarDays } from './ca
 import { type CSSProperties, useMemo } from 'react';
 
 const FULL_DAY_NAMES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-const PRODUCTION_COLOR = '#2F80ED';
+const PRODUCTION_COLOR = '#8e8e8e';
 const CGI_COLOR = '#F97316';
 const DEFAULT_PRIMARY_COLOR = '#0F3F35';
 const DEFAULT_ACCENT_COLOR = '#FFD22E';

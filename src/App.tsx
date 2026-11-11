@@ -59,7 +59,7 @@ function DeferredLoading() {
 function SocialBriefWorkspace() {
   const [view, setView] = useState<'questionnaire' | 'dashboard'>('questionnaire');
   const [dashboardOpened, setDashboardOpened] = useState(false);
-  return <div className="flex flex-col flex-1 min-h-0 bg-[#0d0b14]">
+  return <div className="flex flex-col flex-1 min-h-0 bg-[#101010]">
     <nav aria-label="Social brief views" className="social-brief-switch"><button type="button" aria-pressed={view === 'questionnaire'} onClick={() => setView('questionnaire')}>Questionnaire</button><button type="button" aria-pressed={view === 'dashboard'} onClick={() => { setDashboardOpened(true); setView('dashboard'); }}>Designer dashboard</button></nav>
     <iframe title="Social media questionnaire" src="/clients-calendar/social-brief/admin/questionnaire" className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />
     {dashboardOpened && <iframe title="Social brief designer dashboard" src="/clients-calendar/social-brief/admin/submissions" className={view === 'dashboard' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
@@ -311,7 +311,7 @@ export default function App() {
   // Content viewport render
   const renderTabContent = () => {
     if (activeTab === 'bio-link') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#100e17)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-6521c59ba217">Bio Link</h1><p className="text-xs text-zinc-500" data-ui-copy="copy-3f877764a1e5">Workspace super administrator access</p></div>
       </header>
@@ -319,21 +319,21 @@ export default function App() {
     </div>;
     if (activeTab === 'font-studio') return <Suspense fallback={<DeferredLoading />}><FontStudio onClose={() => setActiveTab('viola')} /></Suspense>;
     if (activeTab === 'monthly-report') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#100e17)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-dfe55b84a6b8">Monthly Report</h1><p className="text-xs text-zinc-500" data-ui-copy="copy-869b471873ca">Shared workspace for signed-in users</p></div>
       </header>
       <iframe title="Monthly Report" src="/monthly-report/" className="w-full flex-1 min-h-0 border-0 bg-white" data-ui-title="copy-684da74c4ea0" />
     </div>;
     if (activeTab === 'branding-presentation') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#100e17)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-777936f6fb62">Branding Presentation</h1><p className="text-xs text-zinc-500" data-ui-copy="copy-3f877764a1e5">Workspace super administrator access</p></div>
       </header>
       <iframe title="Branding Presentation" src="/branding-presentation/" className="w-full flex-1 min-h-0 border-0 bg-white" data-ui-title="copy-c1fbc8c2c7e2" />
     </div>;
     if (activeTab === 'google-maps-review') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#100e17)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <h1 className="text-base font-bold" data-ui-copy="copy-c0628c0301ea">Review Google Maps</h1>
         <a href="https://g.page/r/CcstW-vvSOsYEBM/review" target="_blank" rel="noopener noreferrer" className="ml-auto text-sm underline" data-ui-copy="copy-4cfb2d86e488">Open Google Reviews</a>
@@ -343,14 +343,14 @@ export default function App() {
     if (activeTab === 'calendar') return <ClientsCalendarIntegration section={calendarSection} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
     if (activeTab === 'social-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#100e17)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-bb352c8bdc4b"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-bcb75a363681">Social Media Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-685529a91113">Manage client briefs and invitation links</p></div>
       </header>
       <SocialBriefWorkspace />
     </div>;
     if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#100e17)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <span className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-100 dark:bg-[var(--ui-color-3a093f76d3,#2d2118)] text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]"><PenTool size={19} /></span>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-421fb661f819">Logo Branding Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-2747bb1cb3b6">Manage client briefs and questionnaire links</p></div>
@@ -393,7 +393,7 @@ export default function App() {
 
     if (activeTab === 'activity-log' || activeTab === 'telegram-settings' || activeTab === 'users' || activeTab === 'roles' || activeTab === 'calendar-settings') {
       return (
-        <div className="flex-1 h-full relative overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0 h-full relative overflow-hidden">
           <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white" data-ui-copy="copy-8dfc1b848ab2" data-ui-aria-label="copy-bb352c8bdc4b">←</button>
           <ClientsCalendarIntegration section={activeTab} />
         </div>
@@ -402,7 +402,7 @@ export default function App() {
 
     if (activeTab === 'assets') {
       return (
-        <div className="flex-1 h-full relative overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0 h-full relative overflow-hidden">
           <button type="button" onClick={() => setActiveTab('feed')} aria-label="Back to home" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white" data-ui-copy="copy-8dfc1b848ab2" data-ui-aria-label="copy-9909e0232172">←</button>
           <ClientsCalendarIntegration section="clients" />
         </div>
@@ -436,18 +436,18 @@ export default function App() {
     <>
       <AppearanceRuntime section={({feed:'dashboard',viola:'workspace','logo-brief':'logo-brief','social-brief':'social-brief','google-maps-review':'reviews','branding-presentation':'branding','monthly-report':'monthly-report','bio-link':'bio-link','font-studio':'font-studio',ai:'ai',assets:'assets',profile:'profile',inspiration:'inspiration',calendar:'calendar',production:'production','activity-log':'activity','telegram-settings':'telegram',users:'users',roles:'roles','calendar-settings':'calendar'} as Record<string,Section>)[activeTab] || 'workspace'} />
     <WorkspaceAuth><ApprovalNotice onReview={() => setActiveTab('users')} />
-      <div className={`h-[100dvh] w-full flex flex-col overflow-hidden ${isDark ? 'dark bg-[var(--ui-color-0345b83006,#0A0A0B)]' : 'bg-[var(--ui-color-bd97df11e6,#F6F7FB)]'}`}>
+      <div className={`h-[100dvh] w-full flex flex-col overflow-hidden ${isDark ? 'dark bg-[var(--ui-color-0345b83006,#0A0A0B)]' : 'bg-[var(--ui-color-bd97df11e6,#f8f8f8)]'}`}>
         <ScrollEnhancer />
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      <WorkspaceTopBar
+      {!(activeTab === 'calendar' && calendarSection === 'spaces') && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
-      />
+      />}
 
       {/* Dynamic Viewport */}
-      <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className={`flex-1 min-h-0 overflow-hidden relative flex flex-col ${isDark ? 'bg-[var(--ui-color-0345b83006,#0A0A0B)] text-zinc-100' : 'bg-[var(--ui-color-9a527891ad,#FAF7FC)] text-zinc-900'} transition-colors`}>
+      <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className={`flex-1 min-h-0 overflow-hidden relative flex flex-col ${isDark ? 'bg-[var(--ui-color-0345b83006,#0A0A0B)] text-zinc-100' : 'bg-[var(--ui-color-9a527891ad,#fafafa)] text-zinc-900'} transition-colors`}>
         {renderTabContent()}
         <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
           <ViolaAgencyView
@@ -504,7 +504,7 @@ export default function App() {
       )}
 
       {showCalendarModal && (
-        <div className="fixed inset-0 z-[100] flex flex-col bg-[var(--ui-color-f194555aaa,#111016)] p-3">
+        <div className="fixed inset-0 z-[100] flex flex-col bg-[var(--ui-color-f194555aaa,#131313)] p-3">
           <button className="self-end p-3 text-white" onClick={() => setShowCalendarModal(false)} data-ui-copy="copy-cdf99a5e6ed7">Close Calendar</button>
           <ClientsCalendarIntegration />
         </div>

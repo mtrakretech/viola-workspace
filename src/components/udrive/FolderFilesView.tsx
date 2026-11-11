@@ -169,7 +169,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={`Search in ${folderName}...`}
-                className="w-full pl-9 pr-4 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[var(--ui-color-dde85b31b2,#15131E)] text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+                className="w-full pl-9 pr-4 py-1.5 rounded-full border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[var(--ui-color-dde85b31b2,#181818)] text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40"
               />
             </div>
 
@@ -209,7 +209,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-6 w-full">
         {/* SPECIALIZED VIEW 1: FONTS PREVIEWER */}
         {isFontFolder && (
-          <div className="p-5 sm:p-6 rounded-3xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] shadow-sm space-y-5">
+          <div className="p-5 sm:p-6 rounded-3xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] shadow-sm space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
@@ -231,7 +231,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
                   value={fontSampleText}
                   onChange={(e) => setFontSampleText(e.target.value)}
                   placeholder="Type sample text to preview fonts..."
-                  className="w-full px-3.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[var(--ui-color-b3a0e4d426,#1A1825)] text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40" data-ui-placeholder="copy-638037a3001c"
+                  className="w-full px-3.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[var(--ui-color-b3a0e4d426,#1e1e1e)] text-xs text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40" data-ui-placeholder="copy-638037a3001c"
                 />
               </div>
             </div>
@@ -293,7 +293,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
 
         {/* SPECIALIZED VIEW 2: BRAND COLORS / PALETTE */}
         {isBrandAssetsFolder && client.brandColors && client.brandColors.length > 0 && (
-          <div className="p-5 sm:p-6 rounded-3xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] shadow-sm space-y-4">
+          <div className="p-5 sm:p-6 rounded-3xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 rounded-2xl bg-amber-500/10 text-amber-500">
@@ -342,7 +342,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
 
         {/* SPECIALIZED VIEW 3: BRIEF STRATEGY CARD */}
         {isBriefFolder && (
-          <div className="p-5 sm:p-6 rounded-3xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] shadow-sm space-y-4">
+          <div className="p-5 sm:p-6 rounded-3xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] shadow-sm space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="p-2.5 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
                 <FileText size={20} />
@@ -385,7 +385,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
 
         {/* Empty State */}
         {filteredFiles.length === 0 ? (
-          <div className="p-12 text-center rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-800 bg-white/40 dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)]/40 space-y-3">
+          <div className="p-12 text-center rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-800 bg-white/40 dark:bg-[var(--ui-color-de8e4a8dd4,#161616)]/40 space-y-3">
             <div className="w-14 h-14 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 mx-auto flex items-center justify-center">
               <Upload size={24} />
             </div>
@@ -414,7 +414,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
                 <div
                   key={file.id}
                   onClick={() => onSelectFile(file)}
-                  className="p-4 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] hover:border-violet-500/50 hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+                  className="p-4 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] hover:border-violet-500/50 hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col justify-between group"
                 >
                   {/* Thumbnail / Icon preview stage */}
                   <div className="w-full h-32 rounded-xl bg-zinc-100 dark:bg-black/30 border border-zinc-200/60 dark:border-white/5 overflow-hidden flex items-center justify-center mb-3 relative">
@@ -473,7 +473,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
           </div>
         ) : (
           /* LIST VIEW */
-          <div className="rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] overflow-hidden divide-y divide-zinc-200/70 dark:divide-white/5 shadow-sm">
+          <div className="rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] overflow-hidden divide-y divide-zinc-200/70 dark:divide-white/5 shadow-sm">
             {filteredFiles.map((file) => {
               const fileType = file.type || '';
               const isImg = fileType.startsWith('image/') || /\.(png|jpg|jpeg|svg|webp)$/i.test(file.name);

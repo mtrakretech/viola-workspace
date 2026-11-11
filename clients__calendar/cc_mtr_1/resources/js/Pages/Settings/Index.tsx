@@ -57,8 +57,8 @@ export default function SettingsIndex() {
         app_name: getSettingValue('app_name', ''),
         app_tagline: getSettingValue('app_tagline', ''),
         footer_text: getSettingValue('footer_text', ''),
-        primary_color: getSettingValue('primary_color', '#2563EB'),
-        secondary_color: getSettingValue('secondary_color', '#1E40AF'),
+        primary_color: getSettingValue('primary_color', '#888888'),
+        secondary_color: getSettingValue('secondary_color', '#666666'),
         ...calendarSettingValues,
     });
 

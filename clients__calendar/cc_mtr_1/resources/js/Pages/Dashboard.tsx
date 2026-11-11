@@ -30,7 +30,7 @@ interface DashboardProps extends PageProps {
 
 export default function Dashboard() {
     const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings } = usePage<DashboardProps>().props;
-    const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#94a3b8', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
+    const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
     useEffect(() => {
         let active = true;
         const update = (event: Event) => setWelcome(current => ({...current, ...(event as CustomEvent).detail}));

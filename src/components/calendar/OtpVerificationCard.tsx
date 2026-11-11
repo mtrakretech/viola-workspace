@@ -151,7 +151,7 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.25 }}
-      className="w-full max-w-md mx-auto bg-[#0b0814] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative flex flex-col items-center text-center overflow-hidden min-h-[460px] justify-between text-white select-none"
+      className="w-full max-w-md mx-auto bg-[#0e0e0e] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative flex flex-col items-center text-center overflow-hidden min-h-[460px] justify-between text-white select-none"
     >
       {/* Top Notch Pill */}
       <div className="w-16 h-1 rounded-full bg-white/20 -mt-1" />

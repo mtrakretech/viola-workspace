@@ -138,7 +138,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
-  const [profileBanner, setProfileBanner] = useState(() => localStorage.getItem('viola_profile_banner') || 'linear-gradient(120deg, #302041 0%, #17151d 54%, #4c3518 100%)');
+  const [profileBanner, setProfileBanner] = useState(() => localStorage.getItem('viola_profile_banner') || 'linear-gradient(120deg, #303030 0%, #191919 54%, #4c3518 100%)');
 
   // Edit Mode
   const [isEditing, setIsEditing] = useState(false);
@@ -361,7 +361,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const activeNotificationCount = Object.values(notifications).filter(Boolean).length;
 
   return (
-    <div className="flex flex-col h-full bg-[var(--ui-color-b646516228,#F8F9FC)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
+    <div className="flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
       {/* Hidden file inputs for avatar upload */}
       <input
         type="file"
@@ -395,7 +395,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {/* TOP HEADER */}
-      <div className="sticky top-0 z-30 px-5 sm:px-8 py-3.5 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)]/90 backdrop-blur-md flex items-center justify-between">
+      <div className="profile-settings-header sticky top-0 z-30 px-5 sm:px-8 py-3.5 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)]/90 backdrop-blur-md flex items-center justify-between">
         <div className="flex items-center gap-3">
           {activeSubScreen && (
             <button
@@ -1399,7 +1399,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             {/* Satisfying Delete Animation Sandbox Card */}
-            <div className="rounded-[28px] border border-purple-500/20 bg-purple-500/5 dark:bg-[var(--ui-color-cbc8c1c34b,#120B1F)] p-5 sm:p-6 shadow-sm space-y-3">
+            <div className="rounded-[28px] border border-purple-500/20 bg-purple-500/5 dark:bg-[var(--ui-color-cbc8c1c34b,#151515)] p-5 sm:p-6 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-purple-400" data-ui-copy="copy-d3a5e0349af3">
@@ -1431,7 +1431,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             {/* Satisfying Download Animation Showcase Card (Matching the user video) */}
-            <div className="rounded-[28px] border border-sky-500/20 bg-sky-500/5 dark:bg-[var(--ui-color-dbf8d6bc5d,#0C1520)] p-5 sm:p-6 shadow-sm space-y-3">
+            <div className="rounded-[28px] border border-sky-500/20 bg-sky-500/5 dark:bg-[var(--ui-color-dbf8d6bc5d,#161616)] p-5 sm:p-6 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-sky-400" data-ui-copy="copy-fc749c9eab6e">

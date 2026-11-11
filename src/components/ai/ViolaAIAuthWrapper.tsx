@@ -206,7 +206,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
   }
 
   return (
-    <div className="flex flex-col h-full bg-[var(--ui-color-0e8539ee14,#08070b)] text-white font-sans antialiased relative overflow-hidden select-none">
+    <div className="flex flex-col h-full bg-[var(--ui-color-0e8539ee14,#090909)] text-white font-sans antialiased relative overflow-hidden select-none">
 
       {/* Main Viewport */}
       <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto z-10">
@@ -223,7 +223,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -16 }}
                 transition={{ duration: 0.3 }}
-                className="bg-[var(--ui-color-f194555aaa,#111016)]/90 border border-white/[0.09] rounded-[28px] p-6 sm:p-8 shadow-xl backdrop-blur-xl relative"
+                className="bg-[var(--ui-color-f194555aaa,#131313)]/90 border border-white/[0.09] rounded-[28px] p-6 sm:p-8 shadow-xl backdrop-blur-xl relative"
               >
                 {/* AI studio emblem */}
                 <div className="flex flex-col items-center text-center mb-6">
@@ -333,7 +333,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.25 }}
-                className="bg-[var(--ui-color-a2846314cb,#0b0814)] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative flex flex-col items-center text-center overflow-hidden min-h-[460px] justify-between"
+                className="bg-[var(--ui-color-a2846314cb,#0e0e0e)] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative flex flex-col items-center text-center overflow-hidden min-h-[460px] justify-between"
               >
                 {/* Notch indicator at top (matching the phone card in reference video) */}
                 <div className="w-16 h-1 rounded-full bg-white/20 -mt-1" />

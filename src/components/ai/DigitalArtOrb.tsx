@@ -108,14 +108,14 @@ export const DigitalArtOrb: React.FC<DigitalArtOrbProps> = ({
         sphereBg.addColorStop(1, '#0F0501');
       } else if (theme === 'cyan') {
         sphereBg.addColorStop(0, '#155E75');
-        sphereBg.addColorStop(0.35, '#083344');
-        sphereBg.addColorStop(0.7, '#031D28');
-        sphereBg.addColorStop(1, '#010E14');
+        sphereBg.addColorStop(0.35, '#262626');
+        sphereBg.addColorStop(0.7, '#161616');
+        sphereBg.addColorStop(1, '#0a0a0a');
       } else {
-        sphereBg.addColorStop(0, '#581C87');
-        sphereBg.addColorStop(0.35, '#3B0764');
-        sphereBg.addColorStop(0.7, '#1E0538');
-        sphereBg.addColorStop(1, '#090114');
+        sphereBg.addColorStop(0, '#525252');
+        sphereBg.addColorStop(0.35, '#363636');
+        sphereBg.addColorStop(0.7, '#1e1e1e');
+        sphereBg.addColorStop(1, '#0a0a0a');
       }
 
       ctx.fillStyle = sphereBg;

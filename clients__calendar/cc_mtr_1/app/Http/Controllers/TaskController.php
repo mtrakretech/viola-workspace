@@ -86,9 +86,9 @@ class TaskController extends Controller
 
         return Inertia::render('Tasks/Index', [
             'tasks' => $tasks,
-            'clients' => Client::where('is_active', true)->select('id', 'name')->get(),
+            'clients' => Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->get(),
             'workTypes' => WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->get(),
-            'employees' => $user->isSuperAdmin() ? User::where('is_active', true)->select('id', 'name')->get() : collect(),
+            'employees' => $user->isSuperAdmin() ? User::where('is_active', true)->select('id', 'name', 'avatar')->get() : collect(),
             'filters' => $filters,
         ]);
     }
@@ -188,6 +188,29 @@ class TaskController extends Controller
     {
         $validated = $this->validateTaskPayload($request);
         $payload = $this->normalizeTaskPayload($validated, $task);
+        $spaceNotes = $request->validate([
+            'space_notes' => ['sometimes', 'array', 'max:100'],
+            'space_notes.*.id' => ['required', 'integer', 'distinct'],
+            'space_notes.*.content' => ['nullable', 'string', 'max:10000'],
+        ])['space_notes'] ?? [];
+        $linked = $task->spaceNodes()->get();
+        $ids = $linked->pluck('id')->all();
+        $nodes = \App\Models\SpaceNode::whereIn('space_id', $linked->pluck('space_id'))->get()->keyBy('id');
+        $connections = DB::table('space_connections')->whereIn('source_id', $nodes->keys())->whereIn('target_id', $nodes->keys())->get();
+        do {
+            $before = count($ids);
+            foreach ($connections as $connection) {
+                if (in_array($connection->source_id, $ids) && !in_array($connection->target_id, $ids)) $ids[] = $connection->target_id;
+                if (in_array($connection->target_id, $ids) && !in_array($connection->source_id, $ids)) $ids[] = $connection->source_id;
+            }
+        } while (count($ids) !== $before);
+        foreach ($spaceNotes as $note) {
+            $node = $nodes->get($note['id']);
+            abort_unless($node && in_array($node->id, $ids) && in_array($node->kind, ['text', 'note', 'comment', 'list']), 403);
+            if (($node->content ?? '') !== ($note['content'] ?? '')) {
+                abort_unless($request->user()->isSuperAdmin() || $request->user()->hasRole('content-writer'), 403);
+            }
+        }
 
         $references = $request->validate([
             'files' => ['nullable', 'array', 'max:10'],
@@ -206,8 +229,11 @@ class TaskController extends Controller
         $stored = [];
         $deletedFiles = [];
         try {
-            DB::transaction(function () use ($task, $payload, $references, $removedIds, &$stored, &$deletedFiles) {
+            DB::transaction(function () use ($task, $payload, $references, $removedIds, $spaceNotes, &$stored, &$deletedFiles) {
                 $task->update($payload);
+                foreach ($spaceNotes as $note) {
+                    \App\Models\SpaceNode::whereKey($note['id'])->update(['content' => $note['content'] ?? null]);
+                }
                 $deletedFiles = $task->references()->whereIn('id', $removedIds)->where('kind', 'file')->pluck('value')->all();
                 $task->references()->whereIn('id', $removedIds)->delete();
                 foreach ($references['files'] ?? [] as $file) {

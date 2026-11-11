@@ -85,14 +85,14 @@ export const RoleSwitcherModal: React.FC<RoleSwitcherModalProps> = ({ onNavigate
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       <div 
-        className="w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[var(--ui-color-b067b41243,#0D0A14)] border border-zinc-200 dark:border-white/10 rounded-[32px] shadow-2xl overflow-hidden select-none"
+        className="w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[var(--ui-color-b067b41243,#0f0f0f)] border border-zinc-200 dark:border-white/10 rounded-[32px] shadow-2xl overflow-hidden select-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between shrink-0 bg-zinc-50/70 dark:bg-white/[0.02]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[var(--workspace-primary,#f4e8be)] via-amber-300 to-[var(--ui-color-04f61fea99,#e8d99f)] p-[1.5px] shadow-sm shadow-[var(--workspace-primary,#f4e8be)]/30 flex items-center justify-center">
-              <div className="w-full h-full rounded-[14px] bg-white dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] flex items-center justify-center">
+              <div className="w-full h-full rounded-[14px] bg-white dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] flex items-center justify-center">
                 <ShieldCheck size={18} className="text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]" />
               </div>
             </div>
@@ -121,7 +121,7 @@ export const RoleSwitcherModal: React.FC<RoleSwitcherModalProps> = ({ onNavigate
         </div>
 
         {/* Search & Active Info */}
-        <div className="px-5 sm:px-6 pt-4 pb-3 border-b border-zinc-100 dark:border-white/5 bg-white dark:bg-[var(--ui-color-b067b41243,#0D0A14)] shrink-0">
+        <div className="px-5 sm:px-6 pt-4 pb-3 border-b border-zinc-100 dark:border-white/5 bg-white dark:bg-[var(--ui-color-b067b41243,#0f0f0f)] shrink-0">
           <div className="relative">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input

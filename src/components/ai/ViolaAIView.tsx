@@ -180,9 +180,9 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
         generatedArt = CURATED_GENERATED_ARTS[artIndex];
         setLastCreatedArt(generatedArt);
 
-        reply = `**Digital Art Synthesized:** "${query}"\n\n• **Style:** Iridescent Parametric 3D Torus\n• **Palette:** Violet Noir (#0A0518), Royal Indigo (#7026ED), Electric Lilac (#D8B4FE)\n• **Volumetric Lighting:** 360° Anamorphic Fresnel Glare with internal rib luminescence\n• **Engine:** ${selectedModel}${isThinkActive ? ' (Deep Reasoning Mode Active)' : ''}\n\nYour 4K asset is ready for deployment across Viola agency client presentations and billboard sequences.`;
+        reply = `**Digital Art Synthesized:** "${query}"\n\n• **Style:** Iridescent Parametric 3D Torus\n• **Palette:** Violet Noir (#0e0e0e), Royal Indigo (#8a8a8a), Electric Lilac (#d9d9d9)\n• **Volumetric Lighting:** 360° Anamorphic Fresnel Glare with internal rib luminescence\n• **Engine:** ${selectedModel}${isThinkActive ? ' (Deep Reasoning Mode Active)' : ''}\n\nYour 4K asset is ready for deployment across Viola agency client presentations and billboard sequences.`;
       } else if (lower.includes('boutique') || lower.includes('brand') || lower.includes('guidelines')) {
-        reply = `**Viola Brand Directive Blueprint:**\n\n1. **Core Philosophy:** Understated grandeur. Every visual asset must embody negative space as an intentional luxury token.\n2. **Typographic Hierarchy:**\n   • Display: \`Viola Display Black\` at 1.333 scale ratio.\n   • Body: \`Viola Sans Light\` with 1.65 line height.\n3. **Color Palette:** Pure Noir (#0C0812), Warm Amber (#F59E0B), and Pearl White (#FAF7FC).\n4. **Deliverable:** Full vector manual logged to your Client Assets portal.`;
+        reply = `**Viola Brand Directive Blueprint:**\n\n1. **Core Philosophy:** Understated grandeur. Every visual asset must embody negative space as an intentional luxury token.\n2. **Typographic Hierarchy:**\n   • Display: \`Viola Display Black\` at 1.333 scale ratio.\n   • Body: \`Viola Sans Light\` with 1.65 line height.\n3. **Color Palette:** Pure Noir (#0d0d0d), Warm Amber (#F59E0B), and Pearl White (#fafafa).\n4. **Deliverable:** Full vector manual logged to your Client Assets portal.`;
       } else if (lower.includes('cinematic') || lower.includes('shotlist') || lower.includes('video')) {
         reply = `**Commercial Video Shotlist (60s Master):**\n\n• **Scene 01 [0:00 - 0:08]:** Extreme close-up of tactile materials under 3200K warm tungsten key light. Anamorphic lens flare, 60fps slow ramp.\n• **Scene 02 [0:08 - 0:24]:** Architectural macro dolly in. Ultra-minimalist geometric curves.\n• **Scene 03 [0:24 - 0:45]:** Talented artisan in motion. Sub-bass audio sweep with gentle cello crescendo.\n• **Scene 04 [0:45 - 1:00]:** Viola emblem reveal on onyx slate, ending on gold foil tag.`;
       } else {
@@ -211,7 +211,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[var(--ui-color-34724e9831,#05030A)] overflow-hidden text-white font-sans antialiased relative">
+    <div className="flex flex-col h-full bg-[var(--ui-color-34724e9831,#060606)] overflow-hidden text-white font-sans antialiased relative">
       
       {/* Main Content View */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-32">
@@ -242,7 +242,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
                     ? 'bg-amber-500/20'
                     : orbTheme === 'cyan'
                     ? 'bg-cyan-500/20'
-                    : 'bg-[var(--ui-color-38078b1381,#7026ED)]/25'
+                    : 'bg-[var(--ui-color-38078b1381,#8a8a8a)]/25'
                 }`} 
               />
 
@@ -266,7 +266,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
                     onClick={() => setOrbTheme(t)}
                     title={`Style: ${t.toUpperCase()}`}
                     className={`w-3.5 h-3.5 rounded-full transition-all cursor-pointer ${
-                      t === 'violet' ? 'bg-[var(--ui-color-5dc02463b1,#9333EA)]' :
+                      t === 'violet' ? 'bg-[var(--ui-color-5dc02463b1,#8e8e8e)]' :
                       t === 'emerald' ? 'bg-emerald-500' :
                       t === 'gold' ? 'bg-amber-400' :
                       'bg-cyan-400'
@@ -284,7 +284,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
             <div className="relative z-10 mt-2 h-7 flex items-center justify-center">
               <p className={`text-sm sm:text-[15px] font-light tracking-wide transition-all ${
                 isGenerating 
-                  ? 'text-[var(--ui-color-2d796aaf85,#C4B5FD)] animate-pulse font-medium' 
+                  ? 'text-[var(--ui-color-2d796aaf85,#d9d9d9)] animate-pulse font-medium' 
                   : 'text-zinc-400/90'
               }`}>
                 {isGenerating ? generationStep : <span data-ui-copy="copy-c8b2c7d4e021">{"Creative engine ready"}</span>}
@@ -306,12 +306,12 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
                     e.preventDefault();
                     handleSendMessage();
                   }}
-                  className={`w-full rounded-2xl sm:rounded-full bg-[var(--ui-color-c0f7811e93,#17151F)] border transition-all duration-200 shadow-lg flex items-center px-2 sm:px-3 py-2 ${
+                  className={`w-full rounded-2xl sm:rounded-full bg-[var(--ui-color-c0f7811e93,#1a1a1a)] border transition-all duration-200 shadow-lg flex items-center px-2 sm:px-3 py-2 ${
                     isGenerating
-                      ? 'border-[var(--ui-color-38078b1381,#7026ED)] ring-2 ring-[var(--ui-color-38078b1381,#7026ED)]/30'
+                      ? 'border-[var(--ui-color-38078b1381,#8a8a8a)] ring-2 ring-[var(--ui-color-38078b1381,#8a8a8a)]/30'
                       : isThinkActive
                       ? 'border-purple-500/50 ring-1 ring-purple-500/20'
-                      : 'border-white/10 hover:border-white/20 focus-within:border-[var(--ui-color-38078b1381,#7026ED)]/70 focus-within:ring-2 focus-within:ring-[var(--ui-color-38078b1381,#7026ED)]/20'
+                      : 'border-white/10 hover:border-white/20 focus-within:border-[var(--ui-color-38078b1381,#8a8a8a)]/70 focus-within:ring-2 focus-within:ring-[var(--ui-color-38078b1381,#8a8a8a)]/20'
                   }`}
                 >
                   
@@ -328,7 +328,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
 
                     {/* Popover Menu for (+) */}
                     {showAttachMenu && (
-                      <div className="absolute left-0 bottom-12 w-56 rounded-2xl bg-[var(--ui-color-85b7ef5f08,#1D1A27)] border border-white/10 p-2 shadow-2xl z-30 space-y-1 text-left animate-in fade-in slide-in-from-bottom-2 duration-150">
+                      <div className="absolute left-0 bottom-12 w-56 rounded-2xl bg-[var(--ui-color-85b7ef5f08,#202020)] border border-white/10 p-2 shadow-2xl z-30 space-y-1 text-left animate-in fade-in slide-in-from-bottom-2 duration-150">
                         <span className="text-[10px] font-bold text-zinc-400 px-2 py-1 block uppercase tracking-wider" data-ui-copy="copy-637e3c5eb0e5">
                           Context & Art Directives
                         </span>
@@ -340,7 +340,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
                           }}
                           className="w-full px-2.5 py-1.5 rounded-lg text-xs text-zinc-300 hover:text-white hover:bg-white/10 flex items-center gap-2 text-left"
                         >
-                          <ImageIcon size={14} className="text-[var(--ui-color-97b1caaa7b,#8B5CF6)]" />
+                          <ImageIcon size={14} className="text-[var(--ui-color-97b1caaa7b,#a9a9a9)]" />
                           <span data-ui-copy="copy-d20c7af43bdc">3D Product Render</span>
                         </button>
                         <button
@@ -445,7 +445,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
                     onChange={(event) => setBrandBrief(event.target.value)}
                     placeholder="Add the brand, audience, goals, tone, and deliverables…"
                     rows={3}
-                    className="w-full resize-y rounded-xl border border-white/10 bg-[var(--ui-color-c0f7811e93,#17151F)] px-3 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-violet-400/50" data-ui-placeholder="copy-acfd76204072"
+                    className="w-full resize-y rounded-xl border border-white/10 bg-[var(--ui-color-c0f7811e93,#1a1a1a)] px-3 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-violet-400/50" data-ui-placeholder="copy-acfd76204072"
                   />
                   <div className="mt-2 flex justify-end gap-2">
                     <button type="button" onClick={() => setShowBriefEditor(false)} className="rounded-full px-3 py-2 text-xs text-zinc-400 hover:text-white" data-ui-copy="copy-0a3d521dc4b1">Close</button>
@@ -511,17 +511,17 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
               <div className="w-full pt-6 space-y-3 text-left">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-[var(--ui-color-13969980f5,#A78BFA)]" /><span data-ui-copy="copy-e1fc8786ae4c">Latest Generated 4K Asset
+                    <Sparkles size={14} className="text-[var(--ui-color-13969980f5,#c2c2c2)]" /><span data-ui-copy="copy-e1fc8786ae4c">Latest Generated 4K Asset
                   </span></span>
                   <button
                     onClick={() => setViewMode('stream')}
-                    className="text-xs text-[var(--ui-color-13969980f5,#A78BFA)] hover:underline"
+                    className="text-xs text-[var(--ui-color-13969980f5,#c2c2c2)] hover:underline"
                    data-ui-copy="copy-6fac90040671">
                     View Generation History →
                   </button>
                 </div>
 
-                <div className="rounded-3xl overflow-hidden border border-white/10 bg-[var(--ui-color-544dcf9a77,#120E1C)] relative group shadow-2xl">
+                <div className="rounded-3xl overflow-hidden border border-white/10 bg-[var(--ui-color-544dcf9a77,#151515)] relative group shadow-2xl">
                   <img
                     src={lastCreatedArt}
                     alt="Synthesized 4K Digital Art"
@@ -560,8 +560,8 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
           <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 sm:px-6 pt-4 space-y-4">
             
             {/* Header Mini Orb Banner */}
-            <div className="p-4 rounded-3xl bg-[var(--ui-color-5da0e12c65,#141022)] border border-white/10 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl overflow-hidden bg-black/40 shrink-0 flex items-center justify-center border border-[var(--ui-color-38078b1381,#7026ED)]/30">
+            <div className="p-4 rounded-3xl bg-[var(--ui-color-5da0e12c65,#191919)] border border-white/10 flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl overflow-hidden bg-black/40 shrink-0 flex items-center justify-center border border-[var(--ui-color-38078b1381,#8a8a8a)]/30">
                 <DigitalArtOrb isGenerating={isGenerating} size={56} />
               </div>
               <div className="min-w-0 flex-1">
@@ -584,7 +584,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
                   }`}
                 >
                   {msg.sender === 'viola' && (
-                    <div className="w-8 h-8 rounded-full bg-[var(--ui-color-44fdab9307,#1E1730)] border border-[var(--ui-color-38078b1381,#7026ED)]/40 flex items-center justify-center text-[var(--ui-color-13969980f5,#A78BFA)] shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-full bg-[var(--ui-color-44fdab9307,#242424)] border border-[var(--ui-color-38078b1381,#8a8a8a)]/40 flex items-center justify-center text-[var(--ui-color-13969980f5,#c2c2c2)] shrink-0 mt-0.5">
                       <Bot size={16} />
                     </div>
                   )}
@@ -592,8 +592,8 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
                   <div
                     className={`max-w-[85%] rounded-3xl p-4 text-xs sm:text-[13px] leading-relaxed shadow-lg relative ${
                       msg.sender === 'user'
-                        ? 'bg-[var(--ui-color-38078b1381,#7026ED)] text-white rounded-br-xs'
-                        : 'bg-[var(--ui-color-f8638fd0e7,#151020)] border border-white/10 text-zinc-200 rounded-bl-xs'
+                        ? 'bg-[var(--ui-color-38078b1381,#8a8a8a)] text-white rounded-br-xs'
+                        : 'bg-[var(--ui-color-f8638fd0e7,#181818)] border border-white/10 text-zinc-200 rounded-bl-xs'
                     }`}
                   >
                     {/* Generated Art Card inside the message */}
@@ -627,13 +627,13 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
 
               {isGenerating && (
                 <div className="flex gap-3 items-start animate-in fade-in">
-                  <div className="w-8 h-8 rounded-full bg-[var(--ui-color-44fdab9307,#1E1730)] border border-[var(--ui-color-38078b1381,#7026ED)]/40 flex items-center justify-center text-[var(--ui-color-13969980f5,#A78BFA)] shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[var(--ui-color-44fdab9307,#242424)] border border-[var(--ui-color-38078b1381,#8a8a8a)]/40 flex items-center justify-center text-[var(--ui-color-13969980f5,#c2c2c2)] shrink-0">
                     <Bot size={16} />
                   </div>
-                  <div className="bg-[var(--ui-color-f8638fd0e7,#151020)] border border-white/10 rounded-2xl p-3.5 flex items-center gap-2 shadow-md">
-                    <span className="w-2 h-2 rounded-full bg-[var(--ui-color-13969980f5,#A78BFA)] animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-2 h-2 rounded-full bg-[var(--ui-color-13969980f5,#A78BFA)] animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-2 h-2 rounded-full bg-[var(--ui-color-13969980f5,#A78BFA)] animate-bounce" style={{ animationDelay: '300ms' }} />
+                  <div className="bg-[var(--ui-color-f8638fd0e7,#181818)] border border-white/10 rounded-2xl p-3.5 flex items-center gap-2 shadow-md">
+                    <span className="w-2 h-2 rounded-full bg-[var(--ui-color-13969980f5,#c2c2c2)] animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <span className="w-2 h-2 rounded-full bg-[var(--ui-color-13969980f5,#c2c2c2)] animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <span className="w-2 h-2 rounded-full bg-[var(--ui-color-13969980f5,#c2c2c2)] animate-bounce" style={{ animationDelay: '300ms' }} />
                     <span className="text-xs text-zinc-400 ml-1">{generationStep}</span>
                   </div>
                 </div>
@@ -649,7 +649,7 @@ export const ViolaAIView: React.FC<ViolaAIViewProps> = ({
                   e.preventDefault();
                   handleSendMessage();
                 }}
-                className="w-full rounded-full bg-[var(--ui-color-a8f261636e,#18171F)] border border-white/10 px-3 py-1.5 flex items-center shadow-xl"
+                className="w-full rounded-full bg-[var(--ui-color-a8f261636e,#1b1b1b)] border border-white/10 px-3 py-1.5 flex items-center shadow-xl"
               >
                 <input
                   type="text"

@@ -221,9 +221,9 @@ export default function AdminMemoryBrowserPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-sans">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#080808)] font-sans">
       {/* Header */}
-      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
+      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[var(--ui-color-dfb660dae9,#0e0e0e)] flex-shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 bg-amber-700" />
           <span className="font-bold text-xs text-white uppercase tracking-wider" data-ui-copy="copy-b9aa2b67976d">
@@ -236,10 +236,10 @@ export default function AdminMemoryBrowserPage() {
             <select
               value={selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
-              className="p-1 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
+              className="p-1 bg-[var(--ui-color-5053fddbe1,#080808)] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
             >
               {users.map((u) => (
-                <option key={u.id} value={u.id} className="bg-[var(--ui-color-ff7179d5c2,#0c0b14)]">
+                <option key={u.id} value={u.id} className="bg-[var(--ui-color-ff7179d5c2,#101010)]">
                   {u.displayName} ({u.email})
                 </option>
               ))}
@@ -248,7 +248,7 @@ export default function AdminMemoryBrowserPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          {selectedPath && <details className="relative"><summary className="cursor-pointer px-3 py-1 border border-white/15 text-xs" data-ui-copy="copy-b3dc4bb1ba0b">BULK ASSIGN</summary><div className="absolute right-0 z-20 mt-1 w-64 border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-3 shadow-2xl"><div className="max-h-40 overflow-y-auto space-y-1">{users.filter((u) => u.id !== selectedUserId).map((u) => <label key={u.id} className="flex gap-2 text-[10px]"><input type="checkbox" checked={copyTargets.includes(u.id)} onChange={(e) => setCopyTargets(e.target.checked ? [...copyTargets, u.id] : copyTargets.filter((id) => id !== u.id))} />{u.email}</label>)}</div><button type="button" onClick={handleBulkCopy} className="mt-2 w-full border border-amber-300 bg-amber-900 p-1 text-[10px]" data-ui-copy="copy-84ee3e200e89">COPY FILE</button></div></details>}
+          {selectedPath && <details className="relative"><summary className="cursor-pointer px-3 py-1 border border-white/15 text-xs" data-ui-copy="copy-b3dc4bb1ba0b">BULK ASSIGN</summary><div className="absolute right-0 z-20 mt-1 w-64 border border-white/15 bg-[var(--ui-color-8b969826d8,#0c0c0c)] p-3 shadow-2xl"><div className="max-h-40 overflow-y-auto space-y-1">{users.filter((u) => u.id !== selectedUserId).map((u) => <label key={u.id} className="flex gap-2 text-[10px]"><input type="checkbox" checked={copyTargets.includes(u.id)} onChange={(e) => setCopyTargets(e.target.checked ? [...copyTargets, u.id] : copyTargets.filter((id) => id !== u.id))} />{u.email}</label>)}</div><button type="button" onClick={handleBulkCopy} className="mt-2 w-full border border-amber-300 bg-amber-900 p-1 text-[10px]" data-ui-copy="copy-84ee3e200e89">COPY FILE</button></div></details>}
           <button
             type="button"
             disabled={consolidating}
@@ -264,7 +264,7 @@ export default function AdminMemoryBrowserPage() {
       {/* Main Split Grid */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         {/* Left File List */}
-        <div className="h-44 w-full border-b border-white/10 bg-[var(--ui-color-8b969826d8,#090810)] flex flex-col md:h-auto md:w-72 md:border-b-0 md:border-r">
+        <div className="h-44 w-full border-b border-white/10 bg-[var(--ui-color-8b969826d8,#0c0c0c)] flex flex-col md:h-auto md:w-72 md:border-b-0 md:border-r">
           {/* Tab Switcher */}
           <div className="flex border-b border-white/10 text-xs">
             <button
@@ -301,7 +301,7 @@ export default function AdminMemoryBrowserPage() {
                     onClick={() => loadFile(file.path)}
                     className={`w-full p-2.5 text-left transition ${
                       isSelected
-                        ? 'bg-[var(--ui-color-df10124e3b,#13111e)] border-l-2 border-amber-300 text-white'
+                        ? 'bg-[var(--ui-color-df10124e3b,#181818)] border-l-2 border-amber-300 text-white'
                         : 'hover:bg-white/[0.02] text-zinc-400 hover:text-white'
                     }`}
                   >
@@ -329,11 +329,11 @@ export default function AdminMemoryBrowserPage() {
         </div>
 
         {/* Right Editor / Markdown View */}
-        <div className="min-w-0 flex-1 flex flex-col bg-[var(--ui-color-99caaa3535,#07060a)] overflow-hidden">
+        <div className="min-w-0 flex-1 flex flex-col bg-[var(--ui-color-99caaa3535,#080808)] overflow-hidden">
           {selectedPath ? (
             <>
               {/* File Header Bar */}
-              <div className="h-10 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)]">
+              <div className="h-10 border-b border-white/10 px-4 flex items-center justify-between bg-[var(--ui-color-dfb660dae9,#0e0e0e)]">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-white">{selectedPath}</span>
                   <span className="text-[10px] text-[var(--workspace-primary,#f4e8be)]">[{currentVersion}]</span>
@@ -374,7 +374,7 @@ export default function AdminMemoryBrowserPage() {
                 </div>
               )}
 
-              {revisions.length > 0 && <div className="border-b border-white/10 bg-[var(--ui-color-8b969826d8,#090810)] px-4 py-2"><div className="mb-1 text-[10px] text-zinc-400" data-ui-copy="copy-afd7addf6ae6">REVISION HISTORY</div><div className="flex gap-2 overflow-x-auto">{revisions.map((revision) => <button key={revision.id} type="button" onClick={() => void restoreRevision(revision.id)} className="shrink-0 border border-white/15 px-2 py-1 text-[10px] text-amber-200 hover:border-amber-300"><span data-ui-copy="copy-7be150bdaa02">RESTORE </span>{revision.version}</button>)}</div></div>}
+              {revisions.length > 0 && <div className="border-b border-white/10 bg-[var(--ui-color-8b969826d8,#0c0c0c)] px-4 py-2"><div className="mb-1 text-[10px] text-zinc-400" data-ui-copy="copy-afd7addf6ae6">REVISION HISTORY</div><div className="flex gap-2 overflow-x-auto">{revisions.map((revision) => <button key={revision.id} type="button" onClick={() => void restoreRevision(revision.id)} className="shrink-0 border border-white/15 px-2 py-1 text-[10px] text-amber-200 hover:border-amber-300"><span data-ui-copy="copy-7be150bdaa02">RESTORE </span>{revision.version}</button>)}</div></div>}
 
               {/* Editor / Markdown Render Body */}
               <div className="flex-1 p-4 overflow-y-auto">
@@ -382,7 +382,7 @@ export default function AdminMemoryBrowserPage() {
                   <textarea
                     value={currentContent}
                     onChange={(e) => setCurrentContent(e.target.value)}
-                    className="w-full h-full p-3 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-white font-sans text-xs focus:outline-none focus:border-amber-500 resize-none"
+                    className="w-full h-full p-3 bg-[var(--ui-color-5053fddbe1,#080808)] border border-white/15 text-white font-sans text-xs focus:outline-none focus:border-amber-500 resize-none"
                   />
                 ) : (
                   <div className="prose prose-invert max-w-none text-xs">

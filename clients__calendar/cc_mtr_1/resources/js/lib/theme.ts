@@ -9,9 +9,9 @@ export const theme = {
         primaryGlow: 'rgba(212, 160, 23, 0.12)',
 
         // Dark Backgrounds
-        bgPrimary: '#080B10',
-        bgSecondary: '#0D1117',
-        bgCard: '#111827',
+        bgPrimary: '#0c0c0c',
+        bgSecondary: '#121212',
+        bgCard: '#1c1c1c',
 
         // Task Colors
         task: {
@@ -19,7 +19,7 @@ export const theme = {
             postBg: 'rgba(250, 204, 21, 0.12)',
             reel: '#F87171',
             reelBg: 'rgba(248, 113, 113, 0.12)',
-            production: '#60A5FA',
+            production: '#adadad',
             productionBg: 'rgba(96, 165, 250, 0.12)',
         },
 
@@ -32,9 +32,9 @@ export const theme = {
 
         // Text
         text: {
-            primary: '#F1F5F9',
-            secondary: '#94A3B8',
-            muted: '#64748B',
+            primary: '#f5f5f5',
+            secondary: '#a6a6a6',
+            muted: '#787878',
             gold: '#D4A017',
             goldLight: '#FFC433',
         },

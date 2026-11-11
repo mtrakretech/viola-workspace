@@ -50,7 +50,7 @@ export const StepTransitionScreen: React.FC<StepTransitionScreenProps> = ({
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className="min-h-[85vh] w-full max-w-sm mx-auto flex flex-col relative overflow-hidden rounded-[40px] shadow-2xl"
       style={{
-        background: 'linear-gradient(180deg, #cf9edb 0%, #fc8fa6 35%, #ffad9e 60%, #ffffff 100%)'
+        background: 'linear-gradient(180deg, #bcbcbc 0%, #fc8fa6 35%, #ffad9e 60%, #ffffff 100%)'
       }}
     >
       {/* Decorative large circles indicating the "path" (moved to wheel container) */}

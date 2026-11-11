@@ -1,13 +1,11 @@
+import AvatarSelect from './AvatarSelect';
 import {
     getDateInputValue,
     getTaskMode,
     getTaskModeColor,
-    TASK_MODE_OPTIONS,
     TaskMode,
 } from '@/lib/taskMode';
 import { Client, Task, User, WorkType } from '@/types';
-import { CSSProperties } from 'react';
-import Icon from '@/Components/Icon';
 
 export type TaskFormData = {
     user_id: string;
@@ -34,7 +32,6 @@ export type TaskFormLabels = {
     client: string;
     clientPlaceholder: string;
     workType: string;
-    scheduleType: string;
     prepareDay: string;
     postDay: string;
     productionDay: string;
@@ -48,7 +45,6 @@ export const DEFAULT_TASK_FORM_LABELS: TaskFormLabels = {
     client: 'Client',
     clientPlaceholder: 'Select client',
     workType: 'Work Type',
-    scheduleType: 'Schedule Type',
     prepareDay: 'Preparing Day',
     postDay: 'Post date',
     productionDay: 'Production Day',
@@ -97,19 +93,19 @@ export default function TaskFormFields({
     modeColors,
     showUserSelector = true,
     showClientSelector = true,
-    showScheduleType = true,
     fieldPrefix = 'task',
+    showNotes = true,
 }: {
     form: TaskFormController;
     clients: Client[];
     workTypes: WorkType[];
-    users: Array<Pick<User, 'id' | 'name'>> | Array<{ id: number; name: string }>;
+    users: Array<{ id: number; name: string; avatar_url?: string | null }>;
     labels?: Partial<TaskFormLabels>;
     modeColors?: Partial<Record<TaskMode, string>>;
     showUserSelector?: boolean;
     showClientSelector?: boolean;
-    showScheduleType?: boolean;
     fieldPrefix?: string;
+    showNotes?: boolean;
 }) {
     const resolvedLabels = { ...DEFAULT_TASK_FORM_LABELS, ...labels };
     const resolvedModeColors: Record<TaskMode, string> = {
@@ -125,34 +121,14 @@ export default function TaskFormFields({
             {showUserSelector && (
                 <div className="form-group">
                     <label className="form-label" data-ui-label={resolvedLabels.employee} data-ui-label-key="label-31cff8c38b5f">{resolvedLabels.employee}</label>
-                    <select
-                        className="form-select"
-                        value={form.data.user_id}
-                        onChange={event => form.setData('user_id', event.target.value)}
-                        required
-                    >
-                        <option value="" data-ui-label={resolvedLabels.employeePlaceholder} data-ui-label-key="label-8ced6651511c">{resolvedLabels.employeePlaceholder}</option>
-                        {users.map(user => (
-                            <option key={user.id} value={user.id}>{user.name}</option>
-                        ))}
-                    </select>
+                    <AvatarSelect label={resolvedLabels.employee} value={form.data.user_id} items={users.map(user => ({ ...user, image: user.avatar_url }))} onChange={value => form.setData('user_id', value)} />
                     {form.errors.user_id && <div className="form-error">{form.errors.user_id}</div>}
                 </div>
             )}
 
             {showClientSelector && <div className="form-group">
                 <label className="form-label" data-ui-label={resolvedLabels.client} data-ui-label-key="label-a5f92efb71a5">{resolvedLabels.client}</label>
-                <select
-                    className="form-select"
-                    value={form.data.client_id}
-                    onChange={event => form.setData('client_id', event.target.value)}
-                    required
-                >
-                    <option value="" data-ui-label={resolvedLabels.clientPlaceholder} data-ui-label-key="label-776a62fe8022">{resolvedLabels.clientPlaceholder}</option>
-                    {clients.map(client => (
-                        <option key={client.id} value={client.id}>{client.name}</option>
-                    ))}
-                </select>
+                <AvatarSelect logo label={resolvedLabels.client} value={form.data.client_id} items={clients.map(client => ({ ...client, image: client.main_logo_url }))} onChange={value => form.setData('client_id', value)} />
                 {form.errors.client_id && <div className="form-error">{form.errors.client_id}</div>}
             </div>}
 
@@ -181,24 +157,6 @@ export default function TaskFormFields({
                 </div>
                 {form.errors.work_type_id && <div className="form-error">{form.errors.work_type_id}</div>}
             </div>
-
-            {showScheduleType && <div className="form-group">
-                <label className="form-label" data-ui-label={resolvedLabels.scheduleType} data-ui-label-key="label-a67e4fe22a43">{resolvedLabels.scheduleType}</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
-                    {TASK_MODE_OPTIONS.map(option => {
-                        const active = form.data.task_mode === option.mode;
-                        return (
-                            <button key={option.mode} type="button" aria-label={`${fieldPrefix}: ${option.label}`} aria-pressed={active}
-                                onClick={() => form.setData('task_mode', option.mode)} style={getModeCardStyle(active, resolvedModeColors[option.mode])}>
-                                <div style={{ fontWeight: 700, color: active ? 'var(--ui-color-e08de71387, #fff)' : 'var(--color-text-primary)' }}>
-                                    <Icon name={option.icon} /> {option.label}
-                                </div>
-                            </button>
-                        );
-                    })}
-                </div>
-                {form.errors.task_mode && <div className="form-error">{form.errors.task_mode}</div>}
-            </div>}
 
             <div className="task-date-fields" style={{ display: 'grid', gridTemplateColumns: form.data.task_mode === 'both' ? '1fr 1fr' : '1fr', gap: '12px' }}>
                 {(form.data.task_mode === 'prepare' || form.data.task_mode === 'both') && (
@@ -262,7 +220,7 @@ export default function TaskFormFields({
                 )}
             </div>
 
-            <div className="form-group">
+            {showNotes && <div className="form-group">
                 <label className="form-label" data-ui-label={resolvedLabels.notes} data-ui-label-key="label-dab41856aa12">{resolvedLabels.notes}</label>
                 <textarea
                     className="form-textarea"
@@ -273,22 +231,8 @@ export default function TaskFormFields({
                     aria-label={`${fieldPrefix}: ${resolvedLabels.notes}`}
                 />
                 {form.errors.notes && <div className="form-error">{form.errors.notes}</div>}
-            </div>
+            </div>}
         </>
     );
 }
 
-function getModeCardStyle(active: boolean, color: string): CSSProperties {
-    return {
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '12px 16px',
-        borderRadius: '10px',
-        cursor: 'pointer',
-        border: `2px solid ${active ? color : 'var(--color-border)'}`,
-        background: active ? color : 'transparent',
-        transition: 'all 0.2s ease',
-        minHeight: '54px',
-    };
-}

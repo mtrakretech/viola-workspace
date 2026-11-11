@@ -192,7 +192,7 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
   return (
     <div className="flex-1 h-full flex flex-col bg-zinc-50 dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-hidden text-zinc-900 dark:text-white">
       {/* Top Bar */}
-      <div className="px-4 sm:px-6 py-3.5 border-b border-zinc-200 dark:border-white/10 bg-white/80 dark:bg-[var(--ui-color-544dcf9a77,#120E1C)]/90 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+      <div className="px-4 sm:px-6 py-3.5 border-b border-zinc-200 dark:border-white/10 bg-white/80 dark:bg-[var(--ui-color-544dcf9a77,#151515)]/90 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
           {onClose && (
             <button
@@ -214,7 +214,7 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search clients, industries, packages..."
             aria-label="Search clients"
-            className="w-full pl-9 pr-9 py-2 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-a618fa4370,#161324)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-violet-500" data-ui-aria-label="copy-1b6b3365e76e" data-ui-placeholder="copy-7531cff4aa8c"
+            className="w-full pl-9 pr-9 py-2 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-a618fa4370,#1c1c1c)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-violet-500" data-ui-aria-label="copy-1b6b3365e76e" data-ui-placeholder="copy-7531cff4aa8c"
           />
           {searchQuery && (
             <button
@@ -281,7 +281,7 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
       )}
       {showAddClientModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setShowAddClientModal(false)}>
-          <form onSubmit={handleAddClient} onClick={(event) => event.stopPropagation()} className="w-full max-w-md rounded-3xl border border-white/10 bg-[var(--ui-color-46b7ce0f65,#15121d)] p-6 text-white shadow-2xl">
+          <form onSubmit={handleAddClient} onClick={(event) => event.stopPropagation()} className="w-full max-w-md rounded-3xl border border-white/10 bg-[var(--ui-color-46b7ce0f65,#181818)] p-6 text-white shadow-2xl">
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-lg font-bold" data-ui-copy="copy-a3c376a1e39b">Add New Client</h2>
               <button type="button" onClick={() => setShowAddClientModal(false)} aria-label="Close" className="rounded-full p-2 text-zinc-400 hover:bg-white/10 hover:text-white" data-ui-aria-label="copy-7c918698a225"><X size={18} /></button>

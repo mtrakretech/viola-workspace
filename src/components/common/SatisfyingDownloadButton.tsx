@@ -150,15 +150,15 @@ export const SatisfyingDownloadButton: React.FC<SatisfyingDownloadButtonProps> =
           height: heightPx,
           borderRadius: 9999,
         }}
-        className="relative overflow-hidden flex items-center justify-between bg-[var(--ui-color-8418fd39ce,#191B22)] text-white font-sans font-medium cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.4)] transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.6)]"
+        className="relative overflow-hidden flex items-center justify-between bg-[var(--ui-color-8418fd39ce,#1e1e1e)] text-white font-sans font-medium cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.4)] transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.6)]"
       >
-        {/* PROGRESS FILL (Vibrant Sky Blue #00A3FF, animates from left to right) */}
+        {/* PROGRESS FILL (Vibrant Sky Blue #808080, animates from left to right) */}
         {stage === 'downloading' && (
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${progress}%` }}
             transition={{ ease: 'linear', duration: 0.05 }}
-            className="absolute left-0 top-0 bottom-0 bg-[var(--ui-color-cb816b7fc7,#00A3FF)] rounded-full"
+            className="absolute left-0 top-0 bottom-0 bg-[var(--ui-color-cb816b7fc7,#808080)] rounded-full"
             style={{
               boxShadow: '0 0 16px rgba(0, 163, 255, 0.6)',
             }}
@@ -171,7 +171,7 @@ export const SatisfyingDownloadButton: React.FC<SatisfyingDownloadButtonProps> =
             {/* Blue circle knob on the left */}
             <div
               style={{ width: knobSize, height: knobSize }}
-              className="rounded-full bg-[var(--ui-color-cb816b7fc7,#00A3FF)] flex items-center justify-center text-white shadow-md transition-transform"
+              className="rounded-full bg-[var(--ui-color-cb816b7fc7,#808080)] flex items-center justify-center text-white shadow-md transition-transform"
             >
               <ArrowRight
                 size={size === 'sm' ? 16 : size === 'lg' ? 22 : 18}

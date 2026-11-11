@@ -96,12 +96,12 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
           scale: { duration: 0.35, ease: 'easeOut' },
         }}
         style={{ height: buttonHeightPx }}
-        className={`relative overflow-visible flex items-center justify-center bg-[var(--ui-color-38078b1381,#7026ED)] hover:bg-[var(--ui-color-400350fc87,#621fcf)] active:bg-[var(--ui-color-7df1ce18a7,#561ab7)] text-white font-bold cursor-pointer transition-colors shadow-[0_4px_22px_rgba(112,38,237,0.45)] hover:shadow-[0_6px_28px_rgba(112,38,237,0.65)] ${heightClasses} ${
+        className={`relative overflow-visible flex items-center justify-center bg-[var(--ui-color-38078b1381,#8a8a8a)] hover:bg-[var(--ui-color-400350fc87,#777777)] active:bg-[var(--ui-color-7df1ce18a7,#686868)] text-white font-bold cursor-pointer transition-colors shadow-[0_4px_22px_rgba(112,38,237,0.45)] hover:shadow-[0_6px_28px_rgba(112,38,237,0.65)] ${heightClasses} ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         }`}
       >
         {/* Glowing atmospheric halo in violet behind the button */}
-        <div className="absolute -inset-1 rounded-full bg-[var(--ui-color-38078b1381,#7026ED)]/30 blur-md pointer-events-none -z-10" />
+        <div className="absolute -inset-1 rounded-full bg-[var(--ui-color-38078b1381,#8a8a8a)]/30 blur-md pointer-events-none -z-10" />
 
         {/* Circular Progress Ring (Active in 'morphing' stage) */}
         {(stage === 'morphing' || stage === 'success') && (

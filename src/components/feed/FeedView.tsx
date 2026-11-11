@@ -399,7 +399,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#FAF7FC)] dark:bg-[var(--ui-color-3666b5f0c6,#0C0812)] overflow-y-auto pb-28 text-[var(--ui-color-9d049d9317,#2B124C)] dark:text-[var(--ui-color-2b48d6ffed,#E8E1F0)] font-sans antialiased selection:bg-[var(--ui-color-c15d565f26,#E25496)]/20">
+    <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto pb-28 text-[var(--ui-color-9d049d9317,#2f2f2f)] dark:text-[var(--ui-color-2b48d6ffed,#e8e8e8)] font-sans antialiased selection:bg-[var(--ui-color-c15d565f26,#E25496)]/20">
       
       {/* 1. TOP HEADER (Add post button on left + Centered Search + Notifications on right - Mobile only) */}
       <div className="md:hidden">
@@ -433,7 +433,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                       className="w-full h-full rounded-full object-cover shadow-sm group-hover:scale-105 transition-transform"
                     />
                     {/* Plus Badge */}
-                    <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 flex items-center justify-center border-2 border-white dark:border-[var(--ui-color-3666b5f0c6,#0C0812)] shadow-sm font-bold">
+                    <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 flex items-center justify-center border-2 border-white dark:border-[var(--ui-color-3666b5f0c6,#0d0d0d)] shadow-sm font-bold">
                       <Plus size={12} strokeWidth={3} />
                     </div>
                   </div>
@@ -450,7 +450,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 onClick={() => setActiveStory(story)}
                 className="flex flex-col items-center flex-shrink-0 group cursor-pointer"
               >
-                <div className="p-[2.5px] rounded-full ring-[2px] ring-[var(--workspace-primary,#f4e8be)] ring-offset-2 ring-offset-[var(--ui-color-9a527891ad,#FAF7FC)] dark:ring-offset-[var(--ui-color-3666b5f0c6,#0C0812)] group-hover:scale-105 transition-transform">
+                <div className="p-[2.5px] rounded-full ring-[2px] ring-[var(--workspace-primary,#f4e8be)] ring-offset-2 ring-offset-[var(--ui-color-9a527891ad,#fafafa)] dark:ring-offset-[var(--ui-color-3666b5f0c6,#0d0d0d)] group-hover:scale-105 transition-transform">
                   <img
                     src={story.avatar}
                     alt={story.name}
@@ -470,7 +470,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
       <section className="px-4 sm:px-6 lg:px-8 my-3 max-w-7xl mx-auto w-full flex items-center justify-between gap-4">
         <div 
           id="feed_segmented_pill_control"
-          className="bg-[var(--ui-color-aca997d3a3,#F2E8F6)] dark:bg-zinc-900/90 p-1.5 rounded-full flex items-center shadow-inner border border-[var(--ui-color-1ccd1ac346,#EBE0EF)] dark:border-zinc-800 w-full max-w-xs sm:max-w-sm"
+          className="bg-[var(--ui-color-aca997d3a3,#efefef)] dark:bg-zinc-900/90 p-1.5 rounded-full flex items-center shadow-inner border border-[var(--ui-color-1ccd1ac346,#e8e8e8)] dark:border-zinc-800 w-full max-w-xs sm:max-w-sm"
         >
           {/* Left Button: Viola */}
           <button
@@ -517,7 +517,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
             <article
               key={card.id}
               id={`feed_card_${card.id}`}
-              className="relative rounded-[36px] overflow-hidden aspect-[9/13] sm:aspect-[4/5] shadow-xl shadow-[var(--ui-color-9d049d9317,#2B124C)]/10 border border-black/5 select-none transition-transform duration-200 hover:shadow-2xl"
+              className="relative rounded-[36px] overflow-hidden aspect-[9/13] sm:aspect-[4/5] shadow-xl shadow-[var(--ui-color-9d049d9317,#2f2f2f)]/10 border border-black/5 select-none transition-transform duration-200 hover:shadow-2xl"
             >
               {/* Full-bleed high-res background image */}
               <img
@@ -592,7 +592,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
             <article
               key={card.id}
               id={`feed_card_${card.id}`}
-              className="relative rounded-[36px] overflow-hidden aspect-[9/13] sm:aspect-[4/5] shadow-xl shadow-[var(--ui-color-9d049d9317,#2B124C)]/10 border border-black/5 select-none transition-transform duration-200 hover:shadow-2xl"
+              className="relative rounded-[36px] overflow-hidden aspect-[9/13] sm:aspect-[4/5] shadow-xl shadow-[var(--ui-color-9d049d9317,#2f2f2f)]/10 border border-black/5 select-none transition-transform duration-200 hover:shadow-2xl"
             >
               {/* Full-bleed high-res background image */}
               <img
@@ -711,11 +711,11 @@ export const FeedView: React.FC<FeedViewProps> = ({
           onClick={() => setShowCreateModal(false)}
         >
           <div
-            className="bg-white dark:bg-[var(--ui-color-a40cfeef2a,#140F1D)] w-full max-w-md rounded-[32px] border border-[var(--ui-color-ac895e2361,#E9E1F0)] dark:border-zinc-800 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white dark:bg-[var(--ui-color-a40cfeef2a,#161616)] w-full max-w-md rounded-[32px] border border-[var(--ui-color-ac895e2361,#e8e8e8)] dark:border-zinc-800 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Close Button */}
-            <div className="flex items-center justify-end pb-1 border-b border-[var(--ui-color-1e93f02eaa,#F0E6F4)] dark:border-zinc-800">
+            <div className="flex items-center justify-end pb-1 border-b border-[var(--ui-color-1e93f02eaa,#ededed)] dark:border-zinc-800">
               <button
                 onClick={() => setShowCreateModal(false)}
                 className="p-1.5 rounded-full text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
@@ -729,7 +729,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
               {/* 1. Gallery Mobile or Uploaded Image Section */}
               <div className="space-y-2.5">
                 {/* Image Preview */}
-                <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-[var(--ui-color-ac895e2361,#E9E1F0)] dark:border-zinc-700 shadow-inner group">
+                <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-[var(--ui-color-ac895e2361,#e8e8e8)] dark:border-zinc-700 shadow-inner group">
                   <img
                     src={newCardImage}
                     alt="Selected preview"
@@ -759,7 +759,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
 
               {/* 2. Text (Add Caption) Section */}
               <div>
-                <label className="block text-xs font-bold text-[var(--ui-color-63b1f6fd77,#755D8B)] dark:text-zinc-400 uppercase tracking-wider mb-1.5" data-ui-copy="copy-878dde72b29a">
+                <label className="block text-xs font-bold text-[var(--ui-color-63b1f6fd77,#747474)] dark:text-zinc-400 uppercase tracking-wider mb-1.5" data-ui-copy="copy-878dde72b29a">
                   Add Caption
                 </label>
                 <textarea
@@ -767,7 +767,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   onChange={(e) => setNewCardQuestion(e.target.value)}
                   placeholder="Add Caption..."
                   rows={3}
-                  className="w-full p-3.5 rounded-2xl bg-[var(--ui-color-aca997d3a3,#F2E8F6)] dark:bg-zinc-800/90 border border-transparent focus:border-[var(--workspace-primary,#f4e8be)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary,#f4e8be)]/40 text-[var(--ui-color-9d049d9317,#2B124C)] dark:text-white placeholder:text-zinc-400 shadow-inner" data-ui-placeholder="copy-c28c32c4f80a"
+                  className="w-full p-3.5 rounded-2xl bg-[var(--ui-color-aca997d3a3,#efefef)] dark:bg-zinc-800/90 border border-transparent focus:border-[var(--workspace-primary,#f4e8be)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary,#f4e8be)]/40 text-[var(--ui-color-9d049d9317,#2f2f2f)] dark:text-white placeholder:text-zinc-400 shadow-inner" data-ui-placeholder="copy-c28c32c4f80a"
                 />
               </div>
 

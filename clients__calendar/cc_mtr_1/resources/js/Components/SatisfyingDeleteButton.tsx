@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export interface SatisfyingDeleteButtonProps {
@@ -19,8 +19,10 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
   disabled = false,
 }) => {
   const [stage, setStage] = useState<AnimationStage>('idle');
+  const [restingWidth, setRestingWidth] = useState(size === 'sm' ? 120 : size === 'lg' ? 165 : 142);
   const isAnimating = stage !== 'idle';
   const timeoutRefs = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   const letters = Array.from(label);
 
@@ -33,6 +35,19 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
     return () => {
       clearTimeouts();
     };
+  }, []);
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const measure = () => {
+      const width = wrap.clientWidth;
+      if (width > 0) setRestingWidth(width);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrap);
+    return () => observer.disconnect();
   }, []);
 
   const handleClick = (e: React.MouseEvent) => {
@@ -75,10 +90,10 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
 
   // Dimensions based on size
   const buttonHeightPx = size === 'sm' ? 36 : size === 'lg' ? 52 : 44;
-  const initialWidth = size === 'sm' ? 120 : size === 'lg' ? 165 : 142;
+  const initialWidth = restingWidth;
 
   return (
-    <div className={`calendar-delete-wrap ${className}`}>
+    <div ref={wrapRef} className={`calendar-delete-wrap ${className}`}>
       <motion.button
         type="button"
         onClick={handleClick}

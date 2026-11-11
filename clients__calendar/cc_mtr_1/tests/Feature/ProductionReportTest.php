@@ -37,6 +37,18 @@ class ProductionReportTest extends TestCase
         return $plan;
     }
 
+    public function test_dashboard_recordings_respect_dates_and_active_rows(): void
+    {
+        $admin = $this->admin();
+        $this->plan($admin);
+        $this->actingAs($admin)->get('/reports?start_date=2026-11-01&end_date=2026-11-30')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Reports/Index')
+                ->has('stats.recordings', 1)->where('stats.recordings.0.total', 2)
+                ->where('stats.recordings.0.edited', 2)->where('stats.recordings.0.posted', 1));
+        $this->get('/reports?start_date=2026-10-01&end_date=2026-10-31')
+            ->assertInertia(fn (Assert $page) => $page->has('stats.recordings', 0));
+    }
+
     public function test_report_totals_use_plan_month_and_exclude_archived_completion(): void
     {
         $admin = $this->admin();

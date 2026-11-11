@@ -148,3 +148,18 @@
     .production-client-page .production-entry-fields .form-input,
     .production-client-page .production-status-toggle { height: 44px; min-height: 44px; }
 }
+
+/* Shared phone sizing, including Safari's intrinsic date-input width. */
+@media(max-width:767px) {
+  .workspace-embedded-layout, .workspace-embedded-layout > .main-content, .workspace-embedded-layout .page-content { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .workspace-embedded-layout :is(input,select,textarea,button) { box-sizing: border-box; min-width: 0; }
+  .workspace-embedded-layout :is(input,select,textarea) { max-width: 100%; }
+  .workspace-embedded-layout input:is([type=date],[type=datetime-local],[type=time]) { appearance: none; -webkit-appearance: none; display: block; width: 100%; min-inline-size: 0; max-inline-size: 100%; font-size: 16px; }
+  .workspace-embedded-layout input::-webkit-date-and-time-value { min-width: 0; text-align: left; }
+  .workspace-embedded-layout :is(.form-group,.form-row,.production-date-range,.reports-filter-form) > * { min-width: 0; max-width: 100%; }
+  .workspace-embedded-layout :is(.form-input,.form-select,.form-textarea) { box-sizing: border-box; width: 100%; }
+  .workspace-embedded-layout :is(.modal,.card) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .workspace-embedded-layout :is(.table-responsive,.table-container) { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .production-date-range { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .production-date-range label { overflow: hidden; }
+}

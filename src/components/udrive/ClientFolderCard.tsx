@@ -64,8 +64,8 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
             d="M 20 58 C 20 47 30 37 42 37 L 112 37 L 136 58 L 278 58 C 290 58 300 67 300 78 L 300 199 C 300 211 290 220 278 220 L 42 220 C 30 220 20 211 20 199 Z"
             className={
               isSelected
-                ? 'fill-[var(--ui-color-38078b1381,#7026ED)] stroke-[var(--ui-color-97b1caaa7b,#8B5CF6)] stroke-[1.2]'
-                : 'fill-[var(--ui-color-698eb89163,#13111D)] dark:fill-[var(--ui-color-698eb89163,#13111D)] stroke-[var(--ui-color-488676966d,#272338)] dark:stroke-[var(--ui-color-488676966d,#272338)] stroke-[1.2] group-hover:stroke-violet-500/60 transition-colors'
+                ? 'fill-[var(--ui-color-38078b1381,#8a8a8a)] stroke-[var(--ui-color-97b1caaa7b,#a9a9a9)] stroke-[1.2]'
+                : 'fill-[var(--ui-color-698eb89163,#171717)] dark:fill-[var(--ui-color-698eb89163,#171717)] stroke-[var(--ui-color-488676966d,#2e2e2e)] dark:stroke-[var(--ui-color-488676966d,#2e2e2e)] stroke-[1.2] group-hover:stroke-violet-500/60 transition-colors'
             }
           />
         </svg>
@@ -121,7 +121,7 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
               {showMenu && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-1 w-44 py-1.5 bg-[var(--ui-color-574640308d,#1C1829)] border border-white/10 rounded-xl shadow-xl z-30 text-xs text-zinc-200 backdrop-blur-md animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute right-0 top-full mt-1 w-44 py-1.5 bg-[var(--ui-color-574640308d,#202020)] border border-white/10 rounded-xl shadow-xl z-30 text-xs text-zinc-200 backdrop-blur-md animate-in fade-in zoom-in-95 duration-150"
                 >
                   <button
                     onClick={() => {

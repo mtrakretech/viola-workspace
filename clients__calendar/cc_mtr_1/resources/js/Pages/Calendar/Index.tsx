@@ -369,7 +369,7 @@ export default function CalendarIndex() {
                                                         </div>
                                                     </>
                                                 ) : (
-                                                    <span className="calendar-day-empty-copy">{day.isCurrentMonth ? <span data-ui-copy="copy-e958e6da891f">{"No activity"}</span> : <span data-ui-copy="copy-2e0dd81368d5">{"Overflow day"}</span>}</span>
+                                                    <span className="calendar-day-empty-copy" aria-hidden="true" />
                                                 )}
                                             </div>
                                         </div>
@@ -429,6 +429,7 @@ export default function CalendarIndex() {
 
             {showCreateModal && canCreateTasks && (
                 <TaskFormModal
+                    key={taskToEdit?.id || 'new'}
                     clients={clients}
                     workTypes={workTypes}
                     users={users}

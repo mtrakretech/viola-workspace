@@ -69,6 +69,7 @@ export interface WorkType {
 }
 
 export interface Task {
+    space_nodes?: { id: number; space_id: number; title?: string | null; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; kind: string; name: string; url: string }[] }[];
     id: number;
     references?: { id: number; kind: 'file' | 'link'; name: string; url: string; preview_url?: string | null }[];
     user_id: number;

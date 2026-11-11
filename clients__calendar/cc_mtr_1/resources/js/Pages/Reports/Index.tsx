@@ -33,7 +33,7 @@ ChartJS.register(
 );
 
 // Global Chart settings for dark theme
-ChartJS.defaults.color = '#9ca3af'; // var(--color-text-muted)
+ChartJS.defaults.color = '#a6a6a6'; // var(--color-text-muted)
 ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 interface ReportProps extends PageProps {
@@ -42,6 +42,7 @@ interface ReportProps extends PageProps {
     totalTasks: number;
     completedTasks: number;
     stats: {
+        recordings: { name: string; total: number; edited: number; posted: number }[];
         employees: { name: string; count: number; avatar_url?: string }[];
         clients: { name: string; count: number }[];
         workTypes: { name: string; color: string; count: number }[];
@@ -72,7 +73,7 @@ export default function ReportsIndex() {
     };
 
     const chartColor = (token:string, fallback:string) => { void themeVersion; return getComputedStyle(document.body).getPropertyValue(token).trim() || fallback; };
-    ChartJS.defaults.color = chartColor('--ui-color-177804c225', '#9CA3AF');
+    ChartJS.defaults.color = chartColor('--ui-color-177804c225', '#a6a6a6');
     ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
     const chartText=(key:string,fallback:string)=>{void themeVersion;try{const value=JSON.parse(document.documentElement.dataset.appearanceCopy || '{}')?.[key];return typeof value==='string' && value.length>0 && value.length<=500 ? value : fallback;}catch{return fallback;}};
     // --- Chart Data Setups ---
@@ -94,7 +95,7 @@ export default function ReportsIndex() {
         datasets: [{
             data: stats.clients.map(c => c.count),
             backgroundColor: [
-                primary, chartColor('--ui-color-97b1caaa7b', '#8B5CF6'), chartColor('--ui-color-115e018f61', '#10B981'), chartColor('--ui-color-251a7b8506', '#F59E0B'), chartColor('--ui-color-b51de63d0e', '#3B82F6'), chartColor('--ui-color-9b2320b278', '#EC4899'), chartColor('--ui-color-3398ce8a61', '#6366F1')
+                primary, chartColor('--ui-color-97b1caaa7b', '#a9a9a9'), chartColor('--ui-color-115e018f61', '#10B981'), chartColor('--ui-color-251a7b8506', '#F59E0B'), chartColor('--ui-color-b51de63d0e', '#989898'), chartColor('--ui-color-9b2320b278', '#EC4899'), chartColor('--ui-color-3398ce8a61', '#aaaaaa')
             ],
             borderWidth: 0,
         }]
@@ -116,7 +117,7 @@ export default function ReportsIndex() {
         labels: stats.phases.map(p => p.name),
         datasets: [{
             data: stats.phases.map(p => p.count),
-            backgroundColor: [chartColor('--ui-color-97b1caaa7b', '#8B5CF6'), chartColor('--ui-color-115e018f61', '#10B981'), chartColor('--ui-color-251a7b8506', '#F59E0B'), chartColor('--ui-color-b51de63d0e', '#3B82F6'), chartColor('--ui-color-367909d8ce', '#F97316')],
+            backgroundColor: [chartColor('--ui-color-97b1caaa7b', '#a9a9a9'), chartColor('--ui-color-115e018f61', '#10B981'), chartColor('--ui-color-251a7b8506', '#F59E0B'), chartColor('--ui-color-b51de63d0e', '#989898'), chartColor('--ui-color-367909d8ce', '#F97316')],
             borderWidth: 0,
             hoverOffset: 4
         }]
@@ -158,7 +159,7 @@ export default function ReportsIndex() {
             {
                 label: chartText('copy-1c18b3777255', 'Prepare Tasks'),
                 data: stats.timeline.map(t => t.prepares),
-                borderColor: chartColor('--ui-color-97b1caaa7b', '#8B5CF6'),
+                borderColor: chartColor('--ui-color-97b1caaa7b', '#a9a9a9'),
                 backgroundColor: chartColor('--ui-color-929c3aa937', 'rgba(139, 92, 246, 0.1)'),
                 tension: 0.4,
                 fill: true,
@@ -166,7 +167,7 @@ export default function ReportsIndex() {
             {
                 label: chartText('copy-c2af1c74dad7', 'Production Tasks'),
                 data: stats.timeline.map(t => t.productions),
-                borderColor: chartColor('--ui-color-b51de63d0e', '#3B82F6'),
+                borderColor: chartColor('--ui-color-b51de63d0e', '#989898'),
                 backgroundColor: chartColor('--ui-color-fdd515b348', 'rgba(59, 130, 246, 0.1)'),
                 tension: 0.4,
                 fill: true,
@@ -182,11 +183,11 @@ export default function ReportsIndex() {
         animation: false as const,
         resizeDelay: 120,
         plugins: {
-            legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB') } },
+            legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } },
         },
         scales: {
-            x: { grid: { color: chartColor('--ui-color-9ecb532b6e', 'rgba(255, 255, 255, 0.05)') }, ticks: { color: chartColor('--ui-color-177804c225', '#9CA3AF') } },
-            y: { grid: { color: chartColor('--ui-color-9ecb532b6e', 'rgba(255, 255, 255, 0.05)') }, ticks: { color: chartColor('--ui-color-177804c225', '#9CA3AF'), precision: 0 } }
+            x: { grid: { color: chartColor('--ui-color-9ecb532b6e', 'rgba(255, 255, 255, 0.05)') }, ticks: { color: chartColor('--ui-color-177804c225', '#a6a6a6') } },
+            y: { grid: { color: chartColor('--ui-color-9ecb532b6e', 'rgba(255, 255, 255, 0.05)') }, ticks: { color: chartColor('--ui-color-177804c225', '#a6a6a6'), precision: 0 } }
         }
     };
 
@@ -197,7 +198,7 @@ export default function ReportsIndex() {
         animation: false as const,
         resizeDelay: 120,
         plugins: {
-            legend: { position: 'bottom' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB') } },
+            legend: { position: 'bottom' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } },
         }
     };
 
@@ -210,11 +211,11 @@ export default function ReportsIndex() {
             r: {
                 angleLines: { color: chartColor('--ui-color-d371ff6396', 'rgba(255, 255, 255, 0.1)') },
                 grid: { color: chartColor('--ui-color-d371ff6396', 'rgba(255, 255, 255, 0.1)') },
-                pointLabels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB'), font: { size: 12 } },
+                pointLabels: { color: chartColor('--ui-color-9643a6d44f', '#d6d6d6'), font: { size: 12 } },
                 ticks: { backdropColor: 'transparent', display: false }
             }
         },
-        plugins: { legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#D1D5DB') } } }
+        plugins: { legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } } }
     };
 
     return (
@@ -261,6 +262,15 @@ export default function ReportsIndex() {
 
             {/* Charts Grid */}
             <div className="reports-chart-grid">
+                <div className="card reports-chart-card">
+                    <h3 className="reports-chart-title">Video / XAM by client</h3>
+                    <p className="text-sm text-muted">Recordings within the selected dates</p>
+                    <div className="reports-chart-canvas"><Bar options={commonOptions} data={{labels:stats.recordings.map(row=>row.name),datasets:[
+                        {label:'Recorded',data:stats.recordings.map(row=>Number(row.total)),backgroundColor:primary},
+                        {label:'Edited',data:stats.recordings.map(row=>Number(row.edited)),backgroundColor:'#6b7280'},
+                        {label:'Posted',data:stats.recordings.map(row=>Number(row.posted)),backgroundColor:'#10b981'}
+                    ]}} /></div>
+                </div>
 
                 {/* 1. Bar Chart */}
                 <div className="card reports-chart-card">

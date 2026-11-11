@@ -46,8 +46,8 @@ export default function ClientShow({ client, tasks, stats, auth }: ClientShowPro
 
             <div className="stats-grid" style={{ marginBottom: '40px' }}>
                 <StatCard label="Total Assigned Tasks" value={stats.total_tasks} />
-                <StatCard label="Pending Prepare" value={stats.pending_prepare} color="#8B5CF6" />
-                <StatCard label="Pending Production" value={stats.pending_production} color="#3B82F6" />
+                <StatCard label="Pending Prepare" value={stats.pending_prepare} color="#a9a9a9" />
+                <StatCard label="Pending Production" value={stats.pending_production} color="#989898" />
                 <StatCard label="Pending Post" value={stats.pending_post} color="#10B981" />
                 <StatCard label="Fully Completed" value={stats.completed} color="var(--color-text-gold)" />
             </div>
@@ -248,9 +248,9 @@ import Icon from '@/Components/Icon';
 
 type ClientSection = 'Brief' | 'Logos' | 'Fonts' | 'Brand Assets';
 const CLIENT_SECTIONS: { name: ClientSection; description: string; symbol: string; color: string }[] = [
-    { name: 'Brief', description: 'Strategy & Directives', symbol: '▤', color: '#8b5cf6' },
+    { name: 'Brief', description: 'Strategy & Directives', symbol: '▤', color: '#a9a9a9' },
     { name: 'Logos', description: 'Vectors & Marks', symbol: '◇', color: '#ec4899' },
-    { name: 'Fonts', description: 'Typography & Glyphs', symbol: 'T', color: '#3b82f6' },
+    { name: 'Fonts', description: 'Typography & Glyphs', symbol: 'T', color: '#989898' },
     { name: 'Brand Assets', description: 'Colors & Guidelines', symbol: '◈', color: '#f59e0b' },
 ];
 

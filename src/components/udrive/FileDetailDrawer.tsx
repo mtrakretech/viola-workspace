@@ -90,7 +90,7 @@ export const FileDetailDrawer: React.FC<FileDetailDrawerProps> = ({
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex justify-end animate-in fade-in duration-200">
       <div 
         id="file-detail-drawer"
-        className="w-full max-w-lg bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] border-l border-zinc-200 dark:border-white/10 h-full flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-right duration-200"
+        className="w-full max-w-lg bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] border-l border-zinc-200 dark:border-white/10 h-full flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-right duration-200"
       >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between bg-zinc-50/70 dark:bg-white/[0.02]">
@@ -268,7 +268,7 @@ export const FileDetailDrawer: React.FC<FileDetailDrawerProps> = ({
                   value={revisionNote}
                   onChange={(e) => setRevisionNote(e.target.value)}
                   placeholder="Changelog: What changed in this version?..."
-                  className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[var(--ui-color-b3a0e4d426,#1A1825)] text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40" data-ui-placeholder="copy-47e7becf3aea"
+                  className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[var(--ui-color-b3a0e4d426,#1e1e1e)] text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40" data-ui-placeholder="copy-47e7becf3aea"
                 />
 
                 <button
@@ -303,7 +303,7 @@ export const FileDetailDrawer: React.FC<FileDetailDrawerProps> = ({
                       className="relative pl-8 p-3 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/60 dark:bg-white/[0.02]"
                     >
                       {/* Timeline dot */}
-                      <div className="absolute left-2.5 top-4 w-2.5 h-2.5 rounded-full bg-violet-600 ring-4 ring-white dark:ring-[var(--ui-color-de8e4a8dd4,#12111A)]" />
+                      <div className="absolute left-2.5 top-4 w-2.5 h-2.5 rounded-full bg-violet-600 ring-4 ring-white dark:ring-[var(--ui-color-de8e4a8dd4,#161616)]" />
 
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-zinc-950 dark:text-white">

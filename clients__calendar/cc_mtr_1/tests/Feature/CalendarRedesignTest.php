@@ -50,14 +50,38 @@ class CalendarRedesignTest extends TestCase
         $task = Task::create(['user_id' => $user->id, 'client_id' => $client->id, 'work_type_id' => $type->id, 'scheduled_date' => '2026-03-12', 'status' => 'pending', 'created_by' => $user->id]);
         $node = \App\Models\SpaceNode::create(['space_id' => $space, 'task_id' => $task->id, 'kind' => 'text', 'content' => 'Task node']);
         $linked = \App\Models\SpaceNode::create(['space_id' => $space, 'kind' => 'text', 'content' => 'Linked node']);
+        $referenceLink = \App\Models\SpaceNode::create(['space_id' => $space, 'task_id' => $task->id, 'kind' => 'reference', 'content' => 'https://example.com/space-link']);
         $other = \App\Models\SpaceNode::create(['space_id' => $otherSpace, 'kind' => 'text', 'content' => 'Other space']);
         DB::table('space_connections')->insert([['source_id' => $node->id, 'target_id' => $linked->id], ['source_id' => $node->id, 'target_id' => $other->id]]);
         DB::table('space_assets')->insert(['space_node_id' => $linked->id, 'kind' => 'link', 'name' => 'Reference', 'value' => 'https://example.com', 'created_at' => now(), 'updated_at' => now()]);
         $response = $this->actingAs($user)->get('/calendar?month=3&year=2026');
         $response->assertOk();
         $nodes = collect(data_get($response->viewData('page'), 'props.dayTasksByDate.2026-03-12.post.0.space_nodes'));
-        $this->assertEqualsCanonicalizing([$node->id, $linked->id], $nodes->pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$node->id, $linked->id, $referenceLink->id], $nodes->pluck('id')->all());
+        $this->assertSame('https://example.com/space-link', $nodes->firstWhere('id', $referenceLink->id)['url']);
         $this->assertSame('https://example.com', $nodes->firstWhere('id', $linked->id)['assets'][0]['url']);
+        $this->assertSame($space, $nodes->firstWhere('id', $linked->id)['space_id']);
+        $user->roles()->attach(Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
+        $this->actingAs($user->fresh());
+        $this->put('/tasks/'.$task->id, [
+            'user_id' => $user->id, 'client_id' => $client->id, 'work_type_id' => $type->id,
+            'task_mode' => 'post', 'scheduled_date' => '2026-03-12',
+            'space_notes' => [['id' => $linked->id, 'content' => 'Saved with task']],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('space_nodes', ['id' => $linked->id, 'content' => 'Saved with task']);
+        $this->put('/tasks/'.$task->id, [
+            'user_id' => $user->id, 'client_id' => $client->id, 'work_type_id' => $type->id,
+            'task_mode' => 'post', 'scheduled_date' => '2026-03-12',
+            'space_notes' => [['id' => $other->id, 'content' => 'Forbidden']],
+        ])->assertForbidden();
+        $this->assertSame('2026-03-12', data_get($response->viewData('page'), 'props.dayTasksByDate.2026-03-12.post.0.scheduled_date'));
+        $user->roles()->attach(Role::where('slug', 'content-writer')->firstOrFail());
+        $this->put('/spaces/'.$space.'/nodes/'.$linked->id, ['content' => 'Updated from calendar'])->assertRedirect();
+        $this->assertDatabaseHas('space_nodes', ['id' => $linked->id, 'content' => 'Updated from calendar']);
+        $this->get('/spaces/'.$space)->assertInertia(fn (Assert $page) => $page
+            ->component('Spaces/Show')
+            ->where('tasks.0.id', $task->id)
+            ->where('tasks.0.scheduled_date', '2026-03-12'));
     }
 
     public function test_calendar_payload_excludes_xam_recordings(): void

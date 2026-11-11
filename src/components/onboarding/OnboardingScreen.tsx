@@ -55,7 +55,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   const stepBackgrounds: Record<number, string> = {
     1: 'bg-[var(--ui-color-4b87447a9d,#054d42)]', // Deep Emerald Teal
     2: 'bg-[var(--ui-color-7e035ed73e,#2e112d)]', // Midnight Amethyst / Purple
-    3: 'bg-[var(--ui-color-e6e040ea92,#121e36)]', // Deep Navy / Royal Blue
+    3: 'bg-[var(--ui-color-e6e040ea92,#242424)]', // Deep Navy / Royal Blue
     4: 'bg-[var(--ui-color-b3504c6d88,#3d1a11)]', // Burnt Terracotta / Rust
     5: 'bg-[var(--ui-color-ca9bd34abf,#1a2e1d)]'  // Forest Moss Green
   };

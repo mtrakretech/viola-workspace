@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
-export const defaults = { app_name: 'Viola Workspace', app_tagline: 'Marketing and Technology Agency', footer_text: '', primary_color: '#f4e8be', secondary_color: '#a78bfa', background_color: '#0c0b10', surface_color: '#15141b', text_color: '#f1f5f9', border_color: '#34313c', dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#94a3b8', dashboard_use_primary: '1', header_logo_size: '40', header_text_size: '13', header_gap: '12', header_show_name: '1', logo: null as string | null };
+export const defaults = { app_name: 'Viola Workspace', app_tagline: 'Marketing and Technology Agency', footer_text: '', primary_color: '#f4e8be', secondary_color: '#c2c2c2', background_color: '#0e0e0e', surface_color: '#181818', text_color: '#f5f5f5', border_color: '#373737', dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', header_logo_size: '40', header_text_size: '13', header_gap: '12', header_show_name: '1', logo: null as string | null };
 type Branding = typeof defaults;
 const Context = createContext({ branding: defaults, refresh: (_value: Branding) => {} });
 export const useBranding = () => useContext(Context);

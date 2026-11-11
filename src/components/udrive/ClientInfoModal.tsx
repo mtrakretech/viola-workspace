@@ -34,7 +34,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
     <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
       <div 
         id="client-info-modal"
-        className="bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#12111A)] border border-zinc-200 dark:border-white/10 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+        className="bg-white dark:bg-[var(--ui-color-de8e4a8dd4,#161616)] border border-zinc-200 dark:border-white/10 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
       >
         {/* Modal Header */}
         <div className="p-5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between bg-zinc-50/70 dark:bg-white/[0.02]">

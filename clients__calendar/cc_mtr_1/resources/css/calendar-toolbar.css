@@ -6,7 +6,7 @@
 .calendar-compact-filters:empty { display: none; }
 .calendar-compact-filters label { display: grid; gap: 6px; min-width: 0; }
 .calendar-compact-filters label:only-child { grid-column: 1 / -1; }
-.calendar-compact-filters label > span { font-size: 12px; color: var(--ui-color-9a4cf85c66, #98aac0); font-weight: 650; }
+.calendar-compact-filters label > span { font-size: 12px; color: var(--ui-color-9a4cf85c66, #acacac); font-weight: 650; }
 .calendar-compact-filters .form-select { width: 100%; max-width: none; min-width: 0; min-height: 44px; margin: 0; }
 .calendar-compact-toolbar .calendar-month-nav { margin: 0; min-width: 0; }
 .calendar-redesign-header:has(.calendar-compact-toolbar) { display: block; }

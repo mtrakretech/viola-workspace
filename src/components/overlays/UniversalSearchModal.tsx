@@ -97,8 +97,8 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
     }));
 
     const sectionItems = [
-      { id: 'section_calendar', title: 'Calendar', subtitle: 'Open the editorial and production calendar', category: 'Calendar' as const, icon: CalendarDays, color: 'var(--ui-color-8940f2c623, #60a5fa)', onClick: () => { onClose(); onOpenCalendar(); } },
-      { id: 'section_production', title: 'Production Team', subtitle: 'Open production schedules and crew assignments', category: 'Production' as const, icon: Clapperboard, color: 'var(--ui-color-13969980f5, #a78bfa)', onClick: () => { onClose(); onOpenProduction(); } },
+      { id: 'section_calendar', title: 'Calendar', subtitle: 'Open the editorial and production calendar', category: 'Calendar' as const, icon: CalendarDays, color: 'var(--ui-color-8940f2c623, #adadad)', onClick: () => { onClose(); onOpenCalendar(); } },
+      { id: 'section_production', title: 'Production Team', subtitle: 'Open production schedules and crew assignments', category: 'Production' as const, icon: Clapperboard, color: 'var(--ui-color-13969980f5, #c2c2c2)', onClick: () => { onClose(); onOpenProduction(); } },
       { id: 'section_client_assets', title: 'Client Assets', subtitle: 'Search client files and creative assets', category: 'Client Assets' as const, icon: FileText, color: 'var(--ui-color-24dade9512, #22d3ee)', onClick: () => { onClose(); onOpenAssets(); } },
       { id: 'section_social_brief', title: 'Social Media Brief', subtitle: 'Open a brief for a social campaign', category: 'Social Brief' as const, icon: Users, color: 'var(--ui-color-7cca1c5cac, #f472b6)', onClick: () => { onClose(); onOpenBrief(); } },
     ];
@@ -164,7 +164,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
           )}
         </div>
 
-        {query.trim() && <div className="mt-2 max-h-[62vh] overflow-hidden rounded-2xl border border-white/10 bg-[var(--ui-color-b6fcb153e3,#101016)]/90 shadow-2xl backdrop-blur-2xl">
+        {query.trim() && <div className="mt-2 max-h-[62vh] overflow-hidden rounded-2xl border border-white/10 bg-[var(--ui-color-b6fcb153e3,#131313)]/90 shadow-2xl backdrop-blur-2xl">
         <div className="grid grid-cols-4 gap-1 border-b border-white/[0.07] px-3 py-2">
           {CATEGORY_TABS.map((cat) => (
             <button

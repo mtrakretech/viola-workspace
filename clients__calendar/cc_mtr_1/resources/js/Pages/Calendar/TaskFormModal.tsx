@@ -8,6 +8,7 @@ import { type FormEvent, useState } from 'react';
 import { CalendarSettings } from './calendarConfig';
 import BatchTaskForm from './BatchTaskForm';
 
+
 export default function TaskFormModal({
     clients,
     workTypes,
@@ -25,12 +26,13 @@ export default function TaskFormModal({
     settings: CalendarSettings;
     onClose: () => void;
 }) {
-    const form = useForm<TaskFormData>(buildTaskFormData(task, defaultDate));
+    const form = useForm<TaskFormData & { space_notes: { id: number; content: string }[] }>({ ...buildTaskFormData(task, defaultDate), space_notes: (task?.space_nodes || []).filter(node => ['text', 'note', 'comment', 'list'].includes(node.kind)).map(node => ({ id: node.id, content: node.content || '' })) });
 
     const [files, setFiles] = useState<File[]>([]);
     const [links, setLinks] = useState<string[]>(['']);
     const [removed, setRemoved] = useState<number[]>([]);
     const [referenceError, setReferenceError] = useState('');
+    const hasSpace = !!task?.space_nodes?.length;
 
     if (!task) {
         return <BatchTaskForm clients={clients} workTypes={workTypes} users={users} defaultDate={defaultDate} settings={settings} onClose={onClose} />;
@@ -63,12 +65,13 @@ export default function TaskFormModal({
                 <header className="calendar-edit-heading"><div><span data-ui-copy="copy-aa3dbdb7b949">CALENDAR / TASK</span><h3 className="modal-title" id="calendar-edit-title">{task ? <span data-ui-copy="copy-771d3f2e98cc">{"Edit task"}</span> : <span data-ui-copy="copy-5a3dcbb71987">{"New task"}</span>}</h3><p data-ui-copy="copy-a5381973b07b">Update the details below.</p></div><button type="button" onClick={onClose} aria-label="Close" data-ui-copy="copy-d1395e115a29" data-ui-aria-label="copy-f746bb17b9a1">×</button></header>
 
                 <form onSubmit={submit}>
-                    <TaskFormFields
+                    <div className="calendar-edit-fields"><TaskFormFields
                         form={form}
+                        showNotes={false}
                         clients={clients}
                         workTypes={workTypes}
                         users={users}
-                        showScheduleType={false}
+                        
                         labels={{
                             prepareDay: settings.calendar_prepare_day_text,
                             postDay: settings.calendar_post_day_text,
@@ -82,10 +85,29 @@ export default function TaskFormModal({
                             production: settings.day_color_production,
                             cgi: settings.day_color_cgi,
                         }}
-                    />
+                    /></div>
 
 
-                    <div className="edit-task-references">
+                    <section className="edit-task-notes"><h4>Notes</h4><div className="task-note-grid">
+                        {(form.data.notes || !form.data.space_notes.length) && <textarea className="form-textarea" aria-label="Task notes" rows={3} maxLength={1000} value={form.data.notes} onChange={event => form.setData('notes', event.target.value)} />}
+                        {form.errors.notes && <p role="alert">{form.errors.notes}</p>}
+                        {form.data.space_notes.map((note, index) => <div key={note.id}>
+                            <label className="form-label" htmlFor={'linked-note-' + note.id}>{task.space_nodes?.find(node => node.id === note.id)?.title || 'Note ' + (index + 1)}</label>
+                            <textarea id={'linked-note-' + note.id} className="form-textarea" aria-label={form.data.space_notes.length > 1 ? 'Note ' + (index + 1) : 'Notes'} rows={3} maxLength={10000} value={note.content} onChange={event => form.setData('space_notes', form.data.space_notes.map(value => value.id === note.id ? { ...value, content: event.target.value } : value))} />
+                        </div>)}
+                        </div>{Object.entries(form.errors).filter(([key]) => key.startsWith('space_notes')).map(([key, error]) => <p key={key} role="alert">{error}</p>)}
+                    </section>
+                    {hasSpace && <>
+                        <section className="edit-task-references task-gallery"><h4>References</h4>{task.space_nodes?.flatMap(node => [
+                            ...(node.url && node.file_name ? [{ url: node.url, name: node.file_name }] : []),
+                            ...(node.assets || []).filter(asset => asset.kind === 'file'),
+                        ]).map((asset, index) => <div className="edit-task-reference" key={index}>{/\.(jpe?g|png|gif|webp)$/i.test(asset.name) ? <a className="task-gallery-photo" href={asset.url} target="_blank" rel="noreferrer" aria-label="Open reference image"><img src={asset.url} alt="Reference" loading="lazy" /></a> : <a href={asset.url} target="_blank" rel="noreferrer">{asset.name}</a>}</div>)}</section>
+                        {task.space_nodes?.some(node => (node.url && !node.file_name) || node.assets?.some(asset => asset.kind === 'link')) && <section className="task-reference-links"><h4>Links Reference</h4><div>{task.space_nodes?.flatMap(node => [
+                            ...(node.url && !node.file_name ? [{ url: node.url }] : []),
+                            ...(node.assets || []).filter(asset => asset.kind === 'link'),
+                        ]).map((link, index) => <a key={index} href={link.url} target="_blank" rel="noreferrer"><span aria-hidden="true">↗</span><span>{link.url}</span><span className="task-link-open">Open</span></a>)}</div></section>}
+                    </>}
+                    {(!hasSpace || !!task.references?.length) && <div className="edit-task-references">
                         <h4 data-ui-copy="copy-d5140421aa6e">References</h4><p data-ui-copy="copy-598d4e428cdd">Files and links for this task</p>
                         {(task.references || []).filter(reference => !removed.includes(reference.id)).map(reference => <div className="edit-task-reference" key={reference.id}>
                             {reference.preview_url && <a href={reference.url} target="_blank" rel="noreferrer"><img src={reference.preview_url} alt={reference.name} /></a>}
@@ -99,15 +121,17 @@ export default function TaskFormModal({
                         <button type="button" className="edit-task-add-link" onClick={() => setLinks(current => [...current, ''])} data-ui-copy="copy-d202f3e50f3b">+ Add link</button>
                         {referenceError && <p className="form-error" role="alert">{referenceError}</p>}
                         {Object.entries(form.errors).filter(([key]) => /^(files|links|removed_references)/.test(key)).map(([key, error]) => <p className="form-error" role="alert" key={key}>{error}</p>)}
-                    </div>
+                    </div>}
 
                     <div className="modal-actions" style={{ marginTop: '24px' }}>
+                        {Array.from(new Set(task.space_nodes?.map(node => node.space_id) || [])).map((spaceId, index, spaces) => <a key={spaceId} className="btn btn-secondary" href={`/clients-calendar/spaces/${spaceId}`}>Back to Space{spaces.length > 1 ? ` ${index + 1}` : ''}</a>)}
                         <button type="button" className="btn btn-secondary" onClick={onClose} data-ui-copy="copy-48de5e363baf">Cancel</button>
                         <button type="submit" className="btn btn-primary" disabled={form.processing}>
                             {form.processing ? <span data-ui-copy="copy-eb7c40e2ec41">{"Saving..."}</span> : task ? <span data-ui-copy="copy-b04d3051dfbf">{"Update Task"}</span> : <span data-ui-copy="copy-c23a7ca20e17">{"Create Task"}</span>}
                         </button>
                     </div>
                 </form>
+
             </div>
         </div>
     );

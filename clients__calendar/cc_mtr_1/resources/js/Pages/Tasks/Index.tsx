@@ -1,3 +1,4 @@
+import AvatarSelect from '@/Components/AvatarSelect';
 import ConfirmModal from '@/Components/ConfirmModal';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import TaskFormFields, {
@@ -193,9 +194,9 @@ export default function TasksIndex() {
                 <div className="task-filter-grid">
                     <label><span className="form-label" data-ui-copy="copy-a4fc003f7312">Date range</span><select className="form-select" value={filters.date_filter || 'today'} onChange={e => handleFilter('date_filter', e.target.value)}>{DATE_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                     <label><span className="form-label" data-ui-copy="copy-3911314d0171">Status</span><select className="form-select" value={filters.status || ''} onChange={e => handleFilter('status', e.target.value)}><option value="" data-ui-copy="copy-e7e15347e18d">All statuses</option><option value="pending" data-ui-copy="copy-3fdf28ab7f02">Pending</option><option value="completed" data-ui-copy="copy-de1873457b16">Completed</option></select></label>
-                        <label><span className="form-label" data-ui-copy="copy-28d410b81c90">Client</span><select className="form-select" value={filters.client_id || ''} onChange={e => handleFilter('client_id', e.target.value)}><option value="" data-ui-copy="copy-e5587120d7db">All clients</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
+                        <label><span className="form-label" data-ui-copy="copy-28d410b81c90">Client</span><AvatarSelect logo label="All clients" value={String(filters.client_id || '')} items={[{ id: 0, name: 'All clients' }, ...clients.map(client => ({ ...client, image: client.main_logo_url }))]} onChange={value => handleFilter('client_id', value === '0' ? '' : value)} /></label>
                         <label><span className="form-label" data-ui-copy="copy-3c7c052523c1">Work type</span><select className="form-select" value={filters.work_type_id || ''} onChange={e => handleFilter('work_type_id', e.target.value)}><option value="" data-ui-copy="copy-bf7b56a719b1">All types</option>{workTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
-                        {auth.isSuperAdmin && <label><span className="form-label" data-ui-copy="copy-5aa224135223">Employee</span><select className="form-select" value={filters.user_id || ''} onChange={e => handleFilter('user_id', e.target.value)}><option value="" data-ui-copy="copy-53fd8ab99bfd">All employees</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>}
+                        {auth.isSuperAdmin && <label><span className="form-label" data-ui-copy="copy-5aa224135223">Employee</span><AvatarSelect label="All employees" value={String(filters.user_id || '')} items={[{ id: 0, name: 'All employees' }, ...employees.map(employee => ({ ...employee, image: employee.avatar_url }))]} onChange={value => handleFilter('user_id', value === '0' ? '' : value)} /></label>}
                 </div>
             </section>
 
@@ -415,7 +416,7 @@ function TaskFormModal({
                         workTypes={workTypes}
                         users={employees}
                         showUserSelector={authIsSuperAdmin}
-                        showScheduleType={!task}
+                        
                     />
 
                     {task && hasAnyCompletedTaskPhase(task) && (
@@ -462,11 +463,11 @@ function TaskFormModal({
 
 function renderTaskDateCell(task: Task, activePhase: TaskMode) {
     if (activePhase === 'prepare') {
-        return <TaskDateLine icon={<PrepareIcon />} label="Preparing Day" date={task.prepare_date} color="#8B5CF6" />;
+        return <TaskDateLine icon={<PrepareIcon />} label="Preparing Day" date={task.prepare_date} color="#a9a9a9" />;
     }
 
     if (activePhase === 'production') {
-        return <TaskDateLine icon={<ProductionIcon />} label="Production" date={task.production_date} color="#3B82F6" />;
+        return <TaskDateLine icon={<ProductionIcon />} label="Production" date={task.production_date} color="#989898" />;
     }
 
     if (activePhase === 'cgi') {
@@ -476,7 +477,7 @@ function renderTaskDateCell(task: Task, activePhase: TaskMode) {
     if (activePhase === 'both') {
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <TaskDateLine icon={<PrepareIcon />} label="Preparing Day" date={task.prepare_date} color="#8B5CF6" />
+                <TaskDateLine icon={<PrepareIcon />} label="Preparing Day" date={task.prepare_date} color="#a9a9a9" />
                 <TaskDateLine icon={<PostIcon />} label="Post date" date={task.scheduled_date} color="#10B981" />
             </div>
         );
@@ -521,7 +522,7 @@ function renderTaskActionButtons(task: Task, onAction: (task: Task, type: TaskAc
 
     if (mode === 'production' && getTaskPhaseStatus(task, 'production') === 'pending') {
         buttons.push(
-            <button key="production" className="btn btn-sm" title="Complete Production" onClick={() => onAction(task, 'production')} style={{ padding: '6px', background: '#2563EB', color: "var(--ui-color-e08de71387,#fff)", border: '1px solid #2563EB' }} data-ui-title="copy-c9a87c5ab5a6">
+            <button key="production" className="btn btn-sm" title="Complete Production" onClick={() => onAction(task, 'production')} style={{ padding: '6px', background: '#888888', color: "var(--ui-color-e08de71387,#fff)", border: '1px solid #888888' }} data-ui-title="copy-c9a87c5ab5a6">
                 <ProductionIcon />
             </button>
         );
@@ -566,11 +567,11 @@ function getActionConfirmLabel(actionType: TaskActionType) {
 
 function renderActionTitle(actionType: TaskActionType) {
     if (actionType === 'prepare') {
-        return <><PrepareIcon stroke="#C4B5FD" /> Complete Prepare Day</>;
+        return <><PrepareIcon stroke="#d9d9d9" /> Complete Prepare Day</>;
     }
 
     if (actionType === 'production') {
-        return <><ProductionIcon stroke="#60A5FA" /> Complete Production Day</>;
+        return <><ProductionIcon stroke="#adadad" /> Complete Production Day</>;
     }
 
     if (actionType === 'cgi') {

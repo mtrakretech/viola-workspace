@@ -147,9 +147,9 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   };
 
   return (
-    <div data-appearance-shell="inspiration" data-appearance-owner="inspiration" className={embedded ? "w-full h-full flex flex-col bg-white dark:bg-[var(--ui-color-e49c766b3c,#101314)] text-zinc-900 dark:text-white transition-colors overflow-hidden relative" : "fixed inset-0 z-50 flex items-center justify-center p-0 bg-white dark:bg-[var(--ui-color-e49c766b3c,#101314)] text-zinc-900 dark:text-white animate-in fade-in duration-200 transition-colors"}>
+    <div data-appearance-shell="inspiration" data-appearance-owner="inspiration" className={embedded ? "w-full h-full flex flex-col bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white transition-colors overflow-hidden relative" : "fixed inset-0 z-50 flex items-center justify-center p-0 bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white animate-in fade-in duration-200 transition-colors"}>
       <div 
-        className="w-full h-full rounded-none bg-white dark:bg-[var(--ui-color-e49c766b3c,#101314)] text-zinc-900 dark:text-white border-0 shadow-none flex flex-col overflow-hidden relative"
+        className="w-full h-full rounded-none bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white border-0 shadow-none flex flex-col overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ========================================================================= */}

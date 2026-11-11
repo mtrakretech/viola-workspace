@@ -165,9 +165,9 @@ export default function AdminModelsPage() {
   const activeCount = models.filter((m) => m.isActive).length;
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#07060a)] font-sans">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#080808)] font-sans">
       {/* Header Bar */}
-      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[var(--ui-color-dfb660dae9,#0b0a12)] flex-shrink-0">
+      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[var(--ui-color-dfb660dae9,#0e0e0e)] flex-shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-amber-700" />
           <span className="font-bold text-xs text-white uppercase tracking-wider">
@@ -225,7 +225,7 @@ export default function AdminModelsPage() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2"><label className="text-xs text-zinc-400"><span data-ui-copy="copy-e6663821c9ad">Status </span><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="ml-2 rounded-lg border border-white/10 bg-[var(--ui-color-51bf92e542,#17171d)] px-2 py-2 text-white"><option value="all" data-ui-copy="copy-5774ad61d10b">All models</option><option value="active" data-ui-copy="copy-a1817858d906">Enabled</option><option value="inactive" data-ui-copy="copy-c8a2947e420b">Disabled</option></select></label><button type="button" onClick={fetchModels} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200" data-ui-copy="copy-c33d4e3dc40f">Refresh list</button><button type="button" onClick={() => setSelectedIds(current => filtered.every(m => current.includes(m.id)) ? current.filter(id => !filtered.some(m => m.id === id)) : Array.from(new Set([...current, ...filtered.map(m => m.id)])))} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200"><span data-ui-copy="copy-9c6846fca8a6">Select visible (</span>{filtered.length})</button>{selectedIds.length > 0 && <><span className="text-xs text-zinc-400">{selectedIds.length}<span data-ui-copy="copy-d743849e6763">selected</span></span><button onClick={() => bulkSelected(true)} className="rounded-lg border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300" data-ui-copy="copy-8cc37c1d3417">Enable selected</button><button onClick={() => bulkSelected(false)} className="rounded-lg border border-rose-500/30 px-3 py-2 text-xs text-rose-300" data-ui-copy="copy-ec73f8d39e4e">Disable selected</button><button onClick={() => setSelectedIds([])} className="text-xs text-zinc-400" data-ui-copy="copy-87c9034965b3">Clear</button></>}</div>
+        <div className="flex flex-wrap items-center gap-2"><label className="text-xs text-zinc-400"><span data-ui-copy="copy-e6663821c9ad">Status </span><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="ml-2 rounded-lg border border-white/10 bg-[var(--ui-color-51bf92e542,#1a1a1a)] px-2 py-2 text-white"><option value="all" data-ui-copy="copy-5774ad61d10b">All models</option><option value="active" data-ui-copy="copy-a1817858d906">Enabled</option><option value="inactive" data-ui-copy="copy-c8a2947e420b">Disabled</option></select></label><button type="button" onClick={fetchModels} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200" data-ui-copy="copy-c33d4e3dc40f">Refresh list</button><button type="button" onClick={() => setSelectedIds(current => filtered.every(m => current.includes(m.id)) ? current.filter(id => !filtered.some(m => m.id === id)) : Array.from(new Set([...current, ...filtered.map(m => m.id)])))} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200"><span data-ui-copy="copy-9c6846fca8a6">Select visible (</span>{filtered.length})</button>{selectedIds.length > 0 && <><span className="text-xs text-zinc-400">{selectedIds.length}<span data-ui-copy="copy-d743849e6763">selected</span></span><button onClick={() => bulkSelected(true)} className="rounded-lg border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300" data-ui-copy="copy-8cc37c1d3417">Enable selected</button><button onClick={() => bulkSelected(false)} className="rounded-lg border border-rose-500/30 px-3 py-2 text-xs text-rose-300" data-ui-copy="copy-ec73f8d39e4e">Disable selected</button><button onClick={() => setSelectedIds([])} className="text-xs text-zinc-400" data-ui-copy="copy-87c9034965b3">Clear</button></>}</div>
         {/* Filter and View Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative min-w-[160px] flex-1 max-w-sm">
@@ -235,11 +235,11 @@ export default function AdminModelsPage() {
               placeholder="Search models"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-[var(--ui-color-dfb660dae9,#0b0a12)] border border-white/15 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-9161688301fe"
+              className="w-full pl-9 pr-3 py-1.5 bg-[var(--ui-color-dfb660dae9,#0e0e0e)] border border-white/15 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-9161688301fe"
             />
           </div>
 
-          <div className="flex items-center gap-1 border border-white/10 bg-[var(--ui-color-dfb660dae9,#0b0a12)] p-0.5 text-xs">
+          <div className="flex items-center gap-1 border border-white/10 bg-[var(--ui-color-dfb660dae9,#0e0e0e)] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setViewMode('cards')}
@@ -277,8 +277,8 @@ export default function AdminModelsPage() {
                   key={m.id}
                   className={`p-3 border transition flex flex-col justify-between ${
                     m.isActive
-                      ? 'bg-[var(--ui-color-d177705cb3,#0b0a14)] border-white/15 hover:border-amber-500/40'
-                      : 'bg-[var(--ui-color-5053fddbe1,#06050a)] border-white/5 opacity-60'
+                      ? 'bg-[var(--ui-color-d177705cb3,#0f0f0f)] border-white/15 hover:border-amber-500/40'
+                      : 'bg-[var(--ui-color-5053fddbe1,#080808)] border-white/5 opacity-60'
                   }`}
                 >
                   <div>
@@ -347,7 +347,7 @@ export default function AdminModelsPage() {
             <button
               type="button"
               onClick={() => setIsAddModalOpen(true)}
-              className="p-4 border border-dashed border-white/20 hover:border-amber-500/60 bg-[var(--ui-color-8b969826d8,#090810)]/50 hover:bg-[var(--ui-color-4da4a75476,#12101e)]/60 transition flex flex-col items-center justify-center text-center group min-h-[110px]"
+              className="p-4 border border-dashed border-white/20 hover:border-amber-500/60 bg-[var(--ui-color-8b969826d8,#0c0c0c)]/50 hover:bg-[var(--ui-color-4da4a75476,#171717)]/60 transition flex flex-col items-center justify-center text-center group min-h-[110px]"
             >
               <Plus className="w-5 h-5 text-[var(--workspace-primary,#f4e8be)] mb-1 group-hover:scale-110 transition-transform" />
               <span className="text-xs font-bold text-white uppercase" data-ui-copy="copy-b0bdeb7ba672">+ ADD CUSTOM MODEL</span>
@@ -356,10 +356,10 @@ export default function AdminModelsPage() {
           </div>
         ) : (
           /* Table View */
-          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] overflow-x-auto">
+          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#0c0c0c)] overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-white/10 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] text-[10px] text-zinc-400 uppercase tracking-wider">
+                <tr className="border-b border-white/10 bg-[var(--ui-color-ff7179d5c2,#101010)] text-[10px] text-zinc-400 uppercase tracking-wider">
                   <th className="p-2.5 border-r border-white/10 font-bold" data-ui-copy="copy-1a3069c5ab73">MODEL ID</th>
                   <th className="p-2.5 border-r border-white/10 font-bold" data-ui-copy="copy-f47af4f56682">NAME</th>
                   <th className="p-2.5 border-r border-white/10 font-bold" data-ui-copy="copy-e7e1a056c817">CONTEXT</th>
@@ -415,7 +415,7 @@ export default function AdminModelsPage() {
       {/* Add Custom Model Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 bg-black/80 z-[1100] flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border border-white/20 p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-md bg-[var(--ui-color-ff7179d5c2,#101010)] border border-white/20 p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="text-xs font-bold text-white uppercase flex items-center gap-2">
                 <Plus className="w-4 h-4 text-[var(--workspace-primary,#f4e8be)]" />
@@ -441,7 +441,7 @@ export default function AdminModelsPage() {
                   placeholder="e.g. cx/gpt-5.6-sol"
                   value={newModelId}
                   onChange={(e) => setNewModelId(e.target.value)}
-                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-88a64c8d3f54"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#080808)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-88a64c8d3f54"
                 />
               </div>
 
@@ -454,7 +454,7 @@ export default function AdminModelsPage() {
                   placeholder="e.g. GPT 5.6 Sol"
                   value={newModelName}
                   onChange={(e) => setNewModelName(e.target.value)}
-                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-b3ae966fe8be"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#080808)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-b3ae966fe8be"
                 />
               </div>
 
@@ -466,7 +466,7 @@ export default function AdminModelsPage() {
                   type="number"
                   value={newContextSize}
                   onChange={(e) => setNewContextSize(parseInt(e.target.value) || 128000)}
-                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#06050a)] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#080808)] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
                 />
               </div>
 
