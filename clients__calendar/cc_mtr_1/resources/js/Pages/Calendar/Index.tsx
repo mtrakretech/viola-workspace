@@ -165,7 +165,7 @@ export default function CalendarIndex() {
             year: nextYear,
             user_id: resolvedUserId || undefined,
             client_id: resolvedClientId || undefined,
-        }, { preserveState: true });
+        }, { preserveState: true, only: ['month', 'year', 'selectedUserId', 'selectedClientId', 'selectedEmployee', 'previewClient', 'dayTasksByDate', 'calendarOccurrencesByDate', 'recentScheduleImports'] });
     };
 
     const navigate = (direction: -1 | 1) => {

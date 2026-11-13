@@ -112,23 +112,19 @@ class ReportController extends Controller
 
         // 6. Daily Timeline (Line Chart)
         // We will generate an array of dates between start and end date
+        // Aggregate once rather than scanning all tasks for each calendar day.
+        $phaseCounts = [];
+        foreach (['scheduled_date', 'prepare_date', 'production_date'] as $field) {
+            $phaseCounts[$field] = $tasks->countBy(fn ($task) => $task->$field?->toDateString() ?? '');
+        }
         $timeline = [];
         $currentDate = $startDate->copy();
         while ($currentDate->lte($endDate)) {
             $dateString = $currentDate->format('Y-m-d');
 
-            // Count tasks scheduled for this day
-            $postCount = $tasks->filter(function($t) use ($dateString) {
-                return $t->scheduled_date && Carbon::parse($t->scheduled_date)->format('Y-m-d') === $dateString;
-            })->count();
-
-            $prepareCount = $tasks->filter(function($t) use ($dateString) {
-                return $t->prepare_date && Carbon::parse($t->prepare_date)->format('Y-m-d') === $dateString;
-            })->count();
-
-            $productionCount = $tasks->filter(function($t) use ($dateString) {
-                return $t->production_date && Carbon::parse($t->production_date)->format('Y-m-d') === $dateString;
-            })->count();
+            $postCount = $phaseCounts['scheduled_date']->get($dateString, 0);
+            $prepareCount = $phaseCounts['prepare_date']->get($dateString, 0);
+            $productionCount = $phaseCounts['production_date']->get($dateString, 0);
 
             $timeline[] = [
                 'date' => $currentDate->format('M d'),

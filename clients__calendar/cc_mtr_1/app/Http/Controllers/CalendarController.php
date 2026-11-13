@@ -217,10 +217,10 @@ class CalendarController extends Controller
             'employees' => $employees,
             'scheduleImportEmployees' => $scheduleImportEmployees,
             'clientPreviewClients' => $clientPreviewClients,
-            'clients' => $isClient
+            'clients' => fn () => $isClient
                 ? collect()
                 : Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
-            'workTypes' => $isClient
+            'workTypes' => fn () => $isClient
                 ? collect()
                 : WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->orderBy('name')->get(),
             'users' => $employees,
@@ -240,7 +240,7 @@ class CalendarController extends Controller
                         'created_at',
                     ])
                 : collect(),
-            'settings' => collect(CalendarSettings::defaults())
+            'settings' => fn () => collect(CalendarSettings::defaults())
                 ->mapWithKeys(fn ($default, $key) => [$key => Setting::get($key, $default)])
                 ->all(),
         ]);

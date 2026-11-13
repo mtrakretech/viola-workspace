@@ -20,6 +20,21 @@ class CalendarRedesignTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_report_timeline_counts_each_phase_on_its_own_date(): void
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
+        $client = Client::create(['name' => 'Timeline', 'is_active' => true]);
+        $type = WorkType::create(['name' => 'Post', 'slug' => 'post', 'color' => '#123456', 'is_active' => true]);
+        Task::create(['user_id' => $user->id, 'client_id' => $client->id, 'work_type_id' => $type->id, 'scheduled_date' => '2026-03-12', 'prepare_date' => '2026-03-11', 'created_by' => $user->id]);
+        $response = $this->actingAs($user)->get('/reports?start_date=2026-03-11&end_date=2026-03-13');
+        $response->assertOk();
+        $timeline = data_get($response->viewData('page'), 'props.stats.timeline');
+        $this->assertSame([0, 1, 0], array_column($timeline, 'posts'));
+        $this->assertSame([1, 0, 0], array_column($timeline, 'prepares'));
+        $this->assertSame([0, 0, 0], array_column($timeline, 'productions'));
+    }
+
     public function test_settings_cache_refreshes_after_logo_change(): void
     {
         Storage::fake('public');

@@ -30,48 +30,26 @@ class DashboardController extends Controller
             'workType:id,name,slug,color,prepare_bg_color,post_bg_color',
         ];
 
-        $yesterdayTasks = (clone $baseQuery)
-            ->where(function ($q) use ($yesterday) {
-                $q->where('scheduled_date', $yesterday)
-                  ->orWhere('prepare_date', $yesterday)
-                  ->orWhere('production_date', $yesterday);
+        // Batch related records, as on Production Team; no persistent private cache.
+        $dayTasks = (clone $baseQuery)
+            ->where(function ($q) use ($yesterday, $tomorrow) {
+                $q->whereBetween('scheduled_date', [$yesterday, $tomorrow])
+                    ->orWhereBetween('prepare_date', [$yesterday, $tomorrow])
+                    ->orWhereBetween('production_date', [$yesterday, $tomorrow]);
             })
             ->with($eagerLoad)
             ->orderBy('created_at')
             ->get();
-
-        $todayTasks = (clone $baseQuery)
-            ->where(function ($q) use ($today) {
-                $q->where('scheduled_date', $today)
-                  ->orWhere('prepare_date', $today)
-                  ->orWhere('production_date', $today);
-            })
-            ->with($eagerLoad)
-            ->orderBy('created_at')
-            ->get();
-
-        $tomorrowTasks = (clone $baseQuery)
-            ->where(function ($q) use ($tomorrow) {
-                $q->where('scheduled_date', $tomorrow)
-                  ->orWhere('prepare_date', $tomorrow)
-                  ->orWhere('production_date', $tomorrow);
-            })
-            ->with($eagerLoad)
-            ->orderBy('created_at')
-            ->get();
+        $tasksOn = fn ($date) => $dayTasks->filter(fn (Task $task) =>
+            $task->scheduled_date?->isSameDay($date)
+            || $task->prepare_date?->isSameDay($date)
+            || $task->production_date?->isSameDay($date));
+        $yesterdayTasks = $tasksOn($yesterday);
+        $todayTasks = $tasksOn($today);
+        $tomorrowTasks = $tasksOn($tomorrow);
 
         $monthStart = $today->copy()->startOfMonth();
         $monthEnd = $today->copy()->endOfMonth();
-
-        $monthTasks = (clone $baseQuery)
-            ->where(function ($q) use ($monthStart, $monthEnd) {
-                $q->whereBetween('scheduled_date', [$monthStart, $monthEnd])
-                    ->orWhereBetween('prepare_date', [$monthStart, $monthEnd])
-                    ->orWhereBetween('production_date', [$monthStart, $monthEnd]);
-            })
-            ->with($eagerLoad)
-            ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) ASC')
-            ->get();
 
         $postingCount = (clone $baseQuery)
             ->whereNotNull('scheduled_date')
@@ -95,7 +73,6 @@ class DashboardController extends Controller
             'todayTasks' => $this->serializeTasks($todayTasks, $hidePrivateFields),
             'yesterdayTasks' => $this->serializeTasks($yesterdayTasks, $hidePrivateFields),
             'tomorrowTasks' => $this->serializeTasks($tomorrowTasks, $hidePrivateFields),
-            'monthTasks' => $this->serializeTasks($monthTasks, $hidePrivateFields),
             'stats' => $stats,
         ]);
     }

@@ -70,6 +70,7 @@ export default function TasksIndex() {
             [key]: value || undefined,
         }, {
             preserveState: true,
+            only: ['tasks', 'filters'],
             replace: true,
         });
     };
@@ -303,7 +304,7 @@ export default function TasksIndex() {
                         <button
                             key={page}
                             className={`btn btn-sm ${tasks.current_page === page ? 'btn-primary' : 'btn-ghost'}`}
-                            onClick={() => router.get('/clients-calendar/tasks', { ...filters, page }, { preserveState: true, replace: true })}
+                            onClick={() => router.get('/clients-calendar/tasks', { ...filters, page }, { preserveState: true, replace: true, only: ['tasks', 'filters'] })}
                         >
                             {page}
                         </button>

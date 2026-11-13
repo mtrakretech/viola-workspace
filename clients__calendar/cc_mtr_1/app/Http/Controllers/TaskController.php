@@ -86,9 +86,9 @@ class TaskController extends Controller
 
         return Inertia::render('Tasks/Index', [
             'tasks' => $tasks,
-            'clients' => Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->get(),
-            'workTypes' => WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->get(),
-            'employees' => $user->isSuperAdmin() ? User::where('is_active', true)->select('id', 'name', 'avatar')->get() : collect(),
+            'clients' => fn () => Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->get(),
+            'workTypes' => fn () => WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->get(),
+            'employees' => fn () => $user->isSuperAdmin() ? User::where('is_active', true)->select('id', 'name', 'avatar')->get() : collect(),
             'filters' => $filters,
         ]);
     }

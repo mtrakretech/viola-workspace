@@ -517,7 +517,7 @@ body { background-color: var(--color-bg-primary, #0e0e0e); }
   .approval-transfer-tile:nth-child(3) { left: 50%; opacity: 1; }
   .approval-continuous-trail { display: none; }
 }
-.approval-notice { position: fixed; right: 20px; top: 76px; z-index: 45; color: #eeeeee; }
+.approval-notice { position: fixed; right: 16px; top: max(12px,env(safe-area-inset-top)); z-index: 45; color: #eeeeee; }
 .approval-notice-trigger { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 14px; border: 1px solid #ffffff18; border-radius: 999px; background: #181818eb; font-size: 12px; backdrop-filter: blur(16px); }
 .approval-notice-dot { width: 6px; height: 6px; border-radius: 50%; background: #fb5267; }
 .approval-notice-panel { width: min(340px,calc(100vw - 32px)); margin-top: 10px; border: 1px solid #ffffff14; border-radius: 18px; background: #181818; box-shadow: 0 24px 64px #0005; overflow: hidden; animation: otp-arrive .18s ease-out; }

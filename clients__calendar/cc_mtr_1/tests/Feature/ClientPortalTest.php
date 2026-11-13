@@ -105,7 +105,13 @@ class ClientPortalTest extends TestCase
             'created_by' => $assignedEmployee->id,
         ]);
 
+        \Illuminate\Support\Facades\DB::enableQueryLog();
         $dashboardResponse = $this->actingAs($portalUser)->get('/dashboard');
+        $taskQueries = collect(\Illuminate\Support\Facades\DB::getQueryLog())
+            ->filter(fn ($query) => str_contains($query['query'], 'from "tasks"'));
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $this->assertCount(2, $taskQueries, 'One day-list query plus one monthly aggregate');
+        $this->assertArrayNotHasKey('monthTasks', $dashboardResponse->viewData('page')['props']);
         $dashboardPage = $dashboardResponse->viewData('page');
         $dashboardTasks = data_get($dashboardPage, 'props.todayTasks');
 
