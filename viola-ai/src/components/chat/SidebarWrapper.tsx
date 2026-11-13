@@ -1,4 +1,6 @@
 'use client';
+import { confirmDelete } from '../../lib/confirmDelete';
+
 
 import { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -25,7 +27,7 @@ export function SidebarWrapper({ conversations: initialConversations, user }: Si
   };
 
   const handleDeleteConversation = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this conversation?')) return;
+    if (!await confirmDelete('Are you sure you want to delete this conversation?')) return;
 
     try {
       const res = await fetch(`/api/conversations/${id}`, { method: 'DELETE' });

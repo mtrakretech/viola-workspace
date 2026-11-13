@@ -1,4 +1,5 @@
 "use client";
+import { confirmReplace } from "./confirmReplace";
 import { useState } from "react";
 import type { Profile } from "@/lib/defaults";
 export default function Tools({ profile, replace }: { profile: Profile; replace: (p: Profile) => void }) {
@@ -21,7 +22,7 @@ export default function Tools({ profile, replace }: { profile: Profile; replace:
       if (file.size > 1048576) throw new Error("Backup exceeds 1 MB");
       const b = JSON.parse(await file.text());
       if (b.format !== "viola-profile" || b.version !== 1 || typeof b.profile?.title !== "string" || !Array.isArray(b.profile?.links) || !b.profile?.theme || !b.profile?.seo) throw new Error("Invalid backup");
-      if (!confirm("Replace current profile settings? Export your current settings first. Uploaded files are not included.")) return;
+      if (!await confirmReplace("Replace current profile settings? Export your current settings first. Uploaded files are not included.")) return;
       replace(b.profile); setMessage("Backup loaded. Wait for All changes saved.");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Restore failed"); }
   }

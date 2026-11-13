@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 
 export default function AdminSettingsPage() {
+  const [showKey, setShowKey] = useState(false);
+  const [modelDefaults, setModelDefaults] = useState({ global: 'cx/gpt-6-luna', roles: {} as Record<string, string>, users: {} as Record<string, string> });
   const [ninerouterBaseUrl, setNinerouterBaseUrl] = useState('https://9router.mtrsoft.work/v1');
   const [ninerouterApiKey, setNinerouterApiKey] = useState('');
   const [maskedKey, setMaskedKey] = useState('');
@@ -38,6 +40,7 @@ export default function AdminSettingsPage() {
         setMaskedKey(data.maskedKey || '');
         setAppName(data.appName || 'Viola AI');
         setMaxUploadMb(data.maxUploadMb || 40);
+        setModelDefaults(data.modelDefaults);
       }
     } catch (err) {
       console.error(err);
@@ -64,6 +67,7 @@ export default function AdminSettingsPage() {
           ninerouterApiKey: ninerouterApiKey.trim() || undefined,
           appName,
           maxUploadMb,
+          modelDefaults,
         }),
       });
 
@@ -186,7 +190,7 @@ export default function AdminSettingsPage() {
                 {hasApiKey ? 'Update API Key (Leave empty to keep existing)' : 'Enter 9router API Key'}
               </label>
               <input
-                type="password"
+                type={showKey ? 'text' : 'password'}
                 value={ninerouterApiKey}
                 onChange={(e) => setNinerouterApiKey(e.target.value)}
                 placeholder="sk-..."
@@ -195,6 +199,13 @@ export default function AdminSettingsPage() {
             </div>
           </div>
 
+          <section className="border border-white/15 p-4 space-y-3">
+            <button type="button" aria-pressed={showKey} onClick={() => setShowKey(!showKey)}>{showKey ? 'Hide entered key' : 'Show entered key'}</button>
+            <h2>Default models</h2>
+            <p>User override, then workspace role, then global. New users inherit automatically. Sync models first.</p>
+            <label className="block">Global model ID<input className="block w-full bg-black p-2" value={modelDefaults.global} onChange={e => setModelDefaults({...modelDefaults, global: e.target.value})}/></label>
+            {(['roles', 'users'] as const).map(kind => <label key={kind} className="block">{kind === 'roles' ? 'Workspace role slug' : 'AI user ID'} defaults (JSON mapping to model IDs)<textarea key={JSON.stringify(modelDefaults[kind])} className="block w-full bg-black p-2" defaultValue={JSON.stringify(modelDefaults[kind], null, 2)} onBlur={e => {try { const value = JSON.parse(e.target.value); if (!value || Array.isArray(value) || typeof value !== 'object' || Object.values(value).some(v => typeof v !== 'string')) throw new Error(); setModelDefaults(current => ({...current, [kind]: value})); } catch {setMessage({type: 'error', text: 'Invalid defaults JSON; changes not applied.'});}}}/></label>)}
+          </section>
           {/* Workspace Branding */}
           <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#090810)] p-4 space-y-3">
             <div className="text-xs font-bold text-white uppercase flex items-center gap-2 border-b border-white/10 pb-2"><span>// FILE_UPLOAD_LIMIT</span></div>

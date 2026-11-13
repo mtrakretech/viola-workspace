@@ -12,21 +12,22 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
 
   try {
-    const conversation = await prisma.conversation.findUnique({
-      where: { id },
-      include: {
-        messages: {
-          orderBy: { createdAt: 'asc' },
-          include: { attachments: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true } } },
-        },
-      },
-    });
-
-    if (!conversation || conversation.userId !== user.id) {
-      return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
+    const query = new URL(req.url).searchParams;
+    const paged = query.get('history') === 'recent';
+    const before = query.get('before');
+    const conversation = await prisma.conversation.findFirst({where:{id,userId:user.id}});
+    if (!conversation) return NextResponse.json({error:'Conversation not found'}, {status:404});
+    if (paged && before && !await prisma.message.findFirst({where:{id:before,conversationId:id},select:{id:true}})) {
+      return NextResponse.json({error:'History position not found'}, {status:404});
     }
-
-    return NextResponse.json({ conversation });
+    const rows = await prisma.message.findMany({
+      where:{conversationId:id},
+      orderBy:[{createdAt:paged?'desc':'asc'},{id:paged?'desc':'asc'}],
+      ...(paged ? {take:41,...(before ? {cursor:{id:before},skip:1} : {})} : {}),
+      include:{attachments:{select:{id:true,originalName:true,mimeType:true,sizeBytes:true}}},
+    });
+    const messages = paged ? rows.slice(0,40).reverse() : rows;
+    return NextResponse.json({conversation:{...conversation,messages},before:paged && rows.length > 40 ? messages[0].id : null});
   } catch (err: any) {
     return NextResponse.json({ error: 'Failed to fetch conversation' }, { status: 500 });
   }

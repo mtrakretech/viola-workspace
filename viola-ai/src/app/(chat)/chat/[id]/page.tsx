@@ -1,3 +1,4 @@
+import { getDefaultModel } from '@/lib/model-defaults';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { ChatArea } from '@/components/chat/ChatArea';
@@ -88,6 +89,11 @@ export default async function ConversationPage({
       attachments: m.attachments,
     };
   });
+
+  const defaultModel = await getDefaultModel(user);
+  if (defaultModel) {
+    models = [{ modelId: defaultModel.id, displayName: defaultModel.name || defaultModel.id, contextSize: defaultModel.contextSize, supportsTools: defaultModel.supportsTools }, ...models.filter(m => m.modelId !== defaultModel.id)];
+  }
 
   return (
     <ChatArea

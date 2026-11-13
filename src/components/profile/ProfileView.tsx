@@ -437,7 +437,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* MAIN CONTAINER (Responsive Web Desktop Layout) */}
-      <div className="w-full max-w-6xl lg:max-w-7xl mx-auto px-4 sm:px-8 pt-4 md:pt-6 space-y-6">
+      <div className="profile-settings-content w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 space-y-4">
 
         {/* =========================================================================
             ROOT PROFILE & SETTINGS VIEW (When activeSubScreen === null)
@@ -447,16 +447,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* 1. PROFILE HEADER CARD (Inspired by Reference Layout) */}
             <div className="relative rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] overflow-hidden shadow-sm">
               {/* Top Curved Banner with Viola Brand Aesthetic */}
-              <div ref={coverRef} className="h-28 sm:h-32 w-full relative flex items-center justify-center overflow-hidden" style={profileBanner.startsWith('data:image/') ? { backgroundImage: `url("${profileBanner}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : { background: profileBanner }}>
+              <div ref={coverRef} className="h-20 sm:h-24 w-full relative flex items-center justify-center overflow-hidden" style={profileBanner.startsWith('data:image/') ? { backgroundImage: `url("${profileBanner}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : { background: profileBanner }}>
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent opacity-70" />
                 <div className="absolute -top-10 -right-10 w-40 h-40 bg-violet-500/20 rounded-full blur-2xl" />
                 <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-amber-500/20 rounded-full blur-2xl" />
               </div>
 
               {/* Overlapping Profile Photo & Info */}
-              <div className="relative px-6 pb-6 pt-0 flex flex-col items-center text-center -mt-14 sm:-mt-16">
+              <div className="relative px-6 pb-6 pt-0 flex flex-col items-center text-center -mt-10 sm:-mt-12">
                 <div className="relative inline-block mb-3">
-                  {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)] shadow-xl shadow-black/10" /> : <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-zinc-800 text-white grid place-items-center text-2xl font-bold border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]">{profile.displayName.slice(0, 1).toUpperCase()}</div>}
+                  {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)] shadow-xl shadow-black/10" /> : <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-zinc-800 text-white grid place-items-center text-2xl font-bold border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]">{profile.displayName.slice(0, 1).toUpperCase()}</div>}
                   {/* Pen button that opens Personal Information edit modal */}
                   <button
                     onClick={handleStartEdit}
@@ -479,7 +479,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             {/* 2. SETTINGS GROUPS (Grouped Minimal Layout from Reference) */}
             
-            {account?.accountType === 'super-admin' && <><Suspense fallback={<p role="status" data-ui-copy="copy-cc999377ac0a">Loading appearance controls…</p>}><SectionAppearanceEditor /></Suspense><BrandingSettings /><button type="button" onClick={onOpenAIAdmin} className="w-full rounded-3xl border border-zinc-500/30 p-5 text-left"><h3 className="font-bold" data-ui-copy="copy-52323b05d0e3">AI administration & models</h3><p className="mt-1 text-sm text-zinc-400" data-ui-copy="copy-cec1d66a59e1">Models, visibility, user grants, memory, clients, usage and provider settings. Requires AI super-admin access.</p></button></>}
+            {account?.accountType === 'super-admin' && <><Suspense fallback={<p role="status" data-ui-copy="copy-cc999377ac0a">Loading appearance controls…</p>}><SectionAppearanceEditor /></Suspense><BrandingSettings /><details className='profile-ai-settings rounded-2xl border border-zinc-500/25 overflow-hidden'><summary className='cursor-pointer px-4 py-4 text-sm font-semibold'>AI provider &amp; models<span className='block mt-1 text-xs font-normal text-zinc-400'>Connection, API key, defaults and model sync</span></summary><AIProviderSettings /><button type='button' onClick={onOpenAIAdmin} className='m-4 rounded-xl border border-zinc-500/30 px-4 py-2 text-sm'>Manage aliases &amp; user access</button></details></>}
             {account && (() => {
               const isAdmin = account.accountType === 'super-admin';
               const can = (permission: string) => isAdmin || (account.accountType === 'employee' && account.permissions.includes(permission));
@@ -1748,3 +1748,4 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     </div>
   );
 };
+import AIProviderSettings from '../ai/admin/Settings';

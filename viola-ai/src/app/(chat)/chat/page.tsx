@@ -1,3 +1,4 @@
+import { getDefaultModel } from '@/lib/model-defaults';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { ChatArea } from '@/components/chat/ChatArea';
@@ -39,7 +40,12 @@ export default async function ChatPage() {
       contextSize: g.model.contextSize,
       supportsTools: g.model.supportsTools,
     }));
-    models = models.filter((model) => model.modelId === 'ag/gemini-3.7-flash-medium');
+
+  }
+
+  const defaultModel = await getDefaultModel(user);
+  if (defaultModel) {
+    models = [{ modelId: defaultModel.id, displayName: defaultModel.name || defaultModel.id, contextSize: defaultModel.contextSize, supportsTools: defaultModel.supportsTools }, ...models.filter(m => m.modelId !== defaultModel.id)];
   }
 
   const clients = await prisma.client.findMany({

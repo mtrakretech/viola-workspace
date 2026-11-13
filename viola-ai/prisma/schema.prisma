@@ -127,12 +127,23 @@ model Conversation {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
+  artifacts ChatArtifact[]
   messages  Message[]
   attachments Attachment[]
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([createdAt])
+}
+
+model ChatArtifact {
+  conversationId String
+  name String @db.VarChar(120)
+  content String @db.MediumText
+  updatedAt DateTime @updatedAt
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, name])
 }
 
 model Message {

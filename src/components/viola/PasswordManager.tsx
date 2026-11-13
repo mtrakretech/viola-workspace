@@ -1,3 +1,4 @@
+import { confirmDelete } from '../../lib/confirmDelete';
 import React, { useEffect, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
@@ -25,7 +26,7 @@ export function PasswordManager({ onClose }: { onClose: () => void }) {
     finally { setBusy(false); }
   }
   async function remove(entry: Entry) {
-    if (busy || !window.confirm(`Delete ${entry.name}? This cannot be undone.`)) return;
+    if (busy || !await confirmDelete(`Delete ${entry.name}? This cannot be undone.`)) return;
     setBusy(true); setError('');
     try { await workspaceRequest('passwords', { id: entry.id, delete: true }); await load(); setDraft(null); }
     catch { setError('Could not delete entry. Please try again.'); }

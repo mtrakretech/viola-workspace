@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export interface AuthenticatedUser {
+  workspaceRoles?: string[];
   id: string;
   email: string;
   name: string;
@@ -24,6 +25,7 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
     const dbUser = await prisma.user.findUnique({ where: { id: sessionUser.id } });
 
     if (!dbUser) return null;
+    let workspaceRoles: string[] | undefined;
     if (process.env.WORKSPACE_CALENDAR_URL) {
       const requestHeaders = await headers();
       const response = await fetch(`${process.env.WORKSPACE_CALENDAR_URL}/workspace/session`, {
@@ -32,14 +34,16 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
       });
       if (!response.ok) return null;
       const workspace = await response.json();
+      workspaceRoles = Array.isArray(workspace.user?.roles) ? workspace.user.roles.filter((role: unknown) => typeof role === 'string') : undefined;
       if (workspace.user?.email?.trim().toLowerCase() !== dbUser.email.trim().toLowerCase()) return null;
     }
 
     return {
       id: dbUser.id,
+      workspaceRoles,
       email: dbUser.email,
       name: dbUser.displayName,
-      role: dbUser.role,
+      role: workspaceRoles ? (workspaceRoles.includes('super-admin') ? 'SUPER_ADMIN' : 'STAFF') : dbUser.role,
       status: dbUser.status,
     };
   } catch (err) {

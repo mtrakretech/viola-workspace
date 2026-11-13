@@ -1,4 +1,6 @@
 'use client';
+import { confirmDelete } from '../../../lib/confirmDelete';
+
 
 import { useState, useEffect } from 'react';
 import {
@@ -136,7 +138,7 @@ export default function UserMemoryPage() {
   };
 
   const deleteFile = async () => {
-    if (!currentVersion || !window.confirm(`Delete ${selectedPath}?`)) return;
+    if (!currentVersion || !await confirmDelete(`Delete ${selectedPath}?`)) return;
     const res = await fetch(`/api/memory?path=${encodeURIComponent(selectedPath)}&if_version=${encodeURIComponent(currentVersion)}`, { method: 'DELETE' });
     const data = await res.json();
     if (!res.ok) return setMessage({ type: 'error', text: data.error || 'Failed to delete file' });

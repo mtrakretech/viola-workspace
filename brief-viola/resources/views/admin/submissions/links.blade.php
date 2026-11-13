@@ -52,12 +52,20 @@
                                     <span x-text="copying ? 'Copying…' : (copied ? 'Copied!' : (failed ? 'Copy failed' : 'Copy link'))"></span>
                                 </button>
                             @endif
-                            <form method="POST" action="{{ route('admin.submissions.links.rotate', [$submission, $link]) }}" x-data="{ rotating: false }" x-on:submit="if (! window.confirm('Rotate this link? Its previous URL and custom slug will stop working.')) { $event.preventDefault(); } else { rotating = true; }" :aria-busy="rotating">
+                            <form method="POST" action="{{ route('admin.submissions.links.rotate', [$submission, $link]) }}" x-data="{ rotating: false }" x-on:submit.prevent="if (!rotating) $refs.rotateDialog.showModal()" :aria-busy="rotating">
                                 @csrf
                                 <button type="submit" :disabled="rotating" class="inline-flex items-center gap-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-bold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-70">
                                     <svg x-show="rotating" x-cloak class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="4" class="opacity-75"/></svg>
                                     <span x-text="rotating ? 'Rotating…' : 'Rotate URL'"></span>
                                 </button>
+                                <dialog x-ref="rotateDialog" aria-label="Confirm link rotation" class="fixed inset-0 m-auto w-[min(420px,calc(100%-32px))] rounded-3xl border border-white/20 bg-zinc-900 p-6 text-white shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm">
+                                    <h2 class="text-lg font-bold">Rotate this link?</h2>
+                                    <p class="mt-2 text-sm text-zinc-300">Its previous URL and custom slug will stop working.</p>
+                                    <div class="mt-5 flex justify-end gap-2">
+                                        <button type="button" autofocus x-on:click="$refs.rotateDialog.close()" class="rounded-xl border border-white/20 px-4 py-2">Cancel</button>
+                                        <button type="button" x-on:click="rotating = true; $el.closest('form').submit()" class="rounded-xl bg-rose-950 px-4 py-2 text-rose-100">Rotate link</button>
+                                    </div>
+                                </dialog>
                             </form>
                         </div>
                     </div>

@@ -32,7 +32,7 @@ Route::get('/workspace/session', function (Request $request) {
     }
     return response()->json(['user' => [
         'id' => $user->id, 'email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url, 'username' => $user->username, 'phone' => $user->phone, 'jobTitle' => $user->job_title,
-        'permissions' => $user->getAllPermissions(), 'accountType' => $user->accountType(),
+        'roles' => $user->roles->pluck('slug')->values(), 'permissions' => $user->getAllPermissions(), 'accountType' => $user->accountType(),
     ]]);
 })->middleware('throttle:120,1');
 
@@ -78,6 +78,13 @@ Route::post('/workspace/pending-avatar', function (Request $request) {
 })->middleware('throttle:20,10');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/workspace/ai-directory', function (Request $request) {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        return response()->json([
+            'roles' => \App\Models\Role::orderBy('name')->get(['slug', 'name']),
+            'users' => \App\Models\User::where('is_active', true)->get(['id', 'email', 'name', 'avatar'])->map(fn ($user) => ['email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url]),
+        ])->header('Cache-Control', 'no-store');
+    });
     Route::get('/workspace/notifications/inbox', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'index'])->middleware('throttle:120,1,workspace-inbox:');
     Route::post('/workspace/notifications/read', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'markRead']);
     Route::post('/workspace/notifications/read-all', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'markAllRead']);

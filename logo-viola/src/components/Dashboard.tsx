@@ -1,3 +1,4 @@
+import { confirmDelete } from './confirmDelete';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -198,9 +199,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                     <button
                       type="button"
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirm('Are you sure you want to delete this brief? This cannot be undone.')) {
+                        if (await confirmDelete('Are you sure you want to delete this brief? This cannot be undone.')) {
                           onDelete(sub.id);
                         }
                       }}

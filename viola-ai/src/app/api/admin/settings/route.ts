@@ -5,6 +5,7 @@ import { encryptSecret, decryptSecret } from '@/lib/crypto';
 import { z } from 'zod';
 
 const settingsSchema = z.object({
+  modelDefaults: z.object({ global: z.string().min(1), roles: z.record(z.string().min(1)), users: z.record(z.string().min(1)) }).optional(),
   ninerouterBaseUrl: z.string().url().optional(),
   ninerouterApiKey: z.string().optional(),
   appName: z.string().min(1).optional(),
@@ -15,11 +16,12 @@ const settingsSchema = z.object({
 export async function GET() {
   const user = await getAuthenticatedUser();
 
-  if (!user || user.role !== 'SUPER_ADMIN') {
+  if (!user || user.status !== 'APPROVED' || user.role !== 'SUPER_ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   try {
+    const defaults = await prisma.systemSetting.findUnique({ where: { key: 'MODEL_DEFAULTS' } });
     const baseUrlSetting = await prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_BASE_URL' } });
     const apiKeySetting = await prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_API_KEY' } });
     const appNameSetting = await prisma.systemSetting.findUnique({ where: { key: 'APP_NAME' } });
@@ -40,6 +42,7 @@ export async function GET() {
     }
 
     return NextResponse.json({
+      modelDefaults: defaults ? JSON.parse(defaults.value) : { global: 'cx/gpt-6-luna', roles: {}, users: {} },
       ninerouterBaseUrl: baseUrl,
       hasApiKey,
       maskedKey,
@@ -54,7 +57,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await getAuthenticatedUser();
 
-  if (!user || user.role !== 'SUPER_ADMIN') {
+  if (!user || user.status !== 'APPROVED' || user.role !== 'SUPER_ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -67,6 +70,14 @@ export async function POST(req: Request) {
     }
 
     const { ninerouterBaseUrl, ninerouterApiKey, appName, maxUploadMb, endpoints } = parsed.data;
+
+    if (parsed.data.modelDefaults) {
+      const defaults = parsed.data.modelDefaults;
+      const ids = [...new Set([defaults.global, ...Object.values(defaults.roles), ...Object.values(defaults.users)])];
+      const count = await prisma.model.count({ where: { id: { in: ids }, isActive: true } });
+      if (count !== ids.length) return NextResponse.json({ error: 'Defaults must reference active synced models.' }, { status: 400 });
+      await prisma.systemSetting.upsert({ where: { key: 'MODEL_DEFAULTS' }, update: { value: JSON.stringify(defaults) }, create: { key: 'MODEL_DEFAULTS', value: JSON.stringify(defaults) } });
+    }
 
     if (ninerouterBaseUrl) {
       await prisma.systemSetting.upsert({

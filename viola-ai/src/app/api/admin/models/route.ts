@@ -106,7 +106,7 @@ export async function POST(req: Request) {
       for (const admin of superAdmins) {
         await prisma.modelGrant.upsert({
           where: { userId_modelId: { userId: admin.id, modelId: cleanId } },
-          update: { displayName: friendlyName },
+          update: {},
           create: { userId: admin.id, modelId: cleanId, displayName: friendlyName },
         });
       }
@@ -148,7 +148,7 @@ export async function POST(req: Request) {
       for (const admin of superAdmins) {
         await prisma.modelGrant.upsert({
           where: { userId_modelId: { userId: admin.id, modelId: cleanId } },
-          update: { displayName: friendlyName },
+          update: {},
           create: { userId: admin.id, modelId: cleanId, displayName: friendlyName },
         });
       }
