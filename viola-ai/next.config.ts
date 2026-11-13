@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
     }];
   },
   experimental: {
+    // ponytail: One build worker fits shared hosting; increase when isolated build resources permit.
+    cpus: 1,
     optimizePackageImports: ['lucide-react'],
   },
 };

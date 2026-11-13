@@ -12,7 +12,7 @@ proxy and `scripts/dev-all.mjs` are development tools.
 | `/logo-brief/` | Express, SQLite; strip the public prefix upstream; build assets with `LOGO_BASE_PATH=/logo-brief/` |
 | `/branding-presentation/` | Branding PHP public root; SQLite, uploads and matching encryption key; configure the public HTTPS base URL and same-origin framing when embedded |
 | `/monthly-report/` | Workspace report gateway; SQLite and its matching private config; route every request through the gateway and keep the standalone report directory private |
-| Bio Link | Next.js, separate MySQL and uploads; the current editor URL uses port 3006. Allocate an HTTPS endpoint and update the editor URL, framing policy and session handoff before release |
+| `/bio-link/` | Next.js with a production base path, separate MySQL and uploads; the editor checks the Workspace administrator session |
 | `/review-google-maps/` | Public review assets from the root build |
 
 Use host-only, secure Workspace cookies. Configure server-to-server Calendar
