@@ -62,6 +62,18 @@ class WorkspaceAttendanceTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_checked_out_total_remains_available_without_running(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-10T12:00:00Z'));
+        $data = $this->fixture();
+        $data['records'] = [['employee_id' => '00000001', 'date' => '2026-11-10', 'seconds' => 29400, 'status' => 'Checked out']];
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($data)]);
+        $user = User::factory()->create(['is_active' => true, 'attendance_employee_id' => '00000001']);
+        $this->actingAs($user)->getJson('/workspace/attendance/today')->assertOk()
+            ->assertJsonPath('state', 'ready')->assertJsonPath('seconds', 29400)->assertJsonPath('estimated', false);
+    }
+
     public function test_unlinked_empty_missing_and_upstream_failures_are_distinct(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-10T12:00:00Z'));

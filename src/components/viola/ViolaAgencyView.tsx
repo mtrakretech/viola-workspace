@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { 
@@ -31,12 +31,12 @@ import {
   History,
   ShieldCheck,
   Settings,
-  GripVertical
 } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { PasswordManager } from './PasswordManager';
+import { elapsedWorkSeconds, formatWorkTimer, workTimerProgress } from './workTimer';
 
 interface ViolaAgencyViewProps {
   onOpenSearch?: () => void;
@@ -78,69 +78,93 @@ type StudioTool = {
 };
 
 const STUDIO_TOOLS: StudioTool[] = [
-  { id: 'font-name', title: 'Change Font Name', description: 'Rename and organize brand typefaces', icon: Type, fields: [
+  { id: 'font-name', title: 'Change Font Name', description: 'Rename brand fonts', icon: Type, fields: [
     { name: 'brand', label: 'Brand / client', type: 'text', placeholder: 'e.g. Maison Noir' },
     { name: 'currentFont', label: 'Current font name', type: 'text', placeholder: 'Current family name' },
     { name: 'newFont', label: 'New font name', type: 'text', placeholder: 'Updated family name' },
     { name: 'fontFile', label: 'Font file (optional)', type: 'file', accept: '.woff,.woff2,.ttf,.otf' },
   ] },
-  { id: 'post-analysis', title: 'Post Analysis', description: 'Record performance for a published post', icon: BarChart3, fields: [
+  { id: 'post-analysis', title: 'Post Analysis', description: 'Track post performance', icon: BarChart3, fields: [
     { name: 'post', label: 'Post / campaign', type: 'text', placeholder: 'Post title or campaign' },
     { name: 'platform', label: 'Platform', type: 'text', placeholder: 'Instagram, TikTok, LinkedIn…' },
     { name: 'reach', label: 'Reach', type: 'number', placeholder: '0' },
     { name: 'engagement', label: 'Engagements', type: 'number', placeholder: '0' },
     { name: 'insights', label: 'Insights', type: 'textarea', placeholder: 'What performed well? What should change?' },
   ] },
-  { id: 'google-maps-review', title: 'Review Google Maps', description: 'Open the Viola Google review page', icon: MapPin, fields: [
+  { id: 'google-maps-review', title: 'Review Google Maps', description: 'Review Viola on Google', icon: MapPin, fields: [
     { name: 'business', label: 'Business / location', type: 'text', placeholder: 'Business name' },
     { name: 'mapsLink', label: 'Google Maps link', type: 'url', placeholder: 'https://maps.google.com/…' },
     { name: 'rating', label: 'Rating (1–5)', type: 'number', placeholder: '5' },
     { name: 'reviewNotes', label: 'Review notes', type: 'textarea', placeholder: 'Review summary and follow-up needed' },
   ] },
-  { id: 'social-media-brief', title: 'Social Media Brief', description: 'Set the direction for a social campaign', icon: FileText, fields: [
+  { id: 'social-media-brief', title: 'Social Media Brief', description: 'Plan social campaigns', icon: FileText, fields: [
     { name: 'brand', label: 'Brand / client', type: 'text', placeholder: 'Brand name' },
     { name: 'platforms', label: 'Platforms', type: 'text', placeholder: 'Instagram, TikTok…' },
     { name: 'audience', label: 'Audience and objective', type: 'textarea', placeholder: 'Who is this for, and what should it achieve?' },
     { name: 'content', label: 'Content direction', type: 'textarea', placeholder: 'Key messages, formats, and references' },
   ] },
-  { id: 'logo-branding-brief', title: 'Logo Branding Brief', description: 'Capture requirements for a visual identity', icon: PenTool, fields: [
+  { id: 'logo-branding-brief', title: 'Logo Branding Brief', description: 'Define your brand identity', icon: PenTool, fields: [
     { name: 'brand', label: 'Brand name', type: 'text', placeholder: 'Brand or company name' },
     { name: 'industry', label: 'Industry', type: 'text', placeholder: 'Industry / category' },
     { name: 'personality', label: 'Brand personality', type: 'text', placeholder: 'e.g. refined, bold, warm' },
     { name: 'requirements', label: 'Requirements and deliverables', type: 'textarea', placeholder: 'Logo usage, formats, colors, and constraints' },
   ] },
-  { id: 'monthly-report', title: 'Monthly Report', description: 'Prepare a client performance summary', icon: CalendarRange, fields: [
+  { id: 'monthly-report', title: 'Monthly Report', description: 'Summarize client performance', icon: CalendarRange, fields: [
     { name: 'client', label: 'Client', type: 'text', placeholder: 'Client name' },
     { name: 'month', label: 'Reporting month', type: 'month' },
     { name: 'highlights', label: 'Highlights and metrics', type: 'textarea', placeholder: 'Wins, progress, and key numbers' },
     { name: 'reportFile', label: 'Report attachment (optional)', type: 'file', accept: '.pdf,.csv,.xlsx' },
   ] },
-  { id: 'brand-presentation', title: 'Branding Presentation', description: 'Upload a PDF deck with a soundtrack', icon: Presentation, fields: [
+  { id: 'brand-presentation', title: 'Branding Presentation', description: 'Upload a PDF and soundtrack', icon: Presentation, fields: [
     { name: 'brand', label: 'Brand / client', type: 'text', placeholder: 'Brand name' },
     { name: 'presentationPdf', label: 'Presentation PDF', type: 'file', accept: 'application/pdf' },
     { name: 'soundtrack', label: 'Sound / music file', type: 'file', accept: 'audio/*' },
   ] },
-  { id: 'password-manager', title: 'Password Manager', description: 'Keep agency and client account access organized', icon: KeyRound, fields: [] },
+  { id: 'password-manager', title: 'Password Manager', description: 'Manage agency and client access', icon: KeyRound, fields: [] },
 ];
 
-const formatWorkTimer = (seconds: number) => Math.floor(seconds / 3600) + 'h ' + String(Math.floor(seconds % 3600 / 60)).padStart(2, '0') + 'm';
+type AttendanceToday = { state: 'ready'; seconds: number; estimated: boolean; date: string; receivedAt: number } | { state: 'unlinked'; date: string } | { state: 'missing'; date: string };
+type WorkspaceCard = { id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void; timerSeconds?: number; timerRunning?: boolean; timerUpdatedAt?: number };
 
-type AttendanceToday = { state: 'ready'; seconds: number; estimated: boolean; date: string } | { state: 'unlinked'; date: string } | { state: 'missing'; date: string };
-type WorkspaceCard = { id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void };
+function WorkTimerDisplay({ card }: { card: WorkspaceCard }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!card.timerRunning) return;
+    setNow(Date.now());
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [card.timerRunning, card.timerUpdatedAt]);
+  const value = elapsedWorkSeconds(card.timerSeconds, Boolean(card.timerRunning), card.timerUpdatedAt ?? now, now);
+  const { progress, overtime } = workTimerProgress(value);
+  const time = formatWorkTimer(value ?? 0);
+  const timerLabel = value === undefined ? time + ' · Attendance unavailable; no recorded time loaded' : time;
+  return <div className="work-timer-layout">
+    <div className="work-timer-copy">
+      <h3 className="work-timer-title">Work Timer</h3>
+      <span className="work-timer-value" aria-label={timerLabel} title={timerLabel}>{time}</span>
+    </div>
+    <div className="work-timer-dial" data-overtime={overtime}>
+      <svg viewBox="0 0 120 120" role="progressbar" aria-label="8-hour workday" aria-valuemin={0} aria-valuemax={8} aria-valuenow={progress * 8} aria-valuetext={value === undefined ? 'Attendance unavailable' : formatWorkTimer(value) + (overtime ? ' · overtime' : '')}><circle className="work-timer-track" cx="60" cy="60" r="46" /><circle className="work-timer-arc" cx="60" cy="60" r="46" pathLength="100" strokeDasharray="100 100" strokeDashoffset={100 * (1 - progress)} style={{ opacity: progress === 0 ? 0 : 1 }} /></svg>
+      <span className="work-timer-pause"><TimerIcon size={26} aria-hidden="true" /></span>
+    </div>
+  </div>;
+}
 
 function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   const Icon = card.icon;
   const CardElement = card.onClick ? 'button' : 'div';
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`relative rounded-2xl ${isDragging ? 'opacity-70 shadow-xl' : ''}`}>
-      <CardElement {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })}
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card relative rounded-2xl ${isDragging ? 'opacity-70 shadow-xl' : ''}`}>
+      <CardElement ref={setActivatorNodeRef} {...attributes} {...listeners} {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })}
         className={'w-full h-full bg-white dark:bg-[var(--ui-color-33ca933de9,#1a1a1a)] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-colors group flex flex-col justify-between min-h-[140px] shadow-xs ' + (card.onClick ? 'hover:bg-zinc-50 dark:hover:bg-[var(--ui-color-4daa8717e6,#222222)] cursor-pointer' : 'cursor-default')}>
+        {card.id === 'Work Timer' ? <WorkTimerDisplay card={card} /> : <>
         <div className="w-10 h-10 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/50 dark:border-[var(--workspace-primary,#f4e8be)]/20 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]"><Icon size={19} /></div>
         <div className="w-full"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-label={card.title}>{card.title}</h3>{card.onClick && <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" />}</div>
-          <div className="flex items-center justify-between gap-2 mt-0.5"><p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate" data-ui-label={card.description}>{card.description}</p>{card.count && <span className="text-[10px] font-mono text-zinc-400 shrink-0">{card.count}</span>}</div></div>
+          <div className={'flex justify-between gap-2 mt-0.5 ' + (card.id === 'Work Timer' ? 'items-end flex-wrap' : 'items-center')}><p className={'text-[11px] text-zinc-500 dark:text-zinc-400 ' + (card.id === 'Work Timer' ? 'min-w-0 flex-1 basis-36' : 'truncate')} data-ui-label={card.description}>{card.description}</p>{card.count && <span className={card.id === 'Work Timer' ? 'ml-auto shrink-0 text-2xl sm:text-[28px] leading-none font-semibold tabular-nums tracking-tight text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]' : 'text-[10px] font-mono text-zinc-400 shrink-0'}>{card.count}</span>}</div></div>
+        </>}
       </CardElement>
-      <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={`Reorder ${card.title}`} title="Drag to reorder" className="absolute top-3 right-3 p-2 rounded-lg text-zinc-400 hover:text-amber-700 dark:hover:text-[var(--workspace-primary,#f4e8be)] hover:bg-black/5 dark:hover:bg-white/10 cursor-grab active:cursor-grabbing touch-none" data-ui-title="copy-9cc895dfba53"><GripVertical size={18} /></button>
+
     </div>
   );
 }
@@ -202,8 +226,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       pending = true;
       try {
         const data = await workspaceRequest('attendance/today');
-        if (active) { setAttendance(data); setAttendanceError(false); }
-      } catch { if (active) setAttendanceError(true); }
+        if (!data || !['ready', 'unlinked', 'missing'].includes(data.state) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(data.date) || (data.state === 'ready' && (!Number.isFinite(data.seconds) || data.seconds < 0 || data.seconds > 86400 || typeof data.estimated !== 'boolean'))) throw new Error('Invalid attendance response');
+        if (active) { setAttendance({ ...data, receivedAt: Date.now() }); setAttendanceError(false); }
+      } catch { if (active) {
+        setAttendanceError(true);
+        // Retain today's last known total, frozen while the machine/service is unavailable.
+        setAttendance(previous => previous?.state === 'ready' && previous.date === new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+          ? { ...previous, seconds: elapsedWorkSeconds(previous.seconds, previous.estimated, previous.receivedAt, Date.now()) ?? previous.seconds, estimated: false, receivedAt: Date.now() }
+          : null);
+      } }
       finally { pending = false; }
     };
     void refresh();
@@ -217,16 +248,16 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   // Job application toast
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
-    { title: 'Inspiration', description: 'Creative references and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
-    { title: 'Bio Link', description: 'Browse Viola links and social channels', count: 'View links', icon: Globe, onClick: onOpenBioLink },
-    { title: 'Client Assets', description: 'Client files and creative assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
-    { title: 'Work Timer', description: attendanceDescription, count: !attendanceError && attendance?.state === 'ready' ? formatWorkTimer(attendance.seconds) : '—', detail: 'Asia/Baghdad · Refreshes every minute. Device sync may lag about 10 minutes. Open shifts are estimates, not proof of presence.', icon: TimerIcon },
+    { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
+    { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
+    { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
+    { title: 'Work Timer', timerRunning: !attendanceError && attendance?.state === 'ready' && attendance.estimated, timerUpdatedAt: attendance?.state === 'ready' ? attendance.receivedAt : undefined, timerSeconds: attendance?.state === 'ready' ? attendance.seconds : undefined, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Device sync may lag about 10 minutes. Open shifts are estimates, not proof of presence.', icon: TimerIcon },
   ];
   const [cardOrder, setCardOrder] = useState<string[]>([]);
   const [orderReady, setOrderReady] = useState(false);
   const [orderError, setOrderError] = useState('');
   const saveQueue = useRef(Promise.resolve());
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 8 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   useEffect(() => {
     let active = true;
     Promise.all([workspaceRequest('session'), workspaceRequest('card-order')]).then(([session, data]) => {
@@ -247,8 +278,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const allCards: WorkspaceCard[] = [
     ...workspaceCards.map(card => ({ ...card, id: card.title })),
     ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis').map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
-    { id: 'shortcut:services', title: 'Our Services', description: 'What we do best for your brand', icon: Sparkles, onClick: () => setActiveModal('services') },
-    { id: 'shortcut:packages', title: 'Packages', description: 'Choose the best package for you', icon: Crown, onClick: () => setActiveModal('packages') },
+    { id: 'shortcut:services', title: 'Our Services', description: 'Services for your brand', icon: Sparkles, onClick: () => setActiveModal('services') },
+    { id: 'shortcut:packages', title: 'Packages', description: 'Choose your package', icon: Crown, onClick: () => setActiveModal('packages') },
   ];
   const positions = new Map(cardOrder.map((id, index) => [id, index]));
   const sortedCards = [...allCards].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
@@ -317,14 +348,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div className="px-4 sm:px-8 space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
         <section aria-label="Workspace" className="space-y-3" data-ui-aria-label="copy-66ded8295b52">
-          <div>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <h2 className="text-base font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-f606742f863e">Workspace</h2>
+
           </div>
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
           {!orderReady && !orderError && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-c056f89f0a61">Loading workspace tools…</p>}
           {orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={sortedCards.map(card => card.id)} strategy={rectSortingStrategy}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+              <div className="workspace-tools-grid grid grid-cols-3 gap-4">
                 {sortedCards.map(card => <SortableWorkspaceCard key={card.id} card={card} />)}
               </div>
             </SortableContext>
@@ -336,7 +368,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {activeStudioTool === 'password-manager' && <PasswordManager onClose={closeStudioTool} />}
       {selectedStudioTool && selectedStudioTool.id !== 'password-manager' && (
         <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeStudioTool(); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="studio-tool-title" className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/15 bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] shadow-2xl flex flex-col">
+          <section style={{ maxWidth: 512 }} role="dialog" aria-modal="true" aria-labelledby="studio-tool-title" className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/15 bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] shadow-2xl flex flex-col">
             <header className="px-5 py-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/50 dark:border-[var(--workspace-primary,#f4e8be)]/20 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)] shrink-0">

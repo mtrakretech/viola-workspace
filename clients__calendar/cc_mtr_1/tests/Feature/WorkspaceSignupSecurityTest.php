@@ -7,21 +7,61 @@ use App\Models\User;
 class WorkspaceSignupSecurityTest extends TestCase {
  use RefreshDatabase;
  public function test_mail_admin_requires_authentication(): void { $this->getJson('/workspace/mail-settings')->assertUnauthorized(); }
- public function test_invalid_code_cannot_create_account(): void { $this->postJson('/workspace/signup/verify',['code'=>'1234'])->assertStatus(422); $this->assertDatabaseCount('users',0); }
+ public function test_approval_requests_include_applicant_profile_photo_for_administrators(): void {
+  $role=\App\Models\Role::firstOrCreate(['slug'=>'super-admin'],['name'=>'Super Admin']);
+  $admin=User::factory()->create(['is_active'=>true]); $admin->roles()->attach($role);
+  $applicant=User::factory()->create(['name'=>'Applicant','avatar'=>'avatars/profile.jpg','is_active'=>false,'signup_pending'=>true,'email_verified_at'=>now()]);
+  $this->actingAs($admin)->getJson('/workspace/approval-requests')->assertOk()->assertJsonPath('users.0.id',$applicant->id)->assertJsonPath('users.0.avatar_url',$applicant->avatar_url);
+ }
+ public function test_signup_accepts_a_simple_password(): void {
+  $settings=\App\Services\WorkspaceMail::settings();
+  $settings['from']='workspace@example.com'; $settings['password']='test';
+  \Illuminate\Support\Facades\DB::table('workspace_mail_settings')->insert(['encrypted_data'=>\Illuminate\Support\Facades\Crypt::encryptString(json_encode($settings))]);
+  $mailer=\Mockery::mock(); $mailer->shouldReceive('raw')->once();
+  \Illuminate\Support\Facades\Mail::shouldReceive('build')->once()->andReturn($mailer);
+  $this->postJson('/workspace/signup',['name'=>'New user','email'=>'new@example.com','password'=>'hello','password_confirmation'=>'hello'])->assertOk();
+ }
+ public function test_invalid_code_cannot_create_account(): void { $this->post('/workspace/signup/verify',['code'=>'1234','avatar'=>\Illuminate\Http\UploadedFile::fake()->image('avatar.jpg')],['Accept'=>'application/json'])->assertStatus(422); $this->assertDatabaseCount('users',0); }
  public function test_inactive_account_cannot_sign_in(): void { User::factory()->create(['email'=>'pending@example.com','password'=>Hash::make('StrongPassword123'),'is_active'=>false]); $this->postJson('/workspace/login',['email'=>'pending@example.com','password'=>'StrongPassword123'])->assertForbidden(); $this->assertGuest(); }
+ public function test_verified_pending_user_can_return_to_approval_screen(): void {
+  $user=User::factory()->create(['email'=>'returning@example.com','password'=>Hash::make('StrongPassword123'),'name'=>'Returning user','avatar'=>'avatars/profile.jpg','is_active'=>false,'signup_pending'=>true,'email_verified_at'=>now()]);
+  $this->postJson('/workspace/login',['email'=>$user->email,'password'=>'StrongPassword123'])->assertOk()->assertJsonPath('pending',true);
+  $this->getJson('/workspace/session')->assertOk()->assertJsonPath('pending',true)->assertJsonPath('pendingUser.name','Returning user')->assertJsonPath('pendingUser.avatar_url',$user->avatar_url);
+ }
  public function test_recovery_does_not_disclose_account_existence(): void { $this->postJson('/workspace/recovery',['email'=>'missing@example.com'])->assertOk()->assertJson(['message'=>'If this active account exists, a code has been emailed.']); }
  public function test_password_reset_requires_valid_code(): void { $this->postJson('/workspace/recovery/reset',['code'=>'1234','password'=>'StrongPassword123','password_confirmation'=>'StrongPassword123'])->assertStatus(422); }
  public function test_valid_signup_creates_inactive_verified_account(): void {
+  \Illuminate\Support\Facades\Storage::fake('public');
   $this->withSession(['test'=>true]);
   $this->withCookie(config('session.cookie'), session()->getId());
   $key='signup:'.hash('sha256',session()->getId());
   Cache::put($key,['name'=>'New user','email'=>'new@example.com','password'=>Hash::make('StrongPassword123'),'code'=>Hash::make('6543'),'expires'=>time()+600,'attempts'=>0],600);
-   $request=\Illuminate\Http\Request::create('/workspace/signup/verify','POST',['code'=>'6543']);
+   $request=\Illuminate\Http\Request::create('/workspace/signup/verify','POST',['code'=>'6543'],[],['avatar'=>\Illuminate\Http\UploadedFile::fake()->image('avatar.jpg')]);
   $request->setLaravelSession(session()->driver());
   $this->assertEquals(200,app(\App\Http\Controllers\WorkspaceSignupController::class)->verify($request)->status());
   $this->assertDatabaseHas('users',['email'=>'new@example.com','is_active'=>false]);
   $this->assertNotNull(User::where('email','new@example.com')->first()->email_verified_at);
-  $this->postJson('/workspace/signup/verify',['code'=>'6543'])->assertStatus(422);
+  $this->post('/workspace/signup/verify',['code'=>'6543','avatar'=>\Illuminate\Http\UploadedFile::fake()->image('avatar.jpg')],['Accept'=>'application/json'])->assertStatus(422);
+ }
+ public function test_signup_verification_requires_a_profile_photo(): void {
+  $this->withSession(['test'=>true]);
+  $key='signup:'.hash('sha256',session()->getId());
+  Cache::put($key,['name'=>'New user','email'=>'new@example.com','password'=>Hash::make('StrongPassword123'),'code'=>Hash::make('6543'),'expires'=>time()+600,'attempts'=>0],600);
+  $this->postJson('/workspace/signup/verify',['code'=>'6543'])->assertUnprocessable()->assertJsonValidationErrors('avatar');
+  $this->assertDatabaseMissing('users',['email'=>'new@example.com']);
+ }
+ public function test_signup_verification_saves_the_selected_profile_photo(): void {
+  \Illuminate\Support\Facades\Storage::fake('public');
+  $this->withSession(['test'=>true]);
+  $key='signup:'.hash('sha256',session()->getId());
+  Cache::put($key,['name'=>'Photo user','email'=>'photo@example.com','password'=>Hash::make('StrongPassword123'),'code'=>Hash::make('6543'),'expires'=>time()+600,'attempts'=>0],600);
+  $request=\Illuminate\Http\Request::create('/workspace/signup/verify','POST',['code'=>'6543'],[],['avatar'=>\Illuminate\Http\UploadedFile::fake()->image('avatar.jpg')]);
+  $request->setLaravelSession(session()->driver());
+  $this->assertEquals(200,app(\App\Http\Controllers\WorkspaceSignupController::class)->verify($request)->status());
+  $user=User::where('email','photo@example.com')->firstOrFail();
+  $this->assertNotEmpty($user->avatar);
+  \Illuminate\Support\Facades\Storage::disk('public')->assertExists($user->avatar);
+  $this->assertSame($user->id,session()->get('workspace_pending_user'));
  }
  public function test_non_admin_cannot_read_or_change_mail_settings(): void {
   $u=User::factory()->create(['is_active'=>true]);
@@ -34,10 +74,10 @@ class WorkspaceSignupSecurityTest extends TestCase {
   $this->withSession(['test'=>true]);
   $key='recovery:'.hash('sha256',session()->getId());
   Cache::put($key,['id'=>$u->id,'code'=>Hash::make('6543'),'expires'=>time()+600,'attempts'=>0],600);
-  $r=\Illuminate\Http\Request::create('/workspace/recovery/reset','POST',['code'=>'6543','password'=>'NewPassword123','password_confirmation'=>'NewPassword123']);
+  $r=\Illuminate\Http\Request::create('/workspace/recovery/reset','POST',['code'=>'6543','password'=>'hello','password_confirmation'=>'hello']);
   $r->setLaravelSession(session()->driver());
   $this->assertEquals(200,app(\App\Http\Controllers\WorkspaceRecoveryController::class)->reset($r)->status());
-  $this->assertTrue(Hash::check('NewPassword123',$u->fresh()->password));
+  $this->assertTrue(Hash::check('hello',$u->fresh()->password));
   $this->assertNull(Cache::get($key));
  }
  public function test_login_locks_after_six_failures_and_recovers_after_five_minutes(): void {

@@ -332,8 +332,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setPasswordError('Please enter your current password');
       return;
     }
-    if (passwordForm.newPassword.length < 8) {
-      setPasswordError('New password must be at least 8 characters');
+    if (!passwordForm.newPassword) {
+      setPasswordError('Enter a new password');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
@@ -1087,7 +1087,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   Change Password
                 </h3>
                 <p className="text-xs text-zinc-500" data-ui-copy="copy-90956cbdfd87">
-                  Enter your current password followed by a secure new password of at least 8 characters.
+                  Enter your current password followed by your new password.
                 </p>
               </div>
 
@@ -1132,7 +1132,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {/* New Password */}
                 <div>
                   <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-f67cc14f2a99">
-                    New Password (min 8 characters)
+                    New Password
                   </label>
                   <div className="relative">
                     <input
@@ -1157,7 +1157,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <div className={`h-1 flex-1 rounded-full ${passwordForm.newPassword.length >= 12 ? 'bg-emerald-500' : 'bg-zinc-200 dark:bg-zinc-800'}`} />
                       <div className={`h-1 flex-1 rounded-full ${passwordForm.newPassword.length >= 14 ? 'bg-emerald-500' : 'bg-zinc-200 dark:bg-zinc-800'}`} />
                       <span className="text-[10px] font-mono text-zinc-400 ml-1">
-                        {passwordForm.newPassword.length >= 12 ? <span data-ui-copy="copy-a349c43a5e06">{"Strong"}</span> : passwordForm.newPassword.length >= 8 ? <span data-ui-copy="copy-0e8856b2b881">{"Good"}</span> : <span data-ui-copy="copy-884544704949">{"Too short"}</span>}
+                        {passwordForm.newPassword.length >= 12 ? <span data-ui-copy="copy-a349c43a5e06">{"Strong"}</span> : passwordForm.newPassword.length >= 8 ? <span data-ui-copy="copy-0e8856b2b881">{"Good"}</span> : <span data-ui-copy="copy-884544704949">{"Weak"}</span>}
                       </span>
                     </div>
                   )}

@@ -6,7 +6,6 @@ import {
   ListTodo,
   ArrowLeft,
   BriefcaseBusiness,
-  Bot,
   HardDrive,
   User,
   Bell, 
@@ -20,6 +19,17 @@ import {
   Workflow,
   MessageSquare, Brain, KeyRound, ShieldCheck, History,
 } from 'lucide-react';
+
+const ViolaAIIcon = ({ size = 18, className, strokeWidth = 2 }: { size?: number; className?: string; strokeWidth?: number }) => (
+  <svg width={size} height={size} viewBox="100 100 880 880" fill="none" stroke="currentColor" strokeWidth={strokeWidth * 880 / 24} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" focusable="false">
+    <path d="M751.63 409.91c33.9-22.41 152.48-100.88 188.36-124.62v320.49L541.6 862 140.01 605.78V285.29c26.57 17.44 166.64 109.39 189.85 124.62" />
+    <polyline points="751.58 409.88 751.58 218.74 541.64 351.97 329.84 218.62 329.84 409.88" />
+    <g fill="currentColor" stroke="none">
+      <rect x="605.76" y="461.52" width="65.76" height="109.61" rx="32.88" />
+      <rect x="408.47" y="461.52" width="65.76" height="109.61" rx="32.88" />
+    </g>
+  </svg>
+);
 
 export const TopHeader: React.FC<{
   title?: string;
@@ -124,7 +134,7 @@ export const BottomTabBar: React.FC<{
   const tabs = [
     { id: 'feed' as TabType, icon: Home, ariaLabel: 'Home' },
     { id: 'calendar' as TabType, icon: Calendar, ariaLabel: 'Calendar' },
-    { id: 'ai' as TabType, icon: Bot, ariaLabel: 'Viola AI' },
+    { id: 'ai' as TabType, icon: ViolaAIIcon, ariaLabel: 'Viola AI' },
     { id: 'viola' as TabType, icon: BriefcaseBusiness, ariaLabel: 'Tools' },
     { id: 'profile' as TabType, icon: User, ariaLabel: 'Profile' },
   ];

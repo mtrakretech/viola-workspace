@@ -958,9 +958,18 @@ select.form-select:not([multiple]):not([size]) {
 .calendar-redesign-page .calendar-weekday-cell { color: var(--workspace-primary,#f4e8be) !important; }
 .calendar-redesign-page .calendar-weekday-cell.calendar-friday-heading,
 .calendar-redesign-page .calendar-day-card.calendar-day-card-friday { background: linear-gradient(135deg,rgba(239,68,68,.16),#171114) !important; border-color: rgba(248,113,113,.25); color: #fca5a5 !important; }
-.calendar-redesign-page .calendar-day-card.calendar-day-card-today { background: linear-gradient(145deg,color-mix(in srgb,var(--workspace-primary,#f4e8be) 22%,#111),#141414) !important; border-color: var(--workspace-primary,#f4e8be); }
+.calendar-redesign-page .calendar-day-card.calendar-day-card-today:not(.calendar-day-card-friday) { background: linear-gradient(145deg,color-mix(in srgb,var(--workspace-primary,#f4e8be) 22%,#111),#141414) !important; border-color: var(--workspace-primary,#f4e8be); }
 .calendar-redesign-page .calendar-date-badge { background: #292929; color: #eee; }
 .calendar-redesign-page .calendar-date-badge-today { background: var(--workspace-primary,#f4e8be); color: #111; }
+/* Friday's day-off identity survives today, hover, focus and disabled states. */
+.calendar-redesign-page .calendar-day-card.calendar-day-card-friday:hover:not(:disabled),
+.calendar-redesign-page .calendar-day-card.calendar-day-card-friday:focus-visible,
+.calendar-redesign-page .calendar-day-card.calendar-day-card-friday.calendar-day-card-today {
+  background: linear-gradient(135deg,#542025,#211315) !important;
+  border-color: #f8717180;
+}
+.calendar-redesign-page .calendar-day-card-friday .calendar-date-badge { background:#f871711a; color:#fca5a5; }
+.calendar-redesign-page .calendar-day-card-friday .calendar-date-badge-today { background:#fca5a5; color:#341014; box-shadow:0 0 0 1px #fca5a5; }
 .calendar-redesign-page .calendar-redesign-header { border-radius: 24px; }
 .calendar-redesign-page :is(.calendar-nav-button,.calendar-compact-buttons .btn,button[aria-haspopup="listbox"]) { border-radius: 12px; }
 .calendar-redesign-page :is(.calendar-nav-button,.calendar-compact-buttons .btn-secondary,button[aria-haspopup="listbox"]) { background: linear-gradient(145deg,#232323,#141414) !important; border-color: #ffffff1a; color: #eee; }

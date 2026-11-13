@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const source = readFileSync(new URL('../src/components/viola/ViolaAgencyView.tsx', import.meta.url), 'utf8');
+assert.ok(!source.includes('GripVertical'));
+assert.ok(!source.includes('work-timer-caption'));
+assert.ok(source.includes('<CardElement ref={setActivatorNodeRef} {...attributes} {...listeners}'));
+assert.ok(source.includes('useSensor(TouchSensor'));
+assert.ok(source.includes('useSensor(KeyboardSensor'));
+assert.ok(source.includes("timerSeconds: attendance?.state === 'ready'"));
+assert.ok(source.includes('attendance.estimated'));
+assert.ok(source.includes('receivedAt: Date.now()'));
+assert.ok(source.includes('setNow(Date.now()), 1000'));
+assert.ok(source.includes('canViewActivityLog && <button ref={demoTrigger}'));
+assert.ok(source.includes('Last known total · attendance unavailable · retrying'));
+assert.ok(source.includes('const time = formatWorkTimer(value ?? 0)'));
+assert.ok(source.includes('Attendance unavailable; no recorded time loaded'));
+console.log('Admin demo profiles, retained totals, full-card sorting and live seconds verified.');

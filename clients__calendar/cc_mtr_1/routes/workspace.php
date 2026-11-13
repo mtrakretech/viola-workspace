@@ -1,7 +1,7 @@
 <?php
 
-Route::post("/workspace/signup", [\App\Http\Controllers\WorkspaceSignupController::class, "start"])->middleware("throttle:3,10");
-Route::post("/workspace/signup/verify", [\App\Http\Controllers\WorkspaceSignupController::class, "verify"])->middleware("throttle:10,10");
+Route::post("/workspace/signup", [\App\Http\Controllers\WorkspaceSignupController::class, "start"])->middleware("throttle:20,10");
+Route::post("/workspace/signup/verify", [\App\Http\Controllers\WorkspaceSignupController::class, "verify"])->middleware("throttle:30,10");
 
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\Request;
@@ -18,7 +18,13 @@ Route::get('/workspace/session', function (Request $request) {
             $request->session()->regenerate();
             $user = $pending;
         } elseif ($pending && $pending->signup_pending) {
-            return response()->json(['user' => null, 'pending' => true])->header('Cache-Control', 'no-store');
+            $administrator = \App\Models\User::where('is_active', true)->whereHas('roles', fn ($query) => $query->where('slug', 'super-admin'))->orderBy('id')->first();
+            return response()->json([
+                'user' => null,
+                'pending' => true,
+                'pendingUser' => ['name' => $pending->name, 'avatar_url' => $pending->avatar_url],
+                'administrator' => $administrator ? ['name' => $administrator->name, 'avatar_url' => $administrator->avatar_url] : null,
+            ])->header('Cache-Control', 'no-store');
         }
     }
     if (!$user?->is_active) {
@@ -54,6 +60,17 @@ Route::post('/workspace/logout', function (Request $request) {
 });
 
 Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()]));
+
+Route::post('/workspace/pending-avatar', function (Request $request) {
+    $pending = \App\Models\User::find($request->session()->get('workspace_pending_user'));
+    abort_unless($pending && $pending->signup_pending && $pending->email_verified_at, 403);
+    $validated = $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:51200']]);
+    $oldAvatar = $pending->avatar;
+    $pending->avatar = $validated['avatar']->storePublicly('avatars', 'public');
+    $pending->save();
+    if ($oldAvatar && str_starts_with($oldAvatar, 'avatars/')) \Illuminate\Support\Facades\Storage::disk('public')->delete($oldAvatar);
+    return response()->json(['ok' => true, 'avatar_url' => $pending->avatar_url])->header('Cache-Control', 'no-store');
+})->middleware('throttle:20,10');
 
 Route::middleware('auth')->group(function () {
     Route::get('/workspace/clients', function (Request $request) {
@@ -169,5 +186,5 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/workspace/approval-requests', function (Request $request) {
  abort_unless($request->user()?->is_active && $request->user()->isSuperAdmin(),403);
- return response()->json(['users'=>\App\Models\User::where('signup_pending',true)->where('is_active',false)->get(['id','name','email','created_at'])])->header('Cache-Control','no-store');
+ return response()->json(['users'=>\App\Models\User::where('signup_pending',true)->where('is_active',false)->get(['id','name','email','avatar','created_at'])])->header('Cache-Control','no-store');
 })->middleware(['auth','throttle:60,1']);

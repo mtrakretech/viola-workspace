@@ -6,14 +6,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\Rules\Password;
 
 class WorkspaceSignupController extends Controller
 {
     public function start(Request $request)
     {
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
-        $data = $request->validate(["name" => "required|string|max:255", "email" => "required|email|max:255|unique:users,email", "password" => ["required", "confirmed", Password::min(12)->mixedCase()->numbers()]]);
+        $data = $request->validate(["name" => "required|string|max:255", "email" => "required|email|max:255|unique:users,email", "password" => ["required", "string", "confirmed"]]);
 
         $code = (string) random_int(1000, 9999);
         $key = "signup:".hash("sha256", $request->session()->getId());
@@ -36,7 +35,7 @@ class WorkspaceSignupController extends Controller
 
     public function verify(Request $request)
     {
-        $request->validate(["code" => "required|digits:4"]);
+        $request->validate(["code" => "required|digits:4", "avatar" => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:51200']]);
         $key = "signup:".hash("sha256", $request->session()->getId());
         return Cache::lock($key.":lock", 10)->block(3, function () use ($request, $key) {
             $data = Cache::get($key);
@@ -50,6 +49,9 @@ class WorkspaceSignupController extends Controller
             $user->name = $data["name"];
             $user->email = $data["email"];
             $user->password = $data["password"];
+            $avatar = $request->file('avatar')->storePublicly('avatars', 'public');
+            if (!$avatar) throw new \RuntimeException('Could not save the profile photo.');
+            $user->avatar = $avatar;
             $user->email_verified_at = now();
             $user->is_active = false; $user->signup_pending = true;
             $user->save();

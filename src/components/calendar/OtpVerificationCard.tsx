@@ -43,9 +43,21 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
   // Handle OTP digit input
   const handleOtpChange = (index: number, value: string) => {
     if (phase !== 'idle' || running.current) return;
+    if (error) setError('');
 
     const cleaned = value.replace(/\D/g, '');
     const newOtp = [...otp];
+
+    if (cleaned.length > 1) {
+      const digits = cleaned.slice(0, 4).split('');
+      const filled = ['', '', '', ''];
+      digits.forEach((digit, i) => { filled[i] = digit; });
+      setOtp(filled);
+      const next = Math.min(digits.length, 3);
+      inputRefs.current[next]?.focus(); setActiveOtpIndex(next);
+      if (digits.length === 4) startAnimationSequence(digits.join(''));
+      return;
+    }
 
     if (!cleaned) {
       newOtp[index] = '';
@@ -132,9 +144,9 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
 
         later(() => {
           onVerified?.();
-        }, 1300);
-      }, 700);
-    }, 950);
+        }, 1400);
+      }, 1000);
+    }, 1900);
   };
 
   const handleResend = async () => {
@@ -151,7 +163,7 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.25 }}
-      className="w-full max-w-md mx-auto bg-[#0e0e0e] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative flex flex-col items-center text-center overflow-hidden min-h-[460px] justify-between text-white select-none"
+      className={`otp-verification-card${error ? ' has-error' : ''} w-full mx-auto bg-[#0e0e0e] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative flex flex-col items-center text-center overflow-hidden min-h-[460px] justify-between text-white select-none`}
     >
       {/* Top Notch Pill */}
       <div className="w-16 h-1 rounded-full bg-white/20 -mt-1" />
@@ -195,9 +207,11 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
 
         {/* CENTER ANIMATION STAGE */}
         <div className="relative flex items-center justify-center min-h-[170px] w-full my-1">
+          <AnimatePresence mode="wait" initial={false}>
           {/* PHASE 1: IDLE 4-DIGIT INPUTS */}
           {phase === 'idle' && (
             <motion.div
+              key="otp-inputs"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -212,9 +226,9 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
                       inputRefs.current[idx]?.focus();
                       setActiveOtpIndex(idx);
                     }}
-                    className={`relative rounded-2xl transition-all duration-200 w-10 h-14 sm:w-12 sm:h-16 flex items-center justify-center cursor-pointer select-none overflow-hidden ${
+                    className={`otp-digit relative rounded-xl transition-all duration-200 w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center cursor-pointer select-none overflow-hidden ${
                       isActive
-                        ? 'bg-[#180e18] border-2 border-[var(--workspace-primary,#f4e8be)] shadow-[0_0_24px_rgba(255,51,102,0.45)]'
+                        ? 'bg-[var(--workspace-primary,#f4e8be0a)] border-2 border-[var(--workspace-primary,#f4e8be)] shadow-[0_0_18px_rgba(244,232,190,0.2)]'
                         : 'bg-white/[0.03] border border-white/10 hover:border-white/20'
                     }`}
                   >
@@ -225,24 +239,16 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
                       disabled={checking} aria-label={"Code digit " + (idx + 1)} autoComplete={idx === 0 ? "one-time-code" : "off"} type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
-                      maxLength={1}
+                      maxLength={idx === 0 ? 4 : 1}
                       value={digit}
                       autoFocus={idx === 0}
                       onFocus={() => setActiveOtpIndex(idx)}
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                       onPaste={handleOtpPaste}
-                      className="w-full h-full text-center text-2xl sm:text-3xl font-bold text-white bg-transparent outline-none caret-transparent cursor-pointer"
+                      className="otp-digit-input w-full h-full text-center text-2xl sm:text-3xl font-bold text-white bg-transparent outline-none cursor-text"
                     />
-
-                    {/* Vertical pulsing pink/red caret when active & empty */}
-                    {isActive && !digit && (
-                      <motion.div
-                        animate={{ opacity: [1, 0.2, 1] }}
-                        transition={{ repeat: Infinity, duration: 0.9, ease: 'easeInOut' }}
-                        className="absolute w-0.5 h-7 bg-[#ff3366] rounded-full pointer-events-none"
-                      />
-                    )}
+                    {!digit && <span className="otp-typing-indicator" aria-hidden="true" />}
                   </div>
                 );
               })}
@@ -252,31 +258,33 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
           {/* PHASE 2: 2x2 MORPH CUBE WITH CONNECTING SVG LINES */}
           {phase === 'morph_cube' && (
             <motion.div
-              initial={{ scale: 0.95 }}
-              animate={{ scale: [1, 1.05, 0.9] }}
-              transition={{ duration: 0.9, ease: 'easeInOut' }}
+              key="otp-morph"
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.92 }}
+              transition={{ duration: 0.32, ease: 'easeInOut' }}
               className="relative w-44 h-44 flex items-center justify-center"
             >
               <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 176 176">
                 <motion.line
-                  x1="45" y1="45" x2="131" y2="45"
-                  stroke="#f4e8be" strokeWidth="2" strokeOpacity="0.5"
-                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3 }}
+                  x1="54" y1="54" x2="122" y2="54"
+                  stroke="var(--workspace-primary,#f4e8be)" strokeWidth="2" strokeOpacity="0.7"
+                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.5, ease: 'easeInOut' }}
                 />
                 <motion.line
-                  x1="131" y1="45" x2="131" y2="131"
-                  stroke="#f4e8be" strokeWidth="2" strokeOpacity="0.5"
-                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3, delay: 0.1 }}
+                  x1="122" y1="54" x2="122" y2="122"
+                  stroke="var(--workspace-primary,#f4e8be)" strokeWidth="2" strokeOpacity="0.7"
+                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.63, ease: 'easeInOut' }}
                 />
                 <motion.line
-                  x1="131" y1="131" x2="45" y2="131"
-                  stroke="#f4e8be" strokeWidth="2" strokeOpacity="0.5"
-                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3, delay: 0.2 }}
+                  x1="122" y1="122" x2="54" y2="122"
+                  stroke="var(--workspace-primary,#f4e8be)" strokeWidth="2" strokeOpacity="0.7"
+                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.76, ease: 'easeInOut' }}
                 />
                 <motion.line
-                  x1="45" y1="131" x2="45" y2="45"
-                  stroke="#f4e8be" strokeWidth="2" strokeOpacity="0.5"
-                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3, delay: 0.3 }}
+                  x1="54" y1="122" x2="54" y2="54"
+                  stroke="var(--workspace-primary,#f4e8be)" strokeWidth="2" strokeOpacity="0.7"
+                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.89, ease: 'easeInOut' }}
                 />
               </svg>
 
@@ -292,12 +300,12 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
                     animate={{
                       x: 0,
                       y: 0,
-                      scale: [1, 1.08, 0.95],
+                      scale: 1,
                     }}
-                    transition={{ duration: 0.4, ease: 'easeOut' }}
-                    className="w-13 h-13 rounded-xl bg-[#1a0e1a] border-2 border-[var(--workspace-primary,#f4e8be)] shadow-[0_0_15px_rgba(255,51,102,0.5)] flex items-center justify-center text-white text-xl font-bold"
+                    transition={{ duration: 0.55, ease: 'easeOut' }}
+                    className="otp-morph-tile"
                   >
-                    {digit || '4'}
+                    {digit}
                   </motion.div>
                 ))}
               </div>
@@ -306,7 +314,7 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
 
           {/* PHASE 3: PARTICLE BURST + GREEN CHECK CUBE */}
           {phase === 'burst_particles' && (
-            <div className="relative w-44 h-44 flex items-center justify-center">
+            <motion.div key="otp-burst" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.28 }} className="relative w-44 h-44 flex items-center justify-center">
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 {[
                   { x: -58, y: -48, size: 'w-3 h-3', rotate: 45, delay: 0 },
@@ -349,17 +357,18 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
                 <motion.div
                   initial={{ pathLength: 0, scale: 0.5 }}
                   animate={{ pathLength: 1, scale: 1 }}
-                  transition={{ duration: 0.3, delay: 0.1 }}
+                  transition={{ duration: 0.48, delay: 0.14 }}
                 >
                   <Check size={32} strokeWidth={3.5} />
                 </motion.div>
               </motion.div>
-            </div>
+            </motion.div>
           )}
 
           {/* PHASE 4: VERIFIED SUCCESS SCREEN */}
           {phase === 'verified_screen' && (
             <motion.div
+              key="otp-success"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.3 }}
@@ -380,6 +389,7 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
               </motion.div>
             </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </div>
 

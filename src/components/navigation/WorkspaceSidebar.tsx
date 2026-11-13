@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { TabType } from '../../types';
 import { CURRENT_USER } from '../../data/mockData';
 import { 
@@ -47,6 +47,14 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   isOpenMobile = false,
   onCloseMobile,
 }) => {
+  const [accountUser, setAccountUser] = useState<{ name: string; avatar_url?: string | null } | null>(null);
+  useEffect(() => {
+    const update = (event: Event) => setAccountUser((event as CustomEvent<{ name: string; avatar_url?: string | null }>).detail);
+    window.addEventListener('viola:workspace-user', update);
+    return () => window.removeEventListener('viola:workspace-user', update);
+  }, []);
+  const profileName = accountUser?.name || CURRENT_USER.displayName;
+  const profileAvatar = accountUser?.avatar_url || CURRENT_USER.avatar;
   const mainNavItems = [
     { 
       id: 'feed' as TabType, 
@@ -246,8 +254,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           >
             <div className="relative shrink-0">
               <img
-                src={CURRENT_USER.avatar}
-                alt={CURRENT_USER.displayName}
+                src={profileAvatar}
+                alt={profileName}
                 className="w-9 h-9 rounded-xl object-cover border border-zinc-200 dark:border-white/10"
               />
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0d0d0d)]" />
@@ -255,7 +263,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 
             <div className="min-w-0">
               <div className="font-bold text-xs text-zinc-950 dark:text-white truncate">
-                {CURRENT_USER.displayName}
+                {profileName}
               </div>
               <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate" data-ui-copy="copy-2fd81b6845bc">
                 Creative Director · Viola
