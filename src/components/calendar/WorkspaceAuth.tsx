@@ -47,7 +47,7 @@ async function connectWorkspaceAIOnce() {
 }
 
 export function WorkspaceAuth({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<{ name: string; avatar_url?: string | null } | null>(null);
+  const [user, setUser] = useState<{ id: number; name: string; avatar_url?: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -108,7 +108,14 @@ export function WorkspaceAuth({ children }: { children: React.ReactNode }) {
         const { csrfToken } = await fetch('/api/auth/csrf').then(r => r.json());
         await fetch('/api/auth/signout', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Auth-Return-Redirect': '1' }, body: new URLSearchParams({ csrfToken, callbackUrl: window.location.origin, json: 'true' }) });
       } catch { /* Calendar logout must also work when the AI service is offline. */ }
-      try { await workspaceRequest('logout', {}); setUser(null); }
+      try {
+        const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined;
+        const subscription = await registration?.pushManager?.getSubscription().catch(() => null);
+        await workspaceRequest('logout', { pushEndpoint: subscription?.endpoint });
+        window.dispatchEvent(new Event('viola:workspace-signed-out'));
+        setUser(null);
+        void subscription?.unsubscribe().catch(() => {});
+      }
       catch (e) { setError(e instanceof Error ? e.message : 'Sign out failed.'); }
       finally { setLoading(false); }
     };

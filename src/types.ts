@@ -1,4 +1,4 @@
-export type TabType = 'feed' | 'viola' | 'logo-brief' | 'social-brief' | 'google-maps-review' | 'branding-presentation' | 'monthly-report' | 'bio-link' | 'font-studio' | 'ai' | 'assets' | 'profile' | 'inspiration' | 'calendar' | 'production' | 'activity-log' | 'telegram-settings' | 'users' | 'roles' | 'calendar-settings';
+export type TabType = 'feed' | 'viola' | 'logo-brief' | 'social-brief' | 'google-maps-review' | 'branding-presentation' | 'monthly-report' | 'bio-link' | 'font-studio' | 'ai' | 'assets' | 'profile' | 'inspiration' | 'calendar' | 'production' | 'activity-log' | 'telegram-settings' | 'users' | 'roles' | 'calendar-settings' | 'notifications-dashboard';
 
 export type ParticipantRole = 'Founder' | 'Creative Director' | 'Lead Designer' | 'Agency Partner' | 'Client Partner' | 'Brand Manager' | 'Strategist' | 'owner' | 'admin' | 'member';
 
@@ -208,6 +208,7 @@ export interface ViolaNotification {
   description?: string;
   createdAt: string;
   readAt?: string | null;
+  sound?: import('./notifications/sounds').NotificationSound;
   kind: 'message' | 'approval' | 'calendar' | 'file' | 'system';
   isRead?: boolean;
   actionUrl?: string;

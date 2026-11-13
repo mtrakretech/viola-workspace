@@ -31,6 +31,7 @@ import {
   History,
   ShieldCheck,
   Settings,
+  Bell,
 } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
@@ -57,6 +58,7 @@ interface ViolaAgencyViewProps {
   onOpenBrandingPresentation: () => void;
   onOpenMonthlyReport: () => void;
   onOpenFontStudio: () => void;
+  onOpenNotificationsDashboard: () => void;
 }
 
 type StudioToolId = 'font-name' | 'post-analysis' | 'google-maps-review' | 'social-media-brief' | 'logo-branding-brief' | 'monthly-report' | 'brand-presentation' | 'password-manager';
@@ -188,6 +190,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenBrandingPresentation,
   onOpenMonthlyReport,
   onOpenFontStudio,
+  onOpenNotificationsDashboard,
 }) => {
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
   const [canViewUsers, setCanViewUsers] = useState(false);
@@ -248,6 +251,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   // Job application toast
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
+    ...(canViewActivityLog ? [{ title: 'Notifications', description: 'Workspace announcements', count: 'Delivery dashboard', icon: Bell, onClick: onOpenNotificationsDashboard }] : []),
     { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },

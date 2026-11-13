@@ -24,7 +24,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "dev:calendar": "cd clients__calendar/cc_mtr_1 && ../../.local-runtime/php/php -d upload_max_filesize=50M -d post_max_size=210M -d max_file_uploads=50 -S 127.0.0.1:3002 ../../scripts/calendar-router.php"
+    "dev:calendar": "cd clients__calendar/cc_mtr_1 && ../../.local-runtime/php/php -d upload_max_filesize=50M -d post_max_size=210M -d max_file_uploads=50 -S 127.0.0.1:3002 ../../scripts/calendar-router.php",
+    "dev:workspace-push": "cd clients__calendar/cc_mtr_1 && ../../.local-runtime/php/php artisan queue:work workspace-push --queue=workspace-push --sleep=1 --timeout=25"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

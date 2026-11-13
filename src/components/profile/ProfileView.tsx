@@ -1,3 +1,4 @@
+import { DeviceAlerts } from '../overlays/DeviceAlerts';
 import { lazy, Suspense } from 'react';
 const SectionAppearanceEditor = lazy(() => import('../branding/SectionAppearanceEditor').then(module => ({default:module.SectionAppearanceEditor})));
 import { BannerCrop } from './BannerCrop';
@@ -179,15 +180,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const [language, setLanguage] = useState<'en' | 'ku_sorani' | 'ku_badini' | 'ar'>('en');
 
-  // Notifications toggles
-  const [notifications, setNotifications] = useState({
-    clientUpdates: true,
-    calendar: true,
-    contentReviews: true,
-    assignments: true,
-    announcements: true,
-  });
-
   // Privacy toggles
   const [privacy, setPrivacy] = useState({
     profileVisibility: 'studio', // 'studio' | 'contacts'
@@ -357,9 +349,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setTimeout(() => setCacheToast(false), 3500);
   };
 
-  // Count active notifications
-  const activeNotificationCount = Object.values(notifications).filter(Boolean).length;
-
   return (
     <div className="flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
       {/* Hidden file inputs for avatar upload */}
@@ -431,7 +420,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
               {activeSubScreen === 'appearance' && <span data-ui-copy="copy-c56220cbbb48">{"Customize theme & visual display mode"}</span>}
               {activeSubScreen === 'language' && <span data-ui-copy="copy-4000af47437a">{"Select your preferred studio interface language"}</span>}
-              {activeSubScreen === 'notifications' && <span data-ui-copy="copy-79ada28a6409">{"Configure alerts for briefs & deadlines"}</span>}
+              {activeSubScreen === 'notifications' && <span data-ui-copy="copy-79ada28a6409">{"Manage announcement alerts on this device"}</span>}
               {activeSubScreen === 'security' && <span data-ui-copy="copy-825677c39afd">{"Manage passwords, active sessions & node encryption"}</span>}
               {activeSubScreen === 'change-password' && <span data-ui-copy="copy-5e782f20337a">{"Update your account access credentials"}</span>}
               {activeSubScreen === 'privacy' && <span data-ui-copy="copy-351876da015c">{"Control online presence and read receipt visibility"}</span>}
@@ -549,13 +538,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-410d87c24823">Notifications</h4>
-                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-a2b004317748">Calendar deadlines & agency dispatches</p>
+                      <p className="text-[11px] text-zinc-500" data-ui-copy="copy-a2b004317748">Workspace inbox and device alerts</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-mono font-bold">
-                      {activeNotificationCount}<span data-ui-copy="copy-ccddfeffdc63">Active
-                    </span></span>
                     <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
@@ -913,77 +899,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {activeSubScreen === 'notifications' && (
           <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-5">
-              <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-b5c17b7d6479">
-                  Notification Delivery Settings
-                </h3>
-                <p className="text-xs text-zinc-500" data-ui-copy="copy-ff93eff83470">
-                  Control push notifications and alert sounds across your active devices.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {[
-                  {
-                    key: 'clientUpdates' as const,
-                    title: 'Client Updates & Directives',
-                    desc: 'Brand brief approvals, client comments, and review notes',
-                  },
-                  {
-                    key: 'calendar' as const,
-                    title: 'Calendar & Production Deadlines',
-                    desc: 'Shooting schedules, reel deliverables & milestone countdowns',
-                  },
-                  {
-                    key: 'contentReviews' as const,
-                    title: 'Content Reviews & Approvals',
-                    desc: 'Key art reviews, caption edits, and media revisions',
-                  },
-                  {
-                    key: 'assignments' as const,
-                    title: 'Task & Role Assignments',
-                    desc: 'When assigned to new client campaigns or retainers',
-                  },
-                  {
-                    key: 'announcements' as const,
-                    title: 'Agency Announcements & Dispatches',
-                    desc: 'Viola Erbil HQ broadcast alerts and studio releases',
-                  },
-                ].map((item) => {
-                  const isChecked = notifications[item.key];
-                  return (
-                    <div
-                      key={item.key}
-                      className="p-3.5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-zinc-50/50 dark:bg-zinc-900/40 flex items-center justify-between gap-4"
-                    >
-                      <div className="space-y-0.5">
-                        <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-label={item.title}>{item.title}</h4>
-                        <p className="text-[11px] text-zinc-500 leading-relaxed">{item.desc}</p>
-                      </div>
-
-                      {/* Native Style Switch */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNotifications((prev) => ({ ...prev, [item.key]: !prev[item.key] }));
-                        }}
-                        className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 cursor-pointer p-0.5 ${
-                          isChecked ? 'bg-amber-500' : 'bg-zinc-300 dark:bg-zinc-700'
-                        }`}
-                        aria-label={item.title}
-                      >
-                        <span
-                          className={`block w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
-                            isChecked ? 'translate-x-5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <DeviceAlerts />
           </div>
         )}
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { DeviceAlerts } from './DeviceAlerts';
 import { ViolaNotification } from '../../types';
 import { 
   X, 
@@ -6,12 +7,13 @@ import {
   MessageSquare, 
   CalendarDays, 
   Megaphone, 
-  CheckCheck, 
-  Check 
+  CheckCheck,
 } from 'lucide-react';
 
 interface NotificationCenterModalProps {
   notifications: ViolaNotification[];
+  unreadCount: number;
+  error?: string;
   onClose: () => void;
   onMarkAllRead: () => void;
   onSelectNotification: (notif: ViolaNotification) => void;
@@ -19,12 +21,12 @@ interface NotificationCenterModalProps {
 
 export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = ({
   notifications,
+  unreadCount,
+  error,
   onClose,
   onMarkAllRead,
   onSelectNotification,
 }) => {
-  const unreadCount = notifications.filter((n) => !n.readAt).length;
-
   const getIcon = (kind: ViolaNotification['kind']) => {
     switch (kind) {
       case 'message':
@@ -39,7 +41,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   };
 
   return (
-    <div data-appearance-shell="notifications" className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4">
+    <div data-appearance-shell="notifications" role="dialog" aria-modal="true" aria-label="Agency notices" className="fixed inset-0 bg-black/80 backdrop-blur-md z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4">
       <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
         {/* Header */}
         <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50/50 dark:bg-transparent">
@@ -65,7 +67,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               </button>
             )}
             <button
-              onClick={onClose}
+              type="button" aria-label="Close notifications" onClick={onClose}
               className="p-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
             >
               <X size={16} />
@@ -75,6 +77,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
         {/* Notices List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+          <DeviceAlerts />
+          {error && <p role="alert" className="text-xs text-rose-600 dark:text-rose-300">{error}</p>}
           {notifications.length === 0 ? (
             <div className="py-16 text-center text-zinc-400 dark:text-zinc-500 text-xs" data-ui-copy="copy-a46dff6471cf">
               No recent notifications.
@@ -84,10 +88,10 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               const isRead = !!n.readAt;
 
               return (
-                <div
+                <button type="button"
                   key={n.id}
                   onClick={() => onSelectNotification(n)}
-                  className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
+                  className={`w-full text-left p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
                     isRead 
                       ? 'bg-zinc-50 dark:bg-zinc-900/40 border-zinc-200/70 dark:border-zinc-800/80 opacity-75' 
                       : 'bg-white dark:bg-zinc-900 border-[var(--workspace-primary,#f4e8be)]/60 dark:border-[var(--workspace-primary,#f4e8be)]/40 shadow-sm'
@@ -99,17 +103,17 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
-                      <h4 className="font-bold text-xs text-zinc-900 dark:text-white truncate">{n.title}</h4>
+                      <h4 className="font-bold text-xs text-zinc-900 dark:text-white break-words">{n.title}</h4>
                       {!isRead && (
                         <span className="w-2 h-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] shrink-0 ring-1 ring-amber-400" />
                       )}
                     </div>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">{n.body}</p>
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed whitespace-pre-wrap break-words">{n.body}</p>
                     <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 mt-1.5 block">
                       {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
-                </div>
+                </button>
               );
             })
           )}

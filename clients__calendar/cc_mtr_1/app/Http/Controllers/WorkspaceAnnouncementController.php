@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Jobs\DeliverWorkspaceWebPush;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
+
+class WorkspaceAnnouncementController extends Controller
+{
+    public function campaigns(Request $request)
+    {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        $items = DB::table('workspace_announcements')->orderByDesc('id')->limit(100)
+            ->get(['id', 'title', 'body', 'audience', 'sound', 'recipient_count', 'created_at'])
+            ->map(fn ($item) => $this->formatDates($item));
+        return response()->json(['items' => $items])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    public function index(Request $request)
+    {
+        abort_unless($request->user()->is_active, 403);
+        $recipients = DB::table('workspace_announcement_recipients as recipients')->where('recipients.user_id', $request->user()->id);
+        $items = (clone $recipients)
+            ->join('workspace_announcements as announcements', 'announcements.id', '=', 'recipients.announcement_id')
+            ->orderByDesc('announcements.id')
+            ->limit(100)
+            ->get(['announcements.id', 'announcements.title', 'announcements.body', 'announcements.sound', 'announcements.created_at', 'recipients.read_at'])
+            ->map(fn ($item) => $this->formatDates($item));
+        return response()->json(['items' => $items, 'unreadCount' => $recipients->whereNull('read_at')->count()])->header('Cache-Control', 'no-store');
+    }
+
+    public function markRead(Request $request)
+    {
+        $data = $request->validate(['id' => ['required', 'integer', 'min:1']]);
+        DB::table('workspace_announcement_recipients')
+            ->where('announcement_id', $data['id'])->where('user_id', $request->user()->id)
+            ->whereNull('read_at')->update(['read_at' => now(), 'updated_at' => now()]);
+        return response()->json(['ok' => true]);
+    }
+
+    public function markAllRead(Request $request)
+    {
+        DB::table('workspace_announcement_recipients')->where('user_id', $request->user()->id)
+            ->whereNull('read_at')->update(['read_at' => now(), 'updated_at' => now()]);
+        return response()->json(['ok' => true]);
+    }
+
+    public function send(Request $request)
+    {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'message' => ['required', 'string', 'max:2000'],
+            'audience' => ['required', 'in:everyone,employees,clients'],
+            'sound' => ['sometimes', 'required', 'in:chime,bell,ping,silent'],
+            'requestId' => ['required', 'uuid'],
+        ]);
+
+        $query = User::query()->where('is_active', true);
+        if ($data['audience'] === 'clients') {
+            $query->whereHas('roles', fn ($roles) => $roles->where('slug', 'client'));
+        } elseif ($data['audience'] === 'employees') {
+            $query->whereDoesntHave('roles', fn ($roles) => $roles->where('slug', 'client'));
+        }
+
+        $result = DB::transaction(function () use ($request, $data, $query) {
+            $userId = $request->user()->id;
+            // Serialize retries from the same sender and keep the inbox and queued pushes atomic.
+            DB::table('users')->where('id', $userId)->lockForUpdate()->first(['id']);
+            $existing = DB::table('workspace_announcements')->where('created_by', $userId)->where('request_id', $data['requestId'])->first();
+            if ($existing) {
+                return ['id' => $existing->id, 'recipientCount' => $existing->recipient_count];
+            }
+
+            $recipients = $query->pluck('id');
+            abort_if($recipients->isEmpty(), 422, 'There are no active users in this audience.');
+            $id = DB::table('workspace_announcements')->insertGetId([
+                'created_by' => $userId,
+                'request_id' => $data['requestId'],
+                'title' => trim($data['title']),
+                'body' => trim($data['message']),
+                'audience' => $data['audience'],
+                'sound' => $data['sound'] ?? 'silent',
+                'recipient_count' => $recipients->count(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $now = now();
+            foreach ($recipients->chunk(500) as $chunk) {
+                DB::table('workspace_announcement_recipients')->insert($chunk->map(fn ($userId) => [
+                    'announcement_id' => $id, 'user_id' => $userId, 'delivered_at' => $now,
+                    'created_at' => $now, 'updated_at' => $now,
+                ])->all());
+            }
+            $deviceCount = 0;
+            if (DB::table('workspace_push_keys')->where('id', 1)->exists()) {
+                DB::table('workspace_push_subscriptions as devices')
+                    ->join('workspace_announcement_recipients as recipients', 'recipients.user_id', '=', 'devices.user_id')
+                    ->where('recipients.announcement_id', $id)
+                    ->select(['devices.id', 'devices.user_id'])
+                    ->chunkById(500, function ($devices) use ($id, &$deviceCount) {
+                        foreach ($devices as $device) {
+                            Bus::dispatch(new DeliverWorkspaceWebPush($device->id, $device->user_id, $id));
+                            $deviceCount++;
+                        }
+                    }, 'devices.id', 'id');
+            }
+            return ['id' => $id, 'recipientCount' => $recipients->count(), 'queuedDevices' => $deviceCount];
+        });
+
+        return response()->json(['ok' => true] + $result);
+    }
+
+    private function formatDates(object $item): object
+    {
+        $item->created_at = Carbon::parse($item->created_at)->toIso8601String();
+        if (isset($item->read_at)) {
+            $item->read_at = Carbon::parse($item->read_at)->toIso8601String();
+        }
+        return $item;
+    }
+}

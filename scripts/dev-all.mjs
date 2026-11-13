@@ -112,6 +112,14 @@ try {
     try { await start(service); } catch (error) { failures.push(service.name); console.error(error.message); }
   }
   if (failures.length) throw new Error('Unavailable services: ' + failures.join(', ') + '. Healthy services remain running.');
+  const queue = spawn('npm', ['run', 'dev:workspace-push'], { cwd: root, detached: true, stdio: ['ignore', 'inherit', 'inherit'] });
+  children.set('Workspace Push', queue);
+  queue.on('error', error => { console.error('[Workspace Push]', error.message); });
+  queue.on('exit', () => {
+    children.delete('Workspace Push');
+    if (!stopping) console.error('[Workspace Push] Worker stopped. Restart it with npm run dev:workspace-push.');
+    else if (!children.size) process.exit(process.exitCode || 0);
+  });
   console.log('\nAll services are ready. Open http://localhost:3000/ (Ctrl+C stops services started here).');
 } catch (error) {
   console.error(`\nStartup failed: ${error.message}`);

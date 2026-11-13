@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import {defineConfig} from 'vite';
-import { createReadStream, realpathSync, statSync } from 'node:fs';
+import { createReadStream, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 export default defineConfig(() => {
@@ -47,6 +47,10 @@ export default defineConfig(() => {
       },
     },
     server: {
+      https: process.env.VIOLA_LAN_TLS_CERT && process.env.VIOLA_LAN_TLS_KEY ? {
+        cert: readFileSync(process.env.VIOLA_LAN_TLS_CERT),
+        key: readFileSync(process.env.VIOLA_LAN_TLS_KEY),
+      } : undefined,
       // Serve the embedded AI app through the workspace origin in local development.
       // Next.js owns these routes; the workspace itself is a single-page Vite app.
       proxy: { '/clients-calendar': { target: 'http://127.0.0.1:3002' }, '/logo-brief': { target: 'http://127.0.0.1:3003', rewrite: (path) => path.replace(/^\/logo-brief/, '') }, '/branding-presentation': { target: 'http://127.0.0.1:3004', rewrite: (path) => path.replace(/^\/branding-presentation/, '') || '/' }, '/monthly-report': { target: 'http://127.0.0.1:3005', rewrite: (path) => path.replace(/^\/monthly-report/, '') || '/' }, '/flux': { target: 'http://127.0.0.1:3002' }, '/livewire': { target: 'http://127.0.0.1:3002' }, ...Object.fromEntries(

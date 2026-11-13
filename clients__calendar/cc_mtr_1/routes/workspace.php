@@ -53,6 +53,11 @@ Route::post('/workspace/login', function (LoginRequest $request) {
 })->middleware('throttle:60,1');
 
 Route::post('/workspace/logout', function (Request $request) {
+    $data = $request->validate(['pushEndpoint' => ['nullable', 'string', 'max:2048']]);
+    if ($request->user() && !empty($data['pushEndpoint'])) {
+        \Illuminate\Support\Facades\DB::table('workspace_push_subscriptions')
+            ->where('user_id', $request->user()->id)->where('endpoint_hash', hash('sha256', $data['pushEndpoint']))->delete();
+    }
     Auth::guard('web')->logout();
     $request->session()->invalidate();
     $request->session()->regenerateToken();
@@ -73,6 +78,17 @@ Route::post('/workspace/pending-avatar', function (Request $request) {
 })->middleware('throttle:20,10');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/workspace/notifications/inbox', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'index'])->middleware('throttle:120,1,workspace-inbox:');
+    Route::post('/workspace/notifications/read', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'markRead']);
+    Route::post('/workspace/notifications/read-all', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'markAllRead']);
+    Route::get('/workspace/notifications/campaigns', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'campaigns']);
+    Route::post('/workspace/notifications/send', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'send'])->middleware('throttle:10,1,workspace-send:');
+    Route::get('/workspace/notifications/push', [\App\Http\Controllers\WorkspacePushController::class, 'config']);
+    Route::post('/workspace/notifications/push/status', [\App\Http\Controllers\WorkspacePushController::class, 'status'])->middleware('throttle:60,1,workspace-push-status:');
+    Route::post('/workspace/notifications/push/subscribe', [\App\Http\Controllers\WorkspacePushController::class, 'subscribe'])->middleware('throttle:20,1,workspace-push-subscribe:');
+    Route::post('/workspace/notifications/push/unsubscribe', [\App\Http\Controllers\WorkspacePushController::class, 'unsubscribe']);
+    Route::post('/workspace/notifications/push/test', [\App\Http\Controllers\WorkspacePushController::class, 'test'])->middleware('throttle:3,1,workspace-push-test:');
+
     Route::get('/workspace/clients', function (Request $request) {
         $user = $request->user();
         abort_unless($user->is_active && ($user->isSuperAdmin() || in_array('view-clients', $user->getAllPermissions())), 403);

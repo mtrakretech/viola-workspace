@@ -33,6 +33,22 @@ Calendar tests: from `clients__calendar/cc_mtr_1`, run `../../.local-runtime/php
 
 The local database's Telegram enabled flag is off. `TELEGRAM_NETWORK_ENABLED=false` also blocks outbound requests to Telegram even if settings are toggled on. Restored queue/delivery history remains in place. Before any future enablement, review pending deliveries and recipients so historical queued messages cannot unexpectedly send.
 
+## Workspace announcements
+
+Super admins can send announcements from Tools → Notifications. All active accounts in the selected audience get an inbox entry. Open workspace tabs refresh on push, focus, and every 15 seconds. Background Web Push is delivered to each subscribed device independently. Users can enable, test, or turn off device alerts from the bell or Profile → Notifications. On iOS and iPadOS, open the installed Home Screen app before enabling alerts.
+
+For an existing workspace deployment:
+
+1. Install the locked Calendar Composer dependencies and apply the migrations with `php artisan migrate --force` from `clients__calendar/cc_mtr_1`.
+2. Run `php artisan workspace:push-setup https://YOUR-WORKSPACE-HOST` once. The command preserves existing keys. Preserve the Calendar database and Laravel application key across deployments so existing subscriptions remain usable.
+3. Build with `npm run build:web` from the workspace root. Serve the built app at its existing HTTPS origin, including `/service-worker.js` as JavaScript and `/manifest.webmanifest` as a manifest. Serve the worker with revalidation so installed apps can pick up changes. Keep the Calendar API on the same origin at `/clients-calendar`.
+4. Run `php artisan queue:work workspace-push --queue=workspace-push --sleep=1 --timeout=25` as a supervised process. If the host uses `php artisan schedule:run` each minute, the configured scheduler also drains the dedicated push queue. Allow HTTPS egress to the supported browser push providers (Apple, Google, Mozilla, Microsoft). Queue jobs retry transient failures and remove expired subscriptions. A queued push means it is awaiting delivery, and device permissions and OS settings control lock-screen display.
+5. From the live HTTPS site, enable device alerts on a phone and use **Send test alert**. Lock the phone before the test arrives. Also verify the bell and the on-screen banner from an open session. Previously sent announcements remain in the inbox; opting in does not broadcast old announcements again.
+
+For local development, `npm run dev` starts the push worker. For an already running stack, start it separately with `npm run dev:workspace-push`. Desktop browsers can use `localhost`; a separate phone needs a reachable HTTPS origin.
+
+For a private Wi-Fi test, use a certificate trusted by the phone with the Mac's LAN IP in its SAN. Run a separate Vite listener with `VIOLA_LAN_TLS_CERT=/path/to/server.pem VIOLA_LAN_TLS_KEY=/path/to/server.key npm exec -- vite --host LAN_IP --port 3443 --strictPort`. It uses the same Calendar database and services as the local HTTP workspace. Reinstall the Home Screen app from the HTTPS address; changing the scheme or port creates a different browser origin. Keep the Mac, local services, and push worker running. For everyday access across networks, deploy to a stable HTTPS hostname with a publicly trusted certificate.
+
 ## Production hosting
 
 GitHub contains source code only; it is not a running deployment. Credentials, dumps, uploads, archives, and local runtimes are excluded from Git.
