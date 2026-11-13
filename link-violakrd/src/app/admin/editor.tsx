@@ -1,4 +1,5 @@
 "use client";
+import { bioPath } from "@/lib/base-path";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -52,7 +53,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
       if (version !== revision.current) return;
       setSaveState("Saving changes…");
       try {
-        const res = await fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(snapshot) });
+        const res = await fetch(bioPath("/api/profile"), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(snapshot) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Unable to save changes.");
         if (version === revision.current) {
@@ -93,7 +94,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
     void (async () => {
       try {
         const form = new FormData(); form.set("file", file);
-        const response = await fetch("/api/admin/assets", { method: "POST", body: form });
+        const response = await fetch(bioPath("/api/admin/assets"), { method: "POST", body: form });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Upload failed.");
         apply(result.src);
@@ -198,7 +199,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
                 <div><strong data-ui-copy="copy-f6b893e9bddb">Live preview</strong><small data-ui-copy="copy-32b4ef74ea89">Updates after each save</small></div>
                 <span className="preview-live"><i /><span data-ui-copy="copy-08821b1ba025">LIVE</span></span>
               </div>
-              <div className="preview-frame"><iframe key={previewKey} src="/" title="Live profile preview" data-ui-title="copy-a6b44160057d" /></div>
+              <div className="preview-frame"><iframe key={previewKey} src={bioPath("/")} title="Live profile preview" data-ui-title="copy-a6b44160057d" /></div>
               <Link className="preview-open" href="/" target="_blank">Open public profile <span data-ui-copy="copy-625b6ec24ba6">↗</span></Link>
             </div>
             <div className="quick-tip">

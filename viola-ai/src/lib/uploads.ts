@@ -1,3 +1,4 @@
+import { attachmentPath } from '@/lib/attachment-path';
 import crypto from 'crypto';
 import path from 'path';
 import sharp from 'sharp';
@@ -10,11 +11,6 @@ import { createCanvas } from '@napi-rs/canvas';
 export const DEFAULT_MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
 export const MAX_IMAGE_PIXELS = 40_000_000;
 export const UPLOAD_PROCESSING_ERROR = '[Viola: text extraction failed]';
-const configuredUploadRoot = process.env.VIOLA_AI_UPLOAD_DIR;
-if (configuredUploadRoot && !path.isAbsolute(configuredUploadRoot)) {
-  throw new Error('VIOLA_AI_UPLOAD_DIR must be an absolute path.');
-}
-const uploadRoot = configuredUploadRoot || path.join(process.cwd(), 'private-uploads');
 const MAX_OCR_TEXT_CHARS = 100_000;
 const MAX_PDF_OCR_PAGES = 5;
 const ocrLanguagePath = process.env.OCR_LANG_PATH || path.join(process.cwd(), 'ocr-data');
@@ -79,7 +75,7 @@ export async function storeUpload(userId: string, file: File, settings: UploadSe
   }
   const extension = isPdf ? '.pdf' : declaredType === 'image/png' ? '.png' : declaredType === 'image/gif' ? '.gif' : declaredType === 'image/webp' ? '.webp' : declaredType === 'image/jpeg' ? '.jpg' : '.txt';
   const relativePath = path.posix.join(userId, `${crypto.randomUUID()}${extension}`);
-  const destination = path.join(uploadRoot, relativePath);
+  const destination = attachmentPath(relativePath);
   await mkdir(path.dirname(destination), { recursive: true });
   await writeFile(destination, buffer, { flag: 'wx' });
   try {
@@ -110,6 +106,6 @@ async function extractPdfText(buffer: Buffer) {
 }
 
 export async function processStoredUpload(relativePath: string, mimeType: string) {
-  const buffer = await readFile(path.join(uploadRoot, relativePath));
+  const buffer = await readFile(attachmentPath(relativePath));
   return mimeType === 'application/pdf' ? extractPdfText(buffer) : extractImageText(buffer);
 }

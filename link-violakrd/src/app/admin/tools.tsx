@@ -1,4 +1,5 @@
 "use client";
+import { bioPath } from "@/lib/base-path";
 import { confirmReplace } from "./confirmReplace";
 import { useState } from "react";
 import type { Profile } from "@/lib/defaults";
@@ -7,9 +8,9 @@ export default function Tools({ profile, replace }: { profile: Profile; replace:
   const [message, setMessage] = useState("");
   async function action(action: string) {
     try {
-      const r = await fetch("/api/admin/security", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, password, newPassword }) });
+      const r = await fetch(bioPath("/api/admin/security"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, password, newPassword }) });
       const data = await r.json(); if (!r.ok) throw new Error(data.error);
-      if (data.signInAgain) location.href = "/admin/login";
+      if (data.signInAgain) location.href = bioPath("/admin/login");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Request failed"); }
   }
   function download() {

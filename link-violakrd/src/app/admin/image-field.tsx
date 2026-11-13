@@ -1,4 +1,5 @@
 "use client";
+import { bioMedia } from "@/lib/base-path";
 
 import { useState } from "react";
 import { fileTypesNote, imageAccept } from "@/lib/defaults";
@@ -78,7 +79,7 @@ export function ImageField({
       <div className="image-field-body">
         <div className={`image-preview image-preview-${previewShape}`}>
           {value
-            ? <img src={value} alt="" onError={event => { event.currentTarget.style.opacity = "0.25"; }} />
+            ? <img src={bioMedia(value)} alt="" onError={event => { event.currentTarget.style.opacity = "0.25"; }} />
             : <span aria-hidden="true" data-ui-copy="copy-3f6cd223be47">?</span>}
         </div>
         <div className="image-field-controls">

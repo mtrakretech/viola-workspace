@@ -1,4 +1,5 @@
 "use client";
+import { bioPath } from "@/lib/base-path";
 
 import type { Link as ProfileLink, Profile } from "@/lib/defaults";
 import { buildLinkUrl, describeLink, linkKindMeta, linkKinds } from "@/lib/media";
@@ -34,7 +35,7 @@ export function Overview({
 
       <div className="overview-mobile-preview">
         <div className="panel-heading"><div><h2 data-ui-copy="copy-797368ff46b5">Visitor view</h2><p data-ui-copy="copy-e22e53c81056">See what your visitors see.</p></div></div>
-        <div className="preview-frame"><iframe key={previewKey} src="/" title="Live profile preview" data-ui-title="copy-0fe09fdf9479" /></div>
+        <div className="preview-frame"><iframe key={previewKey} src={bioPath("/")} title="Live profile preview" data-ui-title="copy-0fe09fdf9479" /></div>
       </div>
     </>
   );

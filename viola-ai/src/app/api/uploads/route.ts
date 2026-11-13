@@ -1,9 +1,9 @@
+import { attachmentPath } from '@/lib/attachment-path';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { getUploadSettings, storeUpload, processStoredUpload, UPLOAD_PROCESSING_ERROR } from '@/lib/uploads';
 import { unlink } from 'fs/promises';
-import path from 'path';
 
 export const runtime = 'nodejs';
 
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const attachment = await prisma.attachment.create({
       data: { conversationId, userId: user.id, originalName: file.name.slice(0, 191), storagePath: stored.relativePath, mimeType: stored.mimeType, sizeBytes: file.size, width: stored.width, height: stored.height, extractedText: stored.extractedText },
       select: { id: true, originalName: true, mimeType: true, sizeBytes: true, width: true, height: true, createdAt: true },
-    }).catch(async error => { await unlink(path.join(process.cwd(), 'private-uploads', stored.relativePath)).catch(() => {}); throw error; });
+    }).catch(async error => { await unlink(attachmentPath(stored.relativePath)).catch(() => {}); throw error; });
     const processing = stored.extractedText === undefined;
     if (processing) setImmediate(() => processStoredUpload(stored.relativePath, stored.isPdf ? 'application/pdf' : 'image/*').then((extractedText) => prisma.attachment.update({ where: { id: attachment.id }, data: { extractedText } })).catch(() => prisma.attachment.update({ where: { id: attachment.id }, data: { extractedText: UPLOAD_PROCESSING_ERROR } }).catch(() => {})));
     return NextResponse.json({ attachment: { ...attachment, processing } }, { status: 201 });

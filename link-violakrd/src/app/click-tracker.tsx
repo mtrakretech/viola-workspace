@@ -1,4 +1,5 @@
 "use client";
+import { bioPath } from "@/lib/base-path";
 
 import { useEffect } from "react";
 
@@ -17,9 +18,9 @@ export default function ClickTracker({ linkCount }: { linkCount: number }) {
       const body = JSON.stringify({ key });
       try {
         if (navigator.sendBeacon) {
-          navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
+          navigator.sendBeacon(bioPath("/api/track"), new Blob([body], { type: "application/json" }));
         } else {
-          void fetch("/api/track", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+          void fetch(bioPath("/api/track"), { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => undefined);
         }
       } catch {
         /* ignore */

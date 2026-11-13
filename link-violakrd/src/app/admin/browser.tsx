@@ -1,4 +1,5 @@
 "use client";
+import { bioMedia } from "@/lib/base-path";
 
 import { shareImageWarning } from "@/lib/media";
 import { initial, type Profile } from "@/lib/defaults";
@@ -90,7 +91,7 @@ export default function BrowserSettings({
           <p>{profile.seo.description || <span data-ui-copy="copy-a0e8fc7ab9df">{"Your page description will appear here."}</span>}</p>
           {profile.seo.image && (
             <div className="search-preview-image">
-              <img src={profile.seo.image} alt="" onError={event => { event.currentTarget.parentElement!.classList.add("broken"); }} />
+              <img src={bioMedia(profile.seo.image)} alt="" onError={event => { event.currentTarget.parentElement!.classList.add("broken"); }} />
               <span data-ui-copy="copy-bcf7bb778d2b">How your link looks when shared</span>
             </div>
           )}

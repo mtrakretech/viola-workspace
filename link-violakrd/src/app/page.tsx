@@ -1,3 +1,4 @@
+import { bioPath, bioMedia } from "@/lib/base-path";
 import { getProfile, safeImageSource, type Profile } from "@/lib/profile";
 import { isRasterImage } from "@/lib/media";
 import { textElements, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
@@ -15,11 +16,11 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getProfile();
-  const favicon = safeImageSource(p.seo.favicon, 300);
+  const favicon = bioMedia(safeImageSource(p.seo.favicon, 300));
   // An image the admin set still wins, but only if social apps can render it.
   // An SVG or WebP would otherwise publish a preview with no picture at all,
   // so anything unrenderable falls back to the card generated from the profile.
-  const ogImage = isRasterImage(p.seo.image) ? safeImageSource(p.seo.image) : "";
+  const ogImage = isRasterImage(p.seo.image) ? bioMedia(safeImageSource(p.seo.image)) : "";
   const faviconIsRaster = /\.(png|jpe?g|jfif|webp)$/i.test(favicon);
   // Falling back to the profile means an empty SEO block can never publish a
   // blank title, and can never fall through to a placeholder brand name.
@@ -40,13 +41,13 @@ export async function generateMetadata(): Promise<Metadata> {
         ? { images: [{ url: ogImage, alt: seoTitle, width: 1200, height: 630 }] }
         // No usable upload: let the generated opengraph-image render instead, so
         // previews are correct without the admin hand-making a PNG.
-        : { images: [{ url: "/opengraph-image", alt: seoTitle, width: 1200, height: 630 }] }),
+        : { images: [{ url: bioPath("/opengraph-image"), alt: seoTitle, width: 1200, height: 630 }] }),
     },
     twitter: {
       card: "summary_large_image",
       title: seoTitle,
       description: seoDescription,
-      images: [ogImage || "/opengraph-image"],
+      images: [ogImage || bioPath("/opengraph-image")],
     },
     // The admin's tab icon wins when set. When it is not set these keys are
     // omitted so the generated app/icon.tsx convention supplies the default.
@@ -96,7 +97,7 @@ export default async function Home() {
     const weight = /^(100 900|[1-9]00)$/.test(font.weight) ? font.weight : "400";
     const style = font.style === "italic" ? "italic" : "normal";
     const format = font.format === "ttf" ? "truetype" : font.format === "otf" ? "opentype" : font.format;
-    return [`@font-face{font-family:"${safeFontFamily(font.family)}";src:url("${src}") format("${format}");font-style:${style};font-weight:${weight};font-display:swap}`];
+    return [`@font-face{font-family:"${safeFontFamily(font.family)}";src:url("${bioMedia(src)}") format("${format}");font-style:${style};font-weight:${weight};font-display:swap}`];
   }).join("\n");
 
   /**
@@ -151,7 +152,7 @@ export default async function Home() {
       "@type": "Organization",
       name: p.title,
       description: p.description || undefined,
-      image: p.avatar ? new URL(p.avatar, site).href : undefined,
+      image: p.avatar ? new URL(bioMedia(p.avatar), site).href : undefined,
       ...(sameAs.length ? { sameAs } : {}),
     },
   };
@@ -169,7 +170,7 @@ export default async function Home() {
       </header>
 
       <div className="profile-heading">
-        {p.visibility.avatar && <div className="avatar-frame">{p.avatar ? <img className="avatar" src={p.avatar} alt="" /> : <span className="avatar-letter">{p.title.trim().charAt(0).toUpperCase()}</span>}</div>}
+        {p.visibility.avatar && <div className="avatar-frame">{p.avatar ? <img className="avatar" src={bioMedia(p.avatar)} alt="" /> : <span className="avatar-letter">{p.title.trim().charAt(0).toUpperCase()}</span>}</div>}
         {p.visibility.kicker && p.copy.kicker && <span className="profile-kicker"><span className="status-dot" />{p.copy.kicker}</span>}
         {p.visibility.title && <h1>{p.title}</h1>}
         {p.visibility.bio && p.description && <p>{p.description}</p>}

@@ -11,6 +11,7 @@
  * the one that can be run and verified locally: `npm start`.
  */
 const { createServer } = require("node:http");
+const { timingSafeEqual } = require("node:crypto");
 const next = require("next");
 
 const port = Number(process.env.PORT) || 3000;
@@ -19,9 +20,18 @@ const dev = process.env.NODE_ENV !== "production";
 
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
+const gatewayKey = process.env.VIOLA_GATEWAY_KEY;
+if (gatewayKey && !/^[a-f0-9]{64}$/i.test(gatewayKey)) throw new Error("Invalid Workspace gateway key");
 
 app.prepare().then(() => {
-  createServer((req, res) => handle(req, res)).listen(port, hostname, () => {
+  createServer((req, res) => {
+    const supplied = req.headers["x-viola-workspace-key"];
+    if (gatewayKey && (typeof supplied !== "string" || !/^[a-f0-9]{64}$/i.test(supplied) || !timingSafeEqual(Buffer.from(supplied), Buffer.from(gatewayKey)))) {
+      res.writeHead(404).end();
+      return;
+    }
+    return handle(req, res);
+  }).listen(port, hostname, () => {
     console.log(`> bio-shex ready on http://${hostname}:${port} (dev=${dev})`);
   });
 }).catch(error => {

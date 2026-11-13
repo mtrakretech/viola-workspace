@@ -1,0 +1,121 @@
+'use strict';
+
+const { request: httpsRequest } = require('node:https');
+const { createReadStream } = require('node:fs');
+const { stat } = require('node:fs/promises');
+const path = require('node:path');
+const { pipeline } = require('node:stream/promises');
+
+const hop = new Set(['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'proxy-connection']);
+const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.json':'application/json', '.webmanifest':'application/manifest+json', '.png':'image/png', '.webp':'image/webp', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.ttf':'font/ttf', '.woff2':'font/woff2', '.mp4':'video/mp4' };
+
+function origin(value, label) {
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password || url.href !== url.origin + '/') {
+    throw new Error(label + ' must be an HTTPS origin');
+  }
+  return url.origin;
+}
+
+function headers(source) {
+  const connection = String(source.connection || '').toLowerCase().split(',').map(v => v.trim());
+  return Object.fromEntries(Object.entries(source).filter(([name]) => !hop.has(name) && !connection.includes(name)));
+}
+
+function relay(req, res, backend, route, publicOrigin, secret) {
+  // The destination comes only from deployment configuration; the request can only select a route.
+  const outbound = headers(req.headers);
+  for (const name of Object.keys(outbound)) {
+    if (name === 'host' || name === 'forwarded' || name.startsWith('x-forwarded-') || name.startsWith('x-viola-')) delete outbound[name];
+  }
+  outbound['x-viola-workspace-key'] = secret;
+  outbound['x-forwarded-host'] = new URL(publicOrigin).host;
+  outbound['x-forwarded-proto'] = 'https';
+  const fail = () => {
+    if (res.destroyed || res.writableEnded) return;
+    if (res.headersSent) return res.destroy();
+    res.writeHead(502, { 'content-type':'text/plain', 'cache-control':'no-store' });
+    res.end('Workspace service unavailable');
+  };
+  const upstream = httpsRequest(backend, { path: route, method: req.method, headers: outbound, timeout: 110_000 }, reply => {
+    const response = headers(reply.headers);
+    // Never send a staff browser directly to a private backend on an upstream redirect.
+    if (typeof response.location === 'string' && response.location.startsWith(backend + '/')) {
+      response.location = publicOrigin + response.location.slice(backend.length);
+    }
+    if (req.headers.cookie || req.headers.authorization || response['set-cookie']) response['cache-control'] = 'private, no-store';
+    res.writeHead(reply.statusCode || 502, response);
+    pipeline(reply, res).catch(fail);
+  });
+  upstream.on('timeout', () => upstream.destroy(new Error('Upstream timeout')));
+  upstream.on('error', fail);
+  req.on('aborted', () => upstream.destroy());
+  res.on('close', () => { if (!res.writableEnded) upstream.destroy(); });
+  req.pipe(upstream);
+}
+
+async function staticFile(req, res, root, pathname) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const relative = pathname === '/' ? 'index.html' : pathname.slice(1);
+  if (relative.split('/').some(part => part.startsWith('.'))) return false;
+  const filename = path.resolve(root, relative);
+  if (!filename.startsWith(root + path.sep)) return false;
+  let file;
+  try {
+    file = await stat(filename);
+    if (file.isDirectory() && pathname.endsWith('/')) return staticFile(req, res, root, pathname + 'index.html');
+  } catch (error) {
+    if (['ENOENT','ENOTDIR'].includes(error.code)) return false;
+    throw error;
+  }
+  if (!file.isFile()) return false;
+  const type = types[path.extname(filename)];
+  if (!type) return false;
+  res.writeHead(200, { 'content-type': type, 'content-length': file.size, 'x-content-type-options':'nosniff',
+    'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' });
+  if (req.method === 'HEAD') res.end();
+  else await pipeline(createReadStream(filename), res);
+  return true;
+}
+
+function workspaceGateway({ env = process.env, root = path.join(__dirname, 'workspace-ui') } = {}) {
+  if (!env.VIOLA_WORKSPACE_ORIGIN) return null;
+  const publicOrigin = origin(env.VIOLA_WORKSPACE_ORIGIN, 'VIOLA_WORKSPACE_ORIGIN');
+  const php = origin(env.VIOLA_PHP_ORIGIN, 'VIOLA_PHP_ORIGIN');
+  const bio = origin(env.VIOLA_BIO_ORIGIN, 'VIOLA_BIO_ORIGIN');
+  const logo = origin(env.VIOLA_LOGO_ORIGIN, 'VIOLA_LOGO_ORIGIN');
+  if (new Set([publicOrigin, php, bio, logo]).size !== 4) throw new Error('Workspace and service origins must be distinct');
+  const secret = env.VIOLA_GATEWAY_KEY;
+  if (!/^[a-f0-9]{64}$/i.test(secret || '')) throw new Error('VIOLA_GATEWAY_KEY must be a 32-byte hex secret');
+
+  return async (req, res) => {
+    const raw = req.url || '/';
+    if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
+      res.writeHead(400).end();
+      return true;
+    }
+    const url = new URL(raw, publicOrigin);
+    let pathname;
+    try { pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end(); return true; }
+    if (/%(?:2f|5c|00|25)/i.test(url.pathname) || /[\\\x00-\x1f\x7f]/.test(pathname)) {
+      res.writeHead(400).end();
+      return true;
+    }
+    const route = url.pathname + url.search;
+    if (/^\/(?:clients-calendar|flux|livewire(?:-[a-zA-Z0-9]+)?|branding-presentation|monthly-report)(?:\/|$)/.test(url.pathname)) {
+      relay(req, res, php, route, publicOrigin, secret);
+      return true;
+    }
+    if (/^\/bio-link(?:\/|$)/.test(url.pathname)) {
+      relay(req, res, bio, route, publicOrigin, secret);
+      return true;
+    }
+    if (/^\/logo-brief(?:\/|$)/.test(url.pathname)) {
+      relay(req, res, logo, (url.pathname.slice('/logo-brief'.length) || '/') + url.search, publicOrigin, secret);
+      return true;
+    }
+    return staticFile(req, res, root, pathname);
+  };
+}
+
+module.exports = { workspaceGateway };

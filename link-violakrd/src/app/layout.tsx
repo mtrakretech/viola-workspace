@@ -1,3 +1,4 @@
+import { bioPath } from "@/lib/base-path";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   description: "All links in one place.",
   // Icons come from the generated app/icon.tsx convention, plus the literal
   // public/favicon.ico for browsers that request that path directly.
-  icons: { icon: ["/favicon.ico", "/icon.svg"] },
+  icons: { icon: [bioPath("/favicon.ico"), bioPath("/icon.svg")] },
 };
 
 export const viewport: Viewport = {

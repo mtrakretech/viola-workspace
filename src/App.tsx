@@ -407,7 +407,7 @@ export default function App() {
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-6521c59ba217">Bio Link</h1><p className="text-xs text-zinc-500" data-ui-copy="copy-3f877764a1e5">Workspace super administrator access</p></div>
       </header>
-      <iframe title="Bio Link" src={`${window.location.protocol}//${window.location.hostname}:3006/admin`} className="w-full flex-1 min-h-0 border-0 bg-white" data-ui-title="copy-5f41adf328b3" />
+      <iframe title="Bio Link" src={import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:3006/admin` : '/bio-link/admin'} className="w-full flex-1 min-h-0 border-0 bg-white" data-ui-title="copy-5f41adf328b3" />
     </div>;
     if (activeTab === 'font-studio') return <Suspense fallback={<DeferredLoading />}><FontStudio onClose={() => setActiveTab('viola')} /></Suspense>;
     if (activeTab === 'monthly-report') return <div className="flex flex-col flex-1 min-h-0">

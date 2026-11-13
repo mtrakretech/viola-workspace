@@ -1,12 +1,13 @@
 "use client";
+import { bioPath } from "@/lib/base-path";
 import { useState } from "react";
 export default function LoginForm() {
   const [password, setPassword] = useState(""), [error, setError] = useState("");
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError("");
     try {
-      const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
-      if (response.ok) location.href = "/admin";
+      const response = await fetch(bioPath("/api/admin/login"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+      if (response.ok) location.href = bioPath("/admin");
       else setError((await response.json()).error || "Sign in failed");
     } catch { setError("Could not connect. Try again."); }
   }

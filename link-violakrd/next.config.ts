@@ -14,6 +14,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  basePath: process.env.NEXT_PUBLIC_BIO_BASE_PATH || "",
   // Do not advertise the framework.
   poweredByHeader: false,
 

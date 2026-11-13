@@ -38,8 +38,26 @@ report access and asset loading, and Bio Link editing and public rendering.
 Check that private files are inaccessible from the web and prepare a rollback
 before switching traffic.
 
-Hostinger Web and Cloud plans provide managed Node applications but do not
-provide the custom ports and web server routing needed to run the current
-multi-service layout as a single site. Keep the placeholder until there is a
-compatible runtime: a VPS for this layout, or a separate redesign around
-individually hosted apps with an explicit session handoff.
+The shared-hosting release uses the Hostinger assigned port for each Node app.
+Deploy Viola AI as an Express-type custom entry on the Workspace domain.
+Deploy Logo and Bio as custom Node entries on dedicated sites, and deploy the
+PHP entry from `deploy/hostinger/php/public` on a dedicated PHP site. The
+Workspace entry forwards only the declared service routes over HTTPS and
+streams their responses. A private key authenticates those requests at each
+backend; the browser keeps its host-only Workspace cookie.
+
+Build Workspace, Calendar and Logo locally, then run
+`node scripts/package-hostinger.mjs`. Use the generated Node directories as
+the three deploy inputs, Node 22, Express application type and `server.js`
+entry. For the PHP site, put the generated PHP code outside the document root
+and install Laravel's Composer dependencies there. Publish only the PHP
+entry and its rewrite rules. Put the PHP configuration one level above the
+document root. Set `VIOLA_WORKSPACE_ORIGIN`, `VIOLA_PHP_ORIGIN`,
+`VIOLA_BIO_ORIGIN`, and `VIOLA_LOGO_ORIGIN` on the Workspace entry. Set
+`VIOLA_GATEWAY_KEY` consistently across all four sites. Build Bio with
+`NEXT_PUBLIC_BIO_BASE_PATH=/bio-link`.
+
+The Node packages read private JSON from `~/.viola-workspace/config` during
+build and startup. Hostinger Passenger uses the site's domain directory as
+its home, so install the private runtime copy under that directory as well.
+The JSON values are never placed in a deploy archive.

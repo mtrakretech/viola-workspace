@@ -1,4 +1,5 @@
 "use client";
+import { bioPath, bioMedia } from "@/lib/base-path";
 
 import { useState } from "react";
 import { colorGroups, emptyTextStyle, initial, textElements, type ColorKey, type CustomFont, type FontFormat, type Profile, type TextElementKey } from "@/lib/defaults";
@@ -23,7 +24,7 @@ export default function AppearanceSettings({
     const family = font.family.replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "Custom Font";
     const format = font.format === "ttf" ? "truetype" : font.format === "otf" ? "opentype" : font.format;
     const weight = /^(100 900|[1-9]00)$/.test(font.weight) ? font.weight : "400";
-    return [`@font-face{font-family:"${family}";src:url("${src}") format("${format}");font-style:${font.style === "italic" ? "italic" : "normal"};font-weight:${weight};font-display:swap}`];
+    return [`@font-face{font-family:"${family}";src:url("${bioMedia(src)}") format("${format}");font-style:${font.style === "italic" ? "italic" : "normal"};font-weight:${weight};font-display:swap}`];
   }).join("\n");
 
   const setColor = (key: ColorKey, value: string) => update(key, value);
@@ -51,7 +52,7 @@ export default function AppearanceSettings({
     setUploading(font.id); setFontMessage("");
     try {
       const form = new FormData(); form.set("file", file);
-      const response = await fetch("/api/admin/fonts", { method: "POST", body: form });
+      const response = await fetch(bioPath("/api/admin/fonts"), { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Font upload failed.");
       changeFont(font.id, { src: result.src, format: result.format as FontFormat });

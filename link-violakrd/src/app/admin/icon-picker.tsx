@@ -1,4 +1,5 @@
 "use client";
+import { bioMedia } from "@/lib/base-path";
 
 import { useState } from "react";
 import LinkIcon from "@/components/link-icon";
@@ -64,7 +65,7 @@ export default function IconPicker({
           {/* Must carry link-image-icon. Without it the file renders at its
               natural size, which stretches the tile and forces both scrollbars
               across the whole picker. */}
-          {custom ? <img className="link-image-icon" src={custom} alt="" /> : <span aria-hidden="true" data-ui-copy="copy-bf8f0f4451a0">+</span>}
+          {custom ? <img className="link-image-icon" src={bioMedia(custom)} alt="" /> : <span aria-hidden="true" data-ui-copy="copy-bf8f0f4451a0">+</span>}
         </button>
       </div>
 

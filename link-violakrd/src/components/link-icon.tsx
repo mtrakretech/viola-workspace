@@ -1,3 +1,4 @@
+import { bioMedia } from "@/lib/base-path";
 import { isIconPreset, safeImageSource } from "@/lib/media";
 
 /**
@@ -12,7 +13,7 @@ export default function LinkIcon({ name, className }: { name: string; className?
   };
 
   const custom = safeImageSource(name, 300);
-  if (custom) return <img className={className ?? "link-image-icon"} src={custom} alt="" />;
+  if (custom) return <img className={className ?? "link-image-icon"} src={bioMedia(custom)} alt="" />;
 
   switch (name) {
     case "location": return <svg {...common} fill="currentColor" stroke="none"><path d="M16 2.5a11 11 0 0 0-11 11c0 8 11 18 11 18s11-10 11-18a11 11 0 0 0-11-11Zm0 15.2a4.2 4.2 0 1 1 0-8.4 4.2 4.2 0 0 1 0 8.4Z" /></svg>;

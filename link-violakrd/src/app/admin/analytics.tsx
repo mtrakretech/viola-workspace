@@ -1,4 +1,5 @@
 "use client";
+import { bioPath } from "@/lib/base-path";
 
 import { useCallback, useEffect, useState } from "react";
 import type { Profile } from "@/lib/defaults";
@@ -18,7 +19,7 @@ export default function AnalyticsPanel({ profile }: { profile: Profile }) {
   const load = useCallback(async (range: number) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/stats?days=${range}`, { cache: "no-store" });
+      const res = await fetch(bioPath(`/api/admin/stats?days=${range}`), { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not load analytics.");
       setData(json);

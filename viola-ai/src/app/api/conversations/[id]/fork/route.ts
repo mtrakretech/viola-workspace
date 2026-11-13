@@ -1,3 +1,4 @@
+import { attachmentRoot } from '@/lib/attachment-path';
 import type { Attachment } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { copyFile, unlink } from 'node:fs/promises';
@@ -12,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{id:s
   const { messageId, edit = false } = await request.json().catch(() => ({}));
   if (typeof messageId !== 'string') return Response.json({error:'Select a saved message.'}, {status:400});
   const copied: string[] = [];
-  const root = path.resolve('private-uploads');
+  const root = attachmentRoot;
   try {
     const source = await prisma.conversation.findFirst({
       where: {id, userId:user.id},

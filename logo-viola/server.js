@@ -42,6 +42,14 @@ if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 'loopback');
 const port = Number(process.env.PORT) || 3000;
 const workspaceSessionUrl = process.env.WORKSPACE_SESSION_URL;
 const dist = path.join(root, 'dist');
+const gatewayKey = process.env.VIOLA_GATEWAY_KEY;
+const publicOrigin = process.env.WORKSPACE_PUBLIC_ORIGIN;
+if (gatewayKey && (!/^[a-f0-9]{64}$/i.test(gatewayKey) || !publicOrigin)) throw new Error('Invalid Workspace gateway configuration');
+if (gatewayKey) app.use((request, response, next) => {
+  const supplied = request.get('x-viola-workspace-key') || '';
+  if (!/^[a-f0-9]{64}$/i.test(supplied) || !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(gatewayKey))) return response.sendStatus(404);
+  next();
+});
 app.use((_request, response, next) => {
   response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();
@@ -111,7 +119,7 @@ function findFormLink(identifier) {
 async function requireAdmin(request, response, next) {
   if (workspaceSessionUrl && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
     const origin = request.get('origin');
-    if (!origin || origin !== `${request.protocol}://${request.get('host')}`) return response.status(403).json({ error: 'Invalid request origin' });
+    if (!origin || origin !== (publicOrigin || `${request.protocol}://${request.get('host')}`)) return response.status(403).json({ error: 'Invalid request origin' });
   }
   const admin = await adminFromRequest(request);
   if (!admin) return response.status(401).json({ error: 'Authentication required' });
