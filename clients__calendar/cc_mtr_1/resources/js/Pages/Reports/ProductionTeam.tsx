@@ -1,3 +1,4 @@
+import CountUp from '@/Components/CountUp';
 import ReportNavigation from './ReportNavigation';
 import Icon from '@/Components/Icon';
 import AvatarSelect from '@/Components/AvatarSelect';
@@ -36,7 +37,7 @@ export default function ProductionTeamReport() {
             <button className="btn btn-primary" type="submit" disabled={form.processing}>{form.processing ? <span data-ui-copy="copy-67f7f97c1118">{"Loading…"}</span> : <span data-ui-copy="copy-4af4c9ddb36e">{"Apply filters"}</span>}</button>
         </form>
         <div className="production-report-metrics">
-            {([['planned', 'Package'], ['saved', 'Registered XAMs'], ['unsaved', 'Not filled yet'], ['editing', 'Edited'], ['posted', 'Posted'], ['pending', 'Unedited XAMs']] as const).map(([key, label]) => <div key={key}><span>{label}</span><strong>{totals[key]}</strong></div>)}
+            {([['planned', 'Package'], ['saved', 'Registered XAMs'], ['unsaved', 'Not filled yet'], ['editing', 'Edited'], ['posted', 'Posted'], ['pending', 'Unedited XAMs']] as const).map(([key, label]) => <div key={key}><span>{label}</span><strong><CountUp value={totals[key]} replayOnView /></strong></div>)}
         </div>
 
         <section className="production-report-section"><h2 data-ui-copy="copy-4b18f1ff0bff">Client progress</h2>

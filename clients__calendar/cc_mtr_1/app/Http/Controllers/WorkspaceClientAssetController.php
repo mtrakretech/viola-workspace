@@ -22,6 +22,9 @@ class WorkspaceClientAssetController extends Controller
     {
         $this->authorizeRead($request, $client);
         abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-upload'), 403);
+        if ($request->has('transfer')) {
+            return $this->storeChunk($request, $client);
+        }
         $data = $request->validate([
             'category' => ['required', Rule::in(self::CATEGORIES)],
             'file' => ['required', 'file', 'max:102400', 'extensions:pdf,doc,docx,txt,png,jpeg,jpg,webp,gif,svg,ai,eps,otf,ttf,woff,woff2,zip,mp4,mov,webm'],
@@ -39,6 +42,72 @@ class WorkspaceClientAssetController extends Controller
             throw $error;
         }
         return back()->with('success', 'Asset uploaded.');
+    }
+
+    private function storeChunk(Request $request, Client $client)
+    {
+        $data = $request->validate([
+            'category' => ['required', Rule::in(self::CATEGORIES)],
+            'transfer' => 'required|uuid',
+            'name' => 'required|string|max:255',
+            'offset' => 'required|integer|min:0',
+            'size' => 'required|integer|min:1',
+            'file' => 'required|file|max:8192',
+        ]);
+        $disk = Storage::disk('local');
+        $dir = 'workspace-client-assets/'.$client->id;
+        $disk->makeDirectory($dir);
+        $base = $dir.'/'.$request->user()->id.'-'.$data['transfer'];
+        $partial = $disk->path($base.'.part');
+        $final = $base.'.original';
+        $chunkSize = $data['file']->getSize();
+        $offset = (int) $data['offset'];
+        $size = (int) $data['size'];
+        abort_if($chunkSize < 1 || $offset > $size - $chunkSize, 422);
+        $out = fopen($partial, 'c+b');
+        abort_unless($out, 507, 'Cannot open the upload on storage.');
+        try {
+            abort_unless(flock($out, LOCK_EX), 503);
+            abort_if($disk->exists($final) || fstat($out)['size'] !== $offset, 409, 'Upload offset does not match.');
+            $in = fopen($data['file']->getPathname(), 'rb');
+            abort_unless($in, 500);
+            try {
+                fseek($out, $offset);
+                if (stream_copy_to_stream($in, $out) !== $chunkSize || !fflush($out)) {
+                    ftruncate($out, $offset);
+                    abort(507, 'Not enough storage to finish the upload.');
+                }
+            } finally {
+                fclose($in);
+            }
+            if ($offset + $chunkSize === $size) {
+                abort_unless(rename($partial, $disk->path($final)), 507);
+                try {
+                    DB::table('workspace_client_assets')->insert([
+                        'client_id' => $client->id, 'category' => $data['category'], 'path' => $final,
+                        'name' => basename(str_replace(chr(92), '/', $data['name'])),
+                        'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                } catch (\Throwable $error) {
+                    $disk->delete($final);
+                    throw $error;
+                }
+            }
+        } finally {
+            fclose($out);
+        }
+        return response()->json(['received' => $offset + $chunkSize]);
+    }
+
+    public function originalLogo(Request $request, Client $client)
+    {
+        $this->authorizeRead($request, $client);
+        abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-download'), 403);
+        $path = $client->main_logo_path;
+        abort_unless($path && str_starts_with($path, 'clients/') && Storage::disk('public')->exists($path), 404);
+        return Storage::disk('public')->download($path, basename($path), [
+            'Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function download(Request $request, Client $client, int $asset)

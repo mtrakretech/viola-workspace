@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const root = new URL('../clients__calendar/cc_mtr_1/resources/', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const css = read('css/workspace-motion.css').replace(/\/\*[\s\S]*?\*\//g, '');
+const properties = [...css.matchAll(/(?:[;{]\s*)([a-z-]+)\s*:/g)].map(match => match[1]);
+assert(properties.length > 0);
+assert(properties.every(property => ['opacity', 'translate', 'scale', 'clip-path', 'animation', 'animation-name', 'animation-delay', 'visibility', '--task-column-delay'].includes(property)), 'Only animation/readiness properties allowed');
+assert(css.includes('@media screen and (prefers-reduced-motion: no-preference)'));
+assert(!css.includes('forwards'), 'Do not retain animation styles after entrance');
+assert(!/modal|drawer|popover/.test(css), 'Overlays stay untouched');
+assert(read('js/app.tsx').includes('css/workspace-motion.css'));
+assert(read('js/app.tsx').includes('document.fonts.load'));
+assert(css.includes('translate: -24px 0'));
+assert(css.includes('animation-name: workspace-task-arrive'));
+assert(css.includes('workspace-calendar-day-arrive 320ms'));
+assert(read('js/Pages/Calendar/useScrollArrival.ts').includes('cardIndex++ * 65'));
+assert(!read('js/Pages/Calendar/Index.tsx').includes('CountUp'));
+assert(!css.includes('.calendar-day-logo-grid'));
+const delays = Array.from({ length: 42 }, (_, index) => (index % 7) * 20);
+assert.equal(new Set(delays).size, 7);
+assert(Math.max(...delays) <= 120);
+assert(read('js/Pages/Calendar/Index.tsx').includes('defaultDate={taskDate || todayStr}'));
+assert(read('js/Pages/Calendar/useScrollArrival.ts').includes('new IntersectionObserver'));
+assert(read('js/Pages/Dashboard.tsx').includes('event.currentTarget.decode()'));
+assert(read('js/Pages/Calendar/Index.tsx').includes('key={`${year}-${month}-${props.selectedUserId}-${props.selectedClientId}`}'));
+console.log('Workspace motion checks passed.');

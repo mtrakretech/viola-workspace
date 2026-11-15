@@ -35,7 +35,10 @@ class ClientController extends Controller
 
         return Inertia::render('Clients/Index', [
             'clients' => $clients,
-            'monthlyTargets' => ClientMonthlyTarget::where('month', now()->format('Y-m'))->whereIn('client_id', $clients->modelKeys())->get()->keyBy('client_id')->map->only(['reels', 'posts', 'stories']),
+            'folderAssets' => ($user->isSuperAdmin() || $user->hasPermission('workspace-assets-download'))
+                ? DB::table('workspace_client_assets')->whereIn('client_id', $clients->modelKeys())->orderByDesc('id')->get(['id', 'client_id', 'category', 'name'])->groupBy('client_id')
+                : (object) [],
+            'canDownloadFolderAssets' => $user->isSuperAdmin() || $user->hasPermission('workspace-assets-download'),
         ]);
     }
 

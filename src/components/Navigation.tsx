@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { navigationStretch } from '../lib/navigationStretch';
 import { TabType } from '../types';
 import { 
   Home,
@@ -133,6 +134,49 @@ export const BottomTabBar: React.FC<{
   onAiAction?: (action: string) => void;
   canOpenCalendar?: (section: string) => boolean;
 }> = ({ activeTab, onTabChange, onResetSection, onAiAction, calendarSection, onCalendarSectionChange, canOpenCalendar }) => {
+  const capsule = useRef<HTMLDivElement>(null);
+  const highlight = useRef<HTMLSpanElement>(null);
+  const previous = useRef<{ left: number; width: number } | null>(null);
+  const running = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    const root = capsule.current;
+    const pill = highlight.current;
+    if (!root || !pill) return;
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const place = (animate = false) => {
+      const selected = root.querySelector<HTMLElement>('[data-nav-active="true"]');
+      if (!selected) {
+        running.current?.cancel();
+        pill.hidden = true;
+        previous.current = null;
+        return;
+      }
+      pill.hidden = false;
+      const to = { left: selected.offsetLeft, width: selected.offsetWidth };
+      let from = previous.current;
+      if (running.current?.playState === 'running') {
+        const current = getComputedStyle(pill);
+        from = { left: parseFloat(current.left), width: parseFloat(current.width) };
+      }
+      running.current?.cancel();
+      Object.assign(pill.style, { left: to.left + 'px', top: selected.offsetTop + 'px', width: to.width + 'px', height: selected.offsetHeight + 'px' });
+      if (animate && from && (from.left !== to.left || from.width !== to.width) && !preference.matches && pill.animate) {
+        running.current = pill.animate(navigationStretch(from, to), { duration: 460 });
+      }
+      previous.current = to;
+    };
+    place(true);
+    const settle = () => place();
+    let initialResize = true;
+    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+      if (initialResize) { initialResize = false; return; }
+      settle();
+    });
+    resize?.observe(root);
+    preference.addEventListener('change', settle);
+    return () => { resize?.disconnect(); preference.removeEventListener('change', settle); };
+  }, [activeTab, calendarSection]);
+  useLayoutEffect(() => () => running.current?.cancel(), []);
   const tabs = [
     { id: 'feed' as TabType, icon: Home, ariaLabel: 'Home' },
     { id: 'calendar' as TabType, icon: Calendar, ariaLabel: 'Calendar' },
@@ -147,7 +191,8 @@ export const BottomTabBar: React.FC<{
       className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[1000] max-w-[98vw] pointer-events-auto select-none" data-ui-aria-label="copy-a59c839b3fb2"
     >
       {/* Floating Liquid Glassmorphism Capsule Bar */}
-      <div className="liquid-navigation-glass relative isolate rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
+      <div ref={capsule} className="liquid-navigation-glass relative isolate rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
+        <span ref={highlight} aria-hidden="true" className={'navigation-selection' + (activeTab === 'calendar' ? '' : ' navigation-selection-main')} />
         
         {activeTab === 'calendar' ? [
               { id: 'back', icon: ArrowLeft, label: 'Back to main navigation' },
@@ -156,9 +201,9 @@ export const BottomTabBar: React.FC<{
               { id: 'spaces', icon: Workflow, label: 'Spaces' },
               { id: 'management', icon: ListTodo, label: 'Tasks and team' },
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
-            ].filter(({ id }) => id === 'back' || !canOpenCalendar || canOpenCalendar(id)).map(({id, icon: Icon, label}) => <button key={id} type="button" onDoubleClick={() => id === 'back' ? onResetSection('feed') : onResetSection('calendar', id)} aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
+            ].filter(({ id }) => id === 'back' || !canOpenCalendar || canOpenCalendar(id)).map(({id, icon: Icon, label}) => <button key={id} type="button" onDoubleClick={() => id === 'back' ? onResetSection('feed') : onResetSection('calendar', id)} data-nav-active={calendarSection === id} aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
               onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}
-              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>) : tabs.map((tab) => {
+              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>) : tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id || (['logo-brief', 'social-brief', 'notes'].includes(activeTab) && tab.id === 'viola');
 
@@ -167,10 +212,12 @@ export const BottomTabBar: React.FC<{
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
               onDoubleClick={() => onResetSection(tab.id)}
+              data-nav-active={isActive}
+              aria-pressed={isActive}
               aria-label={tab.ariaLabel}
               className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer relative group ${
                 isActive
-                  ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 font-bold shadow-sm ring-1 ring-white/40 scale-105'
+                  ? 'text-zinc-950 font-bold'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'
               }`}
             >

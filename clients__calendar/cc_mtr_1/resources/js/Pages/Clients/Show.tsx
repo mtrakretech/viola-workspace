@@ -1,8 +1,9 @@
+import axios from 'axios';
 import ClientLogoSet from '@/Components/ClientLogoSet';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { getTaskMode, getTaskModeLabel, getTaskModeStatus } from '@/lib/taskMode';
 import { Client, PageProps, Task } from '@/types';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import React, { useState } from 'react';
 
@@ -22,8 +23,10 @@ interface ClientShowProps extends PageProps {
 export default function ClientShow({ client, assets, tasks, stats, auth }: ClientShowProps) {
     const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null);
 
-    if (window.self !== window.top) {
-        return <ClientFolder client={client} assets={assets} canEdit={auth.isSuperAdmin} canUpload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-upload')} />;
+    const requestedSection = new URL(usePage().url, window.location.origin).searchParams.get('section');
+    const initialSection = CLIENT_SECTIONS.find(({ name }) => name === requestedSection)?.name ?? null;
+    if (window.self !== window.top || initialSection) {
+        return <ClientFolder key={`${client.id}:${initialSection}`} initialSection={initialSection} client={client} assets={assets} canEdit={auth.isSuperAdmin} canUpload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-upload')} />;
     }
 
     return (
@@ -257,14 +260,46 @@ const CLIENT_SECTIONS: { name: ClientSection; description: string; icon: IconNam
     { name: 'Video Outro', description: 'Video end cards', icon: 'film', color: '#c8b4fd' },
 ];
 
-function ClientFolder({ client, assets, canEdit, canUpload }: { client: Client; assets: ClientAsset[]; canEdit: boolean; canUpload: boolean }) {
+function ClientFolder({ initialSection, client, assets, canEdit, canUpload }: { initialSection: ClientSection | null; client: Client; assets: ClientAsset[]; canEdit: boolean; canUpload: boolean }) {
     const [showPrintSettings, setShowPrintSettings] = useState(false);
     const form = useForm({ print_primary_color: client.print_primary_color || '#0F3F35', print_accent_color: client.print_accent_color || '#FFD22E', print_reel_color: client.print_reel_color || '#FF3366', print_text_color: client.print_text_color || '#FFFFFF', main_logo: null as File | null, _method: 'put' });
     const [preview, setPreview] = useState<string | null>(null);
     const closeSettings = () => { setShowPrintSettings(false); form.clearErrors(); if (preview) URL.revokeObjectURL(preview); setPreview(null); };
     const openSettings = () => { form.setData({ print_primary_color: client.print_primary_color || '#0F3F35', print_accent_color: client.print_accent_color || '#FFD22E', print_reel_color: client.print_reel_color || '#FF3366', print_text_color: client.print_text_color || '#FFFFFF', main_logo: null, _method: 'put' }); setShowPrintSettings(true); };
-    const [section, setSection] = useState<ClientSection | null>(null);
-    const upload = useForm<{ category: ClientSection; file: File | null }>({ category: 'Brief', file: null });
+    const section = initialSection;
+    const setSection = (next: ClientSection | null) => {
+        router.get(`/clients-calendar/clients/${client.id}`, next ? { section: next } : {});
+    };
+    const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+    const [uploadError, setUploadError] = useState('');
+    const uploadOriginal = async (form: HTMLFormElement, category: ClientSection) => {
+        const file = new FormData(form).get('file');
+        if (!(file instanceof File) || !file.size || uploadProgress !== null) return;
+        setUploadError('');
+        setUploadProgress(0);
+        try {
+            const random = crypto.getRandomValues(new Uint8Array(16));
+            random[6] = (random[6] & 15) | 64;
+            random[8] = (random[8] & 63) | 128;
+            const hex = Array.from(random, byte => byte.toString(16).padStart(2, '0')).join('');
+            const transfer = hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+            const chunkSize = 8 * 1024 * 1024;
+            for (let offset = 0; offset < file.size; offset += chunkSize) {
+                const part = new FormData();
+                Object.entries({ transfer, category, name: file.name, size: file.size, offset }).forEach(([key, value]) => part.append(key, String(value)));
+                part.append('file', file.slice(offset, offset + chunkSize), 'chunk.bin');
+                const { data } = await axios.post(`/clients-calendar/clients/${client.id}/assets`, part, { headers: { Accept: 'application/json' } });
+                if (data.received !== Math.min(file.size, offset + chunkSize)) throw new Error('The server did not confirm the upload.');
+                setUploadProgress(Math.floor(data.received / file.size * 100));
+            }
+            form.reset();
+            router.reload({ only: ['assets'] });
+        } catch (error) {
+            setUploadError(axios.isAxiosError(error) ? error.response?.data?.message || 'Upload interrupted. Please try again.' : 'Upload could not be completed.');
+        } finally {
+            setUploadProgress(null);
+        }
+    };
 
     return <AuthenticatedLayout title={client.name}>
         <Head title={client.name} />
@@ -277,23 +312,22 @@ function ClientFolder({ client, assets, canEdit, canUpload }: { client: Client; 
             {section ? <section className="client-folder-section">
                 <button type="button" className="client-folder-back" onClick={() => setSection(null)} data-ui-copy="copy-258bb65a90f0">← Back to folders</button>
                 <h1>{section}</h1>
-                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} /><a href={client.main_logo_url} download>Download main logo</a></div>
+                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} /><a className="client-download-card" href={`/clients-calendar/clients/${client.id}/assets/original-logo`} download>Download main logo</a></div>
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
                     : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">No files added yet.</div>}
                 <ul>{assets.filter(asset => asset.category === section).map(asset => {
                     const url = `/clients-calendar/clients/${client.id}/assets/${asset.id}`;
-                    return <li className="client-folder-content" key={asset.id}><a href={url} download>{asset.name}</a>
+                    return <li className="client-folder-content" key={asset.id}><a className="client-download-card" href={url} download><Icon name="inbox" />{asset.name}</a>
                         {canEdit && <button className="btn btn-ghost" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}>Delete</button>}</li>;
                 })}</ul>
                 {canUpload && <form key={section} className="client-folder-content" onSubmit={event => {
                     event.preventDefault();
-                    const form = event.currentTarget;
-                    upload.transform(data => ({ ...data, category: section }));
-                    upload.post(`/clients-calendar/clients/${client.id}/assets`, { preserveScroll: true, onSuccess: () => { upload.reset('file'); form.reset(); } });
+                    void uploadOriginal(event.currentTarget, section);
                 }}>
-                    <input type="file" aria-label={`Upload to ${section}`} required onChange={event => upload.setData('file', event.target.files?.[0] ?? null)} />
-                    <button type="submit" className="btn btn-primary" disabled={upload.processing}>Upload file</button>
-                    {(upload.errors.file || upload.errors.category) && <p role="alert">{upload.errors.file || upload.errors.category}</p>}
+                    <input type="file" name="file" aria-label={`Upload to ${section}`} required disabled={uploadProgress !== null} />
+                    <button type="submit" className="btn btn-primary" disabled={uploadProgress !== null}>Upload original</button>
+                    {uploadProgress !== null && <progress aria-label="Upload progress" max={100} value={uploadProgress} />}
+                    {uploadError && <p role="alert">{uploadError}</p>}
                 </form>}
             </section> : <>
                 <div className="client-folder-overview">
@@ -302,7 +336,7 @@ function ClientFolder({ client, assets, canEdit, canUpload }: { client: Client; 
                 </div>
                 <div className="client-subfolder-grid">
                     {CLIENT_SECTIONS.map(item => <button type="button" key={item.name} className="client-subfolder" onClick={() => setSection(item.name)}>
-                        <svg className="client-folder-shape" viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="none"><path d="M 18 54 C 18 42 27 32 40 32 L 108 32 C 117 32 123 36 129 43 L 140 55 C 144 60 149 62 156 62 L 280 62 C 293 62 302 71 302 84 L 302 188 C 302 201 293 210 280 210 L 40 210 C 27 210 18 201 18 188 Z" /></svg><span className="client-subfolder-icon" style={{ color: item.color }}><Icon name={item.icon} size={20} /></span>
+                        <svg className="client-folder-shape" viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M 18 54 C 18 42 27 32 40 32 L 108 32 C 117 32 123 36 129 43 L 140 55 C 144 60 149 62 156 62 L 280 62 C 293 62 302 71 302 84 L 302 188 C 302 201 293 210 280 210 L 40 210 C 27 210 18 201 18 188 Z" /></svg><span className="client-subfolder-icon" style={{ color: item.color }}><Icon name={item.icon} size={20} /></span>
                         <span className="client-subfolder-copy"><strong>{item.name}</strong><small>{item.description}</small></span>
                     </button>)}
                 </div>

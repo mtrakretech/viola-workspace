@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { PropsWithChildren, ReactNode, useState, useEffect } from 'react';
 import { PageProps } from '@/types';
 import Icon from '@/Components/Icon';
+import { useAnnotatedMotion } from '@/Components/useAnnotatedMotion';
 
 interface Props extends PropsWithChildren {
     header?: ReactNode;
@@ -26,6 +27,7 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     }, []);
     const { auth, appSettings, flash } = usePage<PageProps>().props;
     const workspaceUrl = usePage().url;
+    useAnnotatedMotion(/^\/clients-calendar\/(clients(?:\?|$)|users(?:\?|$)|roles(?:\?|$)|dashboard(?:\?|$)|production-team(?:\/|\?|$)|tasks(?:\?|$)|reports(?:\/|\?|$)|spaces(?:\?|$)|calendar(?:\?|$))/.test(workspaceUrl), workspaceUrl);
     useEffect(() => {
         const path = new URL(workspaceUrl, window.location.origin);
         if (!path.pathname.startsWith('/clients-calendar/')) return;

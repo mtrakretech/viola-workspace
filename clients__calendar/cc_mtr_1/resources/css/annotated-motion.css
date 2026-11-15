@@ -1,0 +1,23 @@
+@media screen and (prefers-reduced-motion: no-preference) {
+    .annotated-motion .workspace-dashboard :is(.stat-card, .task-card) { animation: none; }
+    .annotated-motion .avatar-select::details-content {
+        opacity: 0;
+        transition: opacity 90ms ease-out, content-visibility 90ms allow-discrete;
+    }
+    .annotated-motion .avatar-select[open]::details-content { opacity: 1; }
+    .annotated-motion .date-popover { transform-origin: top; }
+    .annotated-motion .reports-chart-canvas canvas { animation: none; }
+}
+
+/* CountUp's accessible inner span must inherit the metric, not the label style. */
+.production-report-metrics strong :is(data, span) { font-size: inherit; color: inherit; }
+.production-report-metrics > div strong { font-size: 34px; line-height: 1.15; }
+.workspace-embedded-layout .telegram-tabbar .telegram-tab.is-active {
+    background: var(--color-primary, #f4e8be); color: #201b10; border-radius: 999px;
+}
+.workspace-embedded-layout .telegram-tabbar .telegram-tab.is-active:hover { color: #201b10; }
+.workspace-embedded-layout .telegram-tab:focus-visible { outline: 2px solid var(--color-primary, #f4e8be); outline-offset: 3px; }
+.workspace-embedded-layout .role-card { border-radius: 20px; }
+.role-card-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: var(--color-bg-input); color: var(--color-primary); }
+.role-card-perms-toggle { border-radius: 999px; }
+.production-report-filters:has(.avatar-select[open]) { position: relative; z-index: 31; overflow: visible; }

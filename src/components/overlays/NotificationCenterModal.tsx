@@ -1,3 +1,4 @@
+import { useOverlayArrival } from './useOverlayArrival';
 import React from 'react';
 import { DeviceAlerts } from './DeviceAlerts';
 import { ViolaNotification } from '../../types';
@@ -27,6 +28,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   onMarkAllRead,
   onSelectNotification,
 }) => {
+  const { root, close } = useOverlayArrival(onClose);
   const getIcon = (kind: ViolaNotification['kind']) => {
     switch (kind) {
       case 'message':
@@ -41,8 +43,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   };
 
   return (
-    <div data-appearance-shell="notifications" role="dialog" aria-modal="true" aria-label="Agency notices" className="fixed inset-0 bg-black/80 backdrop-blur-md z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4">
-      <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[min(80dvh,calc(100dvh-4rem))] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
+    <div ref={root} data-appearance-shell="notifications" role="dialog" aria-modal="true" aria-label="Agency notices" className="fixed inset-0 bg-black/80 backdrop-blur-md z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4">
+      <div data-motion-panel className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[min(80dvh,calc(100dvh-4rem))] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
         {/* Header */}
         <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50/50 dark:bg-transparent">
           <div className="flex items-center gap-2.5">
@@ -67,7 +69,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               </button>
             )}
             <button
-              type="button" aria-label="Close notifications" data-workspace-back onClick={onClose}
+              type="button" aria-label="Close notifications" data-workspace-back onClick={close}
               className="p-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
             >
               <X size={16} />
@@ -77,7 +79,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
         {/* Notices List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-          <DeviceAlerts />
+          <div data-motion-record><DeviceAlerts /></div>
           {error && <p role="alert" className="text-xs text-rose-600 dark:text-rose-300">{error}</p>}
           {notifications.length === 0 ? (
             <div className="py-16 text-center text-zinc-400 dark:text-zinc-500 text-xs" data-ui-copy="copy-a46dff6471cf">
@@ -89,7 +91,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
               return (
                 <button type="button"
-                  key={n.id}
+                  data-motion-record key={n.id}
                   onClick={() => onSelectNotification(n)}
                   className={`w-full text-left p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
                     isRead 

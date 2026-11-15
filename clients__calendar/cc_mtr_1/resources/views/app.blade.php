@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head><meta name="color-scheme" content="dark">
         <meta charset="utf-8">
+        <link rel="stylesheet" href="/viola-fonts.css">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title inertia>{{ config('app.name', 'Viola Calendar') }}</title>

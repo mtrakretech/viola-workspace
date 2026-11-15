@@ -1,4 +1,7 @@
 import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
+import { closeOverlay } from './closeOverlay';
+import '../../../css/calendar-overlays.css';
+import { useScrollArrival } from './useScrollArrival';
 import ConfirmModal from '@/Components/ConfirmModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { TaskActionType } from '@/lib/taskMode';
@@ -57,6 +60,11 @@ interface CalendarProps extends PageProps {
 }
 
 export default function CalendarIndex() {
+    useScrollArrival();
+    useEffect(() => {
+        document.body.classList.add('calendar-overlay-motion');
+        return () => document.body.classList.remove('calendar-overlay-motion');
+    }, []);
     const props = usePage<CalendarProps>().props;
     const {
         auth,
@@ -91,6 +99,7 @@ export default function CalendarIndex() {
     const [filterUserId, setFilterUserId] = useState<string>(props.selectedUserId?.toString() || '');
     const [filterClientId, setFilterClientId] = useState<string>(props.selectedClientId?.toString() || '');
     const [showCreateModal, setShowCreateModal] = useState(false);
+    const [taskDate, setTaskDate] = useState<string>();
     const [showMobileFilters, setShowMobileFilters] = useState(false);
     const [showPrintOptions, setShowPrintOptions] = useState(false);
     const [showScheduleImport, setShowScheduleImport] = useState(false);
@@ -212,9 +221,8 @@ export default function CalendarIndex() {
     };
 
     const openCreateForDate = (dateKey?: string) => {
-        if (dateKey) {
-            setSelectedDate(dateKey);
-        }
+        setTaskDate(dateKey);
+        setSelectedDate(null);
         setTaskToEdit(null);
         setShowCreateModal(true);
     };
@@ -261,7 +269,7 @@ export default function CalendarIndex() {
 
         const { task, phase } = pendingAction;
         const payload = { notes: actionNotes, notify_roles: phase === 'post' && notifyRoles };
-        const options = { preserveScroll: true, onSuccess: () => setPendingAction(null) };
+        const options = { preserveScroll: true, onSuccess: () => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null)) };
 
         if (phase === 'prepare') {
             router.post(`/clients-calendar/tasks/${task.id}/prepare`, payload, options);
@@ -322,7 +330,7 @@ export default function CalendarIndex() {
 
                     </div>
 
-                    <div className="calendar-desktop-shell">
+                    <div className="calendar-desktop-shell" key={`${year}-${month}-${props.selectedUserId}-${props.selectedClientId}`}>
                         <div className="calendar-weekday-row">
                             {DEFAULT_DAY_NAMES.map((name, index) => (
                                 <div key={name} className={`calendar-weekday-cell${index === 5 ? ' calendar-friday-heading' : ''}`}>{name}</div>
@@ -349,7 +357,9 @@ export default function CalendarIndex() {
                                 return (
                                     <button
                                         key={day.key}
-                                        style={day.isCurrentMonth && day.date === 1 ? { gridColumnStart: index % 7 + 1 } : undefined}
+                                        style={{
+                                            ...(day.isCurrentMonth && day.date === 1 ? { gridColumnStart: index % 7 + 1 } : {}),
+                                        } as CSSProperties}
                                         type="button"
                                         className={['calendar-day-card', day.isCurrentMonth ? '' : 'calendar-day-card-muted', isToday ? 'calendar-day-card-today' : '', index % 7 === 5 ? 'calendar-day-card-friday' : ''].filter(Boolean).join(' ')}
                                         onClick={() => canOpen && setSelectedDate(day.key)}
@@ -396,7 +406,7 @@ export default function CalendarIndex() {
                         canManageTaskPhases={canManageTaskPhases}
                         postOnly={Boolean(auth.postOnly)}
                         showPrivateTaskDetails={canShowPrivateTaskDetails}
-                        onClose={() => setSelectedDate(null)}
+                        onClose={() => closeOverlay('.calendar-day-sheet-backdrop', () => setSelectedDate(null))}
                         onCreateTask={() => openCreateForDate(selectedDate)}
                         onAction={(task, phase) => {
                             if (!canManageTaskPhases || (auth.postOnly && phase !== 'post')) {
@@ -407,6 +417,7 @@ export default function CalendarIndex() {
                             setActionNotes(task.notes || '');
                         }}
                         onEdit={task => {
+                            setSelectedDate(null);
                             setTaskToEdit(task);
                             setShowCreateModal(true);
                         }}
@@ -431,7 +442,7 @@ export default function CalendarIndex() {
 
                             handleUserFilter(userId);
                         }}
-                        onClose={() => setShowMobileFilters(false)}
+                        onClose={() => closeOverlay('.calendar-day-sheet-backdrop', () => setShowMobileFilters(false))}
                     />
                 )}
             </div>
@@ -443,19 +454,21 @@ export default function CalendarIndex() {
                     workTypes={workTypes}
                     users={users}
                     task={taskToEdit}
-                    defaultDate={selectedDate || todayStr}
+                    defaultDate={taskDate || todayStr}
                     settings={settings}
                     onClose={() => {
-                        setShowCreateModal(false);
-                        setTaskToEdit(null);
+                        closeOverlay('.modal-backdrop:has(.batch-task-modal, .calendar-edit-task-modal)', () => {
+                            setShowCreateModal(false);
+                            setTaskToEdit(null);
+                        });
                     }}
                 />
             )}
 
             {canManageTaskPhases && pendingAction && (
-                <div className="modal-backdrop" onClick={() => setPendingAction(null)}>
+                <div className="modal-backdrop" onClick={() => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null))}>
                     <div className="modal task-completion-modal" role="dialog" aria-modal="true" aria-labelledby="task-completion-title" onClick={event => event.stopPropagation()}>
-                        <div className="task-completion-heading"><div className="task-completion-icon" data-ui-copy="copy-a47f38d4d0ff">✓</div><div><p data-ui-copy="copy-be7e6d333b5e">TASK UPDATE</p><h3 className="modal-title" id="task-completion-title"><span data-ui-copy="copy-d03a8b78bd75">Mark </span>{pendingAction.phase === 'prepare' ? <span data-ui-copy="copy-10f2f4f615f7">{"Prepare"}</span> : pendingAction.phase === 'production' ? <span data-ui-copy="copy-0a3a97e5adca">{"Production"}</span> : pendingAction.phase === 'cgi' ? <span data-ui-copy="copy-9b857b0363af">{"CGI"}</span> : <span data-ui-copy="copy-95a7907bf9e7">{"Post"}</span>}<span data-ui-copy="copy-4a99df1b2332">Done</span></h3><span>{pendingAction.task.client?.name || <span data-ui-copy="copy-80463c91042e">{"Task"}</span>}</span></div><button type="button" aria-label="Close" onClick={() => setPendingAction(null)} data-ui-copy="copy-754eb8522eed" data-ui-aria-label="copy-efb8913ed898">×</button></div>
+                        <div className="task-completion-heading"><div className="task-completion-icon" data-ui-copy="copy-a47f38d4d0ff">✓</div><div><p data-ui-copy="copy-be7e6d333b5e">TASK UPDATE</p><h3 className="modal-title" id="task-completion-title"><span data-ui-copy="copy-d03a8b78bd75">Mark </span>{pendingAction.phase === 'prepare' ? <span data-ui-copy="copy-10f2f4f615f7">{"Prepare"}</span> : pendingAction.phase === 'production' ? <span data-ui-copy="copy-0a3a97e5adca">{"Production"}</span> : pendingAction.phase === 'cgi' ? <span data-ui-copy="copy-9b857b0363af">{"CGI"}</span> : <span data-ui-copy="copy-95a7907bf9e7">{"Post"}</span>}<span data-ui-copy="copy-4a99df1b2332">Done</span></h3><span>{pendingAction.task.client?.name || <span data-ui-copy="copy-80463c91042e">{"Task"}</span>}</span></div><button type="button" aria-label="Close" onClick={() => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null))} data-ui-copy="copy-754eb8522eed" data-ui-aria-label="copy-efb8913ed898">×</button></div>
 
                         <form onSubmit={submitPhaseAction}>
                             {!auth.postOnly && <div className="form-group">
@@ -466,7 +479,7 @@ export default function CalendarIndex() {
                             {pendingAction.phase === 'post' && <label className="task-completion-notify"><input type="checkbox" checked={notifyRoles} onChange={event => setNotifyRoles(event.target.checked)} /><span className="task-notify-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></span><span><strong>Notify the team</strong><small>Managers and content writers</small></span></label>}
 
                             <div className="modal-actions">
-                                <button type="button" className="btn btn-secondary" onClick={() => setPendingAction(null)} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
+                                <button type="button" className="btn btn-secondary" onClick={() => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null))} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
                                 <button type="submit" className="btn btn-primary" data-ui-copy="copy-63afaa6afb16">
                                     Confirm
                                 </button>
@@ -477,7 +490,7 @@ export default function CalendarIndex() {
             )}
 
             {showPrintOptions && singlePrintClient && (
-                <div className="modal-backdrop" onClick={() => setShowPrintOptions(false)}>
+                <div className="modal-backdrop" onClick={() => closeOverlay('.modal-backdrop:has(.print-choice-modal)', () => setShowPrintOptions(false))}>
                     <div className="modal print-choice-modal" onClick={event => event.stopPropagation()}>
                         <h3 className="modal-title" data-ui-copy="copy-111a0e3364a3">Choose Print Layout</h3>
                         <p className="print-choice-copy"><span data-ui-copy="copy-3560f420e537">Print </span>{singlePrintClient.name}<span data-ui-copy="copy-1dee5bb3efd9">&apos;s calendar using the existing landscape layout or the new A4 portrait client template.
@@ -497,7 +510,7 @@ export default function CalendarIndex() {
                         </div>
 
                         <div className="modal-actions">
-                            <button type="button" className="btn btn-secondary" onClick={() => setShowPrintOptions(false)} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
+                            <button type="button" className="btn btn-secondary" onClick={() => closeOverlay('.modal-backdrop:has(.print-choice-modal)', () => setShowPrintOptions(false))} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
                         </div>
                     </div>
                 </div>
@@ -510,7 +523,7 @@ export default function CalendarIndex() {
                     recentImports={props.recentScheduleImports}
                     workTypes={workTypes}
                     defaultTargetMonth={getCurrentMonthValue()}
-                    onClose={() => setShowScheduleImport(false)}
+                    onClose={() => closeOverlay('.schedule-import-backdrop', () => setShowScheduleImport(false))}
                 />
             )}
 
@@ -526,7 +539,7 @@ export default function CalendarIndex() {
                     }
                     router.put(`/clients-calendar/tasks/${confirmRevert.task.id}/revert`, { phase: confirmRevert.phase }, { preserveScroll: true, onSuccess: () => setConfirmRevert(null) });
                 }}
-                onCancel={() => setConfirmRevert(null)} data-ui-title="copy-7176a00eb9bb"
+                onCancel={() => closeOverlay('.modal-backdrop:has(.workspace-confirm-modal)', () => setConfirmRevert(null))} data-ui-title="copy-7176a00eb9bb"
             />
 
             <ConfirmModal
@@ -541,7 +554,7 @@ export default function CalendarIndex() {
                     }
                     router.delete(`/clients-calendar/tasks/${taskToDelete.id}`, { preserveScroll: true, onSuccess: () => setTaskToDelete(null) });
                 }}
-                onCancel={() => setTaskToDelete(null)} data-ui-title="copy-d2ccee7c7bb9"
+                onCancel={() => closeOverlay('.modal-backdrop:has(.workspace-confirm-modal)', () => setTaskToDelete(null))} data-ui-title="copy-d2ccee7c7bb9"
             />
 
             {printMode === 'portrait' && (

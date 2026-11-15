@@ -1,0 +1,51 @@
+/* Calendar-only overlay motion; no palette, typography or geometry changes. */
+@keyframes calendar-overlay-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes calendar-overlay-panel {
+    from { opacity: 0; translate: 0 12px; scale: .97; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes calendar-overlay-row {
+    from { opacity: 0; translate: -8px 0; }
+    to { opacity: 1; translate: 0 0; }
+}
+@keyframes calendar-overlay-sheet {
+    from { opacity: 0; translate: 0 100%; }
+    to { opacity: 1; translate: 0 0; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+    .calendar-overlay-motion [data-scroll-arrival="pending"] { opacity: 0; animation: none !important; }
+    .calendar-overlay-motion [data-scroll-arrival="visible"] { animation-play-state: running; }
+    .calendar-overlay-motion .calendar-person-options {
+        transform-origin: top;
+        transition: opacity 120ms ease-out, scale 120ms cubic-bezier(.22,1,.36,1), translate 120ms ease-out;
+    }
+    .calendar-overlay-motion .calendar-person-options[data-closed] { opacity: 0; scale: .98 .94; translate: 0 -6px; }
+    .calendar-overlay-motion .calendar-person-options[data-leave] { transition-duration: 120ms; }
+    .calendar-overlay-motion .calendar-person-option,
+    .calendar-overlay-motion .calendar-day-phase-list > .calendar-task-card,
+    .calendar-overlay-motion .avatar-select[open] .avatar-select-options > label {
+        animation: calendar-overlay-row 150ms ease-out backwards;
+    }
+    .calendar-overlay-motion :is(.calendar-person-option, .calendar-task-card, .avatar-select-options > label):nth-child(2) { animation-delay: 25ms; }
+    .calendar-overlay-motion :is(.calendar-person-option, .calendar-task-card, .avatar-select-options > label):nth-child(3) { animation-delay: 50ms; }
+    .calendar-overlay-motion :is(.calendar-person-option, .calendar-task-card, .avatar-select-options > label):nth-child(4) { animation-delay: 75ms; }
+    .calendar-overlay-motion :is(.calendar-person-option, .calendar-task-card, .avatar-select-options > label):nth-child(n+5) { animation-delay: 100ms; }
+    .calendar-overlay-motion :is(.modal-backdrop, .calendar-day-sheet-backdrop) { animation: calendar-overlay-fade 120ms ease-out backwards; }
+    .calendar-overlay-motion :is(.modal-backdrop > .modal, .calendar-day-sheet, .calendar-filter-sheet) {
+        animation: calendar-overlay-panel 150ms cubic-bezier(.22,1,.36,1) backwards;
+    }
+    .calendar-overlay-motion .avatar-select[open] .avatar-select-options {
+        transform-origin: top;
+        animation: calendar-overlay-panel 120ms ease-out backwards;
+    }
+}
+@media screen and (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .calendar-overlay-motion :is(.calendar-day-sheet, .calendar-filter-sheet) {
+        animation: calendar-overlay-sheet 180ms cubic-bezier(.22,1,.36,1) backwards;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .calendar-overlay-motion :is(.modal-backdrop, .modal, .calendar-day-sheet-backdrop, .calendar-day-sheet, .calendar-filter-sheet, .calendar-person-options, .calendar-person-option, .calendar-task-card, .avatar-select-options, .avatar-select-options > label) {
+        animation: none !important; transition: none !important;
+    }
+}

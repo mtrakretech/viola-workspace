@@ -1103,7 +1103,7 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 @media(max-width:600px) { .ai-studio-shell header:has(#ai-memory-client) { padding:16px; } #ai-memory-client { max-width:45vw; } }
 
 /* Viola Chevron-Logo Bot: shared sculpted geometry, clipped visor, section blending. */
-.viola-bot-stage { --bot-primary:var(--workspace-primary, #F5EABE); --bot-ivory:color-mix(in srgb, var(--bot-primary) 30%, #FAF8F0); --bot-shade:color-mix(in srgb, var(--bot-primary) 64%, #8C8977); --section-bg:#0B0E14; position:relative; width:340px; height:340px; background:transparent; border:none; box-shadow:none; overflow:visible; isolation:isolate; font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,sans-serif; user-select:none; }
+.viola-bot-stage { --bot-primary:var(--workspace-primary, #F5EABE); --bot-ivory:color-mix(in srgb, var(--bot-primary) 30%, #FAF8F0); --bot-shade:color-mix(in srgb, var(--bot-primary) 64%, #8C8977); --section-bg:#0B0E14; position:relative; width:340px; height:340px; background:transparent; border:none; box-shadow:none; overflow:visible; isolation:isolate; font-family:"Viola Eng",sans-serif; user-select:none; }
 .viola-glow { position:absolute; left:17%; right:17%; top:70%; height:15%; border-radius:50%; pointer-events:none; mix-blend-mode:screen; filter:blur(18px); will-change:opacity; }
 .viola-glow-gold { background:radial-gradient(ellipse at center, color-mix(in srgb, var(--bot-primary) 18%, transparent) 0%, color-mix(in srgb, var(--bot-primary) 6%, transparent) 42%, transparent 74%); animation:violaEmeraldGlow 10s infinite ease-in-out; }
 .viola-glow-ocean { background:radial-gradient(ellipse at center, color-mix(in srgb, var(--bot-ivory) 15%, transparent) 0%, color-mix(in srgb, var(--bot-primary) 5%, transparent) 44%, transparent 76%); animation:violaOceanGlow 10s infinite ease-in-out; }
@@ -1829,3 +1829,17 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 .team-work-time img,.team-time-avatar { width:36px; height:36px; object-fit:cover; border-radius:50%; }
 .team-time-avatar { display:grid; place-items:center; background:#ffffff10; }
 #root main[data-appearance-section="inspiration"],#root main[data-appearance-section="inspiration"] .inspiration-canvas { background:#101214; }
+
+/* Account surfaces stay in normal flow when disclosures expand. */
+.profile-view .profile-settings-content { min-width: 0; }
+.profile-view .profile-settings-content :is(.profile-action-card,.profile-disclosure,.settings-entry,.branding-settings) { border-radius: 22px; }
+.profile-view .profile-action-icon { border-radius: 50%; }
+.profile-view :is(.profile-action,.profile-disclosure > summary):focus-visible { outline: 2px solid var(--workspace-primary,#f4e8be); outline-offset: 3px; }
+.profile-view .profile-settings-content :is(input,select,textarea) { max-width: 100%; min-width: 0; }
+.profile-view .profile-disclosure > div { min-width: 0; }
+.profile-view .profile-disclosure { overflow: clip; }
+
+/* One selection background stretches; button positions stay fixed. */
+.navigation-selection { position:absolute; pointer-events:none; border-radius:999px; background:var(--workspace-primary,#f4e8be); z-index:0; }
+.navigation-selection-main { scale:1.05; box-shadow:0 1px 2px #0000000d,0 0 0 1px #ffffff66; }
+nav[data-appearance-shell=navigation] .liquid-navigation-glass > button { z-index:1; }

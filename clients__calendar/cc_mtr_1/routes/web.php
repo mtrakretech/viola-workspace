@@ -50,6 +50,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
     Route::get('/clients/{client}', [ClientController::class, 'show'])->name('clients.show');
     Route::post('/clients/{client}/assets', [\App\Http\Controllers\WorkspaceClientAssetController::class, 'store']);
+    Route::get('/clients/{client}/assets/original-logo', [\App\Http\Controllers\WorkspaceClientAssetController::class, 'originalLogo']);
     Route::get('/clients/{client}/assets/{asset}', [\App\Http\Controllers\WorkspaceClientAssetController::class, 'download'])->whereNumber('asset');
     Route::delete('/clients/{client}/assets/{asset}', [\App\Http\Controllers\WorkspaceClientAssetController::class, 'destroy'])->whereNumber('asset');
 

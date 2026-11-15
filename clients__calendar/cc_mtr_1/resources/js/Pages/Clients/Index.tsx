@@ -1,6 +1,6 @@
-import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
+import FolderFloat from '@/Components/FolderFloat';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, usePage, router, useForm } from '@inertiajs/react';
+import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { PageProps, Client } from '@/types';
 import { useEffect, useState, FormEvent, ChangeEvent, type CSSProperties } from 'react';
 import ConfirmModal from '@/Components/ConfirmModal';
@@ -8,11 +8,12 @@ import Icon from '@/Components/Icon';
 
 interface ClientsProps extends PageProps {
     clients: Client[];
-    monthlyTargets: Record<string, { reels: number; posts: number; stories: number }>;
+    folderAssets: Record<string, { id: number; category: string; name: string }[]>;
+    canDownloadFolderAssets: boolean;
 }
 
 export default function ClientsIndex() {
-    const { clients, auth, monthlyTargets } = usePage<ClientsProps>().props;
+    const { clients, auth, folderAssets, canDownloadFolderAssets } = usePage<ClientsProps>().props;
     const [showModal, setShowModal] = useState(false);
     const [openMenu, setOpenMenu] = useState<number | null>(null);
     useEffect(() => {
@@ -169,26 +170,24 @@ export default function ClientsIndex() {
                     <h2><span>{title}</span><small>{group.length}</small></h2>
                     <div className="workspace-client-folders">
                         {group.map(client => {
-                            const targets = monthlyTargets[String(client.id)];
-                            return <article key={client.id} className="workspace-client-folder" style={{ '--client-folder-color': active && /^#[0-9a-f]{6}$/i.test(client.print_primary_color || '') ? client.print_primary_color : '#303036' } as CSSProperties}>
-                                <Link className="workspace-client-open" href={`/clients-calendar/clients/${client.id}`} aria-label={`Open ${client.name}`}>
-                                    <svg className="client-folder-shape" viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="none"><path d="M 20 58 C 20 47 30 37 42 37 L 112 37 L 136 58 L 278 58 C 290 58 300 67 300 78 L 300 199 C 300 211 290 220 278 220 L 42 220 C 30 220 20 211 20 199 Z" /></svg><ClientPrimaryLogo client={client} className="workspace-client-logo" loading="lazy" />
-                                    <span className="workspace-client-copy">
-                                        <strong>{client.name}</strong>
-                                        <span className="workspace-client-counts">
-                                            {([[targets?.reels ?? client.monthly_reels ?? 0, 'Reels'], [targets?.posts ?? client.monthly_posts ?? 0, 'Posts'], [targets?.stories ?? client.monthly_stories ?? 0, 'Stories']] as const).map(([count, label]) =>
-                                                <span key={label}><small>{label}</small><b>{count}</b></span>)}
-                                        </span>
-                                    </span>
-                                </Link>
-                                {auth.isSuperAdmin && <div className="workspace-client-menu" data-open={openMenu === client.id} onKeyDown={event => {
+                            return <article key={client.id} className="workspace-client-folder" onContextMenu={auth.isSuperAdmin ? event => {
+                                event.preventDefault();
+                                setOpenMenu(client.id);
+                            } : undefined} onKeyDown={auth.isSuperAdmin ? event => {
+                                if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+                                    event.preventDefault();
+                                    setOpenMenu(client.id);
+                                }
+                            } : undefined} style={{ '--client-folder-color': active && /^#[0-9a-f]{6}$/i.test(client.print_primary_color || '') ? client.print_primary_color : '#303036' } as CSSProperties}>
+                                <FolderFloat client={client} assets={folderAssets[String(client.id)] ?? []} canDownload={canDownloadFolderAssets} />
+                                {auth.isSuperAdmin && openMenu === client.id && <div className="workspace-client-menu client-admin-context" data-open={openMenu === client.id} onKeyDown={event => {
                                     if (event.key !== 'Escape' || openMenu !== client.id) return;
                                     event.stopPropagation();
                                     setOpenMenu(null);
-                                    event.currentTarget.querySelector('button')?.focus();
+                                    event.currentTarget.closest('article')?.querySelector<HTMLButtonElement>('.folder-float__trigger')?.focus();
                                 }}>
-                                    <button type="button" className="workspace-client-trigger" aria-label={`Options for ${client.name}`} aria-expanded={openMenu === client.id} onClick={() => setOpenMenu(openMenu === client.id ? null : client.id)}><Icon name="more" size={18} /></button>
                                     {openMenu === client.id && <div>
+                                        <a autoFocus href={`/clients-calendar/clients/${client.id}`}>Manage files</a>
                                         <button type="button" onClick={() => { setOpenMenu(null); openEdit(client); }}><Icon name="edit" size={15} />Edit client</button>
                                         <button type="button" onClick={() => { setOpenMenu(null); handleDelete(client.id); }}><Icon name="trash" size={15} />Delete client</button>
                                     </div>}

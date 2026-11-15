@@ -12,6 +12,7 @@ import '../css/workspace-dashboard.css';
 import '../css/workspace-clients.css';
 import '../css/workspace-controls.css';
 import '../css/workspace-refinements.css';
+import '../css/workspace-motion.css';
 import './bootstrap';
 
 import { createInertiaApp } from '@inertiajs/react';
@@ -28,7 +29,8 @@ createInertiaApp({
             `./Pages/${name}.tsx`,
             pages,
         ),
-    setup({ el, App, props }) {
+    async setup({ el, App, props }) {
+        await Promise.all([400, 600, 700, 800, 900].map(weight => document.fonts.load(`${weight} 16px "Viola Eng"`)));
         const root = createRoot(el);
 
         root.render(<App {...props} />);

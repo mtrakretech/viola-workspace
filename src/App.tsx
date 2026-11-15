@@ -517,7 +517,13 @@ export default function App() {
     if (activeTab === 'assets') {
       return (
         <div className="flex flex-col flex-1 min-h-0 h-full relative overflow-hidden">
-          <button type="button" onClick={() => setActiveTab('feed')} aria-label="Back to home" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white" data-ui-copy="copy-8dfc1b848ab2" data-ui-aria-label="copy-9909e0232172">←</button>
+          <button type="button" onClick={event => {
+            const frame = event.currentTarget.parentElement?.querySelector('iframe')?.contentWindow;
+            const path = frame?.location.pathname;
+            if (frame && path && /^\/clients-calendar\/clients\/\d+/.test(path)) {
+              frame.location.assign(frame.location.search ? path : '/clients-calendar/clients');
+            } else setActiveTab('viola');
+          }} aria-label="Back" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white" data-ui-copy="copy-8dfc1b848ab2">←</button>
           <ClientsCalendarIntegration section="clients" />
         </div>
       );

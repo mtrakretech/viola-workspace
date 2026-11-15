@@ -126,6 +126,13 @@ export function AppearanceRuntime({section}:{section:Section}) {
             return;
           }
           const doc=frame.contentDocument; if(!doc) return;
+          if (!doc.getElementById('workspace-viola-fonts')) {
+            const fonts = doc.createElement('link');
+            fonts.id = 'workspace-viola-fonts';
+            fonts.rel = 'stylesheet';
+            fonts.href = new URL('/viola-fonts.css', window.location.origin).href;
+            doc.head.append(fonts);
+          }
           const path=new URL(frame.contentWindow?.location.href || frame.src).pathname;
           const embedded=embeddedSection(path,section);
           styleSection(doc,embedded,saved[embedded]);

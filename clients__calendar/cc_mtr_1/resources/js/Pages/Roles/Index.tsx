@@ -98,6 +98,7 @@ export default function RolesIndex() {
                         <div className="role-card-header">
                             <div className="role-card-copy">
                                 <div className="role-card-title-row">
+                                    <span className="role-card-icon" aria-hidden="true"><Icon name={role.slug === 'super-admin' ? 'lock' : 'user'} /></span>
                                     <span className="role-card-title">{role.name}</span>
                                     <span className="badge" style={{
                                         background: role.slug === 'super-admin' ? 'var(--color-primary-glow)' : 'var(--color-bg-input)',
@@ -110,7 +111,7 @@ export default function RolesIndex() {
                                 )}
                             </div>
                             <div className="role-card-actions">
-                                <button className="btn btn-ghost btn-sm role-card-perms-toggle" aria-label={`${role.permissions?.length || 0} permissions`}
+                                <button className="btn btn-ghost btn-sm role-card-perms-toggle" aria-label={`${role.permissions?.length || 0} permissions`} aria-expanded={expandedRole === role.id}
                                     onClick={() => setExpandedRole(expandedRole === role.id ? null : role.id)}>
                                     {role.permissions?.length || 0} <span data-ui-copy="copy-81343fad5b5c">perms</span>
                                 </button>

@@ -1,4 +1,5 @@
 import { AIInstructions } from './AIInstructions';
+import { observeArrival } from '../../lib/observeArrival';
 import { lazy, Suspense } from 'react';
 const AIProviderSettings = lazy(() => import('../ai/admin/Settings'));
 const SectionAppearanceEditor = lazy(() => import('../branding/SectionAppearanceEditor').then(module => ({default:module.SectionAppearanceEditor})));
@@ -36,6 +37,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const activeSubScreen = storedSubScreen as SubScreenType;
   const setActiveSubScreen = (section: SubScreenType) => setStoredSubScreen(section);
   const [showProvider, setShowProvider] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => root.current ? observeArrival(root.current, '.profile-action-card, .profile-disclosure > summary, .settings-entry, .branding-settings > summary', root.current) : undefined, [activeSubScreen]);
 
   // Profile data
   const [profile, setProfile] = useState({
@@ -122,13 +125,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     if (!isEditing || !username || username === (profile.username || '').toLowerCase()) { setUsernameAvailability('idle'); return; }
     if (username.length < 4 || !/^[a-z0-9_.-]+$/.test(username)) { setUsernameAvailability('invalid'); return; }
     setUsernameAvailability('checking');
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      fetch(`/clients-calendar/workspace/profile/username-availability?username=${encodeURIComponent(username)}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      fetch(`/clients-calendar/workspace/profile/username-availability?username=${encodeURIComponent(username)}`, { signal: controller.signal, credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(response => response.ok ? response.json() : Promise.reject(new Error('check failed')))
         .then(result => setUsernameAvailability(result.available ? 'available' : 'taken'))
-        .catch(() => setUsernameAvailability('error'));
+        .catch(() => { if (!controller.signal.aborted) setUsernameAvailability('error'); });
     }, 350);
-    return () => window.clearTimeout(timer);
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [editForm.username, isEditing, profile.username]);
 
   const handleCancelEdit = () => {
@@ -240,7 +244,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
 
   return (
-    <div className="flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
+    <div ref={root} className="profile-view flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
       {/* Hidden file inputs for avatar upload */}
       <input
         type="file"
@@ -330,6 +334,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)] shadow-xl shadow-black/10" /> : <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-zinc-800 text-white grid place-items-center text-2xl font-bold border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]">{profile.displayName.slice(0, 1).toUpperCase()}</div>}
                   {/* Pen button that opens Personal Information edit modal */}
                   <button
+                    disabled={!canEditAccount}
                     onClick={handleStartEdit}
                     title="Edit Personal Information"
                     className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all border-2 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]"
@@ -466,6 +471,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowCurrentPw(!showCurrentPw)}
+                      aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
+                      aria-pressed={showCurrentPw}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
                     >
                       {showCurrentPw ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -489,6 +496,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowNewPw(!showNewPw)}
+                      aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
+                      aria-pressed={showNewPw}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
                     >
                       {showNewPw ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -523,6 +532,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowConfirmPw(!showConfirmPw)}
+                      aria-label={showConfirmPw ? 'Hide password confirmation' : 'Show password confirmation'}
+                      aria-pressed={showConfirmPw}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
                     >
                       {showConfirmPw ? <EyeOff size={15} /> : <Eye size={15} />}

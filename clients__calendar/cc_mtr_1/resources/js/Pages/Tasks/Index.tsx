@@ -1,3 +1,4 @@
+import { closeOverlay } from '../Calendar/closeOverlay';
 import AvatarSelect from '@/Components/AvatarSelect';
 import ConfirmModal from '@/Components/ConfirmModal';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
@@ -89,12 +90,12 @@ export default function TasksIndex() {
         setShowModal(true);
     };
 
-    const closeTaskModal = () => {
+    const closeTaskModal = () => closeOverlay(".modal-backdrop:has(.task-editor-modal)", () => {
         setShowModal(false);
         setTaskToEdit(null);
         form.reset();
         form.clearErrors();
-    };
+    });
 
     const submitTask = (event: React.FormEvent) => {
         event.preventDefault();
@@ -547,7 +548,7 @@ function TaskDateLine({ icon, label, date, color }: { icon: React.ReactNode; lab
 }
 
 function StatusBadge({ label, status }: { label: string; status: 'pending' | 'completed' }) {
-    return <span className={'badge task-status-badge ' + (status === 'completed' ? 'task-status-done' : 'task-status-pending')}>{label}</span>;
+    return <span className={'badge task-status-badge ' + (status === 'completed' ? 'task-status-done' : 'task-status-pending')}>{label.replace(/pending|completed/g, word => word[0].toUpperCase() + word.slice(1))}</span>;
 }
 
 function getActionConfirmLabel(actionType: TaskActionType) {

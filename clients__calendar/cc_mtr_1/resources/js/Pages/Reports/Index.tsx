@@ -1,4 +1,6 @@
+import CountUp from '@/Components/CountUp';
 import ReportNavigation from './ReportNavigation';
+import { chartArrival } from './chartArrival';
 import React, { useState, useEffect } from 'react';
 import { Head, Link, usePage, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -248,16 +250,16 @@ export default function ReportsIndex() {
             <div className="reports-stat-grid">
                 <div className="card reports-stat-card" style={{ background: 'linear-gradient(135deg, rgba(212,160,23,0.1), transparent)' }}>
                     <div className="reports-stat-label" data-ui-copy="copy-1a102c439016">Total Tasks Scheduled</div>
-                    <div className="reports-stat-value" style={{ color: 'var(--gold-500)' }}>{totalTasks}</div>
+                    <div className="reports-stat-value" style={{ color: 'var(--gold-500)' }}><CountUp value={totalTasks} replayOnView /></div>
                 </div>
                 <div className="card reports-stat-card" style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.1), transparent)' }}>
                     <div className="reports-stat-label" data-ui-copy="copy-adfc59d8f570">Completed Tasks</div>
-                    <div className="reports-stat-value" style={{ color: "var(--ui-color-115e018f61,#10B981)" }}>{completedTasks}</div>
+                    <div className="reports-stat-value" style={{ color: "var(--ui-color-115e018f61,#10B981)" }}><CountUp value={completedTasks} replayOnView /></div>
                 </div>
                 <div className="card reports-stat-card">
                     <div className="reports-stat-label" data-ui-copy="copy-59321e424ae7">Completion Rate</div>
                     <div className="reports-stat-value" style={{ color: 'var(--color-text-primary)' }}>
-                        {totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0}%
+                        <CountUp value={totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0} replayOnView />%
                     </div>
                 </div>
             </div>
@@ -267,7 +269,7 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title">Video / XAM by client</h3>
                     <p className="text-sm text-muted">Recordings within the selected dates</p>
-                    <div className="reports-chart-canvas"><Bar options={commonOptions} data={{labels:stats.recordings.map(row=>row.name),datasets:[
+                    <div className="reports-chart-canvas"><Bar plugins={[chartArrival]} options={commonOptions} data={{labels:stats.recordings.map(row=>row.name),datasets:[
                         {label:'Recorded',data:stats.recordings.map(row=>Number(row.total)),backgroundColor:primary},
                         {label:'Edited',data:stats.recordings.map(row=>Number(row.edited)),backgroundColor:'#6b7280'},
                         {label:'Posted',data:stats.recordings.map(row=>Number(row.posted)),backgroundColor:'#10b981'}
@@ -278,14 +280,14 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-18ea90731c72">Tasks per Employee</h3>
                     <div className="reports-chart-canvas">
-                        <Bar options={commonOptions} data={employeeData} /></div><div className="report-employee-people">{stats.employees.map(employee => <span key={employee.name} className="calendar-task-employee"><img src={employee.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{employee.name}</span></span>)}</div>
+                        <Bar plugins={[chartArrival]} options={commonOptions} data={employeeData} /></div><div className="report-employee-people">{stats.employees.map(employee => <span key={employee.name} className="calendar-task-employee"><img src={employee.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{employee.name}</span></span>)}</div>
                 </div>
 
                 {/* 6. Line Chart */}
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-a0665af72988">Daily Timeline</h3>
                     <div className="reports-chart-canvas">
-                        <Line options={commonOptions} data={timelineData} />
+                        <Line plugins={[chartArrival]} options={commonOptions} data={timelineData} />
                     </div>
                 </div>
 
@@ -293,7 +295,7 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-c49e1e1838ea">Task Distribution by Phase</h3>
                     <div className="reports-chart-canvas">
-                        <Doughnut options={circularOptions} data={phaseData} />
+                        <Doughnut plugins={[chartArrival]} options={circularOptions} data={phaseData} />
                     </div>
                 </div>
 
@@ -301,7 +303,7 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-72c8a3502714">Top Work Types</h3>
                     <div className="reports-chart-canvas">
-                        <PolarArea options={{ ...circularOptions, scales: radarOptions.scales }} data={workTypeData} />
+                        <PolarArea plugins={[chartArrival]} options={{ ...circularOptions, scales: radarOptions.scales }} data={workTypeData} />
                     </div>
                 </div>
 
@@ -309,7 +311,7 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-dad8169c124d">Tasks per Client</h3>
                     <div className="reports-chart-canvas">
-                        <Pie options={circularOptions} data={clientData} />
+                        <Pie plugins={[chartArrival]} options={circularOptions} data={clientData} />
                     </div>
                 </div>
 
@@ -317,7 +319,7 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-e888e9acc799">Completion vs Pending Ratio</h3>
                     <div className="reports-chart-canvas">
-                        <Radar options={radarOptions} data={completionData} />
+                        <Radar plugins={[chartArrival]} options={radarOptions} data={completionData} />
                     </div>
                 </div>
 

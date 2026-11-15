@@ -1,3 +1,4 @@
+import { useOverlayArrival } from './useOverlayArrival';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import React, { useState, useMemo, useEffect } from 'react';
 import { ClientFile, FeedItem, InspirationItem } from '../../types';
@@ -32,6 +33,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   canOpenProduction = true,
   canOpenBrief = true,
 }) => {
+  const { root, close } = useOverlayArrival(onClose);
   const [query, setQuery] = useState('');
   const [databaseResults, setDatabaseResults] = useState<{id:string;title:string;subtitle:string;url:string;category:string}[]>([]);
   const [searchError, setSearchError] = useState('');
@@ -55,7 +57,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') close();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -138,14 +140,14 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   }, [allSearchItems, query, category]);
 
   return (
-    <div data-appearance-shell="search" className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] sm:pt-[15vh]">
+    <div ref={root} data-appearance-shell="search" className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] sm:pt-[15vh]">
       <button
         type="button"
         aria-label="Close search"
-        onClick={onClose}
+        onClick={close}
         className="absolute inset-0 bg-black/20 backdrop-blur-[2px]" data-ui-aria-label="copy-f5f588d83485"
       />
-      <div className="relative z-10 w-full max-w-[min(92vw,520px)] animate-in fade-in zoom-in-[0.98] duration-200 text-white">
+      <div data-motion-panel className="relative z-10 w-full max-w-[min(92vw,520px)] animate-in fade-in zoom-in-[0.98] duration-200 text-white">
         <div className="relative flex h-12 items-center gap-3 rounded-full border border-white/15 bg-zinc-950/55 px-4 shadow-[0_12px_36px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-150">
           <Search size={18} className="shrink-0 text-zinc-400" aria-hidden="true" />
           <input
@@ -188,7 +190,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         {/* Search Results List */}
         <div className="max-h-[48vh] overflow-y-auto p-2">
           {searchError && <p role="status" className="p-3 text-sm text-zinc-400">{searchError}</p>}
-          {databaseResults.filter(item => category === 'All' || item.category === category).map(item => <a key={item.id} href={item.url} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/10"><Search size={18}/><div className="min-w-0"><strong className="block text-sm truncate">{item.title}</strong><span className="text-xs text-zinc-400">{item.category} · {item.subtitle}</span></div><ArrowRight size={16} className="ml-auto"/></a>)}
+          {databaseResults.filter(item => category === 'All' || item.category === category).map(item => <a data-motion-record key={item.id} href={item.url} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/10"><Search size={18}/><div className="min-w-0"><strong className="block text-sm truncate">{item.title}</strong><span className="text-xs text-zinc-400">{item.category} · {item.subtitle}</span></div><ArrowRight size={16} className="ml-auto"/></a>)}
           {filteredResults.length === 0 && databaseResults.length === 0 ? (
             <div className="px-3 py-7 text-center text-xs text-zinc-400" data-ui-copy="copy-4842db4f0d16">
               No matching workspace records.
@@ -199,7 +201,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
               return (
                 <button
                   type="button"
-                  key={res.id}
+                  data-motion-record key={res.id}
                   onClick={res.onClick}
                   className="w-full p-2.5 rounded-xl text-left hover:bg-white/[0.06] cursor-pointer flex items-center justify-between gap-3 group transition-colors"
                 >

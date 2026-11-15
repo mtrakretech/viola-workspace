@@ -1,4 +1,5 @@
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
+import CountUp from '@/Components/CountUp';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import {
     getTaskMode,
@@ -45,6 +46,7 @@ export default function Dashboard() {
     const canShowPrivateTaskDetails = !auth.isClient;
 
     const [showNotesModal, setShowNotesModal] = useState(false);
+    const [avatarReady, setAvatarReady] = useState(!auth.user.avatar_url);
     const [actionTask, setActionTask] = useState<Task | null>(null);
     const [actionType, setActionType] = useState<TaskActionType | null>(null);
     const [actionNotes, setActionNotes] = useState('');
@@ -100,8 +102,8 @@ export default function Dashboard() {
 
             <div className="workspace-dashboard">
             <div className="dashboard-welcome">
-                <div className="dashboard-profile-avatar">
-                    {auth.user.avatar_url ? <img src={auth.user.avatar_url} alt={`${auth.user.name} profile`} /> : auth.user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
+                <div className="dashboard-profile-avatar" data-image-ready={avatarReady}>
+                    {auth.user.avatar_url ? <img src={auth.user.avatar_url} loading="eager" fetchPriority="high" onLoad={event => { void event.currentTarget.decode().catch(() => {}).then(() => setAvatarReady(true)); }} onError={() => setAvatarReady(true)} alt={`${auth.user.name} profile`} /> : auth.user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
                 </div>
                 <div>
                     <h1 className="dashboard-greeting" style={{color:welcome.dashboard_use_primary === '1' ? welcome.primary_color : welcome.dashboard_title_color}}>{welcome.dashboard_title.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</h1>
@@ -161,7 +163,7 @@ function StatCard({ label, value }: { label: string; value: number }) {
     return (
         <div className={`stat-card ${label === "Completed" ? "stat-completed" : label === "Pending" ? "stat-pending" : ""}`}>
             <div>
-                <div className="stat-value">{value}</div>
+                <div className="stat-value"><CountUp value={value} /></div>
                 <div className="stat-label">{label}</div>
             </div>
         </div>
@@ -191,7 +193,7 @@ function DayColumn({
         <div className="card" style={highlight ? { borderColor: 'var(--color-border-gold)' } : undefined}>
             <div className="card-header">
                 <h3 className="card-title" style={{ color: highlight ? 'var(--color-text-gold)' : undefined }}>{title}</h3>
-                <span className="badge badge-gold">{count}</span>
+                <span className="badge badge-gold"><CountUp value={count} /></span>
             </div>
 
             {tasks.length > 0 ? (
