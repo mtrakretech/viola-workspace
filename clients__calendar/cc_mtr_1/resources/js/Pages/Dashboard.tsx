@@ -14,6 +14,7 @@ import { PageProps, Task } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { Bell } from 'lucide-react';
+import DashboardWeather from '@/Components/DashboardWeather';
 
 interface DashboardProps extends PageProps {
     reminderTaskIds: number[];
@@ -112,6 +113,8 @@ export default function Dashboard() {
                     <p className="dashboard-subtitle" style={{color:welcome.dashboard_subtitle_color}}>{welcome.dashboard_subtitle.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</p>
                 </div>
             </div>
+
+            <DashboardWeather />
 
             <div className="stats-grid">
                 <StatCard label="Today's Tasks" value={stats.total_today} />
