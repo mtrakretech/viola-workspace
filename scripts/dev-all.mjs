@@ -112,6 +112,10 @@ try {
     try { await start(service); } catch (error) { failures.push(service.name); console.error(error.message); }
   }
   if (failures.length) throw new Error('Unavailable services: ' + failures.join(', ') + '. Healthy services remain running.');
+  const scheduler = spawn(path.join(root, '.local-runtime/php/php'), ['artisan', 'schedule:work'], { cwd: path.join(root, 'clients__calendar/cc_mtr_1'), detached: true, stdio: ['ignore', 'inherit', 'inherit'] });
+  children.set('Scheduler', scheduler);
+  scheduler.on('error', error => console.error('[Scheduler]', error.message));
+  scheduler.on('exit', () => { children.delete('Scheduler'); if (!stopping) console.error('[Scheduler] Stopped; restart the workspace.'); });
   const queue = spawn('npm', ['run', 'dev:workspace-push'], { cwd: root, detached: true, stdio: ['ignore', 'inherit', 'inherit'] });
   children.set('Workspace Push', queue);
   queue.on('error', error => { console.error('[Workspace Push]', error.message); });

@@ -161,6 +161,24 @@ class CalendarController extends Controller
             : collect();
 
         $scheduleImportEmployees = $employees;
+        $calendarClientSummary = null;
+        if ($previewClient && $user->isSuperAdmin()) {
+            $monthKey = sprintf('%04d-%02d', $year, $month);
+            $clientData = Client::findOrFail($previewClient->id);
+            $target = \App\Models\ClientMonthlyTarget::where('client_id', $previewClient->id)->where('month', $monthKey)->first();
+            $plan = \App\Models\ProductionPlan::where('client_id', $previewClient->id)->where('month', $monthKey)->with('entries')->first();
+            $limit = $plan?->override_count ?? $plan?->source_count ?? $target?->reels ?? $clientData->monthly_reels;
+            $entries = $plan ? $plan->entries->filter(fn ($entry) => $entry->position <= $limit && ! $entry->cancelled) : collect();
+            $calendarClientSummary = [
+                'posts' => $target?->posts ?? $clientData->monthly_posts,
+                'reels' => $target?->reels ?? $clientData->monthly_reels,
+                'stories' => $target?->stories ?? $clientData->monthly_stories,
+                'xams' => $limit,
+                'posted' => $entries->where('posted', true)->count(),
+                'editing' => $entries->where('editing', true)->count(),
+                'posts_done' => collect($calendarOccurrencesByDate)->flatten(1)->where('calendar_phase', 'post')->where('phase_status', 'completed')->unique('task_id')->count(),
+            ];
+        }
 
         $clientPreviewClients = $user->isSuperAdmin()
             ? Client::query()
@@ -219,6 +237,7 @@ class CalendarController extends Controller
             'employees' => $employees,
             'scheduleImportEmployees' => $scheduleImportEmployees,
             'clientPreviewClients' => $clientPreviewClients,
+            'calendarClientSummary' => $calendarClientSummary,
             'clients' => fn () => $isClient
                 ? collect()
                 : $user->workspaceClients()->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
@@ -228,7 +247,7 @@ class CalendarController extends Controller
                 : WorkType::where('is_active', true)->where('slug', 'not like', 'over-%')->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->orderBy('name')->get(),
             'users' => $employees,
             'canCreateTasks' => $canCreateTasks,
-            'recentScheduleImports' => $user->isSuperAdmin() && ! $previewClient
+            'recentScheduleImports' => $user->isSuperAdmin()
                 ? DB::table('calendar_schedule_imports')
                     ->where('created_by', $user->id)
                     ->orderByDesc('created_at')

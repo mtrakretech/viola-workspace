@@ -1,7 +1,10 @@
 import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
+import CountUp from '@/Components/CountUp';
+import Icon, { type IconName } from '@/Components/Icon';
 import { closeOverlay } from './closeOverlay';
 import '../../../css/calendar-overlays.css';
 import { useScrollArrival } from './useScrollArrival';
+import { usePanelArrival } from './usePanelArrival';
 import ConfirmModal from '@/Components/ConfirmModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { TaskActionType } from '@/lib/taskMode';
@@ -18,9 +21,6 @@ import {
     DEFAULT_DAY_NAMES,
     DEFAULT_MONTH_NAMES,
     EMPTY_DAY_GROUPS,
-    getPhaseColor,
-    getPhaseShortLabel,
-    getUniquePhases,
 } from './calendarConfig';
 import { DaySheet, MobileFilterSheet } from './DaySheet';
 import ScheduleImportModal from './ScheduleImportModal';
@@ -39,6 +39,7 @@ interface CalendarProps extends PageProps {
     selectedClientId: number | null;
     selectedEmployee: { id: number; name: string } | null;
     previewClient: Client | null;
+    calendarClientSummary: { posts: number; reels: number; stories: number; xams: number; posted: number; editing: number; posts_done: number } | null;
     employees: { id: number; name: string; avatar_url?: string }[];
     scheduleImportEmployees: { id: number; name: string }[];
     recentScheduleImports: {
@@ -61,6 +62,7 @@ interface CalendarProps extends PageProps {
 
 export default function CalendarIndex() {
     useScrollArrival();
+    usePanelArrival();
     useEffect(() => {
         document.body.classList.add('calendar-overlay-motion');
         return () => document.body.classList.remove('calendar-overlay-motion');
@@ -84,13 +86,21 @@ export default function CalendarIndex() {
     const isClientPreview = Boolean(previewClient);
     const canManageTaskPhases = !auth.isClient && !isClientPreview;
     const canShowPrivateTaskDetails = !auth.isClient && !isClientPreview;
-    const canCreateTasks = props.canCreateTasks && !isClientPreview;
-    const canImport = auth.isSuperAdmin && !isClientPreview;
+    const canCreateTasks = props.canCreateTasks && (!isClientPreview || auth.isSuperAdmin);
+    const canImport = auth.isSuperAdmin;
     const canShowEmployeeFilter = auth.isSuperAdmin && employees.length > 0 && !isClientPreview;
     const canShowMobileFiltersButton = auth.isSuperAdmin && (employees.length > 0 || clientPreviewClients.length > 0);
     const shouldUseRightAlignedPrintButton = !auth.isSuperAdmin;
     const hasDesktopToolbarActions = canShowEmployeeFilter || canCreateTasks || !shouldUseRightAlignedPrintButton;
     const singlePrintClient = auth.client || previewClient || null;
+    const calendarTotals = useMemo(() => {
+        const prefix = `${year}-${String(month).padStart(2, '0')}-`;
+        const posts = Object.entries(calendarOccurrencesByDate).filter(([date]) => date.startsWith(prefix))
+            .flatMap(([, occurrences]) => occurrences).filter(occurrence => occurrence.calendar_phase === 'post');
+        const unique = [...new Map(posts.map(post => [post.task_id, post])).values()];
+        const countType = (type: string) => unique.filter(item => item.work_type?.slug === type || item.work_type?.slug === `over-${type}`).length;
+        return { clients: new Set(unique.map(post => post.client?.id).filter(Boolean)).size, scheduled: unique.length, completed: unique.filter(post => post.phase_status === 'completed').length, pending: unique.filter(post => post.phase_status === 'pending').length, posts: countType('post'), reels: countType('reel'), stories: countType('story'), other: unique.filter(item => !['post', 'over-post', 'reel', 'over-reel', 'story', 'over-story'].includes(item.work_type?.slug || '')).length };
+    }, [calendarOccurrencesByDate, month, year]);
 
     const [selectedDate, setSelectedDate] = useState<string | null>(() => {
         const date = new URLSearchParams(window.location.search).get('date');
@@ -98,6 +108,7 @@ export default function CalendarIndex() {
     });
     const [filterUserId, setFilterUserId] = useState<string>(props.selectedUserId?.toString() || '');
     const [filterClientId, setFilterClientId] = useState<string>(props.selectedClientId?.toString() || '');
+    const [sidebarTab, setSidebarTab] = useState<'clients' | 'employees'>(props.selectedUserId ? 'employees' : 'clients');
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [taskDate, setTaskDate] = useState<string>();
     const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -180,7 +191,7 @@ export default function CalendarIndex() {
             year: nextYear,
             user_id: resolvedUserId || undefined,
             client_id: resolvedClientId || undefined,
-        }, { preserveState: true, only: ['month', 'year', 'selectedUserId', 'selectedClientId', 'selectedEmployee', 'previewClient', 'dayTasksByDate', 'calendarOccurrencesByDate', 'recentScheduleImports'] });
+        }, { preserveState: true, only: ['month', 'year', 'selectedUserId', 'selectedClientId', 'selectedEmployee', 'previewClient', 'calendarClientSummary', 'dayTasksByDate', 'calendarOccurrencesByDate', 'recentScheduleImports'] });
     };
 
     const navigate = (direction: -1 | 1) => {
@@ -252,12 +263,7 @@ export default function CalendarIndex() {
     };
 
     const handlePrint = () => {
-        if (singlePrintClient) {
-            setShowPrintOptions(true);
-            return;
-        }
-
-        runPrint('legacy');
+        setShowPrintOptions(true);
     };
 
     const submitPhaseAction = (event: FormEvent) => {
@@ -294,6 +300,17 @@ export default function CalendarIndex() {
             <Head title={settings.calendar_page_title} />
 
             <div className="calendar-redesign-page" style={calendarThemeStyle}>
+                <div className="calendar-three-column">
+                {auth.isSuperAdmin && <aside className="calendar-client-panel no-print" aria-label="Client preview">
+                    <div className="calendar-sidebar-tabs" role="group" aria-label="Calendar filter type"><button type="button" aria-pressed={sidebarTab === 'clients'} onClick={() => setSidebarTab('clients')}>Clients</button><button type="button" aria-pressed={sidebarTab === 'employees'} onClick={() => setSidebarTab('employees')}>Employees</button></div>
+                    <div className={sidebarTab === 'clients' ? 'calendar-sidebar-list active' : 'calendar-sidebar-list'}><h2>Clients</h2>
+                    <button type="button" className={!filterClientId ? 'selected' : ''} aria-pressed={!filterClientId} onClick={() => handleClientFilter('')}>All clients</button>
+                    {clientPreviewClients.map(client => <button type="button" key={client.id} className={String(client.id) === filterClientId ? 'selected' : ''} aria-pressed={String(client.id) === filterClientId} onClick={() => handleClientFilter(String(client.id))}>{client.main_logo_url ? <img className="calendar-client-logo" src={client.main_logo_url} alt="" loading="lazy" /> : <span className="calendar-client-avatar">{client.name.charAt(0)}</span>}<span>{client.name}</span></button>)}
+                    </div><div className={sidebarTab === 'employees' ? 'calendar-sidebar-list active' : 'calendar-sidebar-list'}><h2>Employees</h2>
+                    <button type="button" className={!filterUserId && !filterClientId ? 'selected' : ''} aria-pressed={!filterUserId && !filterClientId} onClick={() => { setFilterClientId(''); setFilterUserId(''); setSelectedDate(null); visitCalendar(month, year, '', ''); }}>All employees</button>
+                    {employees.map(employee => <button type="button" key={employee.id} className={String(employee.id) === filterUserId ? 'selected' : ''} aria-pressed={String(employee.id) === filterUserId} onClick={() => handleUserFilter(String(employee.id))}>{employee.avatar_url ? <img src={employee.avatar_url} alt="" loading="lazy" /> : <span className="calendar-client-avatar calendar-unknown-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg></span>}<span>{employee.name}</span></button>)}
+                    </div>
+                </aside>}
                 <div className="calendar-shell">
                     <div className={['calendar-redesign-header', shouldUseRightAlignedPrintButton ? 'calendar-redesign-header-print-right' : ''].filter(Boolean).join(' ')}>
                         <div className="calendar-compact-toolbar">
@@ -303,9 +320,6 @@ export default function CalendarIndex() {
                                 <div className="calendar-month-heading">
                                     <span className="calendar-month-heading-name">{DEFAULT_MONTH_NAMES[month - 1]}</span>
                                     <span className="calendar-month-heading-year">{year}</span>
-                                    {selectedEmployee && !isClientPreview && (
-                                        <span className="calendar-month-heading-scope">- {selectedEmployee.name}</span>
-                                    )}
                                 </div>
                                 <button type="button" className="calendar-nav-button" onClick={() => navigate(1)} aria-label="Next month" data-ui-copy="copy-5e5112bd1a28" data-ui-aria-label="copy-c321b54abf75">→</button>
                             </div>
@@ -322,10 +336,11 @@ export default function CalendarIndex() {
                                     <CalendarPersonPicker label="Client preview" value={String(filterClientId || '')} onChange={handleClientFilter} options={[{id:'',name:'Client Preview'}, ...clientPreviewClients.map(client => ({id:String(client.id),name:client.name,image:client.main_logo_url}))]} />
                                 </label>
                             )}
-                                    {canShowEmployeeFilter && (
-                                        <label><span data-ui-copy="copy-38012cc52940">Employee</span><CalendarPersonPicker label="Employee" value={String(filterUserId || '')} onChange={handleUserFilter} options={[{id:'',name:settings.calendar_all_employees_text}, ...employees.map(employee => ({id:String(employee.id),name:employee.name,image:employee.avatar_url || '/clients-calendar/images/user-placeholder.svg'}))]} /></label>
-                                    )}
                             </div>
+                            {auth.isSuperAdmin && <div className="calendar-mobile-pickers">
+                                <CalendarPersonPicker label="Clients" value={String(filterClientId || '')} onChange={handleClientFilter} options={[{ id:'', name:'Clients' }, ...clientPreviewClients.map(client => ({ id:String(client.id), name:client.name, image:client.main_logo_url }))]} />
+                                <CalendarPersonPicker label="Employee" value={String(filterUserId || '')} onChange={handleUserFilter} options={[{ id:'', name:'Employees' }, ...employees.map(employee => ({ id:String(employee.id), name:employee.name, image:employee.avatar_url }))]} />
+                            </div>}
                         </div>
 
                     </div>
@@ -342,24 +357,17 @@ export default function CalendarIndex() {
                                 const occurrences = calendarOccurrencesByDate[day.key] || [];
                                 const canOpen = day.isCurrentMonth && ((auth.isSuperAdmin && !isClientPreview) || occurrences.length > 0);
                                 const isToday = day.key === todayStr;
-                                const visibleOccurrences = occurrences.slice(0, 4);
-                                const logoCount = visibleOccurrences.length;
+                                const columns = Math.ceil(Math.sqrt(occurrences.length || 1));
+                                const rows = Math.ceil(occurrences.length / columns) || 1;
                                 const badgeClassName = [
                                     'calendar-date-badge',
                                     !day.isCurrentMonth ? 'calendar-date-badge-muted' : '',
                                     isToday ? 'calendar-date-badge-today' : '',
                                 ].filter(Boolean).join(' ');
-                                const footerClassName = [
-                                    'calendar-day-footer',
-                                    occurrences.length > 0 ? 'calendar-day-footer-has-items' : 'calendar-day-footer-empty',
-                                ].join(' ');
 
                                 return (
                                     <button
                                         key={day.key}
-                                        style={{
-                                            ...(day.isCurrentMonth && day.date === 1 ? { gridColumnStart: index % 7 + 1 } : {}),
-                                        } as CSSProperties}
                                         type="button"
                                         className={['calendar-day-card', day.isCurrentMonth ? '' : 'calendar-day-card-muted', isToday ? 'calendar-day-card-today' : '', index % 7 === 5 ? 'calendar-day-card-friday' : ''].filter(Boolean).join(' ')}
                                         onClick={() => canOpen && setSelectedDate(day.key)}
@@ -367,26 +375,10 @@ export default function CalendarIndex() {
                                     >
                                         <div className="calendar-day-card-inner">
                                             <span className={badgeClassName}>{day.date}</span>
-                                            <div className={['calendar-day-logo-grid', logoCount > 0 ? `calendar-day-logo-grid-count-${logoCount}` : ''].filter(Boolean).join(' ')}>
-                                                {visibleOccurrences.map(occurrence => (
+                                            <div className="calendar-day-logo-grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+                                                {occurrences.map(occurrence => (
                                                     <CalendarLogoTile key={occurrence.occurrence_key} occurrence={occurrence} />
                                                 ))}
-                                            </div>
-                                            <div className={footerClassName}>
-                                                {occurrences.length > 0 ? (
-                                                    <>
-                                                        <span className="calendar-day-count">{occurrences.length}<span>Task</span>{occurrences.length === 1 ? '' : 's'}</span>
-                                                        <div className="calendar-day-phase-pills">
-                                                            {getUniquePhases(occurrences).map(phase => (
-                                                                <span key={`${day.key}-${phase}`} className="calendar-phase-pill" style={{ background: `${getPhaseColor(phase, settings)}20`, color: getPhaseColor(phase, settings) }}>
-                                                                    {getPhaseShortLabel(phase)}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </>
-                                                ) : (
-                                                    <span className="calendar-day-empty-copy" aria-hidden="true" />
-                                                )}
                                             </div>
                                         </div>
                                     </button>
@@ -394,6 +386,11 @@ export default function CalendarIndex() {
                             })}
                         </div>
                     </div>
+                </div>
+                {auth.isSuperAdmin && <aside className="calendar-client-details no-print" aria-label="Client details">
+                    {previewClient ? <><div className="calendar-client-profile">{previewClient.main_logo_url && <img src={previewClient.main_logo_url} alt="" />}<h2>{previewClient.name}</h2><p>{DEFAULT_MONTH_NAMES[month - 1]} {year}</p></div>
+                    {props.calendarClientSummary && <dl className="calendar-summary-list">{([ ['Posts', props.calendarClientSummary.posts, 'image'], ['Reels', props.calendarClientSummary.reels, 'video'], ['Stories', props.calendarClientSummary.stories, 'layers'], ['Posts done', props.calendarClientSummary.posts_done, 'check'], ['XAM', props.calendarClientSummary.xams, 'video'], ['Reels editing', props.calendarClientSummary.editing, 'film'], ['Reels posted', props.calendarClientSummary.posted, 'check'] ] as [string, number, IconName][]).map(([label, value, icon]) => <div key={label} className={label === 'Completed' || label === 'Posts done' ? 'calendar-summary-completed' : label === 'Pending' || label === 'XAM' ? 'calendar-summary-pending' : undefined}><dt><span className="calendar-summary-icon"><Icon name={icon} size={15} /></span>{label}</dt><dd>{value ?? 0}</dd></div>)}</dl>}</> : <>{selectedEmployee ? <div className="calendar-client-profile calendar-employee-profile">{employees.find(employee => employee.id === selectedEmployee.id)?.avatar_url ? <img src={employees.find(employee => employee.id === selectedEmployee.id)?.avatar_url} alt="" /> : <span className="calendar-employee-avatar">{selectedEmployee.name.charAt(0)}</span>}<h2>{selectedEmployee.name}</h2><p>{DEFAULT_MONTH_NAMES[month - 1]} {year}</p></div> : <h2>All clients</h2>}<dl className="calendar-summary-list">{([ ['Clients scheduled', calendarTotals.clients, 'user'], ['Total scheduled', calendarTotals.scheduled, 'calendar'], ['Posts', calendarTotals.posts, 'image'], ['Reels', calendarTotals.reels, 'video'], ['Stories', calendarTotals.stories, 'layers'], ['Other types', calendarTotals.other, 'clipboard'], ['Completed', calendarTotals.completed, 'check'], ['Pending', calendarTotals.pending, 'clock'] ] as [string, number, IconName][]).map(([label, value, icon]) => <div key={label} className={label === 'Completed' || label === 'Posts done' ? 'calendar-summary-completed' : label === 'Pending' || label === 'XAM' ? 'calendar-summary-pending' : undefined}><dt><span className="calendar-summary-icon"><Icon name={icon} size={15} /></span><span className="calendar-summary-label">{label}</span></dt><dd>{label === 'Clients scheduled' ? <CountUp value={value} /> : value}</dd></div>)}</dl></>}
+                </aside>}
                 </div>
 
                 {selectedDate && (
@@ -489,12 +486,11 @@ export default function CalendarIndex() {
                 </div>
             )}
 
-            {showPrintOptions && singlePrintClient && (
+            {showPrintOptions && (
                 <div className="modal-backdrop" onClick={() => closeOverlay('.modal-backdrop:has(.print-choice-modal)', () => setShowPrintOptions(false))}>
                     <div className="modal print-choice-modal" onClick={event => event.stopPropagation()}>
                         <h3 className="modal-title" data-ui-copy="copy-111a0e3364a3">Choose Print Layout</h3>
-                        <p className="print-choice-copy"><span data-ui-copy="copy-3560f420e537">Print </span>{singlePrintClient.name}<span data-ui-copy="copy-1dee5bb3efd9">&apos;s calendar using the existing landscape layout or the new A4 portrait client template.
-                        </span></p>
+                        <p className="print-choice-copy">{singlePrintClient ? `Print ${singlePrintClient.name} using either layout.` : 'Print the current calendar in landscape, or select a client for the portrait layout.'}</p>
 
                         <div className="print-choice-grid">
                             <button type="button" className="print-choice-card" onClick={() => runPrint('legacy')}>
@@ -502,10 +498,10 @@ export default function CalendarIndex() {
                                 <span className="print-choice-title" data-ui-copy="copy-da373f22fc11">Minimalist Layout</span>
                                 <span className="print-choice-text" data-ui-copy="copy-d388b2e290ca">Minimalist landscape calendar.</span>
                             </button>
-                            <button type="button" className="print-choice-card print-choice-card-accent" onClick={() => runPrint('portrait')}>
+                            <button type="button" className="print-choice-card print-choice-card-accent" disabled={!singlePrintClient} onClick={() => runPrint('portrait')}>
                                 <span className="print-choice-icon" data-ui-copy="copy-c917d1363059">A4</span>
                                 <span className="print-choice-title" data-ui-copy="copy-acf9c9105f90">Advanced Layout</span>
-                                <span className="print-choice-text" data-ui-copy="copy-5bbc6ca9e52b">Advanced portrait calendar matching the new screenshot style.</span>
+                                <span className="print-choice-text">{singlePrintClient ? 'Advanced portrait calendar.' : 'Select a client to use portrait layout.'}</span>
                             </button>
                         </div>
 

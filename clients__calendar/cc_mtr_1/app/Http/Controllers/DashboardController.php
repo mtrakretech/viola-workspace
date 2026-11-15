@@ -75,6 +75,7 @@ class DashboardController extends Controller
             'yesterdayTasks' => $this->serializeTasks($yesterdayTasks, $hidePrivateFields),
             'tomorrowTasks' => $this->serializeTasks($tomorrowTasks, $hidePrivateFields),
             'stats' => $stats,
+            'reminderTaskIds' => \Illuminate\Support\Facades\DB::table('task_reminders')->where('user_id', $user->id)->where('remind_at', '>', now())->pluck('task_id')->all(),
         ]);
     }
 

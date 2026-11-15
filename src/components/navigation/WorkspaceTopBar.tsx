@@ -109,11 +109,12 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
         <button
           onClick={onOpenNotifications}
           title="Notices & Announcements"
+          aria-label={unreadNotifCount > 0 ? 'Notices & Announcements, ' + unreadNotifCount + ' unread' : 'Notices & Announcements'}
           className="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors relative cursor-pointer" data-ui-title="copy-a3fcc200ce74"
         >
           <Bell size={18} />
           {unreadNotifCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-2 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0d0d0d)] shadow-xs" />
+            <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-red-600 text-white text-[10px] font-bold leading-none ring-2 ring-[var(--ui-color-3666b5f0c6,#0d0d0d)]">{unreadNotifCount > 99 ? '99+' : unreadNotifCount}</span>
           )}
         </button>
       </div>

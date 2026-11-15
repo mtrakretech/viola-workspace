@@ -13,8 +13,10 @@ import {
 import { PageProps, Task } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
+import { Bell } from 'lucide-react';
 
 interface DashboardProps extends PageProps {
+    reminderTaskIds: number[];
     todayTasks: Task[];
     yesterdayTasks: Task[];
     tomorrowTasks: Task[];
@@ -30,7 +32,7 @@ interface DashboardProps extends PageProps {
 }
 
 export default function Dashboard() {
-    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings } = usePage<DashboardProps>().props;
+    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings, reminderTaskIds } = usePage<DashboardProps>().props;
     const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
     useEffect(() => {
         let active = true;
@@ -120,9 +122,9 @@ export default function Dashboard() {
 
 
             <div className="dashboard-columns">
-                <DayColumn title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-a50582d6b402" />
-                <DayColumn title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-919bebf2613d" />
-                <DayColumn title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-89f3f12c9f97" />
+                <DayColumn reminderTaskIds={reminderTaskIds} title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-a50582d6b402" />
+                <DayColumn reminderTaskIds={reminderTaskIds} title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-919bebf2613d" />
+                <DayColumn reminderTaskIds={reminderTaskIds} title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-89f3f12c9f97" />
             </div>
 
             {canManageTaskPhases && showNotesModal && actionTask && actionType && (
@@ -171,6 +173,7 @@ function StatCard({ label, value }: { label: string; value: number }) {
 }
 
 function DayColumn({
+    reminderTaskIds,
     title,
     tasks,
     count,
@@ -180,6 +183,7 @@ function DayColumn({
     canManageTaskPhases,
     canShowPrivateTaskDetails,
 }: {
+    reminderTaskIds: number[];
     title: string;
     tasks: Task[];
     count: number;
@@ -199,7 +203,7 @@ function DayColumn({
             {tasks.length > 0 ? (
                 <div style={{ display: 'grid', gap: '8px' }}>
                     {tasks.map(task => (
-                        <TaskRow key={`${title}-${task.id}-${task.cgi_date || task.production_date || task.scheduled_date || task.prepare_date || task.id}`} task={task} onAction={onAction} compact canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
+                        <TaskRow key={`${title}-${task.id}-${task.cgi_date || task.production_date || task.scheduled_date || task.prepare_date || task.id}`} task={task} reminderActive={reminderTaskIds.includes(task.id)} onAction={onAction} compact canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
                     ))}
                 </div>
             ) : (
@@ -214,18 +218,25 @@ function DayColumn({
 
 function TaskRow({
     task,
+    reminderActive,
     onAction,
     compact = false,
     canManageTaskPhases,
     canShowPrivateTaskDetails,
 }: {
     task: Task;
+    reminderActive: boolean;
     onAction: (task: Task, type: TaskActionType) => void;
     compact?: boolean;
     canManageTaskPhases: boolean;
     canShowPrivateTaskDetails: boolean;
 }) {
     const [expanded, setExpanded] = useState(false);
+    const [reminderOpen, setReminderOpen] = useState(false);
+    const [reminderDate, setReminderDate] = useState('');
+    const [reminderTime, setReminderTime] = useState('');
+    const [reminderSaved, setReminderSaved] = useState(false);
+    const [reminderError, setReminderError] = useState('');
     const mode = getTaskMode(task);
 
     return (
@@ -263,12 +274,21 @@ function TaskRow({
                     </div>
                 </div>
 
-                {canManageTaskPhases && (
-                    <div className="task-actions" style={{ display: 'flex', gap: '4px' }}>
-                        {renderActionButtons(task, mode, onAction, canManageTaskPhases)}
-                    </div>
-                )}
+                <button type="button" aria-label="Set task reminder" title="Set task reminder" className={'task-reminder-button' + (reminderActive ? ' is-active' : '')} aria-expanded={reminderOpen} onClick={event => { event.stopPropagation(); setReminderOpen(!reminderOpen); }}><Bell size={17} /></button>
+
             </div>
+
+            {reminderSaved && <span className="task-reminder-saved" role="status">Reminder scheduled. You will be notified at the selected time.</span>}
+            <div className={reminderOpen ? 'task-reminder-panel is-open' : 'task-reminder-panel'} inert={!reminderOpen}><form onClick={event => event.stopPropagation()} onSubmit={event => {
+                event.preventDefault();
+                const date = new Date(reminderDate + 'T' + reminderTime);
+                if (!reminderDate || !reminderTime || !Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) { setReminderError('Choose a future date and time.'); return; }
+                router.post('/clients-calendar/tasks/' + task.id + '/reminder', { remind_at: date.toISOString() }, { preserveScroll: true, onSuccess: () => { setReminderOpen(false); setReminderError(''); setReminderSaved(true); }, onError: () => setReminderError('Could not save reminder.') });
+            }} className="task-reminder-form">
+                <div className="task-reminder-heading">TASK REMINDER</div><p className="task-reminder-copy">Choose when to be reminded about this task.</p><label>Date <input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label><label>Time <input type="time" required value={reminderTime} onChange={event => setReminderTime(event.target.value)} /></label>
+                <button type="submit" className="btn btn-secondary">Set reminder</button>
+                {reminderError && <span role="alert">{reminderError}</span>}
+            </form></div>
 
             {canShowPrivateTaskDetails && expanded && (
                 <div style={{

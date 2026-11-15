@@ -167,6 +167,16 @@ class ProductionTeamController extends Controller
         $count = $plan?->rowCount() ?? $monthlyReels;
         $archivedCount = $plan?->entries()->where('position', '>', $count)->count() ?? 0;
         $total = $count + $archivedCount;
+        // An outstanding XAM may belong to a different plan month than its recording date.
+        // Open its actual plan when the requested month has no rows, without changing data.
+        if ($total === 0) {
+            $pending = $allXams->first(fn ($entry) => !$entry['archived'] && !$entry['cancelled'] && !$entry['posted']);
+            if ($pending && $pending['month'] !== $month) {
+                return redirect('/clients-calendar/production-team/'.$client->id.'?'.http_build_query([
+                    'month' => $pending['month'], 'page' => $pending['page'],
+                ]).'#production-row-'.$pending['position']);
+            }
+        }
         $pageCount = max(1, (int) ceil($total / 20));
         $page = min((int) $request->input('page', 1), $pageCount);
         $start = ($page - 1) * 20 + 1;

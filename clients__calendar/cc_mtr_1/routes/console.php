@@ -40,3 +40,24 @@ Artisan::command('logos:display', function () {
     }
     \App\Models\Setting::clearCache();
 })->purpose('Generate small display logos without modifying original uploads');
+
+Artisan::command('workspace:task-reminders', function () {
+    \Illuminate\Support\Facades\DB::table('task_reminders')->where('remind_at', '<=', now())->orderBy('id')->pluck('id')->each(function ($id) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+            $reminder = \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->lockForUpdate()->first();
+            if (!$reminder || \Carbon\Carbon::parse($reminder->remind_at)->isFuture()) return;
+            $user = \App\Models\User::find($reminder->user_id);
+            $task = $user?->scopeWorkspaceTasks(\App\Models\Task::query(), includeProductionOverview: true)->with('client')->find($reminder->task_id);
+            if ($user && $user->is_active && $task) {
+                $now = now();
+                $notice = \Illuminate\Support\Facades\DB::table('workspace_announcements')->insertGetId(['created_by' => $user->id, 'title' => 'Task reminder', 'body' => 'Reminder: '.($task->client?->name ?? 'Your task'), 'action_url' => '/clients-calendar/dashboard', 'audience' => 'task-update', 'sound' => 'silent', 'recipient_count' => 1, 'created_at' => $now, 'updated_at' => $now]);
+                \Illuminate\Support\Facades\DB::table('workspace_announcement_recipients')->insert(['announcement_id' => $notice, 'user_id' => $user->id, 'delivered_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+                if (\Illuminate\Support\Facades\DB::table('workspace_push_keys')->where('id', 1)->exists()) {
+                    foreach (\Illuminate\Support\Facades\DB::table('workspace_push_subscriptions')->where('user_id', $user->id)->pluck('id') as $device) \App\Jobs\DeliverWorkspaceWebPush::dispatch($device, $user->id, $notice)->afterCommit();
+                }
+            }
+            \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->delete();
+        });
+    });
+});
+Schedule::command('workspace:task-reminders')->everyMinute()->withoutOverlapping();

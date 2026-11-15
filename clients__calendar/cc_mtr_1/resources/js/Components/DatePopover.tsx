@@ -27,7 +27,7 @@ export default function DatePopover({ value, onChange, disabled = false, beforeO
         <button type="button" className={`date-popover-trigger${value ? ' has-value' : ' is-empty'}`} onClick={() => { if (!open && beforeOpen && !beforeOpen()) return; if (!open) setCursor(value ? new Date(`${value}T12:00:00`) : new Date()); setOpen(!open); }} disabled={disabled} aria-label={value ? `Change date ${label(value)}` : 'Select date'} aria-expanded={open} aria-haspopup="dialog">
             <span>{value ? label(value) : <span data-ui-copy="copy-4db89ddda12a">{"Date"}</span>}</span><Icon name="calendar" size={17} />
         </button>
-        {open && <div className="date-popover" role="dialog" aria-label="Date picker" data-ui-aria-label="copy-85200976f434">
+        {open && <div className="date-popover" role="dialog" aria-label="Date picker" data-ui-aria-label="copy-85200976f434" onClick={event => event.stopPropagation()}>
             <header><button type="button" onClick={() => setCursor(new Date(year, month - 1, 1))} aria-label="Previous month" data-ui-copy="copy-ca86addf13d9" data-ui-aria-label="copy-2d7f42bc7c59">‹</button><strong>{cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</strong><button type="button" onClick={() => setCursor(new Date(year, month + 1, 1))} aria-label="Next month" data-ui-copy="copy-4696d70e1c83" data-ui-aria-label="copy-c213e07c9b75">›</button></header>
             <div className="date-weekdays">{['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(day => <span key={day}>{day}</span>)}</div>
             <div className="date-grid">{Array.from({ length: firstDay }).map((_, i) => <span key={`blank-${i}`} />)}{Array.from({ length: days }, (_, i) => i + 1).map(day => {
