@@ -26,7 +26,7 @@ export default function ClientShow({ client, assets, tasks, stats, auth }: Clien
     const requestedSection = new URL(usePage().url, window.location.origin).searchParams.get('section');
     const initialSection = CLIENT_SECTIONS.find(({ name }) => name === requestedSection)?.name ?? null;
     if (window.self !== window.top || initialSection) {
-        return <ClientFolder key={`${client.id}:${initialSection}`} initialSection={initialSection} client={client} assets={assets} canEdit={auth.isSuperAdmin} canUpload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-upload')} />;
+        return <ClientFolder key={`${client.id}:${initialSection}`} initialSection={initialSection} authCanDownload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-download')} client={client} assets={assets} canEdit={auth.isSuperAdmin} canUpload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-upload')} />;
     }
 
     return (
@@ -260,7 +260,7 @@ const CLIENT_SECTIONS: { name: ClientSection; description: string; icon: IconNam
     { name: 'Video Outro', description: 'Video end cards', icon: 'film', color: '#c8b4fd' },
 ];
 
-function ClientFolder({ initialSection, client, assets, canEdit, canUpload }: { initialSection: ClientSection | null; client: Client; assets: ClientAsset[]; canEdit: boolean; canUpload: boolean }) {
+function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit, canUpload }: { initialSection: ClientSection | null; authCanDownload: boolean; client: Client; assets: ClientAsset[]; canEdit: boolean; canUpload: boolean }) {
     const [showPrintSettings, setShowPrintSettings] = useState(false);
     const form = useForm({ print_primary_color: client.print_primary_color || '#0F3F35', print_accent_color: client.print_accent_color || '#FFD22E', print_reel_color: client.print_reel_color || '#FF3366', print_text_color: client.print_text_color || '#FFFFFF', main_logo: null as File | null, _method: 'put' });
     const [preview, setPreview] = useState<string | null>(null);
@@ -272,9 +272,10 @@ function ClientFolder({ initialSection, client, assets, canEdit, canUpload }: { 
     };
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
     const [uploadError, setUploadError] = useState('');
-    const uploadOriginal = async (form: HTMLFormElement, category: ClientSection) => {
-        const file = new FormData(form).get('file');
-        if (!(file instanceof File) || !file.size || uploadProgress !== null) return;
+    const uploadOriginal = async (form: HTMLFormElement | File, category: ClientSection) => {
+        const file = form instanceof File ? form : new FormData(form).get('file');
+        if (uploadProgress !== null) return;
+        if (!(file instanceof File) || !file.size) { setUploadError('Choose a file that is not empty.'); return; }
         setUploadError('');
         setUploadProgress(0);
         try {
@@ -283,16 +284,19 @@ function ClientFolder({ initialSection, client, assets, canEdit, canUpload }: { 
             random[8] = (random[8] & 63) | 128;
             const hex = Array.from(random, byte => byte.toString(16).padStart(2, '0')).join('');
             const transfer = hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
-            const chunkSize = 8 * 1024 * 1024;
+            const chunkSize = 1024 * 1024;
+            const { data: session } = await axios.get('/clients-calendar/workspace/csrf', { headers: { Accept: 'application/json' } });
+            if (!session.token) throw new Error('Session expired. Reload this page.');
+            const csrf = session.token;
             for (let offset = 0; offset < file.size; offset += chunkSize) {
                 const part = new FormData();
                 Object.entries({ transfer, category, name: file.name, size: file.size, offset }).forEach(([key, value]) => part.append(key, String(value)));
                 part.append('file', file.slice(offset, offset + chunkSize), 'chunk.bin');
-                const { data } = await axios.post(`/clients-calendar/clients/${client.id}/assets`, part, { headers: { Accept: 'application/json' } });
+                const { data } = await axios.post(`/clients-calendar/clients/${client.id}/assets`, part, { headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, withXSRFToken: false });
                 if (data.received !== Math.min(file.size, offset + chunkSize)) throw new Error('The server did not confirm the upload.');
                 setUploadProgress(Math.floor(data.received / file.size * 100));
             }
-            form.reset();
+            if (form instanceof HTMLFormElement) form.reset();
             router.reload({ only: ['assets'] });
         } catch (error) {
             setUploadError(axios.isAxiosError(error) ? error.response?.data?.message || 'Upload interrupted. Please try again.' : 'Upload could not be completed.');
@@ -300,6 +304,16 @@ function ClientFolder({ initialSection, client, assets, canEdit, canUpload }: { 
             setUploadProgress(null);
         }
     };
+
+    const sectionAssets = assets.filter(asset => asset.category === section);
+    const canDownload = authCanDownload;
+    const fileLink = (url: string, name: string) => canDownload ? (
+        <a className="client-download-card" href={url} download aria-label={`Download ${name}`}
+            onContextMenu={event => { event.preventDefault(); event.currentTarget.click(); }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+            <span>{name}</span>
+        </a>
+    ) : <span>{name}</span>;
 
     return <AuthenticatedLayout title={client.name}>
         <Head title={client.name} />
@@ -309,23 +323,25 @@ function ClientFolder({ initialSection, client, assets, canEdit, canUpload }: { 
                 <Link href="/clients-calendar/clients">Clients</Link><span data-ui-copy="copy-34fe6b0fe94c">›</span>
                 {section ? <><button type="button" onClick={() => setSection(null)}>{client.name}</button><span data-ui-copy="copy-34fe6b0fe94c">›</span><strong>{section}</strong></> : <strong>{client.name}</strong>}
             </div>
-            {section ? <section className="client-folder-section">
+            {section ? <section className="client-folder-section" onPaste={event => {
+                if (!canUpload || uploadProgress !== null) return;
+                if ((event.target as HTMLElement).closest('input:not([type=file]),textarea,[contenteditable=true]')) return;
+                const file = event.clipboardData.files[0];
+                if (file) { event.preventDefault(); void uploadOriginal(file, section); }
+            }}>
                 <button type="button" className="client-folder-back" onClick={() => setSection(null)} data-ui-copy="copy-258bb65a90f0">← Back to folders</button>
-                <h1>{section}</h1>
-                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} /><a className="client-download-card" href={`/clients-calendar/clients/${client.id}/assets/original-logo`} download>Download main logo</a></div>
+                <header className="client-assets-heading"><div><h1>{section}</h1><p>Original files · {sectionAssets.length} files</p></div><Icon name="layers" size={28} /></header>
+                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} />{fileLink(`/clients-calendar/clients/${client.id}/assets/original-logo`, `${client.name} main logo`)}</div>
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
                     : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">No files added yet.</div>}
-                <ul>{assets.filter(asset => asset.category === section).map(asset => {
+                <ul className="client-file-grid">{sectionAssets.map(asset => {
                     const url = `/clients-calendar/clients/${client.id}/assets/${asset.id}`;
-                    return <li className="client-folder-content" key={asset.id}><a className="client-download-card" href={url} download><Icon name="inbox" />{asset.name}</a>
+                    const image = /\.(png|jpe?g|gif|webp)$/i.test(asset.name);
+                    return <li className="client-folder-content" key={asset.id}>{image && canDownload ? <img className="client-file-preview" src={`${url}/preview`} alt={asset.name} loading="lazy" /> : <div className="client-file-placeholder" aria-hidden="true"><Icon name="clipboard" size={32} /><span>{asset.name.split('.').pop()?.toUpperCase()}</span></div>}{fileLink(url, asset.name)}
                         {canEdit && <button className="btn btn-ghost" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}>Delete</button>}</li>;
                 })}</ul>
-                {canUpload && <form key={section} className="client-folder-content" onSubmit={event => {
-                    event.preventDefault();
-                    void uploadOriginal(event.currentTarget, section);
-                }}>
-                    <input type="file" name="file" aria-label={`Upload to ${section}`} required disabled={uploadProgress !== null} />
-                    <button type="submit" className="btn btn-primary" disabled={uploadProgress !== null}>Upload original</button>
+                {canUpload && <form key={section} className="client-folder-content client-upload-panel" onSubmit={event => event.preventDefault()}>
+                    <input type="file" name="file" aria-label={`Upload to ${section}`} disabled={uploadProgress !== null} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void uploadOriginal(file, section); }} />
                     {uploadProgress !== null && <progress aria-label="Upload progress" max={100} value={uploadProgress} />}
                     {uploadError && <p role="alert">{uploadError}</p>}
                 </form>}
@@ -335,10 +351,10 @@ function ClientFolder({ initialSection, client, assets, canEdit, canUpload }: { 
                     <div><h1>{client.name}</h1><p>{client.is_active ? <span data-ui-copy="copy-8a8ff03698b8">{"Active client"}</span> : <span data-ui-copy="copy-17ec1e48b8a2">{"Inactive client"}</span>}</p></div>{canEdit && <button type="button" className="client-print-settings-open" onClick={openSettings} aria-label="Print settings" title="Print settings"><Icon name="printer" size={20} /></button>}
                 </div>
                 <div className="client-subfolder-grid">
-                    {CLIENT_SECTIONS.map(item => <button type="button" key={item.name} className="client-subfolder" onClick={() => setSection(item.name)}>
+                    {CLIENT_SECTIONS.map(item => <div className="client-subfolder-item" key={item.name}><button type="button" className="client-subfolder" aria-label={item.name} title={item.name} onClick={() => setSection(item.name)}>
                         <svg className="client-folder-shape" viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M 18 54 C 18 42 27 32 40 32 L 108 32 C 117 32 123 36 129 43 L 140 55 C 144 60 149 62 156 62 L 280 62 C 293 62 302 71 302 84 L 302 188 C 302 201 293 210 280 210 L 40 210 C 27 210 18 201 18 188 Z" /></svg><span className="client-subfolder-icon" style={{ color: item.color }}><Icon name={item.icon} size={20} /></span>
-                        <span className="client-subfolder-copy"><strong>{item.name}</strong><small>{item.description}</small></span>
-                    </button>)}
+
+                    </button><span className="client-subfolder-name">{item.name}</span></div>)}
                 </div>
             </>}
         </div>

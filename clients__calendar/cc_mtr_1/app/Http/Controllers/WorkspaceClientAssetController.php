@@ -121,6 +121,18 @@ class WorkspaceClientAssetController extends Controller
         ]);
     }
 
+    public function preview(Request $request, Client $client, int $asset)
+    {
+        $this->authorizeRead($request, $client);
+        abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-download'), 403);
+        $file = DB::table('workspace_client_assets')->where('client_id', $client->id)->find($asset);
+        $disk = Storage::disk('local');
+        abort_unless($file && $disk->exists($file->path), 404);
+        $mime = mime_content_type($disk->path($file->path));
+        abort_unless(in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true), 415);
+        return $disk->response($file->path, null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+    }
+
     public function destroy(Request $request, Client $client, int $asset)
     {
         abort_unless($request->user()->isSuperAdmin(), 403);

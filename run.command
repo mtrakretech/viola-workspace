@@ -3,6 +3,8 @@ cd "$(dirname "$0")" || exit 1
 set -e
 echo 'Building web app…'
 npm run build:web
+echo 'Building calendar…'
+npm run build:calendar
 echo 'Starting all services…'
 npm start > /tmp/viola-workspace.log 2>&1 &
 server_pid=$!
