@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, MapPin } from 'lucide-react';
+import { readWeatherCache, WEATHER_CACHE_KEY, WEATHER_TTL } from './weatherCache';
 
 type Weather = {
     current: { temperature_2m: number; weather_code: number; is_day: number };
@@ -50,30 +51,37 @@ function WeatherIcon({ icon, rain = false }: { icon: string; rain?: boolean }) {
 }
 
 export default function DashboardWeather() {
-    const [weather, setWeather] = useState<Weather | null>(null);
+    const [cached] = useState(() => { try { return readWeatherCache(sessionStorage); } catch { return null; } });
+    const [weather, setWeather] = useState<Weather | null>(cached?.data ?? null);
     const [error, setError] = useState(false);
-    const [refresh, setRefresh] = useState(0);
     const [now, setNow] = useState(() => new Date());
 
     useEffect(() => {
         const controller = new AbortController();
+        let timer: ReturnType<typeof setTimeout>;
+        const load = () => {
+        const saved = (() => { try { return readWeatherCache(sessionStorage); } catch { return null; } })();
+        if (saved) {
+            setWeather(current => current ?? saved.data);
+            setError(false);
+            timer = setTimeout(load, Math.max(1000, saved.savedAt + WEATHER_TTL - Date.now()));
+            return;
+        }
         setError(false);
         fetch('https://api.open-meteo.com/v1/forecast?latitude=36.1911&longitude=44.0092&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&past_days=6&forecast_days=7', { signal: controller.signal })
             .then(response => { if (!response.ok) throw new Error('Weather unavailable'); return response.json(); })
-            .then(data => { if (!data.current || !data.daily?.time?.length) throw new Error('Weather unavailable'); setWeather(data); })
-            .catch(() => { if (!controller.signal.aborted) setError(true); });
-        return () => controller.abort();
-    }, [refresh]);
+            .then(data => { if (controller.signal.aborted) return; if (!data.current || !data.daily?.time?.length) throw new Error('Weather unavailable'); setWeather(data); try { sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data })); } catch {} timer = setTimeout(load, WEATHER_TTL); })
+            .catch(() => { if (!controller.signal.aborted) { setError(true); setWeather(null); timer = setTimeout(load, 60000); } });
+        };
+        load();
+        return () => { controller.abort(); clearTimeout(timer); };
+    }, []);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(new Date()), 60000);
         return () => window.clearInterval(timer);
     }, []);
 
-    useEffect(() => {
-        const timer = window.setInterval(() => setRefresh(value => value + 1), 15 * 60 * 1000);
-        return () => window.clearInterval(timer);
-    }, []);
 
     const current = weather && weatherInfo(weather.current.weather_code, !!weather.current.is_day);
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
@@ -90,7 +98,6 @@ export default function DashboardWeather() {
                 <div className="weather-hero-icon" aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></div>
                 <div className="weather-temperature">{weather ? Math.round(weather.current.temperature_2m) : '—'}<sup>°C</sup></div>
                 <div className="weather-condition"><span aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></span> {current.label}{todayIndex >= 0 && weather?.daily.precipitation_probability_max[todayIndex] != null && ` · ${weather.daily.precipitation_probability_max[todayIndex]}% chance of rain today`}</div>
-                {error && <small role="status">Weather update unavailable; showing last reading.</small>}
             </> : <div className="weather-placeholder" role="status">{error ? 'Weather unavailable. Retrying automatically.' : 'Loading weather…'}</div>}
             <div className="weather-details"><div><MapPin size={20} /> Erbil, Kurdistan, Iraq</div><div><CalendarDays size={20} /> {dateFormat(now, { day: 'numeric', month: 'short', year: 'numeric' })} <strong>{dateFormat(now, { hour: '2-digit', minute: '2-digit', hour12: false })}</strong></div></div>
         </div>
