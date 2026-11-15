@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, hasScopedWorkspaceAI, canUseWorkspaceMemory } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { generateShortHash } from '@/lib/utils';
 import { ensureClientSchema } from '@/lib/ensure-client-schema';
@@ -7,9 +7,10 @@ import { ensureClientSchema } from '@/lib/ensure-client-schema';
 async function access(id: string) {
   const user = await getAuthenticatedUser();
   if (!user || user.status !== 'APPROVED') return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  if (!canUseWorkspaceMemory(user)) return { error: NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 }) };
   await ensureClientSchema();
   const client = await prisma.client.findUnique({ where: { id }, include: { files: { orderBy: { path: 'asc' }, include: { revisions: { orderBy: { createdAt: 'desc' }, take: 30 } } } } });
-  if (!client || (user.role !== 'SUPER_ADMIN' && client.createdById !== user.id && !client.isShared)) return { error: NextResponse.json({ error: 'Client not found.' }, { status: 404 }) };
+  if (!client || (user.role !== 'SUPER_ADMIN' && client.createdById !== user.id && (hasScopedWorkspaceAI(user) || !client.isShared))) return { error: NextResponse.json({ error: 'Client not found.' }, { status: 404 }) };
   return { user, client };
 }
 

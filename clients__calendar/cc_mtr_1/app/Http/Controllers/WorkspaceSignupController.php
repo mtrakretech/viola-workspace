@@ -56,7 +56,8 @@ class WorkspaceSignupController extends Controller
             $user->is_active = false; $user->signup_pending = true;
             $user->save();
             $settings = \App\Services\WorkspaceMail::settings();
-            if (!empty($settings['default_role'])) $user->roles()->sync([$settings['default_role']]);
+            $role = \App\Models\Role::firstOrCreate(['slug' => 'client'], ['name' => 'Client', 'description' => 'Business owner']);
+            $user->roles()->sync([$role->id]);
             $recipients = array_filter(array_map('trim', explode(',', $settings['notify'] ?? '')));
             if (!$recipients) $recipients = User::where('is_active', true)->whereHas('roles', fn($q) => $q->where('slug', 'super-admin'))->pluck('email')->all();
             foreach ($recipients as $recipient) {

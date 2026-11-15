@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { SatisfyingDeleteButton } from './SatisfyingDeleteButton';
+import Icon from './Icon';
 
 interface ConfirmModalProps {
     isOpen: boolean;
@@ -68,17 +68,18 @@ export default function ConfirmModal({
                     {message}
                 </p>
 
-                <div style={{ display: 'flex', gap: '12px', width: '100%', marginTop: 'auto' }}>
+                <div className="workspace-confirm-actions">
                     <button
                         type="button"
                         className="btn btn-secondary"
                         onClick={onCancel}
-                        style={{ flex: 1, padding: '12px' }}
                         disabled={isProcessing}
                     >
                         {cancelText}
                     </button>
-                    {type === 'danger' ? <SatisfyingDeleteButton label={confirmText} disabled={isProcessing} onDelete={onConfirm} /> : <button type="button" className={`btn ${getConfirmButtonClass()}`} onClick={onConfirm} style={{ flex: 1, padding: '12px' }} disabled={isProcessing}>{isProcessing ? <span data-ui-copy="copy-6b679fc3bce6">{"Processing..."}</span> : confirmText}</button>}
+                    <button type="button" className={`btn ${getConfirmButtonClass()}`} onClick={onConfirm} disabled={isProcessing}>
+                        {type === 'danger' && <Icon name="trash" size={17} />}{isProcessing ? 'Processing…' : confirmText}
+                    </button>
                 </div>
             </div>
         </div>

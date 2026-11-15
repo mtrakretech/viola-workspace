@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Services\RoleTaskNotification;
 use App\Models\Task;
 use App\Models\TaskReference;
 use App\Models\User;
@@ -86,7 +87,7 @@ class TaskController extends Controller
 
         return Inertia::render('Tasks/Index', [
             'tasks' => $tasks,
-            'clients' => fn () => Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->get(),
+            'clients' => fn () => $user->workspaceClients()->select('id', 'name', 'main_logo_path')->get(),
             'workTypes' => fn () => WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->get(),
             'employees' => fn () => $user->isSuperAdmin() ? User::where('is_active', true)->select('id', 'name', 'avatar')->get() : collect(),
             'filters' => $filters,
@@ -95,7 +96,9 @@ class TaskController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless($request->user()->isSuperAdmin() || ($request->user()->hasRole('content-writer') && ! $request->user()->isClient()), 403);
         $validated = $this->validateTaskPayload($request);
+        if (! $request->user()->isSuperAdmin()) abort_unless($request->user()->workspaceClients()->whereKey($validated['client_id'])->exists(), 403);
         $payload = $this->normalizeTaskPayload($validated);
 
         $payload['created_by'] = $request->user()->id;
@@ -115,6 +118,8 @@ class TaskController extends Controller
 
     public function storeBatch(Request $request)
     {
+        abort_unless($request->user()->isSuperAdmin() || ($request->user()->hasRole('content-writer') && ! $request->user()->isClient()), 403);
+        if (! $request->user()->isSuperAdmin()) abort_unless($request->user()->workspaceClients()->whereKey($request->input('client_id'))->exists(), 403);
         $validator = Validator::make($request->all(), [
             'user_id' => ['required', 'exists:users,id'],
             'client_id' => ['required', 'exists:clients,id'],
@@ -279,17 +284,30 @@ class TaskController extends Controller
 
     public function complete(Request $request, Task $task)
     {
+        abort_unless($request->user()->canCompleteWorkspaceTask($task, 'post'), 403);
         $validated = $request->validate([
             'notes' => 'nullable|string|max:2000',
+            'notify_roles' => 'sometimes|boolean',
         ]);
 
-        $task->markCompleted($validated['notes'] ?? null);
+        DB::transaction(function () use ($request, $task, $validated) {
+            $task = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            $wasCompleted = $task->status === 'completed';
+            $task->markCompleted($request->user()->hasPostOnlyAccess() ? null : ($validated['notes'] ?? null));
+            if ($wasCompleted || empty($validated['notify_roles'])) return;
 
-        return back()->with('success', 'Task marked as completed.');
+            $name = $task->client?->name ?? $task->external_name ?? 'Task';
+            $date = $task->scheduled_date?->format('Y-m-d');
+            $url = '/clients-calendar/calendar?'.http_build_query(['year' => $task->scheduled_date?->year, 'month' => $task->scheduled_date?->month, 'date' => $date, 'user_id' => $task->user_id]);
+            RoleTaskNotification::send($request->user(), 'Post completed', $request->user()->name.' · '.$name, $url);
+        });
+
+        return back();
     }
 
     public function prepare(Request $request, Task $task)
     {
+        abort_unless($request->user()->canCompleteWorkspaceTask($task, 'prepare'), 403);
         $validated = $request->validate([
             'notes' => 'nullable|string|max:2000',
         ]);
@@ -301,6 +319,7 @@ class TaskController extends Controller
 
     public function produce(Request $request, Task $task)
     {
+        abort_unless($request->user()->canCompleteWorkspaceTask($task, 'production'), 403);
         $validated = $request->validate([
             'notes' => 'nullable|string|max:2000',
         ]);
@@ -312,6 +331,7 @@ class TaskController extends Controller
 
     public function cgi(Request $request, Task $task)
     {
+        abort_unless($request->user()->canCompleteWorkspaceTask($task, 'cgi'), 403);
         $validated = $request->validate([
             'notes' => 'nullable|string|max:2000',
         ]);

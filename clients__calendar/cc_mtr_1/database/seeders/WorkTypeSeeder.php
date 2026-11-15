@@ -37,6 +37,24 @@ class WorkTypeSeeder extends Seeder
                 'icon' => 'camera',
                 'is_active' => false,
             ],
+            [
+                'name' => 'Over Post',
+                'slug' => 'over-post',
+                'color' => '#F97316',
+                'prepare_bg_color' => '#C2410C',
+                'post_bg_color' => '#EA580C',
+                'icon' => 'image',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Over Reel',
+                'slug' => 'over-reel',
+                'color' => '#FB7185',
+                'prepare_bg_color' => '#BE123C',
+                'post_bg_color' => '#E11D48',
+                'icon' => 'video',
+                'is_active' => true,
+            ],
         ];
 
         foreach ($types as $type) {

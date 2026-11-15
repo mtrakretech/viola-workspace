@@ -9,6 +9,7 @@ self.addEventListener('push', event => {
       body: notice.body || 'Open Viola Workspace to view your notifications.',
       icon: '/viola-app-192-v2.png',
       tag: notice.id ? 'announcement-' + notice.id : 'workspace-device-test',
+      data: { url: notice.url },
     }),
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windows => {
       for (const client of windows) client.postMessage({ type: 'viola:notification-received' });
@@ -19,6 +20,8 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil((async () => {
+    const url = event.notification.data?.url;
+    if (typeof url === 'string' && url.startsWith('/clients-calendar/') && !url.startsWith('//')) return self.clients.openWindow(url);
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
       if (new URL(client.url).pathname !== '/' || !('focus' in client)) continue;

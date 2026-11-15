@@ -7,6 +7,15 @@ use App\Models\User;
 class WorkspaceSignupSecurityTest extends TestCase {
  use RefreshDatabase;
  public function test_mail_admin_requires_authentication(): void { $this->getJson('/workspace/mail-settings')->assertUnauthorized(); }
+ public function test_mail_settings_cannot_change_the_signup_role(): void {
+  $role=\App\Models\Role::firstOrCreate(['slug'=>'super-admin'],['name'=>'Super Admin']);
+  $admin=User::factory()->create(['is_active'=>true]); $admin->roles()->attach($role);
+  $settings=\App\Services\WorkspaceMail::settings();
+  $settings=array_merge($settings,['host'=>'smtp.example.com','port'=>587,'username'=>'workspace','from'=>'workspace@example.com','default_role'=>$role->id,'selected'=>0,'templates'=>[['name'=>'Verification','subject'=>'Your code','body'=>'Code: {{code}}']]]);
+  $this->actingAs($admin)->postJson('/workspace/mail-settings',$settings)->assertOk();
+  $clientRole=\App\Models\Role::where('slug','client')->firstOrFail();
+  $this->getJson('/workspace/mail-settings')->assertOk()->assertJsonPath('settings.default_role',$clientRole->id);
+ }
  public function test_approval_requests_include_applicant_profile_photo_for_administrators(): void {
   $role=\App\Models\Role::firstOrCreate(['slug'=>'super-admin'],['name'=>'Super Admin']);
   $admin=User::factory()->create(['is_active'=>true]); $admin->roles()->attach($role);
@@ -40,7 +49,9 @@ class WorkspaceSignupSecurityTest extends TestCase {
   $request->setLaravelSession(session()->driver());
   $this->assertEquals(200,app(\App\Http\Controllers\WorkspaceSignupController::class)->verify($request)->status());
   $this->assertDatabaseHas('users',['email'=>'new@example.com','is_active'=>false]);
-  $this->assertNotNull(User::where('email','new@example.com')->first()->email_verified_at);
+  $created = User::where('email','new@example.com')->firstOrFail();
+  $this->assertNotNull($created->email_verified_at);
+  $this->assertSame(['client'], $created->roles()->pluck('slug')->all());
   $this->post('/workspace/signup/verify',['code'=>'6543','avatar'=>\Illuminate\Http\UploadedFile::fake()->image('avatar.jpg')],['Accept'=>'application/json'])->assertStatus(422);
  }
  public function test_signup_verification_requires_a_profile_photo(): void {

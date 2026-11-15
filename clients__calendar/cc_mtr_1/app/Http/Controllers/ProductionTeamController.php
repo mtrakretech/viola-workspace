@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\User;
+use App\Services\RoleTaskNotification;
 use App\Models\ProductionPlan;
 use App\Models\ProductionEntry;
 use App\Models\ClientMonthlyTarget;
@@ -36,9 +38,8 @@ class ProductionTeamController extends Controller
         // recording whose actual shoot date falls in the requested date range.
         $plansByClient = ProductionPlan::query()
             ->where(fn ($q) => $q->whereBetween('month', [$firstMonth, $lastMonth])
-                ->orWhereHas('entries', fn ($entries) => $entries->whereDate('recorded_at', '>=', $startDate)->whereDate('recorded_at', '<=', $endDate)))
-            ->with(['entries' => fn ($entries) => $entries->whereDate('recorded_at', '>=', $startDate)
-                ->whereDate('recorded_at', '<=', $endDate)->with('editor:id,name,avatar')])->get()->groupBy('client_id');
+                ->orWhereHas('entries', fn ($entries) => $entries->whereBetween('recorded_at', [$start, $end])))
+            ->with(['entries' => fn ($entries) => $entries->whereBetween('recorded_at', [$start, $end])->with('editor:id,name,avatar')])->get()->groupBy('client_id');
         $targets = ClientMonthlyTarget::whereBetween('month', [$firstMonth, $lastMonth])->get()->groupBy('client_id');
         $allClients = Client::query()->orderBy('name')->get()->keyBy('id');
         $pendingEntries = fn ($query) => $query->where('editing', false)->where('cancelled', false)
@@ -179,6 +180,8 @@ class ProductionTeamController extends Controller
             $positions[] = $entry->position;
             $saved->put($entry->position, $entry);
         }
+        $changes = DB::table('production_entry_changes')->whereIn('production_entry_id', $saved->pluck('id'))->orderByDesc('id')->get()->groupBy('production_entry_id');
+        $people = User::whereIn('id', $changes->flatten(1)->pluck('actor_id')->filter())->orWhereIn('name', $changes->flatten(1)->whereNull('actor_id')->pluck('actor')->unique())->get(['id', 'name', 'avatar']);
         $rows = [];
         foreach ($positions as $position) {
             $entry = $saved->get($position);
@@ -193,7 +196,11 @@ class ProductionTeamController extends Controller
                 'archived' => $position > $count,
                 'editor_name' => $entry?->editor?->name,
                 'editor_avatar' => $entry?->editor?->avatar_url,
-                'activity' => $entry ? DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->orderByDesc('id')->limit(12)->get()->map(fn ($item) => ['actor' => $item->actor, 'fields' => array_keys(json_decode($item->changes, true) ?: []), 'at' => (string) $item->created_at])->all() : [],
+                'activity' => $entry ? ($changes->get($entry->id) ?? collect())->map(function ($item) use ($people) {
+                    $matches = $item->actor_id ? $people->where('id', $item->actor_id) : $people->where('name', $item->actor);
+                    $person = $matches->count() === 1 ? $matches->first() : null;
+                    return ['actor_id' => $person?->id, 'actor' => $person?->name ?? $item->actor, 'avatar' => $person?->avatar_url, 'changes' => json_decode($item->changes, true) ?: []];
+                })->all() : [],
                 'saved_at' => $entry?->updated_at?->format('Y-m-d H:i'),
             ];
         }
@@ -229,12 +236,12 @@ class ProductionTeamController extends Controller
         return back()->with('success', 'Monthly production plan updated. Existing entries are preserved.');
     }
 
-    public function updateEntry(Request $request, Client $client, int $position)
+    public function updateEntry(Request $request, Client $client, ?int $position = null)
     {
         $month = $this->month($request);
         $validated = $request->validate([
-            'recording_name' => 'nullable|required_with:recorded_at|string|max:255',
-            'recorded_at' => 'present|nullable|date_format:Y-m-d',
+            'recording_name' => $position === null ? 'required|string|max:255' : 'nullable|required_with:recorded_at|string|max:255',
+            'recorded_at' => $position === null ? 'required|date_format:Y-m-d' : 'present|nullable|date_format:Y-m-d',
             'editing' => 'required|boolean', 'posted' => 'required|boolean',
             'cancelled' => 'required|boolean',
             'notes' => 'nullable|string|max:2000', 'version' => 'required|integer|min:0',
@@ -245,6 +252,17 @@ class ProductionTeamController extends Controller
             $plan = ProductionPlan::firstOrCreate(['client_id' => $client->id, 'month' => $month], ['source_count' => $monthlyTarget?->reels ?? $lockedClient->monthly_reels]);
             // Lock the parent so concurrent team saves/count changes cannot create conflicting entries.
             $plan = ProductionPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            if ($position === null) {
+                $occupied = $plan->entries()->pluck('position')->flip();
+                for ($position = 1; $position <= $plan->rowCount() && $occupied->has($position); $position++) {}
+                abort_if($position > 10000, 422, 'This month has reached its recording limit.');
+                if ($position > $plan->rowCount()) {
+                    // Preserve archived entries while extending the plan.
+                    while ($occupied->has($position)) $position++;
+                    abort_if($position > 10000, 422, 'This month has reached its recording limit.');
+                    $plan->update(['override_count' => $position]);
+                }
+            }
             abort_if($position < 1 || $position > $plan->rowCount(), 403, 'This row is outside the active monthly plan.');
             $entry = $plan->entries()->where('position', $position)->first();
             if (($entry?->version ?? 0) !== $validated['version']) {
@@ -288,7 +306,7 @@ class ProductionTeamController extends Controller
                 }
             }
             if ($changes) DB::table('production_entry_changes')->insert([
-                'production_entry_id' => $entry->id, 'actor' => $request->user()->name,
+                'production_entry_id' => $entry->id, 'actor_id' => $request->user()->id, 'actor' => $request->user()->name,
                 'changes' => json_encode($changes, JSON_THROW_ON_ERROR), 'created_at' => now(),
             ]);
             $history = DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->orderByDesc('id')->limit(12)->get()->reverse()->map(fn ($item) => [
@@ -297,7 +315,33 @@ class ProductionTeamController extends Controller
             ])->values()->all();
             app(\App\Services\TelegramNotifications::class)->record($client, $request->user(), $month, $position, $before, array_merge($validated, ['audit_history' => $history], array_intersect_key($payload, array_flip(['editing_at', 'posted_at', 'cancelled_at', 'xam_changed_at']))));
         });
-        return back()->with('success', 'Production row saved.');
+        return back();
+    }
+
+    public function notifyEntry(Request $request, Client $client, int $position)
+    {
+        $data = $request->validate(['month' => 'required|date_format:Y-m', 'version' => 'required|integer|min:1']);
+        DB::transaction(function () use ($request, $client, $position, $data) {
+            $plan = ProductionPlan::where('client_id', $client->id)->where('month', $data['month'])->lockForUpdate()->firstOrFail();
+            abort_if($position < 1 || $position > $plan->rowCount(), 403);
+            $entry = $plan->entries()->where('position', $position)->firstOrFail();
+            if ($entry->version !== $data['version']) throw ValidationException::withMessages(['version' => 'Save your changes before sending a notification.']);
+            abort_if(!trim((string) $entry->recording_name), 422, 'Add a content idea before notifying.');
+            $changes = DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->orderByDesc('id')->get();
+            $fields = ['recording_name' => 'XAM', 'recorded_at' => 'Date', 'editing' => 'Edited', 'posted' => 'Posted', 'cancelled' => 'Canceled'];
+            $seen = []; $actions = [];
+            $uniqueName = User::where('name', $request->user()->name)->count() === 1;
+            foreach ($changes as $change) foreach (json_decode($change->changes, true) ?: [] as $field => $value) {
+                if (!isset($fields[$field]) || isset($seen[$field])) continue;
+                $seen[$field] = true;
+                if (((int) $change->actor_id === $request->user()->id || (!$change->actor_id && $uniqueName && $change->actor === $request->user()->name)) && !empty($value['after'])) $actions[] = $fields[$field];
+            }
+            if (!$actions) throw ValidationException::withMessages(['notification' => 'No current actions to notify about.']);
+            $page = (int) ceil($position / 20);
+            $url = '/clients-calendar/production-team/'.$client->id.'?'.http_build_query(['month' => $data['month'], 'page' => $page]).'#production-row-'.$position;
+            RoleTaskNotification::send($request->user(), 'Production update', $request->user()->name.' · '.$client->name.' · '.implode(', ', $actions), $url);
+        });
+        return back();
     }
 
     private function month(Request $request): string

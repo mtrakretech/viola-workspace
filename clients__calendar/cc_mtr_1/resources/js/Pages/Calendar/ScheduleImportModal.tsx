@@ -287,7 +287,7 @@ export default function ScheduleImportModal({
                     <div className="schedule-import-title-group">
                         <div>
                             <h2 id="schedule-import-title" className="schedule-import-title">Import schedule</h2>
-                            <p className="schedule-import-description">Choose a PDF and review the schedule before adding tasks.</p>
+                            <p className="schedule-import-description">Preview a PDF before adding tasks.</p>
                         </div>
                     </div>
                     <button type="button" className="calendar-day-sheet-close" onClick={onClose} disabled={isSubmitting || isDeleting} aria-label="Close schedule import" data-ui-copy="copy-d2a8236db524" data-ui-aria-label="copy-fe5eac913a49">×</button>
@@ -298,8 +298,8 @@ export default function ScheduleImportModal({
                         <input type="file" accept="application/pdf,.pdf" onChange={handleFile} disabled={isParsing || isSubmitting || isDeleting} />
                         <span className="schedule-import-file-icon" aria-hidden="true" data-ui-copy="copy-59ebd47b5040">↑</span>
                         <span className="schedule-import-file-copy">
-                            <strong>{fileName || <span data-ui-copy="copy-a49f3eb152c8">{"Choose a team schedule PDF"}</span>}</strong>
-                            <small>{isParsing ? <span data-ui-copy="copy-1376162de7a2">{"Reading schedule…"}</span> : fileName ? <span data-ui-copy="copy-bf7b59615175">{"Select another PDF to replace this preview"}</span> : <span data-ui-copy="copy-4a94998f2527">{"PDF · up to 10 MB · read locally in your browser"}</span>}</small>
+                            <strong>{fileName || <span data-ui-copy="copy-a49f3eb152c8">{"Choose PDF"}</span>}</strong>
+                            <small>{isParsing ? <span data-ui-copy="copy-1376162de7a2">{"Reading schedule…"}</span> : fileName ? <span data-ui-copy="copy-bf7b59615175">{"Select another PDF to replace this preview"}</span> : <span data-ui-copy="copy-4a94998f2527">{"PDF · up to 10 MB · local preview"}</span>}</small>
                         </span>
                         <span className="schedule-import-file-action" data-ui-copy="copy-351890597af6">Browse</span>
                     </label>
@@ -325,7 +325,7 @@ export default function ScheduleImportModal({
                     </div>
                 </div>
 
-                <div className="schedule-import-policy"><span aria-hidden="true">i</span><p>Review dates, clients and employees before adding tasks. Employee assignments can be changed.</p></div>
+                <div className="schedule-import-policy"><span aria-hidden="true">i</span><p>Review assignments before adding tasks.</p></div>
 
                 {isParsing && <div className="schedule-import-status" role="status" data-ui-copy="copy-ed8e36e899bc">Reading PDF and building preview…</div>}
                 {error && <div className="form-error schedule-import-error" role="alert">{error}</div>}

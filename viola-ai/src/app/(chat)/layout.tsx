@@ -1,4 +1,4 @@
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { SidebarWrapper } from '@/components/chat/SidebarWrapper';
@@ -21,7 +21,7 @@ export default async function ChatLayout({
 
   // Fetch conversations for sidebar
   const conversations = await prisma.conversation.findMany({
-    where: { userId: user.id },
+    where: await ownedConversationScope(user),
     orderBy: { updatedAt: 'desc' },
     select: {
       id: true,

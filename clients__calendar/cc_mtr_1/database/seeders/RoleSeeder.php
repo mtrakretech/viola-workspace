@@ -28,14 +28,16 @@ class RoleSeeder extends Seeder
             'view-calendar',
             'view-clients',
         ])->pluck('id');
-        $employee->permissions()->sync($employeePermissions);
+        if ($employee->wasRecentlyCreated) $employee->permissions()->sync($employeePermissions);
+        $designer = Role::firstOrCreate(['slug' => 'designer'], ['name' => 'Designer', 'description' => 'Assigned clients and Calendar post completion']);
+        if ($designer->wasRecentlyCreated) $designer->permissions()->sync($employeePermissions);
 
         $client = Role::firstOrCreate(
             ['slug' => 'client'],
             ['name' => 'Client', 'description' => 'Read-only client portal access']
         );
-        $client->permissions()->sync([]);
-        $production = Role::firstOrCreate(['slug' => 'production-team'], ['name' => 'Production Team', 'description' => 'Production-only access to monthly tracking forms']);
-        $production->permissions()->sync(Permission::whereIn('slug', ['view-production-team', 'fill-production-team'])->pluck('id'));
+        if ($client->wasRecentlyCreated) $client->permissions()->sync([]);
+        $production = Role::firstOrCreate(['slug' => 'production-team'], ['name' => 'Production Team', 'description' => 'Production tracking and assigned Calendar work']);
+        if ($production->wasRecentlyCreated) $production->permissions()->sync(Permission::whereIn('slug', ['view-production-team', 'fill-production-team', 'view-own-tasks', 'complete-tasks', 'view-calendar', 'view-clients'])->pluck('id'));
     }
 }

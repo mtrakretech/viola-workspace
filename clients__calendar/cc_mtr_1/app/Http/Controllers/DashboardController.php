@@ -22,7 +22,7 @@ class DashboardController extends Controller
             $this->ensureClientAccess($user);
         }
 
-        $baseQuery = $this->buildTaskQueryForUser($user);
+        $baseQuery = $user->scopeWorkspaceTasks(Task::query(), includeProductionOverview: true);
 
         $eagerLoad = [
             'user:id,name,avatar',
@@ -38,6 +38,7 @@ class DashboardController extends Controller
                     ->orWhereBetween('production_date', [$yesterday, $tomorrow]);
             })
             ->with($eagerLoad)
+            ->when($user->isProductionOnly(), fn ($query) => $query->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$user->id]))
             ->orderBy('created_at')
             ->get();
         $tasksOn = fn ($date) => $dayTasks->filter(fn (Task $task) =>
@@ -64,7 +65,7 @@ class DashboardController extends Controller
             'total_yesterday' => $yesterdayTasks->count(),
             'total_tomorrow' => $tomorrowTasks->count(),
             'total_month' => (int) $postingCount,
-            'active_clients' => $user->isClient() ? 1 : Client::where('is_active', true)->count(),
+            'active_clients' => $user->isProductionOnly() ? Client::where('is_active', true)->count() : $user->workspaceClients()->count(),
         ];
 
         $hidePrivateFields = $user->isClient();
@@ -77,26 +78,9 @@ class DashboardController extends Controller
         ]);
     }
 
-    private function buildTaskQueryForUser(User $user)
-    {
-        if ($user->isSuperAdmin()) {
-            return Task::query();
-        }
-
-        if ($user->isClient()) {
-            return Task::where('client_id', $user->client_id);
-        }
-
-        return Task::where('user_id', $user->id);
-    }
-
     private function ensureClientAccess(User $user): void
     {
-        $hasActiveClient = $user->client()
-            ->where('is_active', true)
-            ->exists();
-
-        if (! $user->client_id || ! $hasActiveClient) {
+        if (!$user->workspaceClients()->exists()) {
             abort(403, 'Client account must be linked to an active client.');
         }
     }

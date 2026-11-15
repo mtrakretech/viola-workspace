@@ -3,6 +3,8 @@ import { authenticateApiKey, auditApiAccess, type ApiScope } from '@/lib/api-key
 import { prisma } from '@/lib/prisma';
 import { memoryList, memoryRead, memoryWrite, memoryDelete } from '@/lib/memory/tools';
 import { takeRateLimit } from '@/lib/rate-limit';
+import { ownedConversationScope, canUseWorkspaceMemory } from '@/lib/auth-user';
+import { allowedClientPaths } from '@/lib/memory/workspace-paths';
 
 type RpcRequest = { id?: string | number | null; method?: string; params?: Record<string, unknown> };
 
@@ -55,12 +57,20 @@ export async function POST(request: Request) {
   const name = rpc.params?.name;
   const args = (rpc.params?.arguments || {}) as Record<string, string>;
   if (typeof name !== 'string') return error(rpc.id, 'Tool name is required.');
+  if (name.startsWith('memory_') && !canUseWorkspaceMemory(principal.user)) return error(rpc.id, 'Ask your admin for access to this feature.');
+  const allowed = name.startsWith('memory_') ? await allowedClientPaths(request) : null;
+  if (allowed && name !== 'memory_list' && (typeof args.path !== 'string' || !allowed(args.path))) return error(rpc.id, 'Memory path unavailable.');
   let data: unknown;
   let success = true;
   if (name === 'conversations_list' && hasScope(principal.scopes, 'chat:read')) {
-    data = await prisma.conversation.findMany({ where: { userId: principal.user.id }, orderBy: { updatedAt: 'desc' }, select: { id: true, title: true, modelId: true, updatedAt: true } });
+    data = await prisma.conversation.findMany({ where: await ownedConversationScope(principal.user), orderBy: { updatedAt: 'desc' }, select: { id: true, title: true, modelId: true, updatedAt: true } });
   } else if (name === 'memory_list' && hasScope(principal.scopes, 'memory:read')) {
     data = await memoryList(principal.user.id);
+    const listing = data as { data?: { path: string }[]; files?: { path: string }[] };
+    if (allowed && Array.isArray(listing.data)) {
+      listing.data = listing.data.filter(file => allowed(file.path));
+      listing.files = listing.data;
+    }
   } else if (name === 'memory_read' && hasScope(principal.scopes, 'memory:read')) {
     data = await memoryRead(principal.user.id, args.path);
   } else if (name === 'memory_write' && hasScope(principal.scopes, 'memory:write')) {

@@ -40,11 +40,11 @@ class DeliverWorkspaceWebPush implements ShouldQueue
             $announcement = DB::table('workspace_announcement_recipients as recipients')
                 ->join('workspace_announcements as notices', 'notices.id', '=', 'recipients.announcement_id')
                 ->where('recipients.user_id', $this->userId)->where('notices.id', $this->announcementId)
-                ->first(['notices.title', 'notices.body']);
+                ->first(['notices.title', 'notices.body', 'notices.action_url']);
             if (!$announcement) {
                 return;
             }
-            $payload = ['id' => $this->announcementId, 'title' => $announcement->title, 'body' => Str::limit($announcement->body, 280)];
+            $payload = ['id' => $this->announcementId, 'title' => $announcement->title, 'body' => Str::limit($announcement->body, 280), 'url' => $announcement->action_url];
         }
 
         try {

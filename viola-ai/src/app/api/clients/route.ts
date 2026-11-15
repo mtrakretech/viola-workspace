@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, hasScopedWorkspaceAI, canUseWorkspaceMemory } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { createClient } from '@/lib/client-create';
 import { ensureClientSchema } from '@/lib/ensure-client-schema';
@@ -7,9 +7,10 @@ import { ensureClientSchema } from '@/lib/ensure-client-schema';
 export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user || user.status !== 'APPROVED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canUseWorkspaceMemory(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   await ensureClientSchema();
   const clients = await prisma.client.findMany({
-    where: user.role === 'SUPER_ADMIN' ? undefined : { OR: [{ createdById: user.id }, { isShared: true }] },
+    where: user.role === 'SUPER_ADMIN' ? undefined : hasScopedWorkspaceAI(user) ? { createdById: user.id } : { OR: [{ createdById: user.id }, { isShared: true }] },
     select: { id: true, name: true, slug: true, description: true, isShared: true }, orderBy: { name: 'asc' },
   });
   return NextResponse.json({ clients });

@@ -11,7 +11,7 @@
     "start": "node server.js",
     "lint": "next lint",
     "seed": "tsx prisma/seed.ts",
-    "test:security": "tsx src/lib/security.test.ts",
+    "test:security": "tsx src/lib/security.test.ts && tsx src/lib/memory/injector-scope.test.ts",
     "test:ocr": "tsx src/lib/ocr.test.ts",
     "setup:ocr": "node scripts/download-ocr-language.mjs",
     "postinstall": "prisma generate"

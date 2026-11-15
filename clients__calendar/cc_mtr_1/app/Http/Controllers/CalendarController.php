@@ -28,7 +28,7 @@ class CalendarController extends Controller
 
         $month = max(1, min(12, (int) $request->input('month', Carbon::now()->month)));
         $year = max(2000, min(2100, (int) $request->input('year', Carbon::now()->year)));
-        $userId = $isClient ? null : $request->input('user_id');
+        $userId = $user->isSuperAdmin() && !$isClient ? $request->input('user_id') : null;
         $clientPreviewId = null;
 
         if (! $isClient && $user->isSuperAdmin()) {
@@ -80,6 +80,7 @@ class CalendarController extends Controller
                 'id',
                 'user_id',
                 'client_id',
+                'external_name',
                 'work_type_id',
                 'scheduled_date',
                 'prepare_date',
@@ -105,7 +106,7 @@ class CalendarController extends Controller
             ->with($eagerLoad);
 
         if ($isClient) {
-            $query->where('client_id', $user->client_id);
+            $user->scopeWorkspaceTasks($query);
         } elseif ($previewClient) {
             $query->where('client_id', $previewClient->id);
         } elseif (! $user->isSuperAdmin()) {
@@ -149,7 +150,8 @@ class CalendarController extends Controller
             }
         }
 
-        $employees = $user->isSuperAdmin()
+        $canCreateTasks = ! $isClient && ($user->isSuperAdmin() || $user->hasRole('content-writer'));
+        $employees = $canCreateTasks
             ? User::query()
                 ->where('is_active', true)
                 ->whereDoesntHave('roles', fn ($builder) => $builder->where('slug', 'client'))
@@ -219,11 +221,13 @@ class CalendarController extends Controller
             'clientPreviewClients' => $clientPreviewClients,
             'clients' => fn () => $isClient
                 ? collect()
-                : Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
+                : $user->workspaceClients()->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
             'workTypes' => fn () => $isClient
                 ? collect()
-                : WorkType::where('is_active', true)->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->orderBy('name')->get(),
+                // Over tasks are logged from Workspace Tools, not the calendar form.
+                : WorkType::where('is_active', true)->where('slug', 'not like', 'over-%')->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->orderBy('name')->get(),
             'users' => $employees,
+            'canCreateTasks' => $canCreateTasks,
             'recentScheduleImports' => $user->isSuperAdmin() && ! $previewClient
                 ? DB::table('calendar_schedule_imports')
                     ->where('created_by', $user->id)
@@ -253,7 +257,7 @@ class CalendarController extends Controller
             'client' => $task->client ? [
                 'id' => $task->client->id,
                 'name' => $task->client->name,
-            ] : null,
+            ] : ($task->external_name ? ['id' => null, 'name' => $task->external_name] : null),
             'user' => ! $hidePrivateFields && $task->user ? [
                 'id' => $task->user->id,
                 'name' => $task->user->name,
@@ -305,6 +309,7 @@ class CalendarController extends Controller
     private function serializeTask(Task $task, bool $hidePrivateFields, $allNodes, $connections, $assets): array
     {
         $payload = $task->toArray();
+        if (! $task->client && $task->external_name) $payload['client'] = ['id' => null, 'name' => $task->external_name];
         foreach (['scheduled_date', 'prepare_date', 'production_date', 'cgi_date'] as $field) {
             $payload[$field] = $task->$field?->format('Y-m-d');
         }
@@ -348,11 +353,7 @@ class CalendarController extends Controller
 
     private function ensureClientAccess(User $user): void
     {
-        $hasActiveClient = $user->client()
-            ->where('is_active', true)
-            ->exists();
-
-        if (! $user->client_id || ! $hasActiveClient) {
+        if (!$user->workspaceClients()->exists()) {
             abort(403, 'Client account must be linked to an active client.');
         }
     }

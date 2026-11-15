@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, canUseWorkspaceDeveloper } from '@/lib/auth-user';
 import { API_SCOPES, createApiKeyValue } from '@/lib/api-key';
 import { prisma } from '@/lib/prisma';
 
@@ -13,6 +13,7 @@ const createSchema = z.object({
 export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user || user.status !== 'APPROVED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canUseWorkspaceDeveloper(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   const keys = await prisma.apiKey.findMany({
     where: { userId: user.id },
     select: { id: true, name: true, prefix: true, scopes: true, expiresAt: true, lastUsedAt: true, revokedAt: true, createdAt: true },
@@ -24,6 +25,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user || user.status !== 'APPROVED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canUseWorkspaceDeveloper(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   const parsed = createSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid API key request.' }, { status: 400 });
   if ((parsed.data.scopes.includes('admin:read') || parsed.data.scopes.includes('admin:write')) && user.role !== 'SUPER_ADMIN') {
@@ -42,6 +44,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user || user.status !== 'APPROVED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canUseWorkspaceDeveloper(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   const id = new URL(request.url).searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'API key id is required.' }, { status: 400 });
   const result = await prisma.apiKey.updateMany({ where: { id, userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });

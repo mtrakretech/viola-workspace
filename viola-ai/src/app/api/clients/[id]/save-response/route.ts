@@ -1,21 +1,37 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, canUseWorkspaceMemory } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { ensureClientSchema } from '@/lib/ensure-client-schema';
 import { createNineRouterChatCompletion } from '@/lib/providers/ninerouter';
 import { generateShortHash } from '@/lib/utils';
 import { getDefaultModel } from '@/lib/model-defaults';
+import { memoryWrite } from '@/lib/memory/tools';
 
 // The server reads the owned message itself; the browser cannot submit arbitrary memory text.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getAuthenticatedUser();
   if (!user || user.status !== 'APPROVED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canUseWorkspaceMemory(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   const { messageId, preview = false, approval } = await request.json().catch(() => ({}));
   if (typeof messageId !== 'string' || !messageId) return NextResponse.json({ error: 'A saved AI response is required.' }, { status: 400 });
   await ensureClientSchema();
-  const client = await prisma.client.findUnique({ where: { id: (await params).id } });
-  if (!client || (user.role !== 'SUPER_ADMIN' && client.createdById !== user.id)) return NextResponse.json({ error: 'You do not have permission to edit this client memory.' }, { status: 403 });
+  const requestedId = (await params).id;
+  const workspaceId = requestedId.startsWith('workspace:') ? requestedId.slice('workspace:'.length) : '';
+  let client: { id: string; name: string } | null = null;
+  if (workspaceId) {
+    if (!/^[0-9]{1,12}$/.test(workspaceId) || !process.env.WORKSPACE_CALENDAR_URL) return NextResponse.json({ error: 'Workspace client unavailable.' }, { status: 400 });
+    try {
+      const response = await fetch(`${process.env.WORKSPACE_CALENDAR_URL}/workspace/clients`, { headers: { cookie: request.headers.get('cookie') || '', accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
+      const directory = response.ok ? await response.json() : null;
+      const found = directory?.clients?.find((entry: { id: string | number }) => String(entry.id) === workspaceId);
+      if (found && typeof found.name === 'string') client = { id: requestedId, name: found.name };
+    } catch { /* Report failure without trusting browser-supplied client information. */ }
+  } else {
+    const found = await prisma.client.findUnique({ where: { id: requestedId } });
+    if (found && (user.role === 'SUPER_ADMIN' || found.createdById === user.id)) client = found;
+  }
+  if (!client) return NextResponse.json({ error: 'You do not have permission to edit this client memory.' }, { status: 403 });
   const message = await prisma.message.findFirst({ where: { id: messageId, role: 'assistant', conversation: { userId: user.id } }, include: { conversation: { select: { modelId: true } } } });
   if (!message || !message.content.trim()) return NextResponse.json({ error: 'Response not found.' }, { status: 404 });
   const model = await prisma.model.findUnique({ where: { id: message.conversation.modelId } });
@@ -53,10 +69,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (typeof summary !== 'string' || !summary.trim()) return NextResponse.json({ error: 'The model returned no memory summary. Memory was not changed.' }, { status: 502 });
     }
     summary = summary.trim().slice(0, 6000);
-    const path = '/conversation-notes.md';
+    while (Buffer.byteLength(summary, 'utf8') > 6000) summary = summary.slice(0, -100).trimEnd();
+    const path = workspaceId ? `/clients/${workspaceId}/response-${message.id}.md` : '/conversation-notes.md';
     if (preview === true) {
       const encoded = Buffer.from(JSON.stringify({ userId: user.id, clientId: client.id, messageId, summary, expiresAt: Date.now() + 600000 })).toString('base64url');
       return NextResponse.json({ summary, path, approval: encoded + '.' + sign(encoded) });
+    }
+    if (workspaceId) {
+      const existing = await prisma.memoryFile.findUnique({ where: { userId_path: { userId: user.id, path } } });
+      const content = `---\nname: conversation-response\ndescription: Reviewed notes saved from a conversation\n---\n\n# Conversation notes · ${new Date().toISOString().slice(0, 10)}\n\n${summary}\n`;
+      const result = await memoryWrite(user.id, path, content, existing?.version || 'new', 'USER');
+      if (!result.success) return NextResponse.json({ error: result.error || 'Could not save client memory.' }, { status: 409 });
+      return NextResponse.json({ success: true, path, version: result.current_version, summary });
     }
     const existing = await prisma.clientMemoryFile.findUnique({ where: { clientId_path: { clientId: client.id, path } } });
     const prior = existing?.content || `---\nname: conversation-notes\ndescription: Durable notes saved from conversations\n---\n\n# Conversation notes\n`;

@@ -14,6 +14,13 @@ class SpacesTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $permission = \App\Models\Permission::firstOrCreate(['slug' => 'workspace-spaces'], ['name' => 'Access Spaces']);
+        Role::where('slug', 'content-writer')->firstOrFail()->permissions()->syncWithoutDetaching([$permission->id]);
+    }
+
     public function test_nodes_can_move_beyond_old_board_edges(): void
     {
         $writer = User::factory()->create(['is_active' => true]);
@@ -42,7 +49,7 @@ class SpacesTest extends TestCase
         $client = Space::create(['name' => 'Example']);
         $other = Space::create(['name' => 'Other']);
         $node = SpaceNode::create(['space_id' => $other->id, 'kind' => 'text', 'content' => 'Private']);
-        $this->actingAs($staff)->get('/spaces/'.$client->id)->assertOk();
+        $this->actingAs($staff)->get('/spaces/'.$client->id)->assertForbidden();
         $this->post('/spaces/'.$client->id.'/nodes', ['kind' => 'text', 'x' => 10, 'y' => 10])->assertForbidden();
         $this->actingAs($writer)->post('/spaces/'.$client->id.'/nodes', ['kind' => 'text', 'content' => 'Idea', 'x' => 10, 'y' => 10])->assertRedirect();
         $this->assertDatabaseHas('space_nodes', ['space_id' => $client->id, 'content' => 'Idea']);

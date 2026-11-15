@@ -13,7 +13,7 @@ import {
 interface InspirationFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (item: InspirationItem) => void;
+  onSave: (item: InspirationItem) => Promise<boolean>;
   editingItem?: InspirationItem | null;
   defaultClientId?: string;
   defaultIndustryType?: string;
@@ -39,9 +39,12 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   const [textValue, setTextValue] = useState('');
   const [title, setTitle] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
+  const [imageError, setImageError] = useState('');
+  const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setImageError('');
     if (editingItem) {
       setImageUrl(editingItem.images?.[0] || '');
       setTextValue(editingItem.note || editingItem.sourceUrl || '');
@@ -61,13 +64,16 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   };
 
   const handleFileUpload = (file: File) => {
-    if (!file.type.startsWith('image/')) return;
+    setImageError('');
+    if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) { setImageError('Choose a JPG, PNG, GIF or WebP image.'); return; }
+    if (file.size > 2250000) { setImageError('Choose an image smaller than 2.25 MB.'); return; }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         setImageUrl(reader.result);
       }
     };
+    reader.onerror = () => setImageError('Could not read this image.');
     reader.readAsDataURL(file);
   };
 
@@ -79,9 +85,13 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!imageUrl.trim()) return;
+    if (!imageUrl.trim() || saving) return;
+    if (!/^data:image\/(?:jpeg|png|gif|webp);base64,/.test(imageUrl)) {
+      try { if (!['http:', 'https:'].includes(new URL(imageUrl.trim()).protocol)) throw new Error(); }
+      catch { setImageError('Enter a valid image URL starting with https:// or http://.'); return; }
+    }
 
     const trimmedText = textValue.trim();
     const isLink = isUrl(trimmedText);
@@ -113,25 +123,29 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
       viewerLiked: editingItem?.viewerLiked ?? false
     };
 
-    onSave(newItem);
-    onClose();
+    setSaving(true);
+    setImageError('');
+    try {
+      if (await onSave(newItem)) onClose();
+      else setImageError('Could not save the image. Please try again.');
+    } finally { setSaving(false); }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center px-[var(--workspace-gutter)] py-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="w-full max-w-lg rounded-3xl bg-[var(--ui-color-a5067124a8,#141414)] border border-zinc-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
+        role="dialog" aria-modal="true" aria-labelledby="inspiration-image-title" className="w-full max-w-lg rounded-3xl bg-[var(--ui-color-a5067124a8,#141414)] border border-zinc-800 shadow-2xl flex flex-col max-h-[calc(100dvh-32px)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800/80">
           <div>
-            <h3 className="font-display font-bold text-base text-white">
+            <h3 id="inspiration-image-title" className="font-display font-bold text-base text-white">
               {editingItem ? <span data-ui-copy="copy-20d33e44581f">{"Edit Image"}</span> : <span data-ui-copy="copy-ae0ef061258d">{"Add Image"}</span>}
             </h3>
           </div>
           <button
-            onClick={onClose}
+            onClick={onClose} disabled={saving} aria-label="Close image editor"
             className="w-8 h-8 rounded-full bg-zinc-800/80 text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
           >
             <X size={16} />
@@ -139,7 +153,8 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-5">
+        <form id="inspiration-image-form" onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+          {imageError && <p role="alert" className="text-sm text-rose-300">{imageError}</p>}
           {/* 1. Image Section: Upload or URL */}
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-2" data-ui-copy="copy-980fda328f08">
@@ -162,7 +177,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
                 </button>
               </div>
             ) : (
-              <div
+              <button type="button" aria-label="Choose an image file"
                 onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
                 onDragLeave={() => setIsDragOver(false)}
                 onDrop={handleDrop}
@@ -176,13 +191,13 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
                 <div className="w-10 h-10 rounded-full bg-zinc-800 text-zinc-300 flex items-center justify-center">
                   <Upload size={18} />
                 </div>
-              </div>
+              </button>
             )}
 
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/gif,image/webp"
               className="hidden"
               onChange={(e) => {
                 if (e.target.files && e.target.files[0]) {
@@ -194,9 +209,9 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             {/* Paste URL directly */}
             <div className="mt-2 flex items-center gap-2">
               <input
-                type="url"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
+                type="text" inputMode="url" aria-label="Image URL"
+                value={imageUrl.startsWith('data:') ? '' : imageUrl}
+                onChange={(e) => { setImageUrl(e.target.value); setImageError(''); }}
                 placeholder="Or paste image URL (https://...)"
                 className="flex-1 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-b1ea5f5a24e7"
               />
@@ -210,7 +225,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             </label>
             <div className="relative">
               <input
-                type="text"
+                type="text" aria-label="Note or link" maxLength={2000}
                 value={textValue}
                 onChange={(e) => setTextValue(e.target.value)}
                 placeholder="Add a note (e.g. Herb-crusted ribeye) or paste a link..."
@@ -231,19 +246,18 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
         <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-zinc-800/80 bg-zinc-950/40">
           <button
             type="button"
-            onClick={onClose}
+            onClick={onClose} disabled={saving}
             className="px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors"
            data-ui-copy="copy-59cb21043d85">
             Cancel
           </button>
           <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!imageUrl.trim()}
-            className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-display font-bold text-xs shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+            type="submit" form="inspiration-image-form"
+            disabled={!imageUrl.trim() || saving}
+            className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:brightness-105 text-zinc-950 font-display font-bold text-xs shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >
             <Check size={14} />
-            <span>{editingItem ? <span data-ui-copy="copy-80d4e026766e">{"Save Changes"}</span> : <span data-ui-copy="copy-ae0ef061258d">{"Add Image"}</span>}</span>
+            <span>{saving ? 'Saving…' : editingItem ? <span data-ui-copy="copy-80d4e026766e">{"Save Changes"}</span> : <span data-ui-copy="copy-ae0ef061258d">{"Add Image"}</span>}</span>
           </button>
         </div>
       </div>

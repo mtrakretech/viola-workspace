@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\Task;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use App\Models\ClientMonthlyTarget;
 
 class ClientController extends Controller
@@ -24,26 +26,22 @@ class ClientController extends Controller
         'production_logo' => 'production_logo_path',
     ];
 
-    private const REQUIRED_PHASE_LOGO_FIELDS = [
-        'prepare_logo' => 'prepare_logo_path',
-        'post_logo' => 'post_logo_path',
-        'production_logo' => 'production_logo_path',
-    ];
-
-    public function index()
+    public function index(Request $request)
     {
-        $clients = Client::withCount(['tasks' => fn ($query) => $query->where(fn ($dates) => $dates->whereNotNull('scheduled_date')->orWhereNotNull('prepare_date')->orWhereNotNull('production_date'))])
-            ->orderBy('name')
-            ->get();
+        $user = $request->user();
+        abort_unless($user->isSuperAdmin() || $user->isClient() || $user->hasPostOnlyAccess() || $user->hasPermission('view-clients'), 403);
+        $clientQuery = $user->isSuperAdmin() ? Client::query() : $user->workspaceClients();
+        $clients = $clientQuery->orderBy('name')->get();
 
         return Inertia::render('Clients/Index', [
             'clients' => $clients,
-            'monthlyTargets' => ClientMonthlyTarget::where('month', now()->format('Y-m'))->get()->keyBy('client_id')->map->only(['reels', 'posts', 'stories']),
+            'monthlyTargets' => ClientMonthlyTarget::where('month', now()->format('Y-m'))->whereIn('client_id', $clients->modelKeys())->get()->keyBy('client_id')->map->only(['reels', 'posts', 'stories']),
         ]);
     }
 
     public function updateMonthlyTarget(Request $request, Client $client)
     {
+        abort_if(!$request->user()->isSuperAdmin() && ($request->user()->isClient() || $request->user()->hasPostOnlyAccess()), 403);
         $validated = $request->validate([
             'month' => 'required|date_format:Y-m',
             'reels' => 'required|integer|min:0|max:10000',
@@ -57,11 +55,13 @@ class ClientController extends Controller
         return back()->with('success', 'Monthly client targets saved.');
     }
 
-    public function show(Client $client)
+    public function show(Request $request, Client $client)
     {
-        $tasks = $client->tasks()
+        $user = $request->user();
+        abort_unless($user->isSuperAdmin() || (($user->isClient() || $user->hasPostOnlyAccess() || $user->hasPermission('view-clients')) && $user->workspaceClients()->whereKey($client->id)->exists()), 403);
+        $tasks = Task::query()->where('client_id', $client->id)
             ->where(fn ($dates) => $dates->whereNotNull('scheduled_date')->orWhereNotNull('prepare_date')->orWhereNotNull('production_date'))
-            ->with(['user', 'workType', 'creator'])
+            ->with($user->isClient() ? ['workType'] : ['user:id,name,avatar', 'workType', 'creator:id,name'])
             ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) DESC')
             ->get();
         
@@ -75,13 +75,15 @@ class ClientController extends Controller
 
         return Inertia::render('Clients/Show', [
             'client' => $client,
-            'tasks' => $tasks,
+            'assets' => DB::table('workspace_client_assets')->where('client_id', $client->id)->orderByDesc('id')->get(['id', 'category', 'name']),
+            'tasks' => $user->isClient() ? $tasks->map(fn (Task $task) => collect($task->toArray())->except(['notes', 'user_id', 'created_by'])) : $tasks,
             'stats' => $stats,
         ]);
     }
 
     public function store(Request $request)
     {
+        abort_if(!$request->user()->isSuperAdmin() && ($request->user()->isClient() || $request->user()->hasPostOnlyAccess()), 403);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'monthly_reels' => 'sometimes|required|integer|min:0|max:10000',
@@ -89,9 +91,9 @@ class ClientController extends Controller
             'monthly_stories' => 'sometimes|required|integer|min:0|max:10000',
             'description' => 'nullable|string|max:1000',
             'main_logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
-            'prepare_logo' => 'required|image|mimes:png|max:2048',
-            'post_logo' => 'required|image|mimes:png|max:2048',
-            'production_logo' => 'required|image|mimes:png|max:2048',
+            'prepare_logo' => 'nullable|image|mimes:png|max:2048',
+            'post_logo' => 'nullable|image|mimes:png|max:2048',
+            'production_logo' => 'nullable|image|mimes:png|max:2048',
             'print_primary_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'print_accent_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'print_reel_color' => ['nullable', 'string', 'size:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
@@ -108,6 +110,7 @@ class ClientController extends Controller
 
     public function update(Request $request, Client $client)
     {
+        abort_if(!$request->user()->isSuperAdmin() && ($request->user()->isClient() || $request->user()->hasPostOnlyAccess()), 403);
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
             'monthly_reels' => 'sometimes|required|integer|min:0|max:10000',
@@ -125,14 +128,6 @@ class ClientController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        foreach (self::REQUIRED_PHASE_LOGO_FIELDS as $input => $column) {
-            if ($request->has('name') && ! $request->hasFile($input) && blank($client->{$column})) {
-                return back()
-                    ->withErrors([$input => 'This phase logo is required.'])
-                    ->withInput();
-            }
-        }
-
         $validated = array_merge($this->withDefaultPrintColors($validated), $this->storeUploadedLogos($request, $client));
         unset($validated['main_logo'], $validated['prepare_logo'], $validated['post_logo'], $validated['production_logo'], $validated['cgi_logo']);
         $client->update($validated);
@@ -140,8 +135,9 @@ class ClientController extends Controller
         return back()->with('success', 'Client updated successfully.');
     }
 
-    public function destroy(Client $client)
+    public function destroy(Request $request, Client $client)
     {
+        abort_if(!$request->user()->isSuperAdmin() && ($request->user()->isClient() || $request->user()->hasPostOnlyAccess()), 403);
         if ($client->users()->exists()) {
             return back()->withErrors([
                 'error' => 'Cannot delete a client while client login accounts are still linked to it.',

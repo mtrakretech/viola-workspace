@@ -261,7 +261,7 @@ class ClientPortalTest extends TestCase
         $this->assertSame($selectedEmployee->id, $postOccurrences[0]['user']['id']);
     }
 
-    public function test_client_users_cannot_access_staff_only_routes_or_profile_and_task_mutations(): void
+    public function test_client_users_can_edit_their_profile_but_cannot_access_staff_routes_or_mutate_tasks(): void
     {
         $clientRole = $this->createRole('client', 'Client');
         $client = $this->createClient();
@@ -284,21 +284,21 @@ class ClientPortalTest extends TestCase
             'created_by' => $assignedEmployee->id,
         ]);
 
-        foreach (['/tasks', '/reports', '/clients', '/users', '/roles', '/settings', '/confirm-password'] as $path) {
+        foreach (['/tasks', '/reports', '/users', '/roles', '/settings', '/spaces'] as $path) {
             $this->actingAs($portalUser)->get($path)->assertForbidden();
         }
 
         $this->actingAs($portalUser)->get('/profile')->assertOk();
 
         $this->actingAs($portalUser)->patch('/profile', [
-            'name' => 'Blocked Client Name',
-            'email' => 'blocked@example.com',
-        ])->assertForbidden();
+            'name' => 'Updated Client Name',
+            'email' => $portalUser->email,
+        ])->assertSessionHasNoErrors();
         $this->actingAs($portalUser)->put('/password', [
             'current_password' => 'password',
             'password' => 'new-password',
             'password_confirmation' => 'new-password',
-        ])->assertForbidden();
+        ])->assertSessionHasNoErrors();
         $this->actingAs($portalUser)->put("/tasks/{$task->id}/complete", ['notes' => 'done'])->assertForbidden();
         $this->actingAs($portalUser)->post("/tasks/{$task->id}/prepare", ['notes' => 'done'])->assertForbidden();
         $this->actingAs($portalUser)->post("/tasks/{$task->id}/produce", ['notes' => 'done'])->assertForbidden();

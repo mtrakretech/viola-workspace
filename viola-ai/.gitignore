@@ -4,10 +4,12 @@ _private-backup/
 .env.*
 !.env.example
 *.sql
+!/prisma/migrations/202611130003_workspace_role_identity/migration.sql
 *.sql.gz
 node_modules/
 .next/
 .next-dev/
+.next-role-fixture/
 private-uploads/
 *.log
 
@@ -56,3 +58,5 @@ next-env.d.ts
 # Private user uploads; stored outside public web root and never committed
 /private-uploads
 /.ocr-cache
+
+.next-role-build/

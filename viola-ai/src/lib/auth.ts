@@ -1,6 +1,7 @@
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { authConfig } from './auth.config';
@@ -26,10 +27,30 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         });
         if (!response.ok) return null;
         const session = await response.json();
-        if (!session.user?.email) return null;
-        const user = await prisma.user.findUnique({ where: { email: session.user.email.trim().toLowerCase() } });
+        if (!session.user?.email || !/^[0-9]+$/.test(String(session.user.id))) return null;
+        const workspaceUserId = String(session.user.id);
+        const email = session.user.email.trim().toLowerCase();
+        const role = session.user.accountType === 'super-admin' ? 'SUPER_ADMIN' : 'STAFF';
+        let user = await prisma.user.findUnique({ where: { workspaceUserId } });
+        if (!user) {
+          const existing = await prisma.user.findUnique({ where: { email } });
+          if (existing?.workspaceUserId || (existing?.role === 'SUPER_ADMIN' && role !== 'SUPER_ADMIN')) return null;
+          if (existing) {
+            const linked = await prisma.user.updateMany({ where: { id: existing.id, workspaceUserId: null }, data: { workspaceUserId } });
+            if (linked.count !== 1) return null;
+            user = { ...existing, workspaceUserId };
+          } else {
+            user = await prisma.user.upsert({ where: { workspaceUserId }, update: {},
+              create: { email, workspaceUserId, displayName: session.user.name || email, role, status: 'APPROVED', canChangePassword: false,
+                passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12) },
+            });
+          }
+        }
         if (!user || user.status !== 'APPROVED') return null;
-        return { id: user.id, email: user.email, name: user.displayName, role: user.role, status: user.status };
+        if (session.user.accountType === 'client') {
+          await prisma.apiKey.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+        }
+        return { id: user.id, email: user.email, name: user.displayName, role, status: user.status };
       },
     }),
     Credentials({

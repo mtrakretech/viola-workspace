@@ -51,7 +51,7 @@ export async function memoryList(userId: string, pathPrefix?: string): Promise<M
   try {
     const files = await prisma.memoryFile.findMany({
       where: {
-        OR: [{ userId }, { isShared: true }],
+        userId,
         ...(pathPrefix ? { path: { startsWith: pathPrefix } } : {}),
       },
       select: {
@@ -99,7 +99,7 @@ export async function memoryRead(userId: string, paths: string | string[]): Prom
   try {
     const files = await prisma.memoryFile.findMany({
       where: {
-        OR: [{ userId }, { isShared: true }],
+        userId,
         path: { in: normalizedPaths },
       },
     });
@@ -417,10 +417,26 @@ export async function memoryDelete(
 /**
  * Executes a memory tool by name with given arguments
  */
-export async function executeMemoryTool(userId: string, name: string, args: Record<string, any>): Promise<MemoryToolResult> {
+export async function executeMemoryTool(userId: string, name: string, args: Record<string, any>, authorizedClientId?: string): Promise<MemoryToolResult> {
+  const paths: unknown[] = name === 'memory_read' ? (Array.isArray(args.paths) ? args.paths : [args.path || args.paths]) : name === 'memory_list' ? [args.path_prefix] : [args.path];
+  for (const path of paths) {
+    if (typeof path !== 'string') continue;
+    const normalized = validateMemoryPath(name === 'memory_list' && path.endsWith('/') ? `${path}index.md` : path);
+    if (!normalized.valid) return { success: false, error: normalized.error };
+    if (normalized.normalized.startsWith('/clients/') && (!authorizedClientId || !normalized.normalized.startsWith(`/clients/${authorizedClientId}/`))) {
+      return { success: false, error: 'Select an authorized workspace client before accessing its notes.' };
+    }
+  }
   switch (name) {
     case 'memory_list':
-      return await memoryList(userId, args.path_prefix);
+      {
+        const result = await memoryList(userId, args.path_prefix);
+        if (result.success && Array.isArray(result.data)) {
+          const visible = result.data.filter((item: { path: string }) => !item.path.startsWith('/clients/') || Boolean(authorizedClientId && item.path.startsWith(`/clients/${authorizedClientId}/`)));
+          result.data = visible; result.files = visible;
+        }
+        return result;
+      }
     case 'memory_read':
       return await memoryRead(userId, args.path || args.paths);
     case 'memory_write':

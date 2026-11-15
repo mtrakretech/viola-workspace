@@ -1,4 +1,4 @@
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 
 type Context = { params: Promise<{id:string}> };
@@ -6,7 +6,7 @@ type Context = { params: Promise<{id:string}> };
 async function ownedConversation({params}: Context) {
   const user = await getAuthenticatedUser();
   if (user?.status !== 'APPROVED') return null;
-  return prisma.conversation.findFirst({where:{id:(await params).id,userId:user.id},select:{id:true}});
+  return prisma.conversation.findFirst({where:{id:(await params).id,...await ownedConversationScope(user)},select:{id:true}});
 }
 
 export async function GET(request: Request, context: Context) {

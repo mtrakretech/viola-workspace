@@ -55,7 +55,8 @@ class ProductionReportTest extends TestCase
         $this->plan($admin);
         $this->actingAs($admin)->get('/reports/production-team?month=2026-10')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Reports/ProductionTeam')
             ->where('totals.planned', 3)->where('totals.saved', 2)->where('totals.editing', 2)->where('totals.posted', 1)
-            ->where('totals.unsaved', 1)->where('totals.pending', 2)->where('totals.archived', 1)->has('entries.data', 2)
+            ->where('totals.unsaved', 1)->where('totals.pending', 0)->where('totals.archived', 1)->has('entries.data', 2)
+            ->where('clients.0.name', 'Report client')->where('clients.0.logo_url', null)
             ->where('entries.data.0.editor_name', $admin->name)->where('entries.data.0.recorded_at', '2026-11-02 09:00:00'));
     }
 

@@ -2,7 +2,7 @@ import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
 import Icon from '@/Components/Icon';
 import { getTaskPhaseStatus, TaskActionType } from '@/lib/taskMode';
 import { Task } from '@/types';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CalendarPhase, CalendarSettings, formatDateNice, getPhaseColor } from './calendarConfig';
 
 const isImageFile = (name: string | null) => /\.(?:png|jpe?g|gif|webp|avif)$/i.test(name || '');
@@ -12,7 +12,9 @@ export function DaySheet({
     settings,
     sections,
     isSuperAdmin,
+    canCreateTasks,
     canManageTaskPhases,
+    postOnly,
     showPrivateTaskDetails,
     onClose,
     onCreateTask,
@@ -25,7 +27,9 @@ export function DaySheet({
     settings: CalendarSettings;
     sections: Array<{ phase: CalendarPhase; label: string; tasks: Task[] }>;
     isSuperAdmin: boolean;
+    canCreateTasks: boolean;
     canManageTaskPhases: boolean;
+    postOnly: boolean;
     showPrivateTaskDetails: boolean;
     onClose: () => void;
     onCreateTask: () => void;
@@ -34,9 +38,22 @@ export function DaySheet({
     onDelete: (task: Task) => void;
     onRevert: (value: { task: Task; phase: TaskActionType } | null) => void;
 }) {
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const previous = document.activeElement as HTMLElement | null;
+        dialogRef.current?.querySelector<HTMLButtonElement>('.calendar-day-sheet-close')?.focus();
+        return () => previous?.focus();
+    }, []);
     return (
         <div className="calendar-day-sheet-backdrop" onClick={onClose}>
-            <div className="calendar-day-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onClick={event => event.stopPropagation()}>
+            <div ref={dialogRef} className="calendar-day-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onClick={event => event.stopPropagation()} onKeyDown={event => {
+                if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
+                if (event.key !== 'Tab') return;
+                const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')).filter(element => element.getClientRects().length);
+                const first = controls[0], last = controls[controls.length - 1];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+            }}>
                 <div className="calendar-day-sheet-header">
                     <div>
                         <div className="calendar-day-sheet-kicker" data-ui-copy="copy-d6eb9db855b7">Day Overview</div>
@@ -44,7 +61,7 @@ export function DaySheet({
                     </div>
 
                     <div className="calendar-day-sheet-header-actions">
-                        {isSuperAdmin && (
+                        {canCreateTasks && (
                             <button type="button" className="btn calendar-add-button calendar-add-button-mobile" onClick={onCreateTask}>
                                 + {settings.calendar_add_task_text}
                             </button>
@@ -63,6 +80,7 @@ export function DaySheet({
                             settings={settings}
                             isSuperAdmin={isSuperAdmin}
                             canManageTaskPhases={canManageTaskPhases}
+                            postOnly={postOnly}
                             showPrivateTaskDetails={showPrivateTaskDetails}
                             onAction={onAction}
                             onEdit={onEdit}
@@ -81,6 +99,7 @@ function DayPhaseSection({
     settings,
     isSuperAdmin,
     canManageTaskPhases,
+    postOnly,
     showPrivateTaskDetails,
     onAction,
     onEdit,
@@ -91,6 +110,7 @@ function DayPhaseSection({
     settings: CalendarSettings;
     isSuperAdmin: boolean;
     canManageTaskPhases: boolean;
+    postOnly: boolean;
     showPrivateTaskDetails: boolean;
     onAction: (task: Task, phase: TaskActionType) => void;
     onEdit: (task: Task) => void;
@@ -106,7 +126,7 @@ function DayPhaseSection({
                     <span className="calendar-day-phase-dot" style={{ background: phaseColor }} />
                     <span data-ui-label={section.label}>{section.label}</span>
                 </div>
-                <span className="badge" style={{ background: `${phaseColor}1A`, color: phaseColor, border: `1px solid ${phaseColor}33` }}>
+                <span className="badge" style={{ background: `${phaseColor}1A`, color: phaseColor, border: `1px solid ${phaseColor}30` }}>
                     {section.tasks.length}
                 </span>
             </div>
@@ -121,6 +141,7 @@ function DayPhaseSection({
                             settings={settings}
                             isSuperAdmin={isSuperAdmin}
                             canManageTaskPhases={canManageTaskPhases}
+                            postOnly={postOnly}
                             showPrivateTaskDetails={showPrivateTaskDetails}
                             onAction={onAction}
                             onEdit={onEdit}
@@ -142,6 +163,7 @@ function DayTaskCard({
     settings,
     isSuperAdmin,
     canManageTaskPhases,
+    postOnly,
     showPrivateTaskDetails,
     onAction,
     onEdit,
@@ -153,6 +175,7 @@ function DayTaskCard({
     settings: CalendarSettings;
     isSuperAdmin: boolean;
     canManageTaskPhases: boolean;
+    postOnly: boolean;
     showPrivateTaskDetails: boolean;
     onAction: (task: Task, phase: TaskActionType) => void;
     onEdit: (task: Task) => void;
@@ -191,7 +214,7 @@ function DayTaskCard({
                 </div>
 
                 <div className="calendar-task-card-status">
-                    <span className="badge" style={{ background: `${accentColor}1A`, color: accentColor, border: `1px solid ${accentColor}30` }}>
+                    <span className={'badge task-status-badge ' + (phaseDone ? 'task-status-done' : 'task-status-pending')}>
                         {phaseDone ? <span data-ui-copy="copy-53e702c856b5">{"Done"}</span> : <span data-ui-copy="copy-e8e047db99fc">{"Pending"}</span>}
                     </span>
                     {canExpand && <span className="calendar-task-card-chevron">{expanded ? '−' : '+'}</span>}
@@ -201,7 +224,7 @@ function DayTaskCard({
             {!!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references" data-ui-aria-label="copy-ff8a644dbe70">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
 
             <div className="calendar-task-card-actions">
-                {canManageTaskPhases && !phaseDone && (
+                {canManageTaskPhases && (!postOnly || phase === 'post') && !phaseDone && (
                     <button
                         type="button"
                         className="btn btn-sm calendar-phase-action-button"
@@ -217,7 +240,7 @@ function DayTaskCard({
                 )}
 
                 {phaseDone && isSuperAdmin && (
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => onRevert({ task, phase })} data-ui-copy="copy-99918dec917d">
+                    <button type="button" className="btn btn-secondary btn-sm calendar-revert-action" onClick={() => onRevert({ task, phase })} data-ui-copy="copy-99918dec917d">
                         Revert
                     </button>
                 )}

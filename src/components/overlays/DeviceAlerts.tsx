@@ -1,3 +1,4 @@
+import { BellRing, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
@@ -111,22 +112,22 @@ export function DeviceAlerts() {
     }
   }
 
-  return <section className="rounded-xl border border-zinc-200 dark:border-white/10 px-3 py-2.5 space-y-2">
+  return <section aria-label="Device alerts" className="rounded-2xl border border-white/10 bg-white/[.04] p-4 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h4 className="text-xs font-bold">Device alerts</h4><p className="mt-0.5 text-[11px] text-zinc-500">Receive announcements on this device, even when the screen is locked.</p></div>
+      <div className="flex items-center gap-3"><span className="profile-action-icon"><BellRing size={18} aria-hidden="true" /></span><div><h4 className="text-sm font-semibold">Device alerts</h4><p className="mt-0.5 text-xs text-zinc-400">Get alerts when the workspace is closed.</p></div></div>
       {supported && !needsInstall && registration && publicKey && (enabled
         ? <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void change('test')} className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50">Send test alert</button><button type="button" disabled={busy} onClick={() => void change('disable')} className="px-2 py-1.5 text-xs underline disabled:opacity-50">Turn off</button></div>
         : <button type="button" disabled={busy} onClick={() => void change('enable')} className="rounded-lg bg-[var(--workspace-primary,#f4e8be)] px-2.5 py-1.5 text-xs font-bold text-zinc-950 disabled:opacity-50">Enable device alerts</button>)}
     </div>
     {!secure ? <div className="space-y-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-        <p>This copy of Viola Workspace is open at <span className="break-all font-semibold">{window.location.origin}</span>. Lock-screen alerts require a trusted HTTPS connection.</p>
+        <p className="flex items-start gap-2"><ShieldCheck size={15} className="shrink-0" aria-hidden="true" /> Lock-screen alerts require trusted HTTPS. Your in-app inbox is already available.</p>
         {httpsAddress && <>
           <a href={httpsAddress} className="inline-block font-semibold underline">Open the HTTPS workspace</a>
-          <p>On this Wi-Fi, install and trust the Viola certificate first. Then add the HTTPS address to your Home Screen and open the new icon.</p>
+          <p>On iPhone or iPad, open the secure workspace from your Home Screen to enable device alerts.</p>
         </>}
       </div>
       : needsInstall ? <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Open this HTTPS address in Safari, choose Add to Home Screen, and open Viola Workspace from its new icon to enable alerts.</p>
       : !supported ? <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{ios ? 'Web Push requires iOS or iPadOS 16.4 or later and a Home Screen web app.' : 'This browser does not support push alerts.'} You can still read announcements in the inbox.</p>
-      : <p role="status" className="text-[11px] text-zinc-500">{message || (enabled ? 'Enabled for this device' : permission === 'denied' ? 'Notifications are blocked in your device settings.' : busy ? 'Checking this device…' : 'Enable alerts separately on each device.')}</p>}
+      : <p role="status" className="text-[11px] text-zinc-500">{message || (enabled ? 'Enabled for this device' : permission === 'denied' ? 'Notifications are blocked in your device settings.' : busy ? 'Checking this device…' : 'Allow alerts on this device to receive them when the workspace is closed.')}</p>}
   </section>;
 }

@@ -15,7 +15,8 @@ export interface MemoryContext {
 export async function buildMemoryContext(userId: string, userMessage = ''): Promise<MemoryContext> {
   try {
     const files = await prisma.memoryFile.findMany({
-      where: { OR: [{ userId }, { isShared: true }] },
+      // Client-scoped notes are injected only after workspace client authorization.
+      where: { userId, NOT: [{ path: { startsWith: '/clients/' } }, { path: '/ai-instructions.json' }] },
       select: {
         path: true,
         userId: true,

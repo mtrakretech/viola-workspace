@@ -40,7 +40,7 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit');
     }
 
-    public function updateAvatar(Request $request): RedirectResponse
+    public function updateAvatar(Request $request)
     {
         $validated = $request->validate([
             'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:51200'],
@@ -48,8 +48,15 @@ class ProfileController extends Controller
 
         $user = $request->user();
         $oldAvatar = $user->avatar;
-        $user->avatar = $validated['avatar']->storePublicly('avatars', 'public');
-        $user->save();
+        $path = $validated['avatar']->storePublicly('avatars', 'public');
+        abort_unless($path, 500, 'Could not save profile photo.');
+        try {
+            $user->avatar = $path;
+            $user->save();
+        } catch (\Throwable $error) {
+            Storage::disk('public')->delete($path);
+            throw $error;
+        }
 
         if ($oldAvatar && str_starts_with($oldAvatar, 'avatars/')) {
             Storage::disk('public')->delete($oldAvatar);

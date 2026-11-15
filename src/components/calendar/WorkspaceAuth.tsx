@@ -10,11 +10,11 @@ export async function workspaceRequest(path: string, body?: object) {
   if (body) {
     const csrf = await fetch('/clients-calendar/workspace/csrf', { credentials: 'same-origin', headers }).then(r => r.json());
     headers['X-CSRF-TOKEN'] = csrf.token;
-    headers['Content-Type'] = 'application/json';
+    if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   }
   const response = await fetch(`/clients-calendar/workspace/${path}`, {
     method: body ? 'POST' : 'GET', credentials: 'same-origin', headers,
-    ...(body ? { body: JSON.stringify(body) } : {}),
+    ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

@@ -36,6 +36,7 @@ class ReportController extends Controller
             'id',
             'user_id',
             'client_id',
+            'external_name',
             'work_type_id',
             'scheduled_date',
             'prepare_date',
@@ -66,9 +67,9 @@ class ReportController extends Controller
 
         // 2. Tasks per Client (Pie Chart)
         $clientStats = [];
-        foreach ($tasks->groupBy('client_id') as $clientId => $group) {
+        foreach ($tasks->groupBy(fn ($task) => $task->client_id ? 'client:'.$task->client_id : 'external:'.$task->external_name) as $group) {
             $clientStats[] = [
-                'name' => $group->first()->client->name ?? 'Unknown',
+                'name' => $group->first()->client->name ?? $group->first()->external_name ?? 'Unknown',
                 'count' => $group->count()
             ];
         }

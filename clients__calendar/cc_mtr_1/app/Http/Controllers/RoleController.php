@@ -9,8 +9,9 @@ use Inertia\Inertia;
 
 class RoleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        abort_unless($request->user()->isSuperAdmin(), 403);
         $roles = Role::with('permissions')->get();
         $permissions = Permission::orderBy('group')->orderBy('name')->get()
             ->groupBy('group');
@@ -23,6 +24,7 @@ class RoleController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless($request->user()->isSuperAdmin(), 403);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:roles,slug',
@@ -46,6 +48,7 @@ class RoleController extends Controller
 
     public function update(Request $request, Role $role)
     {
+        abort_unless($request->user()->isSuperAdmin(), 403);
         if ($role->slug === 'super-admin') {
             return back()->withErrors(['error' => 'Cannot modify super admin role.']);
         }
@@ -66,9 +69,10 @@ class RoleController extends Controller
         return back()->with('success', 'Role updated successfully.');
     }
 
-    public function destroy(Role $role)
+    public function destroy(Request $request, Role $role)
     {
-        if (in_array($role->slug, ['super-admin', 'employee', 'production-team'])) {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        if (in_array($role->slug, ['super-admin', 'employee', 'designer', 'production-team', 'client'])) {
             return back()->withErrors(['error' => 'Cannot delete system roles.']);
         }
 

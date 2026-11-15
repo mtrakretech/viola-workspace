@@ -41,7 +41,7 @@ export default function Dashboard() {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
     const firstName = auth.user.name.split(' ')[0];
-    const canManageTaskPhases = !auth.isClient;
+    const canManageTaskPhases = !auth.isClient && !auth.postOnly;
     const canShowPrivateTaskDetails = !auth.isClient;
 
     const [showNotesModal, setShowNotesModal] = useState(false);

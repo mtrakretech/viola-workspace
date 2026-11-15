@@ -52,6 +52,7 @@ interface CalendarProps extends PageProps {
     clients: Client[];
     workTypes: WorkType[];
     users: { id: number; name: string }[];
+    canCreateTasks: boolean;
     settings: CalendarSettings;
 }
 
@@ -75,14 +76,18 @@ export default function CalendarIndex() {
     const isClientPreview = Boolean(previewClient);
     const canManageTaskPhases = !auth.isClient && !isClientPreview;
     const canShowPrivateTaskDetails = !auth.isClient && !isClientPreview;
-    const canCreateTasks = auth.isSuperAdmin && !isClientPreview;
+    const canCreateTasks = props.canCreateTasks && !isClientPreview;
+    const canImport = auth.isSuperAdmin && !isClientPreview;
     const canShowEmployeeFilter = auth.isSuperAdmin && employees.length > 0 && !isClientPreview;
     const canShowMobileFiltersButton = auth.isSuperAdmin && (employees.length > 0 || clientPreviewClients.length > 0);
     const shouldUseRightAlignedPrintButton = !auth.isSuperAdmin;
     const hasDesktopToolbarActions = canShowEmployeeFilter || canCreateTasks || !shouldUseRightAlignedPrintButton;
     const singlePrintClient = auth.client || previewClient || null;
 
-    const [selectedDate, setSelectedDate] = useState<string | null>(null);
+    const [selectedDate, setSelectedDate] = useState<string | null>(() => {
+        const date = new URLSearchParams(window.location.search).get('date');
+        return date && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) ? date : null;
+    });
     const [filterUserId, setFilterUserId] = useState<string>(props.selectedUserId?.toString() || '');
     const [filterClientId, setFilterClientId] = useState<string>(props.selectedClientId?.toString() || '');
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -94,6 +99,7 @@ export default function CalendarIndex() {
     const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
     const [confirmRevert, setConfirmRevert] = useState<{ task: Task; phase: TaskActionType } | null>(null);
     const [pendingAction, setPendingAction] = useState<{ task: Task; phase: TaskActionType } | null>(null);
+    const [notifyRoles, setNotifyRoles] = useState(false);
     const [actionNotes, setActionNotes] = useState('');
 
     const calendarThemeStyle = useMemo(() => ({
@@ -254,7 +260,7 @@ export default function CalendarIndex() {
         }
 
         const { task, phase } = pendingAction;
-        const payload = { notes: actionNotes };
+        const payload = { notes: actionNotes, notify_roles: phase === 'post' && notifyRoles };
         const options = { preserveScroll: true, onSuccess: () => setPendingAction(null) };
 
         if (phase === 'prepare') {
@@ -298,7 +304,7 @@ export default function CalendarIndex() {
 
                             <div className="calendar-compact-buttons">
                                 <button type="button" className="btn btn-secondary no-print" onClick={handlePrint} data-ui-copy="copy-d61c0fe2eeed">Print</button>
-                                {canCreateTasks && <button type="button" className="btn btn-secondary no-print" onClick={() => setShowScheduleImport(true)} data-ui-copy="copy-226161b569e6">Import PDF</button>}
+                                {canImport && <button type="button" className="btn btn-secondary no-print" onClick={() => setShowScheduleImport(true)} data-ui-copy="copy-226161b569e6">Import PDF</button>}
                                 {canCreateTasks && <button type="button" className="btn calendar-add-button" onClick={() => openCreateForDate(selectedDate || todayStr)}>+ {settings.calendar_add_task_text}</button>}
                             </div>
                             </div>
@@ -386,15 +392,18 @@ export default function CalendarIndex() {
                         settings={settings}
                         sections={phaseSections}
                         isSuperAdmin={auth.isSuperAdmin && !isClientPreview}
+                        canCreateTasks={canCreateTasks}
                         canManageTaskPhases={canManageTaskPhases}
+                        postOnly={Boolean(auth.postOnly)}
                         showPrivateTaskDetails={canShowPrivateTaskDetails}
                         onClose={() => setSelectedDate(null)}
                         onCreateTask={() => openCreateForDate(selectedDate)}
                         onAction={(task, phase) => {
-                            if (!canManageTaskPhases) {
+                            if (!canManageTaskPhases || (auth.postOnly && phase !== 'post')) {
                                 return;
                             }
                             setPendingAction({ task, phase });
+                            setNotifyRoles(false);
                             setActionNotes(task.notes || '');
                         }}
                         onEdit={task => {
@@ -449,10 +458,12 @@ export default function CalendarIndex() {
                         <div className="task-completion-heading"><div className="task-completion-icon" data-ui-copy="copy-a47f38d4d0ff">✓</div><div><p data-ui-copy="copy-be7e6d333b5e">TASK UPDATE</p><h3 className="modal-title" id="task-completion-title"><span data-ui-copy="copy-d03a8b78bd75">Mark </span>{pendingAction.phase === 'prepare' ? <span data-ui-copy="copy-10f2f4f615f7">{"Prepare"}</span> : pendingAction.phase === 'production' ? <span data-ui-copy="copy-0a3a97e5adca">{"Production"}</span> : pendingAction.phase === 'cgi' ? <span data-ui-copy="copy-9b857b0363af">{"CGI"}</span> : <span data-ui-copy="copy-95a7907bf9e7">{"Post"}</span>}<span data-ui-copy="copy-4a99df1b2332">Done</span></h3><span>{pendingAction.task.client?.name || <span data-ui-copy="copy-80463c91042e">{"Task"}</span>}</span></div><button type="button" aria-label="Close" onClick={() => setPendingAction(null)} data-ui-copy="copy-754eb8522eed" data-ui-aria-label="copy-efb8913ed898">×</button></div>
 
                         <form onSubmit={submitPhaseAction}>
-                            <div className="form-group">
+                            {!auth.postOnly && <div className="form-group">
                                 <label className="form-label" htmlFor="completion-notes"><span data-ui-copy="copy-2947662ac167">Notes </span><span data-ui-copy="copy-81d5f06db326">optional</span></label>
                                 <textarea id="completion-notes" className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} placeholder="Add a note…" data-ui-placeholder="copy-484bd4bd7430" />
-                            </div>
+                            </div>}
+
+                            {pendingAction.phase === 'post' && <label className="task-completion-notify"><input type="checkbox" checked={notifyRoles} onChange={event => setNotifyRoles(event.target.checked)} /><span className="task-notify-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></span><span><strong>Notify the team</strong><small>Managers and content writers</small></span></label>}
 
                             <div className="modal-actions">
                                 <button type="button" className="btn btn-secondary" onClick={() => setPendingAction(null)} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
@@ -492,7 +503,7 @@ export default function CalendarIndex() {
                 </div>
             )}
 
-            {showScheduleImport && canCreateTasks && (
+            {showScheduleImport && canImport && (
                 <ScheduleImportModal
                     clients={clients}
                     employees={props.scheduleImportEmployees}
@@ -508,7 +519,7 @@ export default function CalendarIndex() {
                 title="Revert Phase"
                 message={confirmRevert ? `Revert the ${confirmRevert.phase} phase for ${confirmRevert.task.client?.name || 'this client'}?` : ''}
                 confirmText="Revert"
-                type="danger"
+                type="warning"
                 onConfirm={() => {
                     if (!confirmRevert) {
                         return;

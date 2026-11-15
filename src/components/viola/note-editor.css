@@ -1,0 +1,9 @@
+.viola-note-editor { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; caret-color: #f4e8be; }
+.viola-note-editor:empty::before { content: attr(data-placeholder); color: #a1a1aa; pointer-events: none; }
+input[aria-label="Search notes"]:focus, input[aria-label="Search notes"]:focus-visible { background: transparent !important; box-shadow: none !important; }
+.viola-note-editor h2 { font-size: 1.35em; font-weight: 700; }
+.viola-note-editor ul { list-style: disc; padding-inline-start: 1.5em; }
+.viola-note-editor ol { list-style: decimal; padding-inline-start: 1.5em; }
+.viola-note-editor table { width: 100%; table-layout: fixed; margin-block: .6em; border-collapse: collapse; }
+.viola-note-editor td, .viola-note-editor th { border: 1px solid #52525b; padding: .35em .55em; }
+.viola-note-editor input[type=checkbox] { margin-inline-end: .5em; accent-color: #f4e8be; }

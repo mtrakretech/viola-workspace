@@ -1,5 +1,5 @@
 import { getDefaultModel } from '@/lib/model-defaults';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { ChatArea } from '@/components/chat/ChatArea';
 import { redirect, notFound } from 'next/navigation';
@@ -18,8 +18,8 @@ export default async function ConversationPage({
 
   const { id } = await params;
 
-  const conversation = await prisma.conversation.findUnique({
-    where: { id },
+  const conversation = await prisma.conversation.findFirst({
+    where: { id, ...await ownedConversationScope(user) },
     include: {
       messages: {
         orderBy: { createdAt: 'asc' },

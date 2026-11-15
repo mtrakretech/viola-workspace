@@ -33,17 +33,27 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/production-team', [ProductionTeamController::class, 'index'])->name('production-team.index');
         Route::get('/production-team/{client}', [ProductionTeamController::class, 'show'])->name('production-team.show');
         Route::put('/production-team/{client}/plan', [ProductionTeamController::class, 'updatePlan'])->name('production-team.plan');
+        Route::post('/production-team/{client}/entries', [ProductionTeamController::class, 'updateEntry'])
+            ->middleware('permission:fill-production-team')->name('production-team.entries.create');
         Route::put('/production-team/{client}/entries/{position}', [ProductionTeamController::class, 'updateEntry'])
             ->whereNumber('position')->middleware('permission:fill-production-team')->name('production-team.entries');
+        Route::post('/production-team/{client}/entries/{position}/notify', [ProductionTeamController::class, 'notifyEntry'])
+            ->whereNumber('position')->middleware(['permission:fill-production-team', 'throttle:30,1']);
     });
 
     // Dashboard
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard')->middleware('standard-area');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Calendar
-    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index')->middleware('standard-area');
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::put('/tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
+    Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
+    Route::get('/clients/{client}', [ClientController::class, 'show'])->name('clients.show');
+    Route::post('/clients/{client}/assets', [\App\Http\Controllers\WorkspaceClientAssetController::class, 'store']);
+    Route::get('/clients/{client}/assets/{asset}', [\App\Http\Controllers\WorkspaceClientAssetController::class, 'download'])->whereNumber('asset');
+    Route::delete('/clients/{client}/assets/{asset}', [\App\Http\Controllers\WorkspaceClientAssetController::class, 'destroy'])->whereNumber('asset');
 
-    Route::middleware('staff')->group(function () {
+    Route::middleware(\App\Http\Middleware\EnsureWorkspaceSpacesAccess::class)->group(function () {
         Route::get('/spaces', [\App\Http\Controllers\SpaceController::class, 'index']);
         Route::post('/spaces', [\App\Http\Controllers\SpaceController::class, 'create']);
         Route::get('/spaces/files/{node}', [\App\Http\Controllers\SpaceController::class, 'file']);
@@ -104,27 +114,19 @@ Route::middleware(['auth'])->group(function () {
 
         // Tasks
         Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
-        Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store')
-            ->middleware('permission:create-tasks');
-        Route::post('/tasks/batch', [TaskController::class, 'storeBatch'])->name('tasks.batch')
-            ->middleware('permission:create-tasks');
+        Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
+        Route::post('/tasks/batch', [TaskController::class, 'storeBatch'])->name('tasks.batch');
         Route::get('/tasks/{task}/references/{reference}', [TaskController::class, 'reference'])->name('tasks.reference');
         Route::get('/tasks/{task}/references/{reference}/preview', [TaskController::class, 'referencePreview'])->name('tasks.reference.preview');
         Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update')
             ->middleware('permission:edit-tasks');
         Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy')
             ->middleware('permission:delete-tasks');
-        Route::put('/tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete')
-            ->middleware('permission:complete-tasks');
         Route::post('/tasks/{task}/prepare', [TaskController::class, 'prepare'])->name('tasks.prepare');
         Route::post('/tasks/{task}/produce', [TaskController::class, 'produce'])->name('tasks.produce');
         Route::put('/tasks/{task}/revert', [TaskController::class, 'revert'])->name('tasks.revert');
 
         // Clients
-        Route::get('/clients', [ClientController::class, 'index'])->name('clients.index')
-            ->middleware('permission:view-clients');
-        Route::get('/clients/{client}', [ClientController::class, 'show'])->name('clients.show')
-            ->middleware('permission:view-clients');
         Route::post('/clients', [ClientController::class, 'store'])->name('clients.store')
             ->middleware('permission:create-clients');
         Route::put('/clients/{client}', [ClientController::class, 'update'])->name('clients.update')
@@ -164,13 +166,11 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Every signed-in account can edit its own profile and avatar.
-    Route::get('/profile', fn () => redirect('/clients-calendar/dashboard'))->name('profile.edit');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
 
-    Route::middleware(['staff', 'standard-area'])->group(function () {
-        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    });
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 require __DIR__.'/auth.php';

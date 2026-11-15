@@ -1,6 +1,6 @@
 import { attachmentPath } from '@/lib/attachment-path';
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { getUploadSettings, storeUpload, processStoredUpload, UPLOAD_PROCESSING_ERROR } from '@/lib/uploads';
 import { unlink } from 'fs/promises';
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const file = formData.get('file');
   const conversationId = formData.get('conversationId');
    if (!(file instanceof File) || typeof conversationId !== 'string') return NextResponse.json({ error: 'file and conversationId are required.' }, { status: 400 });
-  const conversation = await prisma.conversation.findFirst({ where: { id: conversationId, userId: user.id } });
+  const conversation = await prisma.conversation.findFirst({ where: { id: conversationId, ...await ownedConversationScope(user) } });
   if (!conversation) return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
   try {
     const stored = await storeUpload(user.id, file, await getUploadSettings(prisma), true);

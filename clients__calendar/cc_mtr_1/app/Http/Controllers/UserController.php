@@ -13,9 +13,10 @@ use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::with(['roles', 'client:id,name,is_active'])
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        $users = User::with(['roles', 'client:id,name,is_active', 'workspaceClientAssignments:id,name'])
             ->orderBy('name')
             ->get();
 
@@ -31,6 +32,7 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless($request->user()->isSuperAdmin(), 403);
         $validated = $this->validateUserPayload($request);
 
         $user = User::create([
@@ -52,16 +54,18 @@ class UserController extends Controller
         if (!empty($validated['roles'])) {
             $user->roles()->sync($validated['roles']);
         }
+        $user->workspaceClientAssignments()->sync($validated['assigned_client_ids'] ?? []);
 
         return back()->with('success', 'User created successfully.');
     }
 
     public function update(Request $request, User $user)
     {
+        abort_unless($request->user()->isSuperAdmin(), 403);
         $validated = $this->validateUserPayload($request, $user);
 
         $avatar = $validated['avatar'] ?? null;
-        $updateData = collect($validated)->except(['password', 'roles', 'avatar'])->toArray();
+        $updateData = collect($validated)->except(['password', 'roles', 'avatar', 'assigned_client_ids'])->toArray();
 
         if (!empty($validated['password'])) {
             $updateData['password'] = bcrypt($validated['password']);
@@ -86,12 +90,14 @@ class UserController extends Controller
         if (array_key_exists('roles', $validated)) {
             $user->roles()->sync($validated['roles'] ?? []);
         }
+        if (array_key_exists('assigned_client_ids', $validated)) $user->workspaceClientAssignments()->sync($validated['assigned_client_ids']);
 
         return back()->with('success', 'User updated successfully.');
     }
 
-    public function destroy(User $user)
+    public function destroy(Request $request, User $user)
     {
+        abort_unless($request->user()->isSuperAdmin(), 403);
         if ($user->isSuperAdmin()) {
             return back()->withErrors(['error' => 'Cannot delete super admin.']);
         }
@@ -103,7 +109,7 @@ class UserController extends Controller
 
     private function validateUserPayload(Request $request, ?User $user = null): array
     {
-        $request->merge([
+        if ($request->exists('client_id')) $request->merge([
             'client_id' => $request->filled('client_id') ? (int) $request->input('client_id') : null,
         ]);
 
@@ -125,6 +131,8 @@ class UserController extends Controller
             'is_active' => 'boolean',
             'roles' => 'nullable|array',
             'roles.*' => 'exists:roles,id',
+            'assigned_client_ids' => 'sometimes|array|max:100',
+            'assigned_client_ids.*' => ['integer', 'distinct', Rule::exists('clients', 'id')->where('is_active', true)],
             'client_id' => [
                 'nullable',
                 Rule::exists('clients', 'id')->where(fn ($query) => $query->where('is_active', true)),
@@ -169,7 +177,8 @@ class UserController extends Controller
             ]);
         }
 
-        if ($hasClientRole && ! $linkedClientId) {
+        $assignedClients = $validated['assigned_client_ids'] ?? $user?->workspaceClientAssignments()->pluck('clients.id')->all() ?? [];
+        if ($hasClientRole && !$linkedClientId && !$assignedClients && ($validated['is_active'] ?? $user?->is_active ?? true)) {
             throw ValidationException::withMessages([
                 'client_id' => 'Client accounts must be linked to an active client.',
             ]);

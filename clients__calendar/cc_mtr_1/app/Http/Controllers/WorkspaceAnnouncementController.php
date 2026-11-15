@@ -29,7 +29,7 @@ class WorkspaceAnnouncementController extends Controller
             ->join('workspace_announcements as announcements', 'announcements.id', '=', 'recipients.announcement_id')
             ->orderByDesc('announcements.id')
             ->limit(100)
-            ->get(['announcements.id', 'announcements.title', 'announcements.body', 'announcements.sound', 'announcements.created_at', 'recipients.read_at'])
+            ->get(['announcements.id', 'announcements.title', 'announcements.body', 'announcements.sound', 'announcements.action_url', 'announcements.created_at', 'recipients.read_at'])
             ->map(fn ($item) => $this->formatDates($item));
         return response()->json(['items' => $items, 'unreadCount' => $recipients->whereNull('read_at')->count()])->header('Cache-Control', 'no-store');
     }

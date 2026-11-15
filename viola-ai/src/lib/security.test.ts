@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import { checkMarkdownMemory, validateMemoryPath } from './memory/guardrails';
 import { takeRateLimit } from './rate-limit';
+import { canUseWorkspaceAI, canUseWorkspaceMemory, canUseWorkspaceDeveloper } from './workspace-permissions';
+
+assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: ['designer'], workspacePermissions: [] }), false);
+assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: ['client'], workspacePermissions: ['workspace-ai'] }), true);
+assert.equal(canUseWorkspaceAI({ role: 'SUPER_ADMIN', workspacePermissions: [] }), true);
+
+assert.equal(canUseWorkspaceDeveloper({ role: 'STAFF', workspaceRoles: ['designer'], workspacePermissions: [] }), false);
+assert.equal(canUseWorkspaceDeveloper({ role: 'STAFF', workspaceRoles: ['client'], workspacePermissions: ['workspace-developer'] }), true);
+assert.equal(canUseWorkspaceDeveloper({ role: 'SUPER_ADMIN', workspacePermissions: [] }), true);
+
+assert.equal(canUseWorkspaceMemory({ role: 'SUPER_ADMIN', workspacePermissions: [] }), true);
+assert.equal(canUseWorkspaceMemory({ role: 'STAFF', workspaceRoles: ['designer'], workspacePermissions: [] }), false);
+assert.equal(canUseWorkspaceMemory({ role: 'STAFF', workspaceRoles: ['client'], workspacePermissions: ['workspace-memory'] }), true);
+assert.equal(canUseWorkspaceMemory({ role: 'STAFF', workspaceRoles: ['designer'] }), false);
+assert.equal(canUseWorkspaceMemory({ role: 'STAFF' }), true);
 
 assert.equal(validateMemoryPath('/areas/launch').normalized, '/areas/launch.md');
 assert.equal(validateMemoryPath('/../secret.md').valid, false);

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { readChatCache, saveChatCache, setLastCachedChat, removeCachedChat } from '../../src/components/ai/chat-cache';
+const values = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value), removeItem: (key: string) => values.delete(key) }, configurable: true });
+const chat = (id: string, updatedAt: number) => ({ id, updatedAt, modelId: 'model', before: null, messages: [{ id: 'm', role: 'user', content: id }] });
+for (let i = 0; i < 10; i++) saveChatCache('one@example.com', chat(String(i), i));
+setLastCachedChat('one@example.com', '9');
+assert.equal(Object.keys(readChatCache('one@example.com').chats).length, 8);
+assert.equal(readChatCache('one@example.com').lastId, '9');
+assert.equal(readChatCache('two@example.com').lastId, null);
+removeCachedChat('one@example.com', '9');
+assert.equal(readChatCache('one@example.com').lastId, null);
+assert.equal(readChatCache('one@example.com').chats['9'], undefined);
+removeCachedChat('one@example.com');
+assert.equal(Object.keys(readChatCache('one@example.com').chats).length, 0);
+console.log('Chat cache checks passed');

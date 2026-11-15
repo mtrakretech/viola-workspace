@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, canUseWorkspaceMemory } from '@/lib/auth-user';
 import { memoryList, memoryRead, memoryWrite, memoryDelete } from '@/lib/memory/tools';
 import { prisma } from '@/lib/prisma';
 import { ensureClientSchema } from '@/lib/ensure-client-schema';
+import { allowedClientPaths } from '@/lib/memory/workspace-paths';
 
 function normalizeMemoryMarkdown(path: unknown, content: unknown): string {
   if (typeof content !== 'string') return '';
@@ -19,12 +20,15 @@ export async function GET(req: Request) {
   if (!user?.id || user.status !== 'APPROVED') {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (!canUseWorkspaceMemory(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   await ensureClientSchema();
 
   const { searchParams } = new URL(req.url);
   const path = searchParams.get('path');
+  const allowed = await allowedClientPaths(req);
 
   if (path) {
+    if (!allowed(path)) return NextResponse.json({ error: 'Memory path unavailable.' }, { status: 403 });
     if (searchParams.get('revisions') === 'true') {
       const file = await prisma.memoryFile.findUnique({ where: { userId_path: { userId: user.id, path } } });
       const revisions = file ? await prisma.memoryRevision.findMany({ where: { fileId: file.id }, orderBy: { createdAt: 'desc' }, take: 30 }) : [];
@@ -38,7 +42,7 @@ export async function GET(req: Request) {
   }
 
   const res = await memoryList(user.id);
-  return NextResponse.json({ files: res.data || [] });
+  return NextResponse.json({ files: (res.data || []).filter((file: { path: string }) => allowed(file.path)) });
 }
 
 export async function POST(req: Request) {
@@ -47,11 +51,13 @@ export async function POST(req: Request) {
   if (!user?.id || user.status !== 'APPROVED') {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (!canUseWorkspaceMemory(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   await ensureClientSchema();
 
   try {
     const body = await req.json();
     const { path, content, if_version } = body;
+    if (typeof path !== 'string' || !(await allowedClientPaths(req))(path)) return NextResponse.json({ error: 'Memory path unavailable.' }, { status: 403 });
 
     if (body.action === 'restore_revision') {
       const revision = await prisma.memoryRevision.findUnique({ where: { id: body.revisionId }, include: { file: true } });
@@ -77,6 +83,7 @@ export async function DELETE(req: Request) {
   if (!user?.id || user.status !== 'APPROVED') {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (!canUseWorkspaceMemory(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   await ensureClientSchema();
 
   const { searchParams } = new URL(req.url);
@@ -86,6 +93,7 @@ export async function DELETE(req: Request) {
   if (!path || !ifVersion) {
     return NextResponse.json({ error: 'Missing path or if_version' }, { status: 400 });
   }
+  if (!(await allowedClientPaths(req))(path)) return NextResponse.json({ error: 'Memory path unavailable.' }, { status: 403 });
 
   const res = await memoryDelete(user.id, path, ifVersion, 'USER');
   if (!res.success) {

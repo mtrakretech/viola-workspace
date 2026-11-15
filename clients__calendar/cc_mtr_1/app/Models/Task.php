@@ -19,6 +19,7 @@ class Task extends Model
     protected $fillable = [
         'user_id',
         'client_id',
+        'external_name',
         'work_type_id',
         'scheduled_date',
         'prepare_date',

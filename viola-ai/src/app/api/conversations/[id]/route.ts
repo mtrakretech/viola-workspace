@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -15,7 +15,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const query = new URL(req.url).searchParams;
     const paged = query.get('history') === 'recent';
     const before = query.get('before');
-    const conversation = await prisma.conversation.findFirst({where:{id,userId:user.id}});
+    const conversation = await prisma.conversation.findFirst({where:{id,...await ownedConversationScope(user)}});
     if (!conversation) return NextResponse.json({error:'Conversation not found'}, {status:404});
     if (paged && before && !await prisma.message.findFirst({where:{id:before,conversationId:id},select:{id:true}})) {
       return NextResponse.json({error:'History position not found'}, {status:404});
@@ -49,7 +49,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: 'Title must be 1-200 characters.' }, { status: 400 });
     }
 
-    const conversation = await prisma.conversation.findUnique({ where: { id } });
+    const conversation = await prisma.conversation.findFirst({ where: { id, ...await ownedConversationScope(user) } });
     if (!conversation || conversation.userId !== user.id) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
@@ -75,7 +75,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const { id } = await params;
 
   try {
-    const conversation = await prisma.conversation.findUnique({ where: { id } });
+    const conversation = await prisma.conversation.findFirst({ where: { id, ...await ownedConversationScope(user) } });
     if (!conversation || conversation.userId !== user.id) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }

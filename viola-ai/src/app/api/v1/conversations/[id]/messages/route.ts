@@ -4,6 +4,8 @@ import { authenticateApiKey, auditApiAccess } from '@/lib/api-key';
 import { prisma } from '@/lib/prisma';
 import { createNineRouterChatCompletion, type ChatMessage } from '@/lib/providers/ninerouter';
 import { countTokens, estimateCost } from '@/lib/tokens';
+import { ownedConversationScope } from '@/lib/auth-user';
+import { getDefaultModel } from '@/lib/model-defaults';
 
 const inputSchema = z.object({ message: z.string().trim().min(1).max(20_000) });
 
@@ -13,10 +15,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const parsed = inputSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid message.' }, { status: 400 });
   const { id } = await params;
-  const conversation = await prisma.conversation.findFirst({ where: { id, userId: principal.user.id } });
+  const conversation = await prisma.conversation.findFirst({ where: { id, ...await ownedConversationScope(principal.user) } });
   if (!conversation) return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
   const model = await prisma.model.findUnique({ where: { id: conversation.modelId } });
   if (!model?.isActive) return NextResponse.json({ error: 'Conversation model is unavailable.' }, { status: 409 });
+  if (principal.user.role !== 'SUPER_ADMIN') {
+    const grant = await prisma.modelGrant.findUnique({ where: { userId_modelId: { userId: principal.user.id, modelId: model.id } } });
+    const defaultModel = await getDefaultModel(principal.user);
+    if (!grant && defaultModel?.id !== model.id) return NextResponse.json({ error: 'Model access denied.' }, { status: 403 });
+  }
 
   await prisma.message.create({ data: { conversationId: id, role: 'user', content: parsed.data.message, tokenCount: countTokens(parsed.data.message) } });
   await prisma.conversation.update({ where: { id }, data: { updatedAt: new Date() } });

@@ -12,6 +12,7 @@ class WorkspaceMailAdminController extends Controller {
   foreach(array_filter(array_map('trim',explode(',',$s['notify'] ?? ''))) as $email) abort_unless(filter_var($email,FILTER_VALIDATE_EMAIL),422,'Invalid notification email.');
   abort_unless(isset($s['templates'][$s['selected']]),422);
   foreach($s['templates'] as $t) abort_unless(str_contains($t['body'],'{{code}}'),422,'Templates must contain {{code}}.');
+  $s['default_role']=\App\Models\Role::firstOrCreate(['slug'=>'client'],['name'=>'Client','description'=>'Business owner'])->id;
   $s['password']=($s['password'] ?? '') ?: (WorkspaceMail::settings()['password'] ?? '');
   DB::table('workspace_mail_settings')->updateOrInsert(['id'=>1],['encrypted_data'=>Crypt::encryptString(json_encode($s,JSON_THROW_ON_ERROR))]);
   return response()->json(['ok'=>true]);

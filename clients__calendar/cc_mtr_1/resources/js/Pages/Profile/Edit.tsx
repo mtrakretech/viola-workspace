@@ -11,9 +11,9 @@ export default function Edit({ status }: PageProps<{ status?: string }>) {
         <AuthenticatedLayout title="Profile" data-ui-title="copy-761ba17e7be0">
             <Head title="Profile" data-ui-title="copy-761ba17e7be0" />
             <div style={{ maxWidth: '700px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                {!auth.isClient && !auth.isProductionOnly && <UpdateProfileInformation status={status} />}
+                <UpdateProfileInformation status={status} />
                 <UpdateAvatarForm />
-                {!auth.isClient && !auth.isProductionOnly && <UpdatePasswordForm />}
+                <UpdatePasswordForm />
             </div>
         </AuthenticatedLayout>
     );

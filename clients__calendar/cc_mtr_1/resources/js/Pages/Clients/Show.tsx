@@ -2,12 +2,13 @@ import ClientLogoSet from '@/Components/ClientLogoSet';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { getTaskMode, getTaskModeLabel, getTaskModeStatus } from '@/lib/taskMode';
 import { Client, PageProps, Task } from '@/types';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import React, { useState } from 'react';
 
 interface ClientShowProps extends PageProps {
     client: Client;
+    assets: ClientAsset[];
     tasks: Task[];
     stats: {
         total_tasks: number;
@@ -18,11 +19,11 @@ interface ClientShowProps extends PageProps {
     };
 }
 
-export default function ClientShow({ client, tasks, stats, auth }: ClientShowProps) {
+export default function ClientShow({ client, assets, tasks, stats, auth }: ClientShowProps) {
     const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null);
 
     if (window.self !== window.top) {
-        return <ClientFolder client={client} canEdit={auth.isSuperAdmin} />;
+        return <ClientFolder client={client} assets={assets} canEdit={auth.isSuperAdmin} canUpload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-upload')} />;
     }
 
     return (
@@ -237,32 +238,33 @@ function renderDateStatus(date?: string | null, status?: 'pending' | 'completed'
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <span>{new Date(date).toLocaleDateString()}</span>
-            <span style={{ fontSize: '11px', color: status === 'completed' ? 'var(--color-success)' : 'var(--color-warning)' }}>
+            <span className={'badge task-status-badge ' + (status === 'completed' ? 'task-status-done' : 'task-status-pending')}>
                 <Icon name={status === 'completed' ? 'check' : 'clock'} /> {status === 'completed' ? doneLabel : <span data-ui-copy="copy-51e1072ae6bb">{"Pending"}</span>}
             </span>
         </div>
     );
 }
-import Icon from '@/Components/Icon';
+import Icon, { type IconName } from '@/Components/Icon';
 
 
-type ClientSection = 'Brief' | 'Logos' | 'Fonts' | 'Brand Assets';
-const CLIENT_SECTIONS: { name: ClientSection; description: string; symbol: string; color: string }[] = [
-    { name: 'Brief', description: 'Strategy & Directives', symbol: '▤', color: '#a9a9a9' },
-    { name: 'Logos', description: 'Vectors & Marks', symbol: '◇', color: '#ec4899' },
-    { name: 'Fonts', description: 'Typography & Glyphs', symbol: 'T', color: '#989898' },
-    { name: 'Brand Assets', description: 'Colors & Guidelines', symbol: '◈', color: '#f59e0b' },
+type ClientSection = 'Brief' | 'Logos' | 'Fonts' | 'Brand Assets' | 'Video Outro';
+type ClientAsset = { id: number; category: ClientSection; name: string };
+const CLIENT_SECTIONS: { name: ClientSection; description: string; icon: IconName; color: string }[] = [
+    { name: 'Brief', description: 'Strategy & Directives', icon: 'clipboard', color: '#e4ce92' },
+    { name: 'Logos', description: 'Vectors & Marks', icon: 'image', color: '#f2a6be' },
+    { name: 'Fonts', description: 'Typography & Glyphs', icon: 'text', color: '#a8c4fb' },
+    { name: 'Brand Assets', description: 'Colors & Guidelines', icon: 'layers', color: '#90dabb' },
+    { name: 'Video Outro', description: 'Video end cards', icon: 'film', color: '#c8b4fd' },
 ];
 
-function ClientFolder({ client, canEdit }: { client: Client; canEdit: boolean }) {
+function ClientFolder({ client, assets, canEdit, canUpload }: { client: Client; assets: ClientAsset[]; canEdit: boolean; canUpload: boolean }) {
     const [showPrintSettings, setShowPrintSettings] = useState(false);
     const form = useForm({ print_primary_color: client.print_primary_color || '#0F3F35', print_accent_color: client.print_accent_color || '#FFD22E', print_reel_color: client.print_reel_color || '#FF3366', print_text_color: client.print_text_color || '#FFFFFF', main_logo: null as File | null, _method: 'put' });
     const [preview, setPreview] = useState<string | null>(null);
     const closeSettings = () => { setShowPrintSettings(false); form.clearErrors(); if (preview) URL.revokeObjectURL(preview); setPreview(null); };
     const openSettings = () => { form.setData({ print_primary_color: client.print_primary_color || '#0F3F35', print_accent_color: client.print_accent_color || '#FFD22E', print_reel_color: client.print_reel_color || '#FF3366', print_text_color: client.print_text_color || '#FFFFFF', main_logo: null, _method: 'put' }); setShowPrintSettings(true); };
     const [section, setSection] = useState<ClientSection | null>(null);
-    const [search, setSearch] = useState('');
-    const sections = CLIENT_SECTIONS.filter(item => `${item.name} ${item.description}`.toLowerCase().includes(search.toLowerCase()));
+    const upload = useForm<{ category: ClientSection; file: File | null }>({ category: 'Brief', file: null });
 
     return <AuthenticatedLayout title={client.name}>
         <Head title={client.name} />
@@ -275,29 +277,39 @@ function ClientFolder({ client, canEdit }: { client: Client; canEdit: boolean })
             {section ? <section className="client-folder-section">
                 <button type="button" className="client-folder-back" onClick={() => setSection(null)} data-ui-copy="copy-258bb65a90f0">← Back to folders</button>
                 <h1>{section}</h1>
-                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} /><p data-ui-copy="copy-ee37ceb3ddb1">Main logo</p></div>
+                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} /><a href={client.main_logo_url} download>Download main logo</a></div>
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
-                    : <div className="client-folder-empty"><span data-ui-copy="copy-52dec689b0ba">No </span>{section.toLowerCase()}<span data-ui-copy="copy-77d43aef7ca6">added yet.</span></div>}
+                    : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">No files added yet.</div>}
+                <ul>{assets.filter(asset => asset.category === section).map(asset => {
+                    const url = `/clients-calendar/clients/${client.id}/assets/${asset.id}`;
+                    return <li className="client-folder-content" key={asset.id}><a href={url} download>{asset.name}</a>
+                        {canEdit && <button className="btn btn-ghost" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}>Delete</button>}</li>;
+                })}</ul>
+                {canUpload && <form key={section} className="client-folder-content" onSubmit={event => {
+                    event.preventDefault();
+                    const form = event.currentTarget;
+                    upload.transform(data => ({ ...data, category: section }));
+                    upload.post(`/clients-calendar/clients/${client.id}/assets`, { preserveScroll: true, onSuccess: () => { upload.reset('file'); form.reset(); } });
+                }}>
+                    <input type="file" aria-label={`Upload to ${section}`} required onChange={event => upload.setData('file', event.target.files?.[0] ?? null)} />
+                    <button type="submit" className="btn btn-primary" disabled={upload.processing}>Upload file</button>
+                    {(upload.errors.file || upload.errors.category) && <p role="alert">{upload.errors.file || upload.errors.category}</p>}
+                </form>}
             </section> : <>
                 <div className="client-folder-overview">
                     <ClientPrimaryLogo client={client} className="client-folder-overview-logo" />
-                    <div><h1>{client.name}</h1><p>{client.is_active ? <span data-ui-copy="copy-8a8ff03698b8">{"Active client"}</span> : <span data-ui-copy="copy-17ec1e48b8a2">{"Inactive client"}</span>}</p></div>{canEdit && <button type="button" className="client-print-settings-open" onClick={openSettings} data-ui-copy="copy-7bc60f8b96eb">Print settings</button>}
-                </div>
-                <div className="client-folder-heading"><div><h2 data-ui-copy="copy-dd36b2b034ef">Client Assets &amp; Subfolders</h2><p data-ui-copy="copy-be143d897c56">Organize this client’s brand information and assets.</p></div>
-                    <label><span className="client-folder-search-label" data-ui-copy="copy-e6e92a51fe9d">Search folders</span><input type="search" placeholder="Search folders..." value={search} onChange={event => setSearch(event.target.value)} data-ui-placeholder="copy-d987f015344e" /></label>
+                    <div><h1>{client.name}</h1><p>{client.is_active ? <span data-ui-copy="copy-8a8ff03698b8">{"Active client"}</span> : <span data-ui-copy="copy-17ec1e48b8a2">{"Inactive client"}</span>}</p></div>{canEdit && <button type="button" className="client-print-settings-open" onClick={openSettings} aria-label="Print settings" title="Print settings"><Icon name="printer" size={20} /></button>}
                 </div>
                 <div className="client-subfolder-grid">
-                    {sections.map(item => <button type="button" key={item.name} className="client-subfolder" onClick={() => setSection(item.name)}>
-                        <svg viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="none"><path d="M 18 54 C 18 42 27 32 40 32 L 108 32 C 117 32 123 36 129 43 L 140 55 C 144 60 149 62 156 62 L 280 62 C 293 62 302 71 302 84 L 302 188 C 302 201 293 210 280 210 L 40 210 C 27 210 18 201 18 188 Z" /></svg>
-                        <span className="client-subfolder-icon" style={{ color: item.color }}>{item.symbol}</span>
+                    {CLIENT_SECTIONS.map(item => <button type="button" key={item.name} className="client-subfolder" onClick={() => setSection(item.name)}>
+                        <svg className="client-folder-shape" viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="none"><path d="M 18 54 C 18 42 27 32 40 32 L 108 32 C 117 32 123 36 129 43 L 140 55 C 144 60 149 62 156 62 L 280 62 C 293 62 302 71 302 84 L 302 188 C 302 201 293 210 280 210 L 40 210 C 27 210 18 201 18 188 Z" /></svg><span className="client-subfolder-icon" style={{ color: item.color }}><Icon name={item.icon} size={20} /></span>
                         <span className="client-subfolder-copy"><strong>{item.name}</strong><small>{item.description}</small></span>
                     </button>)}
                 </div>
-                {sections.length === 0 && <div className="client-folder-empty" data-ui-copy="copy-af16339542db">No folders match your search.</div>}
             </>}
         </div>
         {showPrintSettings && <div className="modal-backdrop" onClick={closeSettings}><div className="modal client-profile-print-modal" role="dialog" aria-modal="true" aria-labelledby="client-print-title" onClick={event => event.stopPropagation()}>
-            <h2 id="client-print-title" data-ui-copy="copy-7bc60f8b96eb">Print settings</h2><p data-ui-copy="copy-cf90f083977c">Customize this client’s portrait calendar.</p>
+            <header className="client-print-modal-heading"><span><Icon name="printer" size={20} /></span><div><h2 id="client-print-title">Print settings</h2><p>Portrait calendar</p></div><button type="button" className="client-editor-close" aria-label="Close print settings" onClick={closeSettings}><Icon name="close" size={17} /></button></header>
             <form onSubmit={event => { event.preventDefault(); form.post(`/clients-calendar/clients/${client.id}`, { forceFormData: true, preserveScroll: true, onSuccess: closeSettings }); }}>
                 <div className="client-print-profile-logo">{(preview || client.main_logo_url) && <img src={preview || client.main_logo_url || ''} alt="Client logo preview" />}<div><strong data-ui-copy="copy-792a0b48e826">Main client logo</strong><small data-ui-copy="copy-7463e54b4ae4">Used in the portrait print header.</small><input type="file" aria-label="Main client logo" accept="image/jpeg,image/png,image/gif,image/svg+xml,image/webp" onChange={event => { const file = event.target.files?.[0] || null; if (preview) URL.revokeObjectURL(preview); setPreview(file ? URL.createObjectURL(file) : null); form.setData('main_logo', file); }} data-ui-aria-label="copy-69e8d5a8e2b1" /></div></div>
                 <div className="client-print-color-grid">{([{ key: 'print_primary_color', label: 'Main dark color' }, { key: 'print_accent_color', label: 'Month and post color' }, { key: 'print_reel_color', label: 'Reel marker color' }, { key: 'print_text_color', label: 'Text color' }] as const).map(({ key, label }) => <label className="client-print-color-field" key={key}><span className="client-print-color-label">{label}</span><span className="client-print-color-control"><input type="color" aria-label={`${label} picker`} value={/^#[0-9a-f]{6}$/i.test(form.data[key]) ? form.data[key] : '#000000'} onChange={event => form.setData(key, event.target.value.toUpperCase())} /><input className="form-input" aria-label={label} value={form.data[key]} maxLength={7} pattern="#[0-9A-Fa-f]{6}" required onChange={event => form.setData(key, event.target.value.toUpperCase())} /></span>{form.errors[key] && <span className="form-error">{form.errors[key]}</span>}</label>)}</div>

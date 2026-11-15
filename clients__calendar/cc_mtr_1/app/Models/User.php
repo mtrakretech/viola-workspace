@@ -129,6 +129,50 @@ class User extends Authenticatable
         return !$this->isSuperAdmin() && $this->hasRole('production-team');
     }
 
+    public function isDesigner(): bool
+    {
+        return !$this->isSuperAdmin() && !$this->isClient() && $this->hasRole('designer');
+    }
+
+    public function hasPostOnlyAccess(): bool
+    {
+        return $this->isDesigner() || $this->isProductionOnly();
+    }
+
+    public function workspaceClients(): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = Client::query()->where('is_active', true);
+        if ($this->isSuperAdmin()) return $query;
+        return $query->where(function ($clients) {
+            $clients->whereIn('id', $this->workspaceClientAssignments()->select('clients.id'));
+            if ($this->isClient()) {
+                $clients->orWhere('id', $this->client_id ?? 0);
+            } else {
+                $clients->orWhereHas('tasks', fn ($tasks) => $tasks->where('user_id', $this->id));
+            }
+        });
+    }
+
+    public function workspaceClientAssignments(): BelongsToMany
+    {
+        return $this->belongsToMany(Client::class, 'workspace_client_assignments');
+    }
+
+    public function scopeWorkspaceTasks(\Illuminate\Database\Eloquent\Builder $query, bool $includeProductionOverview = false): \Illuminate\Database\Eloquent\Builder
+    {
+        if ($this->isSuperAdmin() || ($includeProductionOverview && $this->isProductionOnly())) return $query;
+        if ($this->isClient()) return $query->whereIn('client_id', $this->workspaceClients()->select('id'));
+        return $query->where('user_id', $this->id);
+    }
+
+    public function canCompleteWorkspaceTask(Task $task, string $phase): bool
+    {
+        return $this->isSuperAdmin() || ($task->user_id === $this->id && (
+            ($this->hasPermission('workspace-post-complete') && $phase === 'post' && $task->scheduled_date !== null)
+            || (!$this->isClient() && !$this->hasPostOnlyAccess() && $this->hasPermission('complete-tasks'))
+        ));
+    }
+
     public function getAllPermissions(): \Illuminate\Support\Collection
     {
         return $this->cachedPermissions ??= (function () {

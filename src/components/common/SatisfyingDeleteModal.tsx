@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AlertCircle, X } from 'lucide-react';
-import { SatisfyingDeleteButton } from './SatisfyingDeleteButton';
+import { AlertCircle, Trash2, X } from 'lucide-react';
 
 export interface SatisfyingDeleteModalProps {
   isOpen: boolean;
@@ -20,6 +19,8 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
   onClose,
   onConfirmDelete,
 }) => {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState('');
   return (
     <AnimatePresence>
       {isOpen && (
@@ -30,7 +31,7 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
+            if (!deleting && e.target === e.currentTarget) {
               onClose();
             }
           }}
@@ -61,7 +62,7 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
 
               <button
                 type="button"
-                onClick={onClose}
+                onClick={onClose} disabled={deleting} aria-label="Close confirmation"
                 className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
               >
                 <X size={16} />
@@ -80,27 +81,16 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
               <p className="text-xs text-zinc-400 leading-relaxed">{description}</p>
             </div>
 
-            {/* Action Buttons: Cancel and the Satisfying Delete Button */}
-            <div className="pt-4 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
-               data-ui-copy="copy-db4ba2573c89">
-                Cancel
-              </button>
-
-              <SatisfyingDeleteButton
-                label="Delete"
-                size="md"
-                onDelete={async () => {
-                  try {
-                    await onConfirmDelete();
-                  } finally {
-                    onClose();
-                  }
-                }}
-              />
+            {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
+            <div className="grid grid-cols-2 gap-3 pt-4">
+              <button type="button" disabled={deleting} onClick={onClose} className="min-h-11 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200">Cancel</button>
+              <button type="button" disabled={deleting} className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-rose-400/25 bg-rose-400/10 px-3 text-xs font-semibold text-rose-200" onClick={async () => {
+                setDeleting(true);
+                setError('');
+                try { await onConfirmDelete(); onClose(); }
+                catch { setError('Could not delete. Nothing was confirmed; try again.'); }
+                finally { setDeleting(false); }
+              }}><Trash2 size={16} />{deleting ? 'Deleting…' : 'Delete'}</button>
             </div>
           </motion.div>
         </motion.div>

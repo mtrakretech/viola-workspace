@@ -1,4 +1,5 @@
 export interface User {
+    workspace_client_assignments?: { id: number; name: string }[];
     id: number;
     name: string;
     email: string;
@@ -31,6 +32,7 @@ export interface Permission {
 }
 
 export interface Client {
+    report_studio_id?: string | null;
     monthly_reels?: number;
     monthly_posts?: number;
     monthly_stories?: number;
@@ -130,6 +132,7 @@ export type PageProps<
         isSuperAdmin: boolean;
         isClient: boolean;
         isProductionOnly?: boolean;
+        postOnly?: boolean;
         accountType: 'super-admin' | 'client' | 'employee' | 'production';
         client?: Client | null;
     };

@@ -1,6 +1,8 @@
 import { type SVGProps } from 'react';
 
 const paths = {
+    printer: 'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',
+    more: 'M12 5h.01M12 12h.01M12 19h.01',
     edit: 'M16 3l5 5M4 20l4-1L21 6l-4-4L4 15z',
     trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
     plus: 'M12 5v14M5 12h14',
@@ -19,6 +21,7 @@ const paths = {
     clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
     calendar: 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16',
     check: 'M5 12l4 4L19 6',
+    bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
     close: 'M6 6l12 12M18 6L6 18',
     menu: 'M3 6h18M3 12h18M3 18h18',
     collapse: 'M4 3v18M20 12H8M12 8l-4 4 4 4',

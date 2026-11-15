@@ -31,6 +31,7 @@ class HandleInertiaRequests extends Middleware
                 'isSuperAdmin' => fn () => $user ? $user->isSuperAdmin() : false,
                 'isClient' => fn () => $user ? $user->isClient() : false,
                 'isProductionOnly' => fn () => $user ? $user->isProductionOnly() : false,
+                'postOnly' => fn () => $user ? $user->hasPostOnlyAccess() : false,
                 'accountType' => fn () => $user ? $user->accountType() : null,
                 'client' => fn () => $user?->client ? [
                     'id' => $user->client->id,

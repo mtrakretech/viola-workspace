@@ -32,8 +32,10 @@ class ProductionTeamTest extends TestCase
 
     private function team(): User
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['is_active' => true]);
         $user->roles()->attach(Role::where('slug', 'production-team')->firstOrFail());
+        $permission = \App\Models\Permission::firstOrCreate(['slug' => 'workspace-spaces'], ['name' => 'Access Spaces']);
+        $user->roles()->first()->permissions()->syncWithoutDetaching([$permission->id]);
         return $user;
     }
 
@@ -52,6 +54,39 @@ class ProductionTeamTest extends TestCase
     private function entry(array $attributes = []): array
     {
         return array_merge(['month' => '2026-10', 'recording_name' => 'Recording A', 'recorded_at' => '2026-10-12', 'editing' => true, 'posted' => false, 'cancelled' => false, 'notes' => 'First cut', 'version' => 0], $attributes);
+    }
+
+    public function test_production_activity_returns_actor_identity_and_change_values(): void
+    {
+        $client = $this->client();
+        $user = $this->team();
+        $this->actingAs($user)->put('/production-team/'.$client->id.'/entries/1', $this->entry())->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('production_entry_changes', ['actor_id' => $user->id]);
+        $this->get('/production-team/'.$client->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('rows.0.activity.0.actor_id', $user->id)
+            ->where('rows.0.activity.0.actor', $user->name)
+            ->where('rows.0.activity.0.changes.recording_name.after', 'Recording A')
+            ->where('rows.0.activity.0.changes.editing.after', true));
+    }
+
+    public function test_production_notification_is_explicit_scoped_and_links_to_the_saved_row(): void
+    {
+        $client = $this->client();
+        $user = $this->team();
+        $manager = User::factory()->create(['is_active' => true]);
+        $manager->roles()->attach(Role::firstOrCreate(['slug' => 'manager'], ['name' => 'Manager']));
+        $writer = User::factory()->create(['is_active' => true]);
+        $writer->roles()->attach(Role::firstOrCreate(['slug' => 'content-writer'], ['name' => 'Content Writer']));
+        $other = User::factory()->create(['is_active' => true]);
+        $this->actingAs($user)->put('/production-team/'.$client->id.'/entries/1', $this->entry())->assertSessionHasNoErrors();
+        $url = '/production-team/'.$client->id.'/entries/1/notify';
+        $this->post($url, ['month' => '2026-10', 'version' => 2])->assertSessionHasErrors('version');
+        $this->assertDatabaseCount('workspace_announcements', 0);
+        $this->post($url, ['month' => '2026-10', 'version' => 1])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('workspace_announcements', ['title' => 'Production update', 'recipient_count' => 2, 'action_url' => '/clients-calendar/production-team/'.$client->id.'?month=2026-10&page=1#production-row-1']);
+        $this->assertDatabaseHas('workspace_announcement_recipients', ['user_id' => $manager->id]);
+        $this->assertDatabaseHas('workspace_announcement_recipients', ['user_id' => $writer->id]);
+        $this->assertDatabaseMissing('workspace_announcement_recipients', ['user_id' => $other->id]);
     }
 
     public function test_directory_only_includes_positive_reels_and_new_rows_have_blank_dates_without_get_writes(): void
@@ -226,10 +261,12 @@ class ProductionTeamTest extends TestCase
         $this->assertDatabaseHas('production_entries', ['position' => 1, 'editing' => true, 'posted' => false, 'notes' => 'First cut']);
         $this->assertDatabaseCount('tasks', 0);
         $this->put('/production-team/'.$client->id.'/plan', ['month' => '2026-10', 'override_count' => 10])->assertForbidden();
-        foreach (['/dashboard', '/calendar', '/tasks', '/clients', '/users', '/roles', '/reports', '/settings', '/confirm-password'] as $url) {
+        foreach (['/tasks', '/users', '/roles', '/reports', '/settings'] as $url) {
             $this->get($url)->assertForbidden();
         }
-        $this->get('/profile')->assertOk();
+        foreach (['/dashboard', '/calendar', '/clients', '/spaces', '/profile'] as $url) {
+            $this->get($url)->assertOk();
+        }
         $this->post('/tasks/batch', [])->assertForbidden();
         $this->get('/')->assertRedirect('/production-team');
         $this->get('/login')->assertRedirect('/production-team');

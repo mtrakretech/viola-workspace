@@ -18,7 +18,16 @@ class SpaceController extends Controller
 {
     private function canEdit(Request $request): bool
     {
-        return $request->user()->isSuperAdmin() || $request->user()->hasRole('content-writer');
+        return $request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-spaces');
+    }
+
+    private function taskAccessRule(Request $request): \Closure
+    {
+        return function ($attribute, $value, $fail) use ($request) {
+            if ($value !== null && !$request->user()->scopeWorkspaceTasks(Task::query())->whereKey($value)->exists()) {
+                $fail('This Calendar task is unavailable.');
+            }
+        };
     }
 
     public function index(Request $request)
@@ -55,7 +64,7 @@ class SpaceController extends Controller
     {
         return Inertia::render('Spaces/Show', [
             'client' => $space->only('id', 'name'),
-            'clients' => Client::where('is_active', true)->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
+            'clients' => $request->user()->workspaceClients()->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
             'nodes' => SpaceNode::where('space_id', $space->id)->get()->map(function ($node) {
                 $data = $node->only('id', 'task_id', 'kind', 'content', 'file_name', 'x', 'y', 'wire_color', 'title');
                 $data['assets'] = DB::table('space_assets')->where('space_node_id', $node->id)->select('id', 'kind', 'name', 'value')->get()->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? '/clients-calendar/spaces/assets/'.$asset->id : $asset->value]);
@@ -63,7 +72,7 @@ class SpaceController extends Controller
             }),
             'connections' => DB::table('space_connections')->join('space_nodes', 'space_nodes.id', '=', 'space_connections.source_id')->where('space_nodes.space_id', $space->id)->select('space_connections.id', 'source_id', 'target_id')->get(),
             'library' => DB::table('space_library')->select('id', 'title', 'kind')->orderByDesc('id')->get(),
-            'tasks' => Task::with(['user:id,name,avatar', 'workType:id,name', 'client:id,name,main_logo_path'])->orderByDesc('id')->get()->map(function ($task) {
+            'tasks' => $request->user()->scopeWorkspaceTasks(Task::with(['user:id,name,avatar', 'workType:id,name', 'client:id,name,main_logo_path']))->orderByDesc('id')->get()->map(function ($task) {
                 $data = $task->toArray();
                 foreach (['scheduled_date', 'prepare_date', 'production_date', 'cgi_date'] as $field) {
                     $data[$field] = $task->$field?->format('Y-m-d');
@@ -73,7 +82,7 @@ class SpaceController extends Controller
             'employees' => User::where('is_active', true)->whereDoesntHave('roles', fn ($q) => $q->where('slug', 'client'))->select('id', 'name', 'avatar')->orderBy('name')->get(),
             'workTypes' => WorkType::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
             'canEdit' => $this->canEdit($request),
-            'canCreateTask' => $request->user()->isSuperAdmin() || $request->user()->hasPermission('create-tasks'),
+            'canCreateTask' => !$request->user()->hasPostOnlyAccess() && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('create-tasks')),
         ]);
     }
 
@@ -117,7 +126,7 @@ class SpaceController extends Controller
             'kind' => ['required', Rule::in(['text', 'link', 'file', 'reference', 'note', 'comment', 'list'])],
             'content' => ['nullable', 'string', 'max:10000', Rule::requiredIf($request->input('kind') === 'link'), ...($request->input('kind') === 'link' ? ['url:http,https', 'max:2048'] : [])],
             'file' => [Rule::requiredIf($request->input('kind') === 'file'), 'nullable', 'file', 'max:51200'],
-            'task_id' => ['nullable', Rule::exists('tasks', 'id')],
+            'task_id' => ['nullable', Rule::exists('tasks', 'id'), $this->taskAccessRule($request)],
             'x' => ['required', 'integer', 'between:-2147483000,2147483000'], 'y' => ['required', 'integer', 'between:-2147483000,2147483000'],
         ]);
         $path = null;
@@ -141,7 +150,7 @@ class SpaceController extends Controller
         abort_unless($this->canEdit($request) && $node->space_id === $space->id, 403);
         $node->update($request->validate([
             'content' => ['nullable', 'string', 'max:10000', ...($node->kind === 'link' ? ['required', 'url:http,https', 'max:2048'] : ($node->kind === 'reference' ? ['url:http,https', 'max:2048'] : []))],
-            'task_id' => ['nullable', Rule::exists('tasks', 'id')],
+            'task_id' => ['nullable', Rule::exists('tasks', 'id'), $this->taskAccessRule($request)],
             'x' => ['sometimes', 'integer', 'between:-2147483000,2147483000'], 'y' => ['sometimes', 'integer', 'between:-2147483000,2147483000'],
             'wire_color' => ['sometimes', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'title' => ['nullable', 'string', 'max:255'],
@@ -182,7 +191,7 @@ class SpaceController extends Controller
         abort_unless($this->canEdit($request) && $node->space_id === $space->id && $node->kind !== 'task', 403);
         $data = $request->validate([
             'expected' => ['present', 'nullable', 'integer'],
-            'task_id' => ['present', 'nullable', 'integer', Rule::exists('tasks', 'id')],
+            'task_id' => ['present', 'nullable', 'integer', Rule::exists('tasks', 'id'), $this->taskAccessRule($request)],
         ]);
         $query = SpaceNode::whereKey($node->id)->where('space_id', $space->id);
         $data['expected'] === null ? $query->whereNull('task_id') : $query->where('task_id', $data['expected']);
@@ -281,7 +290,7 @@ class SpaceController extends Controller
 
     public function task(Request $request, Space $space)
     {
-        abort_unless($this->canEdit($request) && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('create-tasks')), 403);
+        abort_unless($this->canEdit($request) && !$request->user()->hasPostOnlyAccess() && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('create-tasks')), 403);
         $data = $request->validate([
             'client_id' => ['required', Rule::exists('clients', 'id')->where('is_active', true)],
             'user_id' => ['required', Rule::exists('users', 'id')->where('is_active', true)],
@@ -298,7 +307,7 @@ class SpaceController extends Controller
 
     public function updateTask(Request $request, Space $space, SpaceNode $node)
     {
-        abort_unless($this->canEdit($request) && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('edit-tasks')) && $node->space_id === $space->id && $node->kind === 'task' && $node->task_id, 403);
+        abort_unless($this->canEdit($request) && !$request->user()->hasPostOnlyAccess() && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('edit-tasks')) && $node->space_id === $space->id && $node->kind === 'task' && $node->task_id, 403);
         $data = $request->validate([
             'client_id' => ['required', Rule::exists('clients', 'id')->where('is_active', true)],
             'user_id' => ['required', Rule::exists('users', 'id')->where('is_active', true)],

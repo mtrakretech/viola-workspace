@@ -68,7 +68,7 @@ class ProductionReportController extends Controller
         })->values();
         $totals = collect(['planned', 'saved', 'editing', 'posted', 'unsaved', 'pending', 'archived'])->mapWithKeys(fn ($key) => [$key => $summary->sum($key)])->all();
         return Inertia::render('Reports/ProductionTeam', [
-            'filters' => $filters, 'clients' => $clients->map->only(['id', 'name']), 'summary' => $summary, 'totals' => $totals,
+            'filters' => $filters, 'clients' => $clients->map(fn ($client) => ['id' => $client->id, 'name' => $client->name, 'logo_url' => $client->main_logo_url]), 'summary' => $summary, 'totals' => $totals,
             'entries' => $this->entries($filters)->paginate(20)->withQueryString(), 'timezone' => config('app.timezone'),
         ]);
     }

@@ -1,3 +1,4 @@
+import ReportNavigation from './ReportNavigation';
 import React, { useState, useEffect } from 'react';
 import { Head, Link, usePage, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -221,6 +222,7 @@ export default function ReportsIndex() {
     return (
         <AuthenticatedLayout title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a">
             <Head title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a" />
+            <ReportNavigation current="calendar" />
 
 
             {/* Header & Filters */}
@@ -320,7 +322,6 @@ export default function ReportsIndex() {
                 </div>
 
             </div>
-            <nav className="report-section-nav" aria-label="Report sections" data-ui-aria-label="copy-587ff3f6425e"><Link className="btn btn-primary" href="/clients-calendar/reports">Calendar & Tasks</Link><Link className="btn btn-secondary" href="/clients-calendar/reports/production-team">Production Team</Link></nav>
         </AuthenticatedLayout>
     );
 }

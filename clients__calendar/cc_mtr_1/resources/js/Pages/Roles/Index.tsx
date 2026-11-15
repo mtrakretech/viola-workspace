@@ -93,7 +93,7 @@ export default function RolesIndex() {
 
             {/* Role Cards */}
             <div className="roles-list">
-                {roles.map(role => (
+                {roles.filter(role => role.slug !== 'employee').map(role => (
                     <div key={role.id} className="card role-card">
                         <div className="role-card-header">
                             <div className="role-card-copy">
@@ -110,9 +110,9 @@ export default function RolesIndex() {
                                 )}
                             </div>
                             <div className="role-card-actions">
-                                <button className="btn btn-ghost btn-sm"
+                                <button className="btn btn-ghost btn-sm role-card-perms-toggle" aria-label={`${role.permissions?.length || 0} permissions`}
                                     onClick={() => setExpandedRole(expandedRole === role.id ? null : role.id)}>
-                                    {role.permissions?.length || 0}<span data-ui-copy="copy-81343fad5b5c">perms </span>{expandedRole === role.id ? '▲' : '▼'}
+                                    {role.permissions?.length || 0} <span data-ui-copy="copy-81343fad5b5c">perms</span>
                                 </button>
                                 {!['super-admin'].includes(role.slug) && (
                                     <>

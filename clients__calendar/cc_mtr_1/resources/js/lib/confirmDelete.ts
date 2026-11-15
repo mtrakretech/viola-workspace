@@ -10,10 +10,10 @@ export function confirmDelete(message: string): Promise<boolean> {
   const content=document.createElement('div');content.style.cssText='padding:28px';
   const title=document.createElement('h2');title.textContent='Confirm deletion';title.style.cssText='margin:0 0 12px;font-size:20px;letter-spacing:-.5px';
   const text=document.createElement('p');text.textContent=message;text.style.cssText='margin:0 0 24px;color:#bcbcc4;overflow-wrap:anywhere';
-  const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap';
+  const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px';
   const cancel=document.createElement('button');cancel.textContent='Cancel';cancel.autofocus=true;
   const remove=document.createElement('button');remove.textContent='Delete';
-  for(const button of [cancel,remove]){button.type='button';button.style.cssText='font:inherit;cursor:pointer;min-height:44px;padding:10px 20px;border-radius:14px;border:1px solid #ffffff24;background:#ffffff08;color:#eee';}
+  for(const button of [cancel,remove]){button.type='button';button.style.cssText='font:inherit;cursor:pointer;min-height:44px;padding:10px 12px;border-radius:999px;border:1px solid #ffffff24;background:#ffffff08;color:#eee';}
   remove.style.cssText+=';background:#b72f4a33;color:#ffb3c0;border-color:#ff667744';
   const finish=(value:boolean)=>{dialog.close();dialog.remove();style.remove();previous?.focus();resolve(value);};
   cancel.onclick=()=>finish(false);remove.onclick=()=>finish(true);dialog.oncancel=event=>{event.preventDefault();finish(false);};

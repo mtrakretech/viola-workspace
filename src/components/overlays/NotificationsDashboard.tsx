@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Bell, CheckCircle2, Clock3, Send, Users, UserRound, Building2, Volume2 } from 'lucide-react';
+import { AlertCircle, Bell, CheckCircle2, Clock3, Send, Users, UserRound, Building2, Volume2, X } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { notificationSounds, playNotificationSound, unlockNotificationAudio, type NotificationSound } from '../../notifications/sounds';
 
@@ -8,7 +8,7 @@ type Campaign = { id: string | number; title: string; message?: string; body?: s
 
 const audienceLabels: Record<Audience, string> = { everyone: 'All workspace users', employees: 'Employees', clients: 'Clients' };
 
-export function NotificationsDashboard() {
+export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
   const [audience, setAudience] = useState<Audience>('everyone');
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
@@ -87,7 +87,8 @@ export function NotificationsDashboard() {
     } finally { setSending(false); }
   };
 
-  return <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-7 space-y-5">
+  return <div className="flex-1 min-h-0 overflow-y-auto px-[var(--workspace-gutter)] pt-24 pb-28 space-y-5">
+    <div className="flex justify-end"><button type="button" onClick={onExit} aria-label="Exit notifications" title="Exit notifications" className="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10"><X size={20} /></button></div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       {[
         { label: 'Audience groups', value: '3', icon: Users, detail: 'Employees · clients · everyone' },
@@ -121,7 +122,7 @@ export function NotificationsDashboard() {
           <p id="notice-sound-help" className="mt-2 text-xs text-zinc-500">Plays in an open workspace after the user interacts with it. Lock-screen alerts use the device’s sound settings.</p>
           {soundError && <p role="status" className="mt-1 text-xs text-rose-500">{soundError}</p>}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-4"><span className="text-[11px] text-zinc-500">{message.length}/2000 characters</span><div className="flex items-center gap-2"><button type="button" onClick={saveDraft} disabled={!title.trim() || !message.trim() || sending} className="rounded-xl border border-zinc-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium disabled:opacity-40">Save draft</button><button type="button" onClick={sendAnnouncement} disabled={!ready || !title.trim() || !message.trim() || sending} className="flex items-center gap-2 rounded-xl bg-amber-200 px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50"><Send size={15}/>{sending ? 'Sending…' : 'Send announcement'}</button></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-4"><span className="text-[11px] text-zinc-500">{message.length}/2000 characters</span><div className="flex flex-wrap items-center gap-2"><button type="button" onClick={saveDraft} disabled={!title.trim() || !message.trim() || sending} className="rounded-xl border border-zinc-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium disabled:opacity-40">Save draft</button><button type="button" onClick={sendAnnouncement} disabled={!ready || !title.trim() || !message.trim() || sending} className="flex items-center gap-2 rounded-xl bg-amber-200 px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50"><Send size={15}/>{sending ? 'Sending…' : 'Send announcement'}</button></div></div>
         {savedMessage && <p role={failed ? 'alert' : 'status'} className={`mt-3 text-xs ${failed ? 'text-rose-500' : 'text-emerald-500'}`}>{savedMessage}</p>}
       </section>
 

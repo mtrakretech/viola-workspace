@@ -128,9 +128,11 @@ export const BottomTabBar: React.FC<{
   onCalendarSectionChange?: (section: string) => void;
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
+  onResetSection: (tab: TabType, calendarSection?: string) => void;
   isDark?: boolean;
   onAiAction?: (action: string) => void;
-}> = ({ activeTab, onTabChange, onAiAction, calendarSection, onCalendarSectionChange }) => {
+  canOpenCalendar?: (section: string) => boolean;
+}> = ({ activeTab, onTabChange, onResetSection, onAiAction, calendarSection, onCalendarSectionChange, canOpenCalendar }) => {
   const tabs = [
     { id: 'feed' as TabType, icon: Home, ariaLabel: 'Home' },
     { id: 'calendar' as TabType, icon: Calendar, ariaLabel: 'Calendar' },
@@ -147,28 +149,24 @@ export const BottomTabBar: React.FC<{
       {/* Floating Liquid Glassmorphism Capsule Bar */}
       <div className="liquid-navigation-glass relative isolate rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
         
-        {activeTab === 'calendar' ? (
-          <>
-            {[
+        {activeTab === 'calendar' ? [
               { id: 'back', icon: ArrowLeft, label: 'Back to main navigation' },
               { id: 'calendar', icon: Calendar, label: 'Calendar' },
               { id: 'production', icon: Clapperboard, label: 'Production team' },
               { id: 'spaces', icon: Workflow, label: 'Spaces' },
               { id: 'management', icon: ListTodo, label: 'Tasks and team' },
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
-            ].map(({id, icon: Icon, label}) => <button key={id} type="button" onDoubleClick={() => { if (id === 'back') return; const frames = Array.from(document.querySelectorAll('iframe')).filter(frame => frame.getClientRects().length); const frame = frames[0]; if (frame?.contentWindow) frame.contentWindow.location.reload(); else window.location.reload(); }} aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
+            ].filter(({ id }) => id === 'back' || !canOpenCalendar || canOpenCalendar(id)).map(({id, icon: Icon, label}) => <button key={id} type="button" onDoubleClick={() => id === 'back' ? onResetSection('feed') : onResetSection('calendar', id)} aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
               onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}
-              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>)}
-          </>
-        ) : tabs.map((tab) => {
+              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>) : tabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = activeTab === tab.id || (['logo-brief', 'social-brief'].includes(activeTab) && tab.id === 'viola');
+          const isActive = activeTab === tab.id || (['logo-brief', 'social-brief', 'notes'].includes(activeTab) && tab.id === 'viola');
 
           return (
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
-              onDoubleClick={() => window.location.reload()}
+              onDoubleClick={() => onResetSection(tab.id)}
               aria-label={tab.ariaLabel}
               className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer relative group ${
                 isActive

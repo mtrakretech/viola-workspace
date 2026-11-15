@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Keep production rebuilds from replacing the running development server's files.
-  distDir: process.env.NODE_ENV === 'development' ? '.next-dev' : '.next',
+  distDir: process.env.VIOLA_AI_DIST_DIR || (process.env.NODE_ENV === 'development' ? '.next-dev' : '.next'),
   serverExternalPackages: ['@napi-rs/canvas', 'tesseract.js'],
   async headers() {
     return [{

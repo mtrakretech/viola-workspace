@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { takeRateLimit } from '@/lib/rate-limit';
+import { getAuthenticatedUser, canUseWorkspaceDeveloper, canUseWorkspaceMemory } from '@/lib/auth-user';
 
 export const API_SCOPES = [
   'chat:read',
@@ -16,7 +17,7 @@ export type ApiScope = (typeof API_SCOPES)[number];
 
 export interface ApiPrincipal {
   apiKeyId: string;
-  user: { id: string; email: string; name: string; role: 'SUPER_ADMIN' | 'STAFF' };
+  user: { id: string; email: string; name: string; role: 'SUPER_ADMIN' | 'STAFF'; status: 'APPROVED'; workspaceRoles?: string[]; workspacePermissions?: string[] };
   scopes: ApiScope[];
 }
 
@@ -35,6 +36,12 @@ export async function authenticateApiKey(request: Request, scope: ApiScope): Pro
     include: { user: true },
   });
   if (!key || key.revokedAt || (key.expiresAt && key.expiresAt <= new Date()) || key.user.status !== 'APPROVED') return null;
+  // Integrated keys cannot outlive Workspace approval or a role change.
+  const workspaceUser = process.env.WORKSPACE_CALENDAR_URL ? await getAuthenticatedUser() : null;
+  if (process.env.WORKSPACE_CALENDAR_URL && (!workspaceUser || workspaceUser.id !== key.user.id || workspaceUser.status !== 'APPROVED' || !canUseWorkspaceDeveloper(workspaceUser))) return null;
+  const role = workspaceUser?.role ?? key.user.role;
+  if (scope.startsWith('memory:') && workspaceUser && !canUseWorkspaceMemory(workspaceUser)) return null;
+  if (scope.startsWith('admin:') && role !== 'SUPER_ADMIN') return null;
 
   const scopes = JSON.parse(key.scopes) as ApiScope[];
   if (!scopes.includes(scope)) return null;
@@ -43,7 +50,7 @@ export async function authenticateApiKey(request: Request, scope: ApiScope): Pro
   await prisma.apiKey.update({ where: { id: key.id }, data: { lastUsedAt: new Date() } });
   return {
     apiKeyId: key.id,
-    user: { id: key.user.id, email: key.user.email, name: key.user.displayName, role: key.user.role },
+    user: { id: key.user.id, email: key.user.email, name: key.user.displayName, role, status: 'APPROVED', workspaceRoles: workspaceUser?.workspaceRoles, workspacePermissions: workspaceUser?.workspacePermissions },
     scopes,
   };
 }

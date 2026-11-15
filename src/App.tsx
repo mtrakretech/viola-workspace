@@ -1,8 +1,12 @@
+import { ScopedMonthlyReports } from './components/viola/ScopedMonthlyReports';
+import { workspaceAccess, type WorkspaceAccount } from './lib/workspace-access';
+import { NotesView } from './components/viola/NotesView';
 import ApprovalNotice from './components/calendar/ApprovalNotice';
 import { AppearanceRuntime, type Section } from './components/branding/SectionAppearance';
 import { ClientsCalendarIntegration } from './components/calendar/ClientsCalendarIntegration';
 import { WorkspaceAuth, workspaceRequest } from './components/calendar/WorkspaceAuth';
 import React, { lazy, Suspense, useState, useEffect } from 'react';
+import { useSwipeBack } from './hooks/useSwipeBack';
 import { useSessionNavigation } from './hooks/useSessionNavigation';
 import { 
   TabType, 
@@ -27,7 +31,6 @@ import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
 import { ProfileView } from './components/profile/ProfileView';
 import { ViolaAgencyView } from './components/viola/ViolaAgencyView';
-import { ViolaAIIntegration } from './components/ai/ViolaAIIntegration';
 import { ViolaAIAuthWrapper } from './components/ai/ViolaAIAuthWrapper';
 import { ProductionTeamView } from './components/production/ProductionTeamView';
 import { NotificationsDashboard } from './components/overlays/NotificationsDashboard';
@@ -39,22 +42,23 @@ import { ClientAssetsModal } from './components/tools/ClientAssetsModal';
 import { CalendarReports } from './components/tools/CalendarReports';
 import { RoleWorkspaceView } from './components/roles/RoleWorkspaceView';
 import { CalendarModal } from './components/tools/CalendarModal';
-import { ClientInspirationModal } from './components/tools/ClientInspirationModal';
 import { UniversalSearchModal } from './components/overlays/UniversalSearchModal';
 import { NotificationCenterModal } from './components/overlays/NotificationCenterModal';
 import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 import { ArrowLeft, PenTool } from 'lucide-react';
 
+const ClientInspirationModal = lazy(() => import('./components/tools/ClientInspirationModal').then(module => ({ default: module.ClientInspirationModal })));
+const ViolaAIIntegration = lazy(() => import('./components/ai/ViolaAIIntegration').then(module => ({ default: module.ViolaAIIntegration })));
 const FontStudio = lazy(() => import('./components/fonts/FontStudio').then(module => ({ default: module.FontStudio })));
 
-function DeferredLoading() {
+function DeferredLoading({ label = "Loading Font Studio…" }: { label?: string }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(true), 1000);
     return () => window.clearTimeout(timer);
   }, []);
-  return visible ? <div role="status" className="flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">Loading Font Studio…</div> : null;
+  return visible ? <div role="status" className="flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div> : null;
 }
 
 function SocialBriefWorkspace() {
@@ -68,50 +72,11 @@ function SocialBriefWorkspace() {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['notes', 'feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard']);
   const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
   useEffect(() => { if (activeTab === 'ai') setAiVisited(true); }, [activeTab]);
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('viola_theme_mode');
-      if (saved === 'light') return false;
-      if (saved === 'dark') return true;
-      if (saved === 'system') {
-        return window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-    } catch {
-      // fallback
-    }
-    return true; // Default dark mode everywhere
-  });
-
-  const handleToggleTheme = () => {
-    setIsDark((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('viola_theme_mode', next ? 'dark' : 'light');
-      } catch (e) {
-        console.warn('LocalStorage not available', e);
-      }
-      return next;
-    });
-  };
-
-  const handleSetThemeMode = (mode: 'system' | 'light' | 'dark') => {
-    try {
-      localStorage.setItem('viola_theme_mode', mode);
-    } catch (e) {
-      console.warn('LocalStorage not available', e);
-    }
-    if (mode === 'dark') {
-      setIsDark(true);
-    } else if (mode === 'light') {
-      setIsDark(false);
-    } else {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setIsDark(prefersDark);
-    }
-  };
+  const isDark = true;
+  useEffect(() => { try { localStorage.setItem('viola_theme_mode', 'dark'); } catch {} }, []);
 
   // Core domain states
   const [feedItems, setFeedItems] = useState<FeedItem[]>([]);
@@ -142,15 +107,30 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('viola_calendar_events', JSON.stringify(calendarEvents)); } catch { console.warn('Calendar changes could not be saved to browser storage.'); } }, [calendarEvents]);
   const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'spaces', 'production', 'management', 'reports']);
   const [clientBrief, setClientBrief] = useState<ClientBriefData>(INITIAL_CLIENT_BRIEF);
+  const [account, setAccount] = useState<WorkspaceAccount | null>(null);
+  const access = workspaceAccess(account);
+  const calendarView = access.canOpenCalendar(calendarSection) ? calendarSection : 'calendar';
+  const [sectionResets, setSectionResets] = useState<Partial<Record<TabType, number>>>({});
+  const resetSection = (tab: TabType, section = 'calendar') => {
+    if (!access.canOpenTab(tab) || (tab === 'calendar' && !access.canOpenCalendar(section))) return;
+    try {
+      if (tab === 'profile') sessionStorage.removeItem('viola_profile_section');
+      if (tab === 'calendar' || tab === 'feed') sessionStorage.removeItem('viola_calendar_current_path');
+    } catch { /* The section can still reset without storage. */ }
+    if (tab === 'calendar') setCalendarSection(section);
+    setActiveTab(tab);
+    setSectionResets(previous => ({ ...previous, [tab]: (previous[tab] ?? 0) + 1 }));
+  };
+
   const [notificationUser, setNotificationUser] = useState<number>();
   const [notifications, setNotifications] = useState<ViolaNotification[]>([]);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const [notificationError, setNotificationError] = useState('');
   const [noticeBanner, setNoticeBanner] = useState<ViolaNotification>();
   useEffect(() => {
-    const signedIn = (event: Event) => setNotificationUser((event as CustomEvent<{ id: number }>).detail.id);
+    const signedIn = (event: Event) => { const user = (event as CustomEvent<WorkspaceAccount>).detail; setAccount(user); setNotificationUser(user.id); };
     const signedOut = () => {
-      setNotificationUser(undefined); setNotifications([]); setUnreadAnnouncements(0);
+      setAccount(null); setNotificationUser(undefined); setNotifications([]); setUnreadAnnouncements(0);
       setNoticeBanner(undefined); setShowNotificationCenter(false); setNotificationError('');
     };
     window.addEventListener('viola:workspace-user', signedIn);
@@ -176,7 +156,7 @@ export default function App() {
         if (!active || !Array.isArray(data.items)) return;
         const announcements: ViolaNotification[] = data.items.map((item: any) => ({
           id: `announcement-${item.id}`, title: item.title, body: item.body,
-          createdAt: item.created_at, readAt: item.read_at, kind: 'system', sound: item.sound,
+          createdAt: item.created_at, readAt: item.read_at, kind: 'system', sound: item.sound, actionUrl: item.action_url,
         }));
         const justArrived = announcements.find(item => !seen.has(item.id) && !item.readAt);
         announcements.forEach(item => seen.add(item.id));
@@ -230,27 +210,70 @@ export default function App() {
       navigator.serviceWorker?.removeEventListener('message', worker);
     };
   }, [notificationUser]);
-  const [inspirationItems, setInspirationItems] = useState<InspirationItem[]>(INITIAL_INSPIRATION_ITEMS);
+  type InspirationBoard = { items: InspirationItem[]; categories: { id: string; name: string }[] };
+  const [inspirationBoard, setInspirationBoard] = useState<InspirationBoard>({ items: [], categories: [] });
+  const [inspirationError, setInspirationError] = useState('');
+  const [inspirationReady, setInspirationReady] = useState(false);
+  const inspirationQueue = React.useRef(Promise.resolve());
+  const savedInspiration = React.useRef<InspirationBoard>({ items: [], categories: [] });
+  const inspirationGeneration = React.useRef(0);
+  const inspirationItems = inspirationBoard.items;
+  useEffect(() => {
+    const generation = ++inspirationGeneration.current;
+    setInspirationReady(false);
+    setInspirationError('');
+    setInspirationBoard({ items: [], categories: [] });
+    if (!account || access.client) return;
+    let mounted = true;
+    workspaceRequest('inspiration').then(({ board }) => {
+      if (!mounted) return;
+      if (generation !== inspirationGeneration.current) return;
+      savedInspiration.current = board ?? { items: INITIAL_INSPIRATION_ITEMS, categories: [] };
+      setInspirationBoard(savedInspiration.current);
+      setInspirationReady(true);
+    }).catch(() => { if (mounted) setInspirationError('Could not load the inspiration board.'); });
+    return () => { mounted = false; };
+  }, [account?.id, access.client]);
 
   // Overlay states
   const [showBriefModal, setShowBriefModal] = useState(false);
   const [showAssetsModal, setShowAssetsModal] = useState(false);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
-  const [showInspirationModal, setShowInspirationModal] = useState(false);
-  const [activeInspirationClientId, setActiveInspirationClientId] = useState<string>('pl_restaurant');
   const [showUniversalSearch, setShowUniversalSearch] = useState(false);
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [showSocialModal, setShowSocialModal] = useState(false);
-
-  // Dark/Light document class synchronization
-  useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+  useSwipeBack(frame => {
+    const dialog = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], dialog[open], #ai-chat-settings'))
+      .filter(element => element.getClientRects().length).at(-1);
+    const buttons = (root: ParentNode) => Array.from(root.querySelectorAll<HTMLButtonElement>('[data-workspace-back], button[aria-label^="Back"], button[aria-label^="Close"], button[aria-label^="Exit"]'))
+      .find(button => !button.disabled && button.getClientRects().length);
+    if (dialog) {
+      if (dialog.id === 'ai-chat-settings') document.querySelector<HTMLButtonElement>('[aria-controls="ai-chat-settings"][aria-expanded="true"]')?.click();
+      else buttons(dialog)?.click();
+      return;
     }
-  }, [isDark]);
+    if (showUniversalSearch) { setShowUniversalSearch(false); return; }
+    if (showCalendarModal) { setShowCalendarModal(false); return; }
+    if (frame) {
+      const back = frame.contentDocument && buttons(frame.contentDocument);
+      if (back) { back.click(); return; }
+    }
+    if (activeTab === 'calendar' && frame) {
+      try {
+        const pathname = frame.contentWindow?.location.pathname.replace(/\/$/, '');
+        const root = '/clients-calendar/' + ({ production: 'production-team', management: 'tasks' }[calendarView] || calendarView);
+        if (pathname?.startsWith(root + '/')) { resetSection('calendar', calendarView); return; }
+      } catch { /* Return through the workspace for external frames. */ }
+    }
+    const main = document.querySelector('#root > div > main');
+    const back = main && buttons(main);
+    if (back) { back.click(); return; }
+    if (activeTab === 'calendar' && calendarView !== 'calendar') setCalendarSection('calendar');
+    else if (['users', 'roles', 'telegram-settings', 'calendar-settings', 'activity-log'].includes(activeTab)) setActiveTab('profile');
+    else if (['font-studio', 'notes', 'logo-brief', 'social-brief', 'branding-presentation', 'monthly-report', 'google-maps-review', 'bio-link', 'assets', 'inspiration', 'notifications-dashboard'].includes(activeTab)) setActiveTab('viola');
+    else if (activeTab !== 'feed') setActiveTab('feed');
+  });
+
 
   // Global Keyboard Shortcuts (⌘K / Ctrl+K for Universal Search)
   useEffect(() => {
@@ -340,47 +363,38 @@ export default function App() {
     setClientBrief(updatedBrief);
   };
 
-  // Inspiration Handlers
-  const handleOpenInspiration = (clientId?: string) => {
-    if (clientId) setActiveInspirationClientId(clientId);
-    setShowInspirationModal(true);
+  const handleOpenInspiration = () => setActiveTab('inspiration');
+  const saveInspiration = (change: (board: InspirationBoard) => InspirationBoard): Promise<boolean> => {
+    if (!inspirationReady || access.client) return Promise.resolve(false);
+    const generation = inspirationGeneration.current;
+    const request = inspirationQueue.current.then(async () => {
+      if (generation !== inspirationGeneration.current) return false;
+      setInspirationError('');
+      try {
+        const board = change(savedInspiration.current);
+        await workspaceRequest('inspiration', board);
+        if (generation !== inspirationGeneration.current) return false;
+        savedInspiration.current = board;
+        setInspirationBoard(board);
+        return true;
+      } catch (error) {
+        if (generation === inspirationGeneration.current) setInspirationError(error instanceof Error ? error.message : 'Could not save the board.');
+        return false;
+      }
+    });
+    inspirationQueue.current = request.then(() => {});
+    return request;
   };
-
-  const handleAddInspiration = (newItem: InspirationItem) => {
-    setInspirationItems((prev) => [newItem, ...prev]);
+  const handleAddInspiration = (item: InspirationItem) => saveInspiration(board => ({ ...board, items: [item, ...board.items] }));
+  const handleUpdateInspiration = (item: InspirationItem) => saveInspiration(board => ({ ...board, items: board.items.map(current => current.id === item.id ? item : current) }));
+  const handleDeleteInspiration = (id: string) => saveInspiration(board => ({ ...board, items: board.items.filter(item => item.id !== id) }));
+  const handleTogglePinInspiration = (id: string) => {
+    const item = inspirationItems.find(item => item.id === id);
+    if (item) handleUpdateInspiration({ ...item, isPinned: !item.isPinned });
   };
-
-  const handleUpdateInspiration = (updatedItem: InspirationItem) => {
-    setInspirationItems((prev) =>
-      prev.map((item) => (item.id === updatedItem.id ? updatedItem : item))
-    );
-  };
-
-  const handleDeleteInspiration = (itemId: string) => {
-    setInspirationItems((prev) => prev.filter((item) => item.id !== itemId));
-  };
-
-  const handleTogglePinInspiration = (itemId: string) => {
-    setInspirationItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, isPinned: !item.isPinned } : item
-      )
-    );
-  };
-
-  const handleToggleLikeInspiration = (itemId: string) => {
-    setInspirationItems((prev) =>
-      prev.map((item) => {
-        if (item.id !== itemId) return item;
-        const viewerLiked = !item.viewerLiked;
-        const currentLikes = item.likeCount ?? item.likes ?? 0;
-        return {
-          ...item,
-          viewerLiked,
-          likeCount: viewerLiked ? currentLikes + 1 : Math.max(0, currentLikes - 1),
-        };
-      })
-    );
+  const handleToggleLikeInspiration = (id: string) => {
+    const item = inspirationItems.find(item => item.id === id);
+    if (item) handleUpdateInspiration({ ...item, viewerLiked: !item.viewerLiked, likeCount: Math.max(0, (item.likeCount ?? item.likes ?? 0) + (item.viewerLiked ? -1 : 1)) });
   };
 
   const handleMarkAllNotificationsRead = async () => {
@@ -392,18 +406,20 @@ export default function App() {
   };
 
   const handleSelectNotification = async (notif: ViolaNotification) => {
-    if (notif.readAt) return;
     try {
-      await workspaceRequest('notifications/read', { id: Number(notif.id.slice('announcement-'.length)) });
+      if (!notif.readAt) await workspaceRequest('notifications/read', { id: Number(notif.id.slice('announcement-'.length)) });
       setNoticeBanner(current => current?.id === notif.id ? undefined : current);
       window.dispatchEvent(new Event('viola:refresh-notifications'));
+      if (notif.actionUrl?.startsWith('/clients-calendar/') && !notif.actionUrl.startsWith('//')) window.location.assign(notif.actionUrl);
     } catch { setNotificationError('Could not mark this notification as read. Try again.'); }
   };
 
   // Content viewport render
   const renderTabContent = () => {
+    if (!account) return null;
+    if (!access.canOpenTab(activeTab)) return <div role="status" className="m-auto p-6 text-center">This area is restricted. Ask your admin for access.</div>;
     if (activeTab === 'bio-link') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-6521c59ba217">Bio Link</h1><p className="text-xs text-zinc-500" data-ui-copy="copy-3f877764a1e5">Workspace super administrator access</p></div>
       </header>
@@ -411,45 +427,39 @@ export default function App() {
     </div>;
     if (activeTab === 'font-studio') return <Suspense fallback={<DeferredLoading />}><FontStudio onClose={() => setActiveTab('viola')} /></Suspense>;
     if (activeTab === 'monthly-report') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-dfe55b84a6b8">Monthly Report</h1><p className="text-xs text-zinc-500" data-ui-copy="copy-869b471873ca">Shared workspace for signed-in users</p></div>
       </header>
-      <iframe title="Monthly Report" src="/monthly-report/" className="w-full flex-1 min-h-0 border-0 bg-white" data-ui-title="copy-684da74c4ea0" />
+      {access.admin ? <iframe title="Monthly Report" src="/monthly-report/" className="w-full flex-1 min-h-0 border-0 bg-white" data-ui-title="copy-684da74c4ea0" /> : <ScopedMonthlyReports canExport={access.can('workspace-reports-export')} />}
     </div>;
     if (activeTab === 'branding-presentation') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-777936f6fb62">Branding Presentation</h1><p className="text-xs text-zinc-500" data-ui-copy="copy-3f877764a1e5">Workspace super administrator access</p></div>
       </header>
       <iframe title="Branding Presentation" src="/branding-presentation/" className="w-full flex-1 min-h-0 border-0 bg-white" data-ui-title="copy-c1fbc8c2c7e2" />
     </div>;
     if (activeTab === 'google-maps-review') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <h1 className="text-base font-bold" data-ui-copy="copy-c0628c0301ea">Review Google Maps</h1>
         <a href="https://g.page/r/CcstW-vvSOsYEBM/review" target="_blank" rel="noopener noreferrer" className="ml-auto text-sm underline" data-ui-copy="copy-4cfb2d86e488">Open Google Reviews</a>
       </header>
       <iframe title="Review Google Maps" src="/review-google-maps/index.html" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-613950e400,#f5eabe)]" data-ui-title="copy-2ebd1fd4617f" />
     </div>;
-    if (activeTab === 'calendar') return <ClientsCalendarIntegration section={calendarSection} />;
-    if (activeTab === 'notifications-dashboard') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
-        <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio dashboard" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10"><ArrowLeft size={20} /></button>
-        <div><h1 className="text-base font-bold">Notifications</h1><p className="text-xs text-zinc-500">Workspace announcements and delivery history</p></div>
-      </header>
-      <NotificationsDashboard />
-    </div>;
+    if (activeTab === 'calendar') return <ClientsCalendarIntegration key={sectionResets.calendar} section={calendarView} />;
+    if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab('viola')} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
     if (activeTab === 'social-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-bb352c8bdc4b"><ArrowLeft size={20} /></button>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-bcb75a363681">Social Media Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-685529a91113">Manage client briefs and invitation links</p></div>
       </header>
       <SocialBriefWorkspace />
     </div>;
     if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-1c2d6f158c,#121212)]">
+      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
         <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
         <span className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-100 dark:bg-[var(--ui-color-3a093f76d3,#2d2118)] text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]"><PenTool size={19} /></span>
         <div><h1 className="text-base font-bold" data-ui-copy="copy-421fb661f819">Logo Branding Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-2747bb1cb3b6">Manage client briefs and questionnaire links</p></div>
@@ -457,21 +467,26 @@ export default function App() {
       <iframe title="Logo Branding Brief" src="/logo-brief/login?workspace=1" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-0e3005ddfa,#f8f7f4)]" data-ui-title="copy-fe7df88886ec" />
     </div>;
 
+    if (activeTab === 'notes') return <NotesView onClose={() => setActiveTab('viola')} />;
+
     if (activeTab === 'feed') {
       return (
-        <ClientsCalendarIntegration section="dashboard" />
+        <ClientsCalendarIntegration key={sectionResets.feed} section="dashboard" />
       );
     }
 
     if (activeTab === 'ai') return null;
 
     if (activeTab === 'inspiration') {
+      if (!inspirationReady) return <p role="status" className="p-6">{inspirationError || 'Loading inspiration…'}</p>;
       return (
         <div className="flex-1 h-full relative overflow-hidden">
-          <ClientInspirationModal
+          <Suspense fallback={<p className="p-6" role="status">Loading inspiration…</p>}><ClientInspirationModal
             items={inspirationItems}
-            initialClientId={activeInspirationClientId}
-            onClose={() => setActiveTab('feed')}
+            categories={inspirationBoard.categories}
+            error={inspirationError}
+            onAddCategory={name => saveInspiration(board => ({ ...board, categories: [...board.categories, { id: 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), name }] }))}
+            onClose={() => setActiveTab('viola')}
             onAddItem={handleAddInspiration}
             onUpdateItem={handleUpdateInspiration}
             onDeleteItem={handleDeleteInspiration}
@@ -485,7 +500,7 @@ export default function App() {
               role: 'owner',
             }}
             embedded={true}
-          />
+          /></Suspense>
         </div>
       );
     }
@@ -511,19 +526,10 @@ export default function App() {
     if (activeTab === 'profile') {
       return (
         <ProfileView
-          isDark={isDark}
+          key={sectionResets.profile}
           onLogout={() => window.postMessage({ type: 'viola:signout' }, window.location.origin)}
-          onToggleTheme={handleToggleTheme}
-          onSetThemeMode={handleSetThemeMode}
-          onOpenBrief={() => setActiveTab('social-brief')}
-          onOpenBranding={() => setActiveTab('branding-presentation')}
           onOpenAIAdmin={() => { sessionStorage.setItem('viola_ai_section', 'admin'); setActiveTab('ai'); window.dispatchEvent(new Event('viola:ai-admin')); }}
           onOpenWorkspaceAdmin={section => setActiveTab(section)}
-          onOpenReport={() => setActiveTab('monthly-report')}
-          onOpenAssets={() => setShowAssetsModal(true)}
-          onOpenCalendar={() => setShowCalendarModal(true)}
-          onOpenInspiration={() => handleOpenInspiration()}
-          onOpenSocial={() => setShowSocialModal(true)}
         />
       );
     }
@@ -539,7 +545,7 @@ export default function App() {
         <ScrollEnhancer />
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      {!(activeTab === 'calendar' && calendarSection === 'spaces') && <WorkspaceTopBar
+      {!(activeTab === 'notes' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
@@ -550,6 +556,8 @@ export default function App() {
         {renderTabContent()}
         <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
           <ViolaAgencyView
+            key={sectionResets.viola}
+            account={account}
             onOpenSearch={() => setShowUniversalSearch(true)}
             onOpenNotifications={() => setShowNotificationCenter(true)}
             onOpenSocial={() => setShowSocialModal(true)}
@@ -568,24 +576,25 @@ export default function App() {
             onOpenBrandingPresentation={() => setActiveTab('branding-presentation')}
             onOpenMonthlyReport={() => setActiveTab('monthly-report')}
             onOpenFontStudio={() => setActiveTab('font-studio')}
+            onOpenNotes={() => setActiveTab('notes')}
             onOpenNotificationsDashboard={() => setActiveTab('notifications-dashboard')}
           />
         </div>
-        {(aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><ViolaAIIntegration workspaceClients={clients} active={activeTab === 'ai'} /></div>}
+        {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}
-      <BottomTabBar calendarSection={calendarSection} onCalendarSectionChange={setCalendarSection}
+      {activeTab !== 'notes' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={setCalendarSection} canOpenCalendar={access.canOpenCalendar}
           activeTab={activeTab}
           onTabChange={(tab) => {
             if (tab === 'calendar') setCalendarSection('calendar');
             setActiveTab(tab);
           }}
           isDark={isDark}
-      />
+      />}
 
       {/* Global Modals & Overlays */}
-      {showBriefModal && (
+      {showBriefModal && access.canOpenTab('social-brief') && (
         <ClientBriefModal
           initialData={clientBrief}
           onClose={() => setShowBriefModal(false)}
@@ -593,7 +602,7 @@ export default function App() {
         />
       )}
 
-      {showAssetsModal && (
+      {showAssetsModal && access.admin && (
         <ClientAssetsModal
           files={clientFiles}
           onClose={() => setShowAssetsModal(false)}
@@ -612,36 +621,17 @@ export default function App() {
 
       {showUniversalSearch && (
         <UniversalSearchModal
+          canOpenProduction={access.canOpenCalendar('production')}
+          canOpenBrief={access.canOpenTab('social-brief')}
           onClose={() => setShowUniversalSearch(false)}
           files={clientFiles}
           feedItems={feedItems}
           inspirationItems={inspirationItems}
           onOpenBrief={() => setActiveTab('social-brief')}
-          onOpenAssets={() => setShowAssetsModal(true)}
+          onOpenAssets={() => setActiveTab('assets')}
           onOpenCalendar={() => { setCalendarSection('calendar'); setActiveTab('calendar'); }}
           onOpenProduction={() => { setCalendarSection('production'); setActiveTab('calendar'); }}
           onOpenInspiration={handleOpenInspiration}
-        />
-      )}
-
-      {/* Client Inspiration Board Modal */}
-      {showInspirationModal && (
-        <ClientInspirationModal
-          items={inspirationItems}
-          initialClientId={activeInspirationClientId}
-          onClose={() => setShowInspirationModal(false)}
-          onAddItem={handleAddInspiration}
-          onUpdateItem={handleUpdateInspiration}
-          onDeleteItem={handleDeleteInspiration}
-          onTogglePin={handleTogglePinInspiration}
-          onToggleLike={handleToggleLikeInspiration}
-          currentUser={{
-            id: CURRENT_USER.id,
-            displayName: CURRENT_USER.displayName,
-            username: CURRENT_USER.username,
-            avatar: CURRENT_USER.avatar,
-            role: 'owner',
-          }}
         />
       )}
 

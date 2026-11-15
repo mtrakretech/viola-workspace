@@ -28,8 +28,11 @@ import {
 interface ClientInspirationModalProps {
   items: InspirationItem[];
   initialClientId?: string;
+  categories?: { id: string; name: string }[];
+  onAddCategory?: (name: string) => Promise<boolean>;
+  error?: string;
   onClose: () => void;
-  onAddItem: (item: InspirationItem) => void;
+  onAddItem: (item: InspirationItem) => Promise<boolean>;
   onUpdateItem: (item: InspirationItem) => void;
   onDeleteItem: (itemId: string) => void;
   onTogglePin?: (itemId: string) => void;
@@ -47,6 +50,9 @@ interface ClientInspirationModalProps {
 export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   items,
   initialClientId,
+  categories = [],
+  onAddCategory,
+  error,
   onClose,
   onAddItem,
   onUpdateItem,
@@ -74,11 +80,18 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
 
+  const [categoryName, setCategoryName] = useState('');
+  const [categoryBusy, setCategoryBusy] = useState(false);
+  const [categoryError, setCategoryError] = useState('');
+  const playlists: IndustryPlaylist[] = [...INDUSTRY_PLAYLISTS, ...categories.map(category => ({
+    ...category, industry: category.name, clientId: category.id, clientName: category.name, itemCount: 0, coverImage: '',
+  }))];
+
   // Active playlist
   const activePlaylist = useMemo(() => {
     if (!selectedPlaylistId) return null;
-    return INDUSTRY_PLAYLISTS.find((p) => p.id === selectedPlaylistId) || INDUSTRY_PLAYLISTS[0];
-  }, [selectedPlaylistId]);
+    return playlists.find((p) => p.id === selectedPlaylistId) || null;
+  }, [selectedPlaylistId, categories]);
 
   // Helper icon for section
   const getSectionIcon = (iconName?: string, size = 18) => {
@@ -105,7 +118,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   // Count items per section
   const getItemCount = (playlistId: string) => {
     const targetType = playlistIndustryTypeMap[playlistId];
-    const targetPlaylist = INDUSTRY_PLAYLISTS.find((p) => p.id === playlistId);
+    const targetPlaylist = playlists.find((p) => p.id === playlistId);
     return items.filter((item) => {
       if (targetType && item.industryType === targetType) return true;
       if (targetPlaylist && item.clientId === targetPlaylist.clientId) return true;
@@ -149,12 +162,13 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   return (
     <div data-appearance-shell="inspiration" data-appearance-owner="inspiration" className={embedded ? "w-full h-full flex flex-col bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white transition-colors overflow-hidden relative" : "fixed inset-0 z-50 flex items-center justify-center p-0 bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white animate-in fade-in duration-200 transition-colors"}>
       <div 
-        className="w-full h-full rounded-none bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white border-0 shadow-none flex flex-col overflow-hidden relative"
+        className="inspiration-canvas w-full h-full rounded-none bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white border-0 shadow-none flex flex-col overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ========================================================================= */}
         {/* VIEW 1: SECTIONS GRID VIEW (LEFT SCREEN IN USER'S PHOTO)                 */}
         {/* ========================================================================= */}
+        {error && <p role="alert" className="px-6 pt-4 text-sm text-rose-300">{error}</p>}
         {!selectedPlaylistId ? (
           <div className="flex-1 flex flex-col overflow-hidden w-full max-w-7xl mx-auto">
             {/* Minimal Top Header */}
@@ -174,10 +188,28 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               </button>
             </div>
 
+            {onAddCategory && <form className="inspiration-category-form" onSubmit={async event => {
+              event.preventDefault();
+              const name = categoryName.trim();
+              if (!name || categoryBusy) return;
+              if (playlists.some(playlist => playlist.name.toLowerCase() === name.toLowerCase())) {
+                setCategoryError('A category with this name already exists.');
+                return;
+              }
+              setCategoryError('');
+              setCategoryBusy(true);
+              try { if (await onAddCategory(name)) setCategoryName(''); }
+              finally { setCategoryBusy(false); }
+            }}>
+              <label htmlFor="inspiration-category">New category</label>
+              <input id="inspiration-category" placeholder="Category name" maxLength={60} required value={categoryName} onChange={event => { setCategoryName(event.target.value); setCategoryError(''); }} />
+              <button type="submit" disabled={!categoryName.trim() || categoryBusy}><Plus size={16} />{categoryBusy ? 'Adding…' : 'Add category'}</button>
+              {categoryError && <p role="alert">{categoryError}</p>}
+            </form>}
             {/* Grid */}
-            <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto px-[var(--workspace-gutter)] pt-4 pb-24">
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {INDUSTRY_PLAYLISTS.slice(0, 6).map((pl) => {
+                {playlists.map((pl) => {
                   const count = getItemCount(pl.id);
 
                   return (
@@ -190,11 +222,11 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                     >
                       {/* Top Cover Image Thumbnail */}
                       <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 mb-2.5">
-                        <img
+                        {pl.coverImage ? <img
                           src={pl.coverImage}
                           alt={pl.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
+                          loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        /> : <div className="grid h-full place-items-center text-zinc-400"><Layers size={26} /></div>}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
                         
                         {/* Count Badge */}
@@ -281,7 +313,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             </div>
 
             {/* Images Grid */}
-            <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto px-[var(--workspace-gutter)] pt-4 pb-24">
               {currentSectionItems.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                   {currentSectionItems.map((item) => (
@@ -320,10 +352,11 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             if (activePlaylist) {
               newItem.clientId = activePlaylist.clientId;
               newItem.clientName = activePlaylist.clientName;
-              newItem.industryType = playlistIndustryTypeMap[activePlaylist.id] || 'restaurant_food';
+              newItem.industryType = playlistIndustryTypeMap[activePlaylist.id] || activePlaylist.id;
+              newItem.category = activePlaylist.name;
               newItem.industryName = activePlaylist.name;
             }
-            onAddItem(newItem);
+            return onAddItem(newItem);
           }}
           defaultClientId={activePlaylist?.clientId || 'pl_restaurant'}
           defaultIndustryType={playlistIndustryTypeMap[activePlaylist?.id || 'pl_restaurant'] || 'restaurant_food'}

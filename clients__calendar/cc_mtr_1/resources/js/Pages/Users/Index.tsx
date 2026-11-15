@@ -19,6 +19,7 @@ type UserFormData = {
     is_active: boolean;
     roles: number[];
     client_id: string;
+    assigned_client_ids: number[];
     telegram_usernames: string;
     avatar: File | null;
     attendance_employee_id: string;
@@ -49,6 +50,7 @@ export default function UsersIndex() {
         is_active: true,
         roles: [],
         client_id: '',
+        assigned_client_ids: [],
         telegram_usernames: '',
         avatar: null,
         attendance_employee_id: '',
@@ -86,6 +88,7 @@ export default function UsersIndex() {
             is_active: user.is_active,
             roles: user.roles?.map(r => r.id) || [],
             client_id: user.client_id ? String(user.client_id) : '',
+            assigned_client_ids: user.workspace_client_assignments?.map(client => client.id) ?? [],
             telegram_usernames: (user.telegram_usernames || []).join(', '),
             avatar: null,
             attendance_employee_id: user.attendance_employee_id ?? '',
@@ -385,7 +388,7 @@ export default function UsersIndex() {
                                         className="form-select"
                                         value={form.data.client_id}
                                         onChange={e => form.setData('client_id', e.target.value)}
-                                        required
+                                        required={form.data.is_active && form.data.assigned_client_ids.length === 0}
                                     >
                                         <option value="" data-ui-copy="copy-76f3c3b210aa">Select active client</option>
                                         {clients.map(client => (
@@ -395,6 +398,18 @@ export default function UsersIndex() {
                                     {form.errors.client_id && <div className="form-error">{form.errors.client_id}</div>}
                                 </div>
                             )}
+                            <fieldset className="form-group">
+                                <legend className="form-label">{isClientRoleSelected ? 'Additional linked clients' : 'Assigned clients'}</legend>
+                                <div className="grid max-h-40 gap-2 overflow-y-auto">
+                                    {clients.map(client => <label key={client.id} className="flex items-center gap-2">
+                                        <input type="checkbox" checked={form.data.assigned_client_ids.includes(client.id)} onChange={event => form.setData('assigned_client_ids', event.target.checked
+                                            ? [...form.data.assigned_client_ids, client.id]
+                                            : form.data.assigned_client_ids.filter(id => id !== client.id))} />
+                                        {client.name}
+                                    </label>)}
+                                </div>
+                                {Object.entries(form.errors).filter(([key]) => key.startsWith('assigned_client_ids')).map(([key, error]) => <p className="form-error" key={key}>{error}</p>)}
+                            </fieldset>
                             <div className="modal-actions">{editUser && !editUser.roles?.some(role => role.slug === 'super-admin') && <button type="button" className="btn users-delete-button" onClick={() => { setShowModal(false); handleDelete(editUser.id); }}>Delete account</button>}
                                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} data-ui-copy="copy-8d2fff6e9a13">Cancel</button>
                                 <button type="submit" className="btn btn-primary" disabled={form.processing}>

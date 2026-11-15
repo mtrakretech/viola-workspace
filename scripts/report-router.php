@@ -20,6 +20,62 @@ $context = stream_context_create(['http' => ['header' => "Accept: application/js
 $body = @file_get_contents($sessionUrl, false, $context);
 $session = $body === false ? null : json_decode($body, true);
 if (empty($session['user']['id'])) { http_response_code(401); exit('Workspace sign-in required.'); }
+$isAdmin = ($session['user']['accountType'] ?? null) === 'super-admin';
+if (!$isAdmin && !in_array('workspace-reports-view', $session['user']['permissions'] ?? [], true)) {
+    header('Cache-Control: private, no-store');
+    http_response_code(403);
+    exit('Ask your admin for access to this report feature.');
+}
+if (!$isAdmin || $path === '/api/client-directory') {
+    header('Cache-Control: private, no-store');
+    header('Content-Type: application/json');
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || !in_array($path, $isAdmin ? ['/api/client-directory'] : ['/api/scoped-reports'], true)) {
+        http_response_code(403);
+        exit('{"error":"Ask your admin for access to this report feature."}');
+    }
+    $ids = [];
+    if (!$isAdmin) {
+        $scope = @file_get_contents(dirname($sessionUrl) . '/report-clients?include_match_candidates=1', false, $context);
+        $scope = $scope === false ? null : json_decode($scope, true);
+        if (!is_array($scope['ids'] ?? null)) { http_response_code(503); exit('{"error":"Report access is temporarily unavailable."}'); }
+        $ids = $scope['ids'];
+    }
+    require $root . '/app/Bootstrap.php';
+    $db = \App\Core\Database::connection();
+    if ($isAdmin) {
+        $rows = $db->query('SELECT id, data FROM clients ORDER BY position');
+        echo json_encode(['clients' => array_map(fn ($row) => ['id' => $row['id'], 'name' => json_decode($row['data'], true)['name'] ?? 'Unnamed client'], $rows->fetchAll(PDO::FETCH_ASSOC))], JSON_THROW_ON_ERROR);
+        exit;
+    }
+    $allowedNames = array_fill_keys($scope['names'] ?? [], true);
+    $reserved = array_fill_keys($scope['reserved'] ?? [], true);
+    if ($allowedNames) {
+        $matches = [];
+        foreach ($db->query('SELECT id, data FROM clients') as $row) {
+            $name = json_decode($row['data'], true)['name'] ?? '';
+            if (!is_string($name)) continue;
+            $key = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name)));
+            if (isset($allowedNames[$key])) $matches[$key][] = (string) $row['id'];
+        }
+        foreach ($matches as $candidates) {
+            if (count($candidates) === 1 && !isset($reserved[hash('sha256', $candidates[0])])) $ids[] = $candidates[0];
+        }
+    }
+    $report = $db->prepare('SELECT data FROM clients WHERE id = ?');
+    $posts = $db->prepare('SELECT data FROM posts WHERE client_id = ? ORDER BY position');
+    $reports = [];
+    foreach (array_unique($ids) as $id) {
+        $report->execute([$id]);
+        $raw = $report->fetchColumn();
+        if ($raw === false) continue;
+        $client = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+        $posts->execute([$id]);
+        $items = array_map(fn ($row) => array_intersect_key(json_decode($row, true, flags: JSON_THROW_ON_ERROR), array_flip(['date', 'platform', 'type', 'url'])), $posts->fetchAll(PDO::FETCH_COLUMN));
+        $reports[] = ['id' => $id, 'name' => $client['name'], 'posts' => $items, 'excludedPostUrls' => $client['excludedPostUrls'] ?? []];
+    }
+    echo json_encode(['reports' => $reports], JSON_THROW_ON_ERROR);
+    exit;
+}
 if ($production && parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/monthly-report' && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     header('Location: /monthly-report/', true, 308);
     exit;

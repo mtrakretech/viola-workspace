@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { TeamWorkTime } from './TeamWorkTime';
+import { workspaceAccess, type WorkspaceAccount } from '../../lib/workspace-access';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -32,14 +34,21 @@ import {
   ShieldCheck,
   Settings,
   Bell,
+  NotebookPen,
+  LockKeyhole,
+  LayoutGrid,
+  CalendarPlus,
 } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
-import { PasswordManager } from './PasswordManager';
+import { PortfolioDialog } from './PortfolioDialog';
 import { elapsedWorkSeconds, formatWorkTimer, workTimerProgress } from './workTimer';
 
+const PasswordManager = lazy(() => import('./PasswordManager').then(module => ({ default: module.PasswordManager })));
+
 interface ViolaAgencyViewProps {
+  account?: WorkspaceAccount | null;
   onOpenSearch?: () => void;
   onOpenNotifications: () => void;
   onOpenSocial: () => void;
@@ -58,6 +67,7 @@ interface ViolaAgencyViewProps {
   onOpenBrandingPresentation: () => void;
   onOpenMonthlyReport: () => void;
   onOpenFontStudio: () => void;
+  onOpenNotes: () => void;
   onOpenNotificationsDashboard: () => void;
 }
 
@@ -152,6 +162,49 @@ function WorkTimerDisplay({ card }: { card: WorkspaceCard }) {
   </div>;
 }
 
+function OverTaskModal({ onClose }: { onClose: () => void }) {
+  const [clients, setClients] = useState<{ id: string; name: string; logo?: string | null }[]>([]);
+  const [clientId, setClientId] = useState('');
+  const [externalName, setExternalName] = useState('');
+  const clientPicker = useRef<HTMLDetailsElement>(null);
+  const [kind, setKind] = useState<'post' | 'reel'>('post');
+  const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const [notes, setNotes] = useState('');
+  const [images, setImages] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => { workspaceRequest('clients').then(data => setClients(data.clients || [])).catch(() => setStatus({ ok: false, text: 'Could not load clients.' })); }, []);
+  useEffect(() => { const close = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close); }, [onClose]);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setStatus(null);
+    const data = new FormData(); if (clientId) data.append('client_id', clientId); else data.append('external_name', externalName.trim()); data.append('kind', kind); data.append('date', date); data.append('notes', notes); images.forEach(image => data.append('images[]', image));
+    try { await workspaceRequest('over-tasks', data); setNotes(''); setImages([]); setStatus({ ok: true, text: 'Over task added to the calendar and reports.' }); }
+    catch (error) { setStatus({ ok: false, text: error instanceof Error ? error.message : 'Could not save the over task.' }); }
+    finally { setBusy(false); }
+  };
+  const field = 'w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#1d1d1d] px-3 py-2.5 text-sm text-zinc-950 dark:text-white outline-none focus-visible:border-[var(--workspace-primary,#f4e8be)]';
+  return <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
+    <form role="dialog" aria-modal="true" aria-labelledby="over-task-title" onSubmit={submit} onClick={e => e.stopPropagation()} className="over-task-dialog">
+      <div className="over-task-header"><h3 id="over-task-title" className="flex items-center gap-2.5 text-lg font-bold text-zinc-950 dark:text-white font-display"><CalendarPlus size={20} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />Over Task</h3><button type="button" aria-label="Close" onClick={onClose} className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500"><X size={16} /></button></div>
+      <p className="over-task-description">Log extra work for a client or someone else.</p><label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Name (if not a client)<input type="text" maxLength={255} value={externalName} onChange={e => { setExternalName(e.target.value); if (e.target.value) setClientId(''); }} placeholder="Enter a name" className={field} /></label><div className="over-task-client-picker"><span id="over-task-client-label">Or select a client</span><details ref={clientPicker}><summary aria-labelledby="over-task-client-label over-task-client-value"><span id="over-task-client-value" className="over-task-client-row">{clients.find(client => client.id === clientId)?.logo && <img src={clients.find(client => client.id === clientId)?.logo || ''} alt="" />}<span>{clients.find(client => client.id === clientId)?.name || 'Select client'}</span></span></summary><div className="over-task-client-list" role="group" aria-labelledby="over-task-client-label">{clients.map(client => <label key={client.id} className="over-task-client-row"><input type="radio" name="over-task-client" value={client.id} checked={clientId === client.id} onChange={() => { setClientId(client.id); setExternalName(''); if (clientPicker.current) clientPicker.current.open = false; }} />{client.logo ? <img src={client.logo} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} /> : <span className="over-task-client-placeholder" aria-hidden="true">{client.name.charAt(0)}</span>}<span>{client.name}</span></label>)}</div></details></div>
+      <div className="over-task-details">
+      <fieldset className="space-y-1.5"><legend className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Type</legend><div className="over-task-types">{(['post', 'reel'] as const).map(option => <button key={option} type="button" aria-pressed={kind === option} onClick={() => setKind(option)} className={'rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize ' + (kind === option ? 'border-transparent bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300')}>{option}</button>)}</div></fieldset>
+      <label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} className={field} /></label>
+      </div>
+      <label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Notes<textarea rows={3} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} placeholder="What extra work was requested?" className={field + ' resize-none'} /></label>
+      <fieldset className="over-task-images"><legend>Over task images</legend><label className="over-task-upload">Add images<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const selected = Array.from(e.target.files || []); if (images.length + selected.length > 10 || selected.some(file => file.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) { setStatus({ ok: false, text: 'Choose up to 10 JPEG, PNG or WebP images, each under 10 MB.' }); } else { setImages([...images, ...selected]); setStatus(null); } e.target.value = ''; }} /></label><div className="over-task-image-grid">{images.map((file, index) => <OverTaskImage key={index} file={file} onRemove={() => setImages(images.filter((_, i) => i !== index))} />)}</div></fieldset>
+      {status && <p role={status.ok ? 'status' : 'alert'} className={'text-xs ' + (status.ok ? 'text-emerald-500' : 'text-rose-400')}>{status.text}</p>}
+      <button type="submit" disabled={busy || (!clientId && !externalName.trim())} className="over-task-submit">{busy ? 'Saving…' : 'Add over task'}</button>
+    </form>
+  </div>;
+}
+
+function OverTaskImage({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => { const next = URL.createObjectURL(file); setUrl(next); return () => URL.revokeObjectURL(next); }, [file]);
+  return <div className="over-task-image"><img src={url} alt="Selected over task" /><button type="button" onClick={onRemove} aria-label="Remove image">×</button></div>;
+}
+
 function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   const Icon = card.icon;
@@ -172,6 +225,7 @@ function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
 }
 
 export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
+  account = null,
   onOpenSearch,
   onOpenNotifications,
   onOpenSocial,
@@ -190,8 +244,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenBrandingPresentation,
   onOpenMonthlyReport,
   onOpenFontStudio,
+  onOpenNotes,
   onOpenNotificationsDashboard,
 }) => {
+  const { admin, client, restricted, can } = workspaceAccess(account);
+  const [lockedTool, setLockedTool] = useState('');
+  const [newSection, setNewSection] = useState('');
+  const [feedbackFeed, setFeedbackFeed] = useState(false);
+  const [publicFeedback, setPublicFeedback] = useState<{ rating: number; message: string; created_at: string }[]>([]);
+  const [feedbackError, setFeedbackError] = useState('');
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
   const [canViewUsers, setCanViewUsers] = useState(false);
   const [canViewRoles, setCanViewRoles] = useState(false);
@@ -199,7 +260,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   // Modal states
   const [activeModal, setActiveModal] = useState<
-    'services' | 'packages' | 'feedback' | 'jobs' | 'team' | 'contact' | null
+    'services' | 'packages' | 'feedback' | 'jobs' | 'team' | 'contact' | 'over-task' | 'portfolio' | null
   >(null);
   const [activeStudioTool, setActiveStudioTool] = useState<StudioToolId | null>(null);
   const [toolDraft, setToolDraft] = useState<Record<string, string>>({});
@@ -207,21 +268,27 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [toolSaved, setToolSaved] = useState(false);
 
   // Contact form state
-  const [contactName, setContactName] = useState('Ahmed');
-  const [contactEmail, setContactEmail] = useState('ahmed@client.com');
-  const [contactMessage, setContactMessage] = useState('How can we elevate your digital footprints?');
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
   const [contactSent, setContactSent] = useState(false);
+  const [contactError, setContactError] = useState('');
 
   // Feedback state
   const [rating, setRating] = useState(5);
   const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
   const [feedbackSent, setFeedbackSent] = useState(false);
 
   // Packages billing toggle (monthly vs annual)
   const [isAnnual, setIsAnnual] = useState(false);
   const [attendance, setAttendance] = useState<AttendanceToday | null>(null);
   const [attendanceError, setAttendanceError] = useState(false);
+  const [showTeamTime, setShowTeamTime] = useState(false);
+  const canViewTeamTime = account?.accountType === 'super-admin' || account?.roles.includes('manager');
+  const canViewAttendance = can('workspace-attendance');
   useEffect(() => {
+    if (!account || !canViewAttendance) return;
     let active = true;
     let pending = false;
     const refresh = async () => {
@@ -245,17 +312,18 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);
     return () => { active = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh); };
-  }, []);
+  }, [account?.id, canViewAttendance]);
   const attendanceDescription = attendanceError ? 'Attendance unavailable · retrying' : !attendance ? 'Loading attendance…' : attendance.state === 'unlinked' ? 'Ask an admin to link your attendance' : attendance.state === 'missing' ? 'Employee not found · contact admin' : attendance.estimated ? 'Today · excluding breaks · estimated' : 'Today · excluding breaks';
 
   // Job application toast
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
     ...(canViewActivityLog ? [{ title: 'Notifications', description: 'Workspace announcements', count: 'Delivery dashboard', icon: Bell, onClick: onOpenNotificationsDashboard }] : []),
+    { title: 'Notes', description: 'Capture your ideas and thoughts', icon: NotebookPen, onClick: onOpenNotes },
     { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
-    { title: 'Work Timer', timerRunning: !attendanceError && attendance?.state === 'ready' && attendance.estimated, timerUpdatedAt: attendance?.state === 'ready' ? attendance.receivedAt : undefined, timerSeconds: attendance?.state === 'ready' ? attendance.seconds : undefined, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Device sync may lag about 10 minutes. Open shifts are estimates, not proof of presence.', icon: TimerIcon },
+    { title: 'Work Timer', onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: !attendanceError && attendance?.state === 'ready' && attendance.estimated, timerUpdatedAt: attendance?.state === 'ready' ? attendance.receivedAt : undefined, timerSeconds: attendance?.state === 'ready' ? attendance.seconds : undefined, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Device sync may lag about 10 minutes. Open shifts are estimates, not proof of presence.', icon: TimerIcon },
   ];
   const [cardOrder, setCardOrder] = useState<string[]>([]);
   const [orderReady, setOrderReady] = useState(false);
@@ -280,13 +348,31 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     return () => { active = false; };
   }, []);
   const allCards: WorkspaceCard[] = [
-    ...workspaceCards.map(card => ({ ...card, id: card.title })),
-    ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis').map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
+    ...workspaceCards.filter(card => (card.title !== 'Work Timer' || can('workspace-attendance')) && (!client || card.title !== 'Bio Link')).map(card => ({ ...card, id: card.title })),
+    ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis' && (tool.id !== 'font-name' || can('workspace-fonts'))).map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
+    { id: 'shortcut:portfolio', title: 'Portfolio', description: 'Explore Viola’s work and client brands', icon: LayoutGrid, onClick: () => setActiveModal('portfolio') },
     { id: 'shortcut:services', title: 'Our Services', description: 'Services for your brand', icon: Sparkles, onClick: () => setActiveModal('services') },
     { id: 'shortcut:packages', title: 'Packages', description: 'Choose your package', icon: Crown, onClick: () => setActiveModal('packages') },
+    { id: 'shortcut:jobs', title: 'Jobs', description: 'Career opportunities', icon: Briefcase, onClick: () => setActiveModal('jobs') },
+    { id: 'shortcut:contact', title: 'Contact Us', description: 'Get in touch with Viola', icon: Phone, onClick: () => setActiveModal('contact') },
+    { id: 'shortcut:feedback', title: 'Feedback', description: 'Rate Viola and browse shared feedback', icon: Star, onClick: () => { setFeedbackFeed(false); setFeedbackSent(false); setFeedbackError(''); setActiveModal('feedback'); } },
+    { id: 'shortcut:social', title: 'Viola Social Media', description: 'Find Viola on social media', icon: Globe, onClick: onOpenSocial },
+    { id: 'shortcut:team', title: 'Meet the Team', description: 'Meet the people behind Viola', icon: Users, onClick: () => setActiveModal('team') },
+    { id: 'shortcut:sponsor', title: 'Live Sponsor', description: 'Sponsorship information', icon: HeartHandshake, onClick: () => setNewSection('Live Sponsor') },
+    ...(client ? [] : [{ id: 'shortcut:over-task', title: 'Over Task', description: 'Log extra posts and reels', icon: CalendarPlus, onClick: () => setActiveModal('over-task') }]),
   ];
+  const protectedCards = allCards.map(card => {
+    const locked = (!admin && card.id === 'Bio Link') ||
+      (card.id === 'Notes' && !can('workspace-notes')) ||
+      (card.id === 'Client Assets' && !can('workspace-assets-download')) ||
+      (card.id === 'Inspiration' && !can('workspace-inspiration')) ||
+      (card.id === 'tool:password-manager' && !can('workspace-passwords-add')) ||
+      (card.id === 'tool:monthly-report' && !can('workspace-reports-view')) ||
+      (restricted && ['tool:brand-presentation', 'tool:logo-branding-brief', 'tool:social-media-brief'].includes(card.id));
+    return locked ? { ...card, icon: LockKeyhole, count: 'Locked', onClick: () => setLockedTool(card.title) } : card;
+  });
   const positions = new Map(cardOrder.map((id, index) => [id, index]));
-  const sortedCards = [...allCards].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+  const sortedCards = [...protectedCards].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id || !orderReady) return;
     // Keep inaccessible cards in the saved list, so changing permissions doesn't erase their positions.
@@ -325,21 +411,34 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   const handleSendContact = (e: React.FormEvent) => {
     e.preventDefault();
-    setContactSent(true);
-    setTimeout(() => {
-      setContactSent(false);
-      setActiveModal(null);
-    }, 1600);
+    setContactError('');
+    workspaceRequest('contact', { name: contactName, email: contactEmail, message: contactMessage })
+      .then(() => setContactSent(true))
+      .catch(error => setContactError(error instanceof Error ? error.message : 'Could not send your message.'));
   };
 
-  const handleSendFeedback = (e: React.FormEvent) => {
+  const handleSendFeedback = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setFeedbackSent(true);
-    setTimeout(() => {
-      setFeedbackSent(false);
-      setActiveModal(null);
+    if (feedbackBusy || feedbackSent || !feedbackText.trim()) return;
+    const sharePublicly = new FormData(e.currentTarget).get('share-publicly') === 'on';
+    setFeedbackBusy(true);
+    setFeedbackError('');
+    try {
+      await workspaceRequest('feedback', { rating, message: feedbackText.trim(), share_publicly: sharePublicly });
+      setFeedbackSent(true);
       setFeedbackText('');
-    }, 1600);
+      await openFeedbackFeed();
+    } catch (error) {
+      setFeedbackError(error instanceof Error ? error.message : 'Could not submit feedback.');
+    } finally {
+      setFeedbackBusy(false);
+    }
+  };
+
+  const openFeedbackFeed = async () => {
+    setFeedbackError('');
+    try { const data = await workspaceRequest('feedback'); setPublicFeedback(data.items || []); setFeedbackFeed(true); }
+    catch (error) { setFeedbackError(error instanceof Error ? error.message : 'Could not load feedback.'); }
   };
 
   const handleApplyJob = (title: string) => {
@@ -349,13 +448,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
+      {showTeamTime && canViewTeamTime && <TeamWorkTime onClose={() => setShowTeamTime(false)} />}
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
-      <div className="px-4 sm:px-8 space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
+      <div className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
         <section aria-label="Workspace" className="space-y-3" data-ui-aria-label="copy-66ded8295b52">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <h2 className="text-base font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-f606742f863e">Workspace</h2>
 
           </div>
+          {lockedTool && <div role="status" className="rounded-xl border border-white/10 p-3 text-sm">{lockedTool} is restricted. Ask your admin for access. <button type="button" className="ml-2 underline" onClick={() => setLockedTool('')}>Dismiss</button></div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
           {!orderReady && !orderError && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-c056f89f0a61">Loading workspace tools…</p>}
           {orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -369,7 +470,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
       </div>
 
-      {activeStudioTool === 'password-manager' && <PasswordManager onClose={closeStudioTool} />}
+      {activeStudioTool === 'password-manager' && <Suspense fallback={<p className="p-6" role="status">Loading Password Manager…</p>}><PasswordManager onClose={closeStudioTool} addOnly={!can('workspace-passwords-manage')} /></Suspense>}
       {selectedStudioTool && selectedStudioTool.id !== 'password-manager' && (
         <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeStudioTool(); }}>
           <section style={{ maxWidth: 512 }} role="dialog" aria-modal="true" aria-labelledby="studio-tool-title" className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/15 bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] shadow-2xl flex flex-col">
@@ -476,7 +577,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
             </div>
 
             {/* Content list */}
-            <div className="p-4 overflow-y-auto space-y-3">
+              <div className="p-4 overflow-y-auto space-y-3">
               {/* Brand Identity */}
               <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
                 <div className="flex items-center gap-3">
@@ -520,6 +621,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
         </div>
       )}
 
+      {newSection && <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setNewSection('')}>
+        <div role="dialog" aria-modal="true" aria-labelledby="new-section-title" className="over-task-dialog" onClick={e => e.stopPropagation()}>
+          <div className="over-task-header"><h3 id="new-section-title" className="text-lg font-bold">{newSection}</h3><button type="button" aria-label="Close" onClick={() => setNewSection('')} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><X size={16} /></button></div>
+          <p className="text-sm text-zinc-400">This section has not been configured yet.</p>
+        </div>
+      </div>}
+      {activeModal === 'portfolio' && <PortfolioDialog onClose={() => setActiveModal(null)} canOpenClients={admin || client || can('view-clients')} />}
+      {activeModal === 'over-task' && <OverTaskModal onClose={() => setActiveModal(null)} />}
       {/* MODAL 2: PACKAGES */}
       {activeModal === 'packages' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
@@ -569,7 +678,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300" data-ui-copy="copy-7532ffd81f49">
                   A custom creative and production package shaped around each couple, celebration, and event brief.
                 </p>
-                <button
+                {admin && <button
                   onClick={() => {
                     setActiveModal('contact');
                     setContactMessage('I would like to discuss the Viola Wedding Package.');
@@ -577,7 +686,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                   className="w-full py-2.5 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-extrabold text-xs transition-colors cursor-pointer"
                  data-ui-copy="copy-72ea1ddc421e">
                   Discuss a Wedding Package
-                </button>
+                </button>}
               </div>
 
               {/* Growth Package */}
@@ -605,7 +714,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                     <span data-ui-copy="copy-923a59535b0c">Standard React Site</span>
                   </div>
                 </div>
-                <button
+                {admin && <button
                   onClick={() => {
                     setActiveModal('contact');
                     setContactMessage('Inquiring about the Growth Package ($4900/mo).');
@@ -613,7 +722,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                   className="w-full py-2.5 rounded-xl bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/15 text-zinc-900 dark:text-white font-bold text-xs transition-colors cursor-pointer"
                  data-ui-copy="copy-ba7da1be5d72">
                   Initiate Pilot Account
-                </button>
+                </button>}
               </div>
 
               {/* Agency Pro (Best Value) */}
@@ -646,7 +755,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                     <span data-ui-copy="copy-3901803b47e7">Premium Custom Portal</span>
                   </div>
                 </div>
-                <button
+                {admin && <button
                   onClick={() => {
                     setActiveModal('contact');
                     setContactMessage('Inquiring about the Agency Pro Package ($8500/mo).');
@@ -654,7 +763,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                   className="w-full py-2.5 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-extrabold text-xs transition-colors shadow-md cursor-pointer"
                  data-ui-copy="copy-ba7da1be5d72">
                   Initiate Pilot Account
-                </button>
+                </button>}
               </div>
             </div>
           </div>
@@ -664,14 +773,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* MODAL 3: FEEDBACK */}
       {activeModal === 'feedback' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-colors">
+          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
                   <Star size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-068c9b670029">Feedback</h3>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">{feedbackFeed ? 'Community feedback' : 'Feedback'}</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -681,7 +790,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSendFeedback} className="p-5 space-y-4">
+            {feedbackFeed ? <div className="p-5 overflow-y-auto space-y-3">{feedbackError && <p role="alert" className="text-sm text-rose-400">{feedbackError}</p>}{!publicFeedback.length && <p className="py-8 text-center text-sm text-zinc-400">No shared feedback yet.</p>}{publicFeedback.map((item,index) => <article key={index} className="rounded-2xl border border-white/10 bg-white/[.03] p-4 animate-in fade-in slide-in-from-bottom-2"><div className="mb-2 flex gap-1 text-amber-400" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm text-zinc-200">{item.message}</p><time className="mt-3 block text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></article>)}<div className="flex gap-2 pt-2"><button type="button" className="flex-1 rounded-xl border border-white/10 py-3 text-sm" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);}}>Write feedback</button><button type="button" className="flex-1 rounded-xl bg-[var(--workspace-primary,#f4e8be)] py-3 text-sm font-bold text-zinc-950" onClick={() => setActiveModal(null)}>Close</button></div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">
               <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center max-w-xs mx-auto" data-ui-copy="copy-9d4402cf38bb">
                 Your continuous feedback fuels our pursuit of perfection. How would you rate your agency interface today?
               </p>
@@ -712,21 +821,26 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 <textarea
                   rows={3}
                   value={feedbackText}
+                  required
+                  maxLength={2000}
                   onChange={(e) => setFeedbackText(e.target.value)}
                   placeholder="Tell us what you liked, or where we can polish further..."
                   className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:border-[var(--workspace-primary,#f4e8be)] resize-none" data-ui-placeholder="copy-e46c38ff5d90"
                 />
               </div>
 
+              <label className="flex items-start gap-3 rounded-xl border border-white/10 p-3 text-xs text-zinc-300"><input type="checkbox" name="share-publicly" className="mt-0.5 accent-amber-400" /><span>Share my feedback anonymously with other workspace users.</span></label>
+              {feedbackError && <p role="alert" className="text-xs text-rose-400">{feedbackError}</p>}{feedbackSent && <p role="status" className="text-xs text-emerald-400">Feedback submitted.</p>}
               <button
                 type="submit"
-                disabled={feedbackSent}
+                disabled={feedbackSent || feedbackBusy || !feedbackText.trim()}
                 className="w-full py-3 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
               >
                 <Send size={15} />
-                <span>{feedbackSent ? <span data-ui-copy="copy-379b4cdea87d">{"Submitted! Thank You"}</span> : <span data-ui-copy="copy-49a434736204">{"Submit Experience Log"}</span>}</span>
+                <span>{feedbackBusy ? "Submitting…" : feedbackSent ? <span data-ui-copy="copy-379b4cdea87d">{"Submitted! Thank You"}</span> : <span data-ui-copy="copy-49a434736204">{"Submit Experience Log"}</span>}</span>
               </button>
-            </form>
+              <button type="button" disabled={feedbackBusy} onClick={openFeedbackFeed} className="w-full py-2 text-xs text-zinc-400 underline underline-offset-4">View community feedback</button>
+            </form>}
           </div>
         </div>
       )}
@@ -789,6 +903,10 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                   {appliedJob === 'Creative UI/UX Designer' ? <span data-ui-copy="copy-3299b6c842dd">{"APPLIED"}</span> : <span data-ui-copy="copy-8b8811d1bce9">{"APPLY"}</span>}
                 </button>
               </div>
+              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div><span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase">DEVELOPMENT</span><h4 className="text-sm font-bold text-zinc-950 dark:text-white">Full-Stack React Engineer</h4><p className="text-[11px] text-zinc-500 dark:text-zinc-400">Contract / Remote</p></div>
+                <button onClick={() => handleApplyJob('Full-Stack React Engineer')} className="px-4 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 font-bold text-xs shrink-0">{appliedJob === 'Full-Stack React Engineer' ? 'APPLIED' : 'APPLY'}</button>
+              </div>
             </div>
           </div>
         </div>
@@ -815,41 +933,12 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
             </div>
 
             <div className="p-4 overflow-y-auto space-y-3">
-              {/* Member 1 */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-3.5 flex items-center gap-3">
-                <img
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&h=160&q=80"
-                  alt="Shahad"
-                  className="w-13 h-13 rounded-full object-cover border border-[var(--workspace-primary,#f4e8be)]/60 shrink-0"
-                />
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-4e423e5f5b04">Shahad</h4>
-                    <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-32fa9b9cb223">Founder & Creative Director</span>
-                  </div>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug" data-ui-copy="copy-d2d060a71f78">
-                    Architect of Viola Studio. Directing high-stakes agency partnerships and visual identity standards.
-                  </p>
-                </div>
-              </div>
-
-              {/* Member 2 */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-3.5 flex items-center gap-3">
-                <img
-                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&h=160&q=80"
-                  alt="Bejar"
-                  className="w-13 h-13 rounded-full object-cover border border-[var(--workspace-primary,#f4e8be)]/60 shrink-0"
-                />
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-1ac6f30a0dd8">Bejar</h4>
-                    <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-83ca5eb535de">Head of Production</span>
-                  </div>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug" data-ui-copy="copy-4dbcbe18f03a">
-                    Bespoke cinematic specialist, translating blueprints into pixel-perfect audio/video feeds.
-                  </p>
-                </div>
-              </div>
+              {[
+                ['Marcus Vance','Founder & CEO','Former lead strategist at luxury media houses, steering Viola design directions.','photo-1500648767791-00dcc994a43e'],
+                ['Sarah Jenkins','Head of Production','Bespoke cinematic specialist, translating blueprints into pixel-perfect audio/video feeds.','photo-1534528741775-53994a69daeb'],
+                ['Michael Torres','Lead Brand Architect','Minimalist designer who believes white space is the ultimate luxury asset.','photo-1506794778202-cad84cf45f1d'],
+                ['Alex River','Director of Technology','React & WebGL performance optimizer. Crafting portals with zero-latency storage hydration.','photo-1507003211169-0a1dd7228f2d'],
+              ].map(([name,role,bio,photo]) => <article key={name} className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center gap-4"><img src={'https://images.unsplash.com/' + photo + '?auto=format&fit=crop&w=160&h=160&q=80'} alt="" className="w-16 h-16 rounded-full object-cover border border-[var(--workspace-primary,#f4e8be)]/60 shrink-0"/><div className="min-w-0"><div className="flex items-start gap-2 flex-wrap"><h4 className="text-sm font-bold text-zinc-950 dark:text-white">{name}</h4><span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]">{role}</span></div><p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300 leading-snug">{bio}</p></div></article>)}
             </div>
           </div>
         </div>
@@ -858,14 +947,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* MODAL 6: CONTACT US */}
       {activeModal === 'contact' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-colors">
+          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
                   <Phone size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-75c3c6395bc9">Contact</h3>
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-75c3c6395bc9">Contact Us</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -875,7 +964,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSendContact} className="p-5 space-y-4">
+            <form onSubmit={handleSendContact} className="p-5 space-y-4 overflow-y-auto">
               {/* Full Name */}
               <div className="space-y-1">
                 <label className="block text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-c051b794e72c">
@@ -927,6 +1016,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 <Send size={15} />
                 <span>{contactSent ? <span data-ui-copy="copy-f41dfe1fc7e9">{"Dispatched to Directors!"}</span> : <span data-ui-copy="copy-676615267903">{"Deploy Agent Message"}</span>}</span>
               </button>
+              {contactError && <p role="alert" className="text-xs text-rose-400">{contactError}</p>}
+              {contactSent && <p role="status" className="text-xs text-emerald-400">Message sent.</p>}
             </form>
           </div>
         </div>

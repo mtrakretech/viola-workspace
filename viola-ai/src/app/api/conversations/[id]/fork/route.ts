@@ -3,7 +3,7 @@ import type { Attachment } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { copyFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(request: Request, { params }: { params: Promise<{id:string}> }) {
@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{id:s
   const root = attachmentRoot;
   try {
     const source = await prisma.conversation.findFirst({
-      where: {id, userId:user.id},
+      where: {id, ...await ownedConversationScope(user)},
       include: {messages:{orderBy:[{createdAt:'asc'},{id:'asc'}],include:{attachments:true}}},
     });
     const end = source?.messages.findIndex(message => message.id === messageId) ?? -1;
@@ -42,7 +42,7 @@ export async function POST(request: Request, { params }: { params: Promise<{id:s
       messages.push({message,attachments});
     }
     const fork = await prisma.$transaction(async tx => {
-      const branch = await tx.conversation.create({data:{userId:user.id,modelId:source.modelId,title:('Fork: ' + source.title).slice(0,200)}});
+      const branch = await tx.conversation.create({data:{userId:user.id,modelId:source.modelId,workspaceClientId:source.workspaceClientId,title:('Fork: ' + source.title).slice(0,200)}});
       const draftAttachments = [];
       for (const {message,attachments} of messages) {
         if (edit === true && message.id === messageId) {

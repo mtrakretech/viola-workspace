@@ -23,7 +23,7 @@ class WorkspaceAttendanceController extends Controller
     public function today(Request $request, Attendance $attendance)
     {
         $user = $request->user();
-        abort_unless($user->is_active && !$user->isClient(), 403);
+        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-attendance')), 403);
         $date = now('Asia/Baghdad')->toDateString();
         $base = ['date' => $date, 'timezone' => 'Asia/Baghdad'];
         if ($user->attendance_employee_id === null) {
@@ -44,6 +44,22 @@ class WorkspaceAttendanceController extends Controller
             'estimated' => $records->contains(fn ($record) => in_array($record['status'], ['Checked in', 'Open session — unverified'], true)),
             'fetchedAt' => now()->toIso8601String(),
         ])->header('Cache-Control', 'no-store');
+    }
+
+    public function teamToday(Request $request, Attendance $attendance)
+    {
+        $user = $request->user();
+        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasRole('manager')), 403);
+        try { $data = $attendance->fetch(); } catch (\Throwable $e) { return $this->unavailable(); }
+        $date = now('Asia/Baghdad')->toDateString();
+        $users = \App\Models\User::query()->where('is_active', true)->whereNotNull('attendance_employee_id')->get(['id', 'name', 'avatar', 'attendance_employee_id']);
+        $items = $users->map(function ($member) use ($data, $date) {
+            $employee = collect($data['employees'])->first(fn ($entry) => $entry['employee_id'] === $member->attendance_employee_id);
+            if (!$employee) return null;
+            $records = collect($data['records'])->filter(fn ($entry) => $entry['employee_id'] === $member->attendance_employee_id && $entry['date'] === $date);
+            return ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar_url, 'seconds' => $records->sum('seconds'), 'estimated' => $records->contains(fn ($entry) => in_array($entry['status'], ['Checked in', 'Open session — unverified'], true))];
+        })->filter()->values();
+        return response()->json(['date' => $date, 'items' => $items])->header('Cache-Control', 'private, no-store');
     }
 
     private function unavailable()

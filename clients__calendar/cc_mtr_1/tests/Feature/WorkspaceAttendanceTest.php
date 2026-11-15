@@ -12,6 +12,57 @@ class WorkspaceAttendanceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_attendance_permission_can_be_granted_and_revoked(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake();
+        $user = User::factory()->create(['is_active' => true]);
+        $user->roles()->attach(Role::firstOrCreate(['slug' => 'client'], ['name' => 'Client']));
+        $this->actingAs($user)->getJson('/workspace/attendance/today')->assertForbidden();
+        $this->grantAttendance($user);
+        $this->getJson('/workspace/attendance/today')->assertOk()->assertJsonPath('state', 'unlinked');
+        $user->permissions()->detach();
+        $this->getJson('/workspace/attendance/today')->assertForbidden();
+        $this->getJson('/workspace/attendance/employees')->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    public function test_designer_and_production_work_time_cannot_select_another_employee(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-10T12:00:00Z'));
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($this->fixture())]);
+        foreach (['designer', 'production-team'] as $slug) {
+            $user = User::factory()->create(['is_active' => true, 'attendance_employee_id' => '00000001']);
+            $user->roles()->attach(Role::firstOrCreate(['slug' => $slug], ['name' => $slug]));
+            $this->grantAttendance($user);
+            $this->actingAs($user)->getJson('/workspace/attendance/today?employee_id=1&user_id=999')
+                ->assertOk()->assertJsonPath('state', 'ready')->assertJsonPath('seconds', 7200)
+                ->assertJsonMissingPath('employees')->assertJsonMissingPath('records');
+            $this->getJson('/workspace/attendance/employees')->assertForbidden();
+            $user->update(['attendance_employee_id' => null]);
+        }
+    }
+
+    public function test_only_managers_and_super_admins_can_read_team_work_time(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-10T12:00:00Z'));
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($this->fixture())]);
+        $worker = User::factory()->create(['is_active' => true, 'attendance_employee_id' => '00000001']);
+        $this->actingAs($worker)->getJson('/workspace/attendance/team-today')->assertForbidden();
+        $manager = User::factory()->create(['is_active' => true]);
+        $manager->roles()->attach(Role::firstOrCreate(['slug' => 'manager'], ['name' => 'Manager']));
+        $this->actingAs($manager)->getJson('/workspace/attendance/team-today')->assertOk()
+            ->assertJsonPath('items.0.id', $worker->id)->assertJsonPath('items.0.seconds', 7200);
+    }
+
+    private function grantAttendance(User $user): void
+    {
+        $permission = \App\Models\Permission::firstOrCreate(['slug' => 'workspace-attendance'], ['name' => 'View own attendance']);
+        $user->permissions()->syncWithoutDetaching([$permission->id]);
+    }
+
     private function fixture(): array
     {
         return [
@@ -39,6 +90,7 @@ class WorkspaceAttendanceTest extends TestCase
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake(['atten.mtrsoft.work/*' => Http::response($this->fixture())]);
         $user = User::factory()->create(['is_active' => true, 'attendance_employee_id' => '00000001']);
+        $this->grantAttendance($user);
         $this->actingAs($user)->getJson('/workspace/attendance/today?employee_id=1')
             ->assertOk()->assertJsonPath('date', '2026-11-10')->assertJsonPath('seconds', 7200)
             ->assertJsonPath('estimated', false)->assertJsonMissingPath('employees')->assertJsonMissingPath('punches')
@@ -70,6 +122,7 @@ class WorkspaceAttendanceTest extends TestCase
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake(['atten.mtrsoft.work/*' => Http::response($data)]);
         $user = User::factory()->create(['is_active' => true, 'attendance_employee_id' => '00000001']);
+        $this->grantAttendance($user);
         $this->actingAs($user)->getJson('/workspace/attendance/today')->assertOk()
             ->assertJsonPath('state', 'ready')->assertJsonPath('seconds', 29400)->assertJsonPath('estimated', false);
     }
@@ -80,6 +133,7 @@ class WorkspaceAttendanceTest extends TestCase
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake();
         $user = User::factory()->create(['is_active' => true]);
+        $this->grantAttendance($user);
         $this->actingAs($user)->getJson('/workspace/attendance/today')->assertJsonPath('state', 'unlinked')->assertJsonMissingPath('seconds');
         Http::assertNothingSent();
         $user->update(['attendance_employee_id' => '00000001']);

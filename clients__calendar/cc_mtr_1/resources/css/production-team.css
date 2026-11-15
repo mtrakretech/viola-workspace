@@ -451,6 +451,22 @@
 .production-needs-editing-item .production-entry-person { grid-column: 2; }
 
 .production-row-activity,.report-employee-people { display: flex; flex-wrap: wrap; gap: 8px 14px; min-width: 0; margin-block: 10px; }
+.production-row-activity .production-entry-person { gap:8px; padding:6px 10px 6px 6px; border:1px solid #ffffff14; border-radius:24px; background:#ffffff08; }
+.production-row-activity .production-entry-person img { width:32px; height:32px; }
+.production-row-activity .production-entry-person > span { display:grid; gap:2px; line-height:1.2; }
+.production-row-activity .production-entry-person strong { color:#e4e4e7; font-size:11px; font-weight:600; }
+.production-row-activity .production-entry-person small { color:#aaa5b0; font-size:10px; }
+.production-entry-activity-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.production-notify-button { display:grid; place-items:center; width:40px; height:40px; flex:none; margin-left:auto; border:1px solid #eacb7050; border-radius:12px; background:#eacb7014; color:#f5d66c; cursor:pointer; }
+.production-notify-button:disabled { opacity:.35; cursor:not-allowed; }
+.production-notify-button svg { animation:task-bell-ring 2.5s ease-in-out infinite; transform-origin:top center; }
+.production-notify-button:focus-visible { outline:2px solid #f5d66c; outline-offset:2px; }
+.production-notify-success { color:#6ee7b7; font-size:12px; }
+.production-client-page .production-status-toggle.edited[aria-checked="true"] { background:linear-gradient(135deg,#224962,#1d344b); color:#b9def8; border-color:#689cbb; }
+.production-client-page .production-needs-editing { width:min(920px,100%); margin-left:auto; margin-right:auto; }
+.production-client-page { min-width:0; }
+.page-content:has(.production-client-page) { padding-inline:clamp(16px,3vw,40px); }
+@media (prefers-reduced-motion:reduce) { .production-notify-button svg { animation:none !important; } }
 
 /* Keep two recording cards per row, including compact phone layouts. */
 .production-needs-editing-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }

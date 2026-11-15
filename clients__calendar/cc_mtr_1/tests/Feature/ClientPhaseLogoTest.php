@@ -19,10 +19,13 @@ class ClientPhaseLogoTest extends TestCase
 
     public function test_phase_logo_migration_copies_legacy_logo_into_all_new_columns(): void
     {
-        Schema::disableForeignKeyConstraints();
-        Schema::dropIfExists('tasks');
-        Schema::dropIfExists('clients');
-        Schema::enableForeignKeyConstraints();
+        // Test the historical schema on its own database rather than dropping
+        // tables referenced by the current schema inside a transaction.
+        config(['database.connections.phase_fixture' => config('database.connections.sqlite')]);
+        DB::setDefaultConnection('phase_fixture');
+        try {
+        (require database_path('migrations/0001_01_01_000000_create_users_table.php'))->up();
+        (require database_path('migrations/2024_01_02_000003_create_work_types_table.php'))->up();
 
         $createClients = require database_path('migrations/2024_01_02_000002_create_clients_table.php');
         $createTasks = require database_path('migrations/2024_01_02_000004_create_tasks_table.php');
@@ -54,6 +57,28 @@ class ClientPhaseLogoTest extends TestCase
         $this->assertSame('clients/legacy.png', $client->post_logo_path);
         $this->assertSame('clients/legacy.png', $client->production_logo_path);
         $this->assertSame('clients/legacy.png', $client->cgi_logo_path);
+        } finally {
+            DB::setDefaultConnection('sqlite');
+            DB::purge('phase_fixture');
+        }
+    }
+
+    public function test_main_logo_alone_supports_client_creation_and_all_calendar_phases(): void
+    {
+        Storage::fake('public');
+        $user = $this->createSuperAdminUser(['create-clients', 'edit-clients']);
+        $this->actingAs($user)->post('/clients', [
+            'name' => 'One logo client',
+            'main_logo' => $this->fakePng('main.png'),
+            'is_active' => '1',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $client = Client::firstOrFail();
+        foreach (['prepare', 'post', 'production', 'cgi'] as $phase) {
+            $this->assertSame($client->main_logo_url, $client->getLogoUrlForPhase($phase));
+        }
+        $this->actingAs($user)->put('/clients/'.$client->id, ['name' => 'Renamed client'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('Renamed client', $client->fresh()->name);
     }
 
     public function test_super_admin_can_create_client_with_four_phase_logos_and_portrait_print_settings(): void

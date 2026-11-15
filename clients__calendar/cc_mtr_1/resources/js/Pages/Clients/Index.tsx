@@ -1,11 +1,10 @@
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, usePage, router, useForm } from '@inertiajs/react';
+import { Head, Link, usePage, router, useForm } from '@inertiajs/react';
 import { PageProps, Client } from '@/types';
-import { useState, FormEvent, ChangeEvent } from 'react';
+import { useEffect, useState, FormEvent, ChangeEvent, type CSSProperties } from 'react';
 import ConfirmModal from '@/Components/ConfirmModal';
 import Icon from '@/Components/Icon';
-import ClientFilters, { emptyClientFilters, filterClients } from './ClientFilters';
 
 interface ClientsProps extends PageProps {
     clients: Client[];
@@ -14,12 +13,20 @@ interface ClientsProps extends PageProps {
 
 export default function ClientsIndex() {
     const { clients, auth, monthlyTargets } = usePage<ClientsProps>().props;
-    const [filters, setFilters] = useState({ ...emptyClientFilters });
-    const filteredClients = filterClients(clients, filters, monthlyTargets);
     const [showModal, setShowModal] = useState(false);
+    const [openMenu, setOpenMenu] = useState<number | null>(null);
+    useEffect(() => {
+        if (openMenu === null) return;
+        const outside = (event: PointerEvent) => {
+            if (!(event.target as Element).closest('.workspace-client-menu')) setOpenMenu(null);
+        };
+        document.addEventListener('pointerdown', outside);
+        return () => document.removeEventListener('pointerdown', outside);
+    }, [openMenu]);
     const [editClient, setEditClient] = useState<Client | null>(null);
     const [activeTab, setActiveTab] = useState<'general' | 'print'>('general');
     const [mainLogoPreview, setMainLogoPreview] = useState<string | null>(null);
+    useEffect(() => () => { if (mainLogoPreview?.startsWith('blob:')) URL.revokeObjectURL(mainLogoPreview); }, [mainLogoPreview]);
     const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -35,10 +42,6 @@ export default function ClientsIndex() {
         print_accent_color: string;
         print_reel_color: string;
         print_text_color: string;
-        prepare_logo: File | null;
-        post_logo: File | null;
-        production_logo: File | null;
-        cgi_logo: File | null;
     }>({
         name: '',
         monthly_reels: '0',
@@ -51,10 +54,6 @@ export default function ClientsIndex() {
         print_accent_color: '#FFD22E',
         print_reel_color: '#FF3366',
         print_text_color: '#FFFFFF',
-        prepare_logo: null,
-        post_logo: null,
-        production_logo: null,
-        cgi_logo: null,
     });
 
     const openCreate = () => {
@@ -81,11 +80,7 @@ export default function ClientsIndex() {
             print_accent_color: client.print_accent_color || '#FFD22E',
             print_reel_color: client.print_reel_color || '#FF3366',
             print_text_color: client.print_text_color || '#FFFFFF',
-            prepare_logo: null,
-            post_logo: null,
-            production_logo: null,
-            cgi_logo: null,
-        });
+                        });
         setMainLogoPreview(client.main_logo_url || null);
         setActiveTab('general');
         setShowModal(true);
@@ -118,18 +113,6 @@ export default function ClientsIndex() {
 
         if (form.data.main_logo) {
             formData.append('main_logo', form.data.main_logo);
-        }
-        if (form.data.prepare_logo) {
-            formData.append('prepare_logo', form.data.prepare_logo);
-        }
-        if (form.data.post_logo) {
-            formData.append('post_logo', form.data.post_logo);
-        }
-        if (form.data.production_logo) {
-            formData.append('production_logo', form.data.production_logo);
-        }
-        if (form.data.cgi_logo) {
-            formData.append('cgi_logo', form.data.cgi_logo);
         }
 
         if (editClient) {
@@ -170,7 +153,7 @@ export default function ClientsIndex() {
             <Head title="Clients" data-ui-title="copy-5f890bd87a4a" />
 
             <div className="management-page-header">
-                <p className="management-page-meta">{clients.length}<span data-ui-copy="copy-aa39adf8407b">clients</span></p>
+                <p className="management-page-meta">{clients.length}{' '}<span data-ui-copy="copy-aa39adf8407b">clients</span></p>
                 {auth.isSuperAdmin && (
                     <div className="management-page-actions">
                         <button className="btn btn-primary" onClick={openCreate} data-ui-copy="copy-14414e1d2346">+ New Client</button>
@@ -178,24 +161,43 @@ export default function ClientsIndex() {
                 )}
             </div>
 
-            <ClientFilters value={filters} onChange={setFilters} count={filteredClients.length} total={clients.length} month={new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'Asia/Baghdad' })} />
-            {filteredClients.length === 0 && <div className="empty-state"><Icon name="building" size={36} /><h2 className="empty-state-title" data-ui-copy="copy-f24fb61fc11a">No matching clients</h2><p className="empty-state-text" data-ui-copy="copy-d63fd6700d21">Try a different search or clear your filters.</p><button className="btn btn-secondary" onClick={() => setFilters({ ...emptyClientFilters })} data-ui-copy="copy-9e9302ea72ce">Clear filters</button></div>}
-            <div className="workspace-client-folders">
-                {filteredClients.map((client: Client) => (
-                    <article key={client.id} className="workspace-client-folder">
-                        <button type="button" className="workspace-client-open" onClick={() => router.get(`/clients-calendar/clients/${client.id}`)} aria-label={`Open ${client.name}`}>
-                            <svg viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="none"><path d="M 20 58 C 20 47 30 37 42 37 L 112 37 L 136 58 L 278 58 C 290 58 300 67 300 78 L 300 199 C 300 211 290 220 278 220 L 42 220 C 30 220 20 211 20 199 Z" /></svg>
-                            <ClientPrimaryLogo client={client} className="workspace-client-logo" />
-                            <span className="workspace-client-copy">
-                                <strong>{client.name}</strong>
-                                <span>{client.monthly_posts ?? 0}<span data-ui-copy="copy-b8b5709385d2">Posts · </span>{client.monthly_reels ?? 0}<span data-ui-copy="copy-5336c9fcab80">Reels · </span>{client.monthly_stories ?? 0}<span data-ui-copy="copy-b815cce58548">Stories</span></span>
-                                <small>{client.tasks_count ?? 0}<span data-ui-copy="copy-e16a723bdb90">tasks · </span>{client.is_active ? <span data-ui-copy="copy-7a47709de9ee">{"Active"}</span> : <span data-ui-copy="copy-9e2ba13d35d1">{"Inactive"}</span>}</small>
-                            </span>
-                        </button>
-                        {auth.isSuperAdmin && <details className="workspace-client-menu"><summary aria-label={`Options for ${client.name}`} data-ui-copy="copy-94d37c12b055">⋮</summary><div><button type="button" onClick={() => openEdit(client)} data-ui-copy="copy-d3b21bce8c8b">Edit client</button><button type="button" onClick={() => handleDelete(client.id)} data-ui-copy="copy-719d4b71dfc0">Delete client</button></div></details>}
-                    </article>
-                ))}
-            </div>
+            {[true, false].map(active => {
+                const group = clients.filter(client => client.is_active === active);
+                if (!group.length) return null;
+                const title = active ? 'Active clients' : 'Inactive clients';
+                return <section key={title} className="workspace-client-group" data-inactive={!active} aria-label={title}>
+                    <h2><span>{title}</span><small>{group.length}</small></h2>
+                    <div className="workspace-client-folders">
+                        {group.map(client => {
+                            const targets = monthlyTargets[String(client.id)];
+                            return <article key={client.id} className="workspace-client-folder" style={{ '--client-folder-color': active && /^#[0-9a-f]{6}$/i.test(client.print_primary_color || '') ? client.print_primary_color : '#303036' } as CSSProperties}>
+                                <Link className="workspace-client-open" href={`/clients-calendar/clients/${client.id}`} aria-label={`Open ${client.name}`}>
+                                    <svg className="client-folder-shape" viewBox="0 0 320 224" aria-hidden="true" preserveAspectRatio="none"><path d="M 20 58 C 20 47 30 37 42 37 L 112 37 L 136 58 L 278 58 C 290 58 300 67 300 78 L 300 199 C 300 211 290 220 278 220 L 42 220 C 30 220 20 211 20 199 Z" /></svg><ClientPrimaryLogo client={client} className="workspace-client-logo" loading="lazy" />
+                                    <span className="workspace-client-copy">
+                                        <strong>{client.name}</strong>
+                                        <span className="workspace-client-counts">
+                                            {([[targets?.reels ?? client.monthly_reels ?? 0, 'Reels'], [targets?.posts ?? client.monthly_posts ?? 0, 'Posts'], [targets?.stories ?? client.monthly_stories ?? 0, 'Stories']] as const).map(([count, label]) =>
+                                                <span key={label}><small>{label}</small><b>{count}</b></span>)}
+                                        </span>
+                                    </span>
+                                </Link>
+                                {auth.isSuperAdmin && <div className="workspace-client-menu" data-open={openMenu === client.id} onKeyDown={event => {
+                                    if (event.key !== 'Escape' || openMenu !== client.id) return;
+                                    event.stopPropagation();
+                                    setOpenMenu(null);
+                                    event.currentTarget.querySelector('button')?.focus();
+                                }}>
+                                    <button type="button" className="workspace-client-trigger" aria-label={`Options for ${client.name}`} aria-expanded={openMenu === client.id} onClick={() => setOpenMenu(openMenu === client.id ? null : client.id)}><Icon name="more" size={18} /></button>
+                                    {openMenu === client.id && <div>
+                                        <button type="button" onClick={() => { setOpenMenu(null); openEdit(client); }}><Icon name="edit" size={15} />Edit client</button>
+                                        <button type="button" onClick={() => { setOpenMenu(null); handleDelete(client.id); }}><Icon name="trash" size={15} />Delete client</button>
+                                    </div>}
+                                </div>}
+                            </article>;
+                        })}
+                    </div>
+                </section>;
+            })}
 
             {clients.length === 0 && (
                 <div className="empty-state">
@@ -211,20 +213,20 @@ export default function ClientsIndex() {
                     <div className="modal client-editor-modal" role="dialog" aria-modal="true" aria-labelledby="client-editor-title" onClick={e => e.stopPropagation()}>
                         <header className="client-editor-header"><div className="client-editor-heading"><span className="client-editor-icon"><Icon name={editClient ? 'edit' : 'plus'} /></span><div><span className="client-editor-eyebrow" data-ui-copy="copy-2b0636da1a49">CLIENT FOLDER</span><h3 className="modal-title" id="client-editor-title">{editClient ? <span data-ui-copy="copy-717e6e792830">{"Edit client"}</span> : <span data-ui-copy="copy-135d125fce47">{"New client"}</span>}</h3><p>{editClient ? <span data-ui-copy="copy-f2053bdb4a84">{"Update client details and print settings."}</span> : <span data-ui-copy="copy-8e500c83c684">{"Add a client to your workspace."}</span>}</p></div></div><button type="button" className="client-editor-close" aria-label="Close" onClick={() => setShowModal(false)} data-ui-copy="copy-7858a7ecb033" data-ui-aria-label="copy-33e399f6a4c4">×</button></header>
                         
-                        <div className="modal-tabs">
+                        <div className="modal-tabs" aria-label="Client editor sections">
                             <button 
                                 className={`modal-tab-btn ${activeTab === 'general' ? 'active' : ''}`}
-                                onClick={() => setActiveTab('general')}
+                                aria-pressed={activeTab === 'general'} onClick={() => setActiveTab('general')}
                                 type="button"
                              data-ui-copy="copy-33dfb4c06f34">
-                                General
+                                <Icon name="building" size={16} /> General
                             </button>
                             <button 
                                 className={`modal-tab-btn ${activeTab === 'print' ? 'active' : ''}`}
-                                onClick={() => setActiveTab('print')}
+                                aria-pressed={activeTab === 'print'} onClick={() => setActiveTab('print')}
                                 type="button"
                              data-ui-copy="copy-04ea6c3e7f0f">
-                                Print Settings
+                                <Icon name="printer" size={16} /> Print settings
                             </button>
                         </div>
 
@@ -266,6 +268,7 @@ export default function ClientsIndex() {
                                             <span className="form-label" style={{ marginBottom: 0 }} data-ui-copy="copy-e8182d749468">Active Client</span>
                                         </label>
                                     </div>
+
                                 </div>
                             )}
 
@@ -372,7 +375,7 @@ function ClientPrintColorInput({
             <span className="client-print-color-control">
                 <input
                     type="color"
-                    value={value}
+                    value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'}
                     onChange={event => onChange(event.target.value.toUpperCase())}
                     aria-label={label}
                 />

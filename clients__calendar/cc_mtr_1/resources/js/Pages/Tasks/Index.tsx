@@ -290,8 +290,8 @@ export default function TasksIndex() {
                     <div className="management-action-row">
                         {renderTaskActionButtons(task, openActionModal)}
                         {auth.isSuperAdmin && <>
-                            <button className="btn btn-secondary btn-sm" onClick={() => openEditModal(task)}><EditIcon /><span data-ui-copy="copy-654568e7a2ae">Edit</span></button>
-                            <button className="btn btn-ghost btn-sm" onClick={() => setTaskToDelete(task)}><DeleteIcon /><span data-ui-copy="copy-e4b97667b7bb">Delete</span></button>
+                            <button className="btn btn-secondary btn-sm" aria-label="Edit task" onClick={() => openEditModal(task)}><EditIcon /><span data-ui-copy="copy-654568e7a2ae">Edit</span></button>
+                            <button className="btn btn-ghost btn-sm" aria-label="Delete task" onClick={() => setTaskToDelete(task)}><DeleteIcon /><span data-ui-copy="copy-e4b97667b7bb">Delete</span></button>
                         </>}
                     </div>
                 </article>)}
@@ -547,7 +547,7 @@ function TaskDateLine({ icon, label, date, color }: { icon: React.ReactNode; lab
 }
 
 function StatusBadge({ label, status }: { label: string; status: 'pending' | 'completed' }) {
-    return <span className={`badge ${status === 'completed' ? 'badge-success' : 'badge-warning'}`}>{label}</span>;
+    return <span className={'badge task-status-badge ' + (status === 'completed' ? 'task-status-done' : 'task-status-pending')}>{label}</span>;
 }
 
 function getActionConfirmLabel(actionType: TaskActionType) {

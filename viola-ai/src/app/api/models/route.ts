@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { listNineRouterModels } from '@/lib/providers/ninerouter';
+import { getDefaultModel } from '@/lib/model-defaults';
 
 /**
  * GET /api/models
@@ -56,6 +57,10 @@ export async function GET(req: Request) {
       supportsTools: g.model.supportsTools,
     }));
 
+    const defaultModel = await getDefaultModel(user);
+    if (defaultModel && liveIds.includes(defaultModel.id) && !userModels.some(model => model.modelId === defaultModel.id)) {
+      userModels.unshift({ modelId: defaultModel.id, displayName: defaultModel.name || defaultModel.id, contextSize: defaultModel.contextSize, supportsTools: defaultModel.supportsTools });
+    }
     return NextResponse.json({ models: userModels });
   } catch (err: any) {
     console.error('Error fetching models:', err);

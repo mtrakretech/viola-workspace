@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/auth-user';
+import { getAuthenticatedUser, ownedConversationScope, getWorkspaceClientDirectory, hasScopedWorkspaceAI } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
+import { getDefaultModel } from '@/lib/model-defaults';
 
 export async function GET() {
   const user = await getAuthenticatedUser();
@@ -11,12 +12,13 @@ export async function GET() {
 
   try {
     const conversations = await prisma.conversation.findMany({
-      where: { userId: user.id },
+      where: await ownedConversationScope(user),
       orderBy: { updatedAt: 'desc' },
       select: {
         id: true,
         title: true,
         modelId: true,
+        workspaceClientId: true,
         createdAt: true,
         updatedAt: true,
         _count: {
@@ -40,12 +42,15 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-  const { title = 'New Conversation', modelId } = body;
+  const { title = 'New Conversation', modelId, workspaceClientId } = body;
+    if (workspaceClientId != null || hasScopedWorkspaceAI(user)) {
+      const allowed = await getWorkspaceClientDirectory(req.headers.get('cookie') || '').catch(() => []);
+      if (typeof workspaceClientId !== 'string' || !allowed.some(client => String(client.id) === workspaceClientId)) return NextResponse.json({ error: 'Select an assigned Workspace client.' }, { status: 403 });
+    }
 
     if (!modelId) {
       return NextResponse.json({ error: 'modelId is required' }, { status: 400 });
     }
-    if (user.role !== 'SUPER_ADMIN' && modelId !== 'ag/gemini-3.7-flash-medium') return NextResponse.json({ error: 'Staff accounts may use only ag/gemini-3.7-flash-medium.' }, { status: 403 });
 
     if (typeof title !== 'string' || !title.trim() || title.length > 200) {
       return NextResponse.json({ error: 'Title must be 1-200 characters.' }, { status: 400 });
@@ -53,7 +58,7 @@ export async function POST(req: Request) {
 
     const model = await prisma.model.findUnique({ where: { id: modelId } });
     const grant = await prisma.modelGrant.findUnique({ where: { userId_modelId: { userId: user.id, modelId } } });
-    if (!model || (user.role !== 'SUPER_ADMIN' && (!model.isActive || (!grant && modelId !== 'ag/gemini-3.7-flash-medium')))) {
+    if (!model?.isActive || (user.role !== 'SUPER_ADMIN' && !grant && (await getDefaultModel(user))?.id !== modelId)) {
       return NextResponse.json({ error: 'You do not have access to this active model.' }, { status: 403 });
     }
 
@@ -61,6 +66,7 @@ export async function POST(req: Request) {
       data: {
         userId: user.id,
         title: title.trim(),
+        workspaceClientId,
         modelId,
       },
     });

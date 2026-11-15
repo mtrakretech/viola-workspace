@@ -78,6 +78,47 @@ Route::post('/workspace/pending-avatar', function (Request $request) {
 })->middleware('throttle:20,10');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/workspace/profile/username-availability', function (Request $request) {
+        $validated = $request->validate(['username' => ['required', 'string', 'min:4', 'max:40', 'regex:/^[a-zA-Z0-9_.-]+$/']]);
+        $available = !\Illuminate\Support\Facades\DB::table('users')->whereRaw('LOWER(username) = ?', [strtolower($validated['username'])])->where('id', '!=', $request->user()->id)->exists();
+        return response()->json(['available' => $available])->header('Cache-Control', 'no-store');
+    })->middleware('throttle:30,1');
+
+    Route::post('/workspace/contact', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:255'], 'message' => ['required', 'string', 'max:3000']]);
+        \Illuminate\Support\Facades\DB::table('workspace_contact_requests')->insert(['user_id' => $request->user()->id, 'name' => trim($data['name']), 'email' => trim($data['email']), 'message' => trim($data['message']), 'created_at' => now(), 'updated_at' => now()]);
+        return response()->json(['ok' => true], 201);
+    })->middleware('throttle:5,10');
+    Route::get('/workspace/feedback', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        return response()->json(['items' => \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('share_publicly', true)->latest('id')->limit(100)->get(['rating', 'message', 'created_at'])->map(fn ($item) => ['rating' => (int) $item->rating, 'message' => $item->message, 'created_at' => \Illuminate\Support\Carbon::parse($item->created_at)->toIso8601String()])])->header('Cache-Control', 'no-store');
+    });
+    Route::post('/workspace/feedback', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        $data = $request->validate(['rating' => ['required', 'integer', 'min:1', 'max:5'], 'message' => ['nullable', 'string', 'max:2000'], 'share_publicly' => ['required', 'boolean']]);
+        abort_if(trim($data['message'] ?? '') === '', 422, 'Please add feedback before submitting.');
+        \Illuminate\Support\Facades\DB::table('workspace_feedback')->insert(['user_id' => $request->user()->id, 'rating' => $data['rating'], 'message' => trim($data['message']), 'share_publicly' => $data['share_publicly'], 'created_at' => now(), 'updated_at' => now()]);
+        return response()->json(['ok' => true], 201);
+    })->middleware('throttle:10,1');
+    Route::match(['get', 'post'], '/workspace/inspiration', \App\Http\Controllers\WorkspaceInspirationController::class);
+    Route::match(['get', 'post'], '/workspace/ai-instructions', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        $targetId = $request->input('userId') ?: $request->user()->id;
+        abort_unless(ctype_digit((string) $targetId), 422);
+        abort_unless((string) $targetId === (string) $request->user()->id || $request->user()->isSuperAdmin(), 403);
+        $target = \App\Models\User::where('is_active', true)->findOrFail($targetId);
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        $path = 'workspace-ai-instructions/'.$target->id.'.json';
+        if ($request->isMethod('post')) {
+            $data = $request->validate(['behavior' => ['present', 'nullable', 'string', 'max:6000'], 'custom' => ['present', 'nullable', 'string', 'max:6000']]);
+            abort_unless($disk->put($path, json_encode(['behavior' => $data['behavior'] ?? '', 'custom' => $data['custom'] ?? ''], JSON_THROW_ON_ERROR)), 500, 'Could not save instructions.');
+            return response()->json(['success' => true])->header('Cache-Control', 'no-store');
+        }
+        $settings = $disk->exists($path) ? json_decode($disk->get($path), true) : [];
+        $users = $request->user()->isSuperAdmin() ? \App\Models\User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'email'])->map(fn ($item) => ['id' => (string) $item->id, 'displayName' => $item->name, 'email' => $item->email]) : [];
+        return response()->json(['configured' => $disk->exists($path), 'instructions' => ['behavior' => is_string($settings['behavior'] ?? null) ? $settings['behavior'] : '', 'custom' => is_string($settings['custom'] ?? null) ? $settings['custom'] : ''], 'users' => $users])->header('Cache-Control', 'no-store');
+    });
     Route::get('/workspace/ai-directory', function (Request $request) {
         abort_unless($request->user()->isSuperAdmin(), 403);
         return response()->json([
@@ -98,25 +139,50 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/workspace/clients', function (Request $request) {
         $user = $request->user();
-        abort_unless($user->is_active && ($user->isSuperAdmin() || in_array('view-clients', $user->getAllPermissions())), 403);
-        $query = \App\Models\Client::query()->orderBy('name');
-        if (!$user->isSuperAdmin()) $query->whereHas('tasks', fn ($q) => $q->where('user_id', $user->id));
+        abort_unless($user->is_active, 403);
+        $query = $user->workspaceClients()->orderBy('name');
         return response()->json(['clients' => $query->get()->map(fn ($client) => [
             'id' => (string) $client->id, 'name' => $client->name,
             'logo' => $client->main_logo_url, 'description' => $client->description,
         ])])->header('Cache-Control', 'no-store');
     });
+    Route::get('/workspace/report-clients', function (Request $request) {
+        $user = $request->user();
+        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-reports-view')), 403);
+        if (!$request->boolean('include_match_candidates')) {
+            $ids = $user->workspaceClients()->whereNotNull('report_studio_id')->pluck('report_studio_id');
+            return response()->json(['ids' => $ids])->header('Cache-Control', 'private, no-store');
+        }
+        $allowed = $user->workspaceClients()->pluck('id')->flip();
+        $catalog = \App\Models\Client::query()->get(['id', 'name', 'report_studio_id', 'report_auto_link_disabled']);
+        $nameKey = static fn (string $name): string => mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name)));
+        $nameCounts = $catalog->countBy(fn ($client) => $nameKey($client->name));
+        $scoped = $catalog->filter(fn ($client) => $allowed->has($client->id));
+        return response()->json([
+            'ids' => $scoped->pluck('report_studio_id')->filter()->values(),
+            'names' => $scoped->filter(fn ($client) => !$client->report_studio_id && !$client->report_auto_link_disabled && $nameCounts[$nameKey($client->name)] === 1)
+                ->map(fn ($client) => $nameKey($client->name))->values(),
+            'reserved' => $catalog->pluck('report_studio_id')->filter()->map(fn ($id) => hash('sha256', (string) $id))->values(),
+        ])->header('Cache-Control', 'private, no-store');
+    });
+    Route::put('/clients/{client}/report-link', function (Request $request, \App\Models\Client $client) {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        $data = $request->validate(['report_studio_id' => ['present', 'nullable', 'string', 'max:255', \Illuminate\Validation\Rule::unique('clients')->ignore($client->id)]]);
+        $client->forceFill($data + ['report_auto_link_disabled' => $data['report_studio_id'] === null])->save();
+        return back()->with('success', 'Report link saved.');
+    });
 
     Route::get('/workspace/attendance/today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'today'])->middleware('throttle:30,1');
+    Route::get('/workspace/attendance/team-today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'teamToday'])->middleware('throttle:30,1');
     Route::get('/workspace/attendance/employees', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'employees'])->middleware('throttle:30,1');
     Route::get('/workspace/passwords', function (Request $request) {
-        abort_unless($request->user()->is_active, 403);
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-passwords-add')), 403);
         $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id)->orderByDesc('id')->get();
         return response()->json(['items' => $items->map(fn ($item) => ['id' => $item->id] + json_decode(\Illuminate\Support\Facades\Crypt::decryptString($item->encrypted_data), true, 512, JSON_THROW_ON_ERROR))])->header('Cache-Control', 'no-store');
     });
 
     Route::post('/workspace/passwords', function (Request $request) {
-        abort_unless($request->user()->is_active, 403);
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-passwords-add')), 403);
         $data = $request->validate([
             'id' => ['nullable', 'integer'], 'delete' => ['sometimes', 'boolean'],
             'name' => ['required_unless:delete,true', 'nullable', 'string', 'max:200'],
@@ -124,6 +190,7 @@ Route::middleware('auth')->group(function () {
             'email' => ['nullable', 'string', 'max:320'], 'password' => ['nullable', 'string', 'max:4096'],
             'codes' => ['nullable', 'string', 'max:10000'], 'twoFactor' => ['nullable', 'string', 'max:10000'],
         ]);
+        abort_if(!$request->user()->isSuperAdmin() && !$request->user()->hasPermission('workspace-passwords-manage') && (!empty($data['id']) || !empty($data['delete'])), 403);
         $query = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id);
         if (!empty($data['id'])) {
             $query->where('id', $data['id']);
@@ -145,7 +212,7 @@ Route::middleware('auth')->group(function () {
     })->middleware('throttle:60,1');
 
     Route::get('/workspace/fonts', function (Request $request) {
-        abort_unless($request->user()->is_active, 403);
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-fonts')), 403);
         $disk = \Illuminate\Support\Facades\Storage::disk('local');
         return response()->json(['files' => collect($disk->files('workspace-fonts'))->filter(fn ($p) => str_ends_with($p, '.json'))->map(function ($p) use ($disk) {
             $item = json_decode($disk->get($p), true);
@@ -153,7 +220,7 @@ Route::middleware('auth')->group(function () {
         })->filter()->values()]);
     });
     Route::post('/workspace/fonts', function (Request $request) {
-        abort_unless($request->user()->is_active, 403);
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-fonts')), 403);
         $data = $request->validate(['original' => ['required', 'file', 'max:20480'], 'edited' => ['required', 'file', 'max:20480'], 'name' => ['required', 'string', 'max:200']]);
         $id = (string) \Illuminate\Support\Str::uuid();
         $disk = \Illuminate\Support\Facades\Storage::disk('local');
@@ -166,13 +233,76 @@ Route::middleware('auth')->group(function () {
         return response()->json(['id' => $id], 201);
     });
     Route::get('/workspace/fonts/{id}/{version}', function (Request $request, string $id, string $version) {
-        abort_unless($request->user()->is_active, 403);
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-fonts')), 403);
         abort_unless(in_array($version, ['original', 'edited'], true), 404);
         $disk = \Illuminate\Support\Facades\Storage::disk('local');
         $path = 'workspace-fonts/'.$id.'.'.$version;
         abort_unless($disk->exists($path), 404);
         return $disk->download($path, 'font.bin', ['Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff']);
     })->whereUuid('id');
+    Route::get('/workspace/notes', function (Request $request) {
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-notes')), 403);
+        $path = 'workspace-notes/'.$request->user()->id.'.json';
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        return response()->json(['notes' => $disk->exists($path) ? (json_decode($disk->get($path), true) ?: []) : []]);
+    });
+    Route::post('/workspace/note-attachments', function (Request $request) {
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-notes')), 403);
+        $data = $request->validate(['file' => ['required', 'file', 'max:10240']]);
+        $id = (string) \Illuminate\Support\Str::uuid();
+        $dir = 'workspace-note-attachments/'.$request->user()->id;
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        abort_unless($disk->putFileAs($dir, $data['file'], $id), 500, 'Could not save attachment.');
+        return response()->json(['id' => $id, 'name' => mb_substr(basename(str_replace('\\', '/', $data['file']->getClientOriginalName())), 0, 200)], 201);
+    });
+    Route::get('/workspace/note-attachments/{id}', function (Request $request, string $id) {
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-notes')), 403);
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        $path = 'workspace-note-attachments/'.$request->user()->id.'/'.$id;
+        abort_unless($disk->exists($path), 404);
+        return $disk->download($path, 'attachment', ['Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+    })->whereUuid('id');
+    Route::post('/workspace/notes', function (Request $request) {
+        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-notes')), 403);
+        $data = $request->validate(['notes' => ['present', 'array', 'max:1000'], 'notes.*.id' => ['required', 'uuid'], 'notes.*.title' => ['present', 'nullable', 'string', 'max:500'], 'notes.*.body' => ['present', 'nullable', 'string', 'max:100000'], 'notes.*.sketch' => ['sometimes', 'string', 'max:1500000', 'regex:/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/D'], 'notes.*.attachments' => ['sometimes', 'array', 'max:50'], 'notes.*.attachments.*.id' => ['required', 'uuid'], 'notes.*.attachments.*.name' => ['required', 'string', 'max:200'], 'notes.*.updatedAt' => ['required', 'string', 'max:40']]);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->put('workspace-notes/'.$request->user()->id.'.json', json_encode(array_map(fn ($note) => array_merge($note, ['title' => $note['title'] ?? '', 'body' => $note['body'] ?? '']), $data['notes']))), 500, 'Could not write notes.');
+        return response()->json(['ok' => true]);
+    });
+    Route::post('/workspace/over-tasks', function (Request $request) {
+        $user = $request->user();
+        abort_unless($user->is_active && ! $user->isClient(), 403);
+        $data = $request->validate([
+            'client_id' => ['nullable', 'required_without:external_name', 'integer'],
+            'external_name' => ['nullable', 'required_without:client_id', 'string', 'max:255'],
+            'kind' => ['required', \Illuminate\Validation\Rule::in(['post', 'reel'])],
+            'date' => ['required', 'date'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:10240'],
+        ]);
+        if (! empty($data['client_id']) && ! empty($data['external_name'])) throw \Illuminate\Validation\ValidationException::withMessages(['external_name' => 'Choose a client or enter a name, not both.']);
+        if (! empty($data['client_id'])) abort_unless($user->workspaceClients()->whereKey($data['client_id'])->exists(), 403, 'This client is not assigned to you.');
+        $type = \App\Models\WorkType::where('slug', 'over-'.$data['kind'])->where('is_active', true)->firstOrFail();
+        $stored = [];
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($user, $data, $type, &$stored) {
+                $task = \App\Models\Task::create([
+                    'user_id' => $user->id, 'client_id' => $data['client_id'] ?? null, 'external_name' => $data['external_name'] ?? null, 'work_type_id' => $type->id,
+                    'scheduled_date' => $data['date'], 'notes' => $data['notes'] ?? null, 'created_by' => $user->id, 'status' => 'pending',
+                ]);
+                foreach ($data['images'] ?? [] as $image) {
+                    $path = $image->store('task-references', 'local');
+                    if (! $path) throw new \RuntimeException('Unable to store image.');
+                    $stored[] = $path;
+                    $task->references()->create(['kind' => 'file', 'name' => mb_substr($image->getClientOriginalName(), 0, 255), 'value' => $path]);
+                }
+            });
+        } catch (\Throwable $error) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($stored);
+            throw $error;
+        }
+        return response()->json(['ok' => true], 201);
+    })->middleware('throttle:30,1');
     Route::get('/workspace/card-order', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
         return response()->json(['order' => $request->user()->workspace_card_order ?? []]);

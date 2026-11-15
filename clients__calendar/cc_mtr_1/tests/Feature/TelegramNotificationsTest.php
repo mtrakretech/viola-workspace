@@ -347,7 +347,7 @@ class TelegramNotificationsTest extends TestCase
         $client = Client::create(['name' => 'Combined', 'monthly_reels' => 1, 'is_active' => true]);
         $this->actingAs($this->admin());
         // A date selection triggers even without checkbox changes.
-        $this->saveRow($client, ['recording_name' => ''])->assertSessionHasNoErrors();
+        $this->saveRow($client, ['recording_name' => 'Initial name'])->assertSessionHasNoErrors();
         $eventId = TelegramEvent::first()->id;
         $this->travel(10)->seconds();
         $this->saveRow($client, ['recording_name' => 'Finishing the name', 'version' => 1])->assertSessionHasNoErrors();
