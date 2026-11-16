@@ -24,8 +24,7 @@ import {
   INITIAL_FEED_ITEMS, 
   INITIAL_CLIENT_FILES, 
   INITIAL_CALENDAR_EVENTS, 
-  INITIAL_CLIENT_BRIEF, 
-  INITIAL_INSPIRATION_ITEMS 
+  INITIAL_CLIENT_BRIEF,
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
@@ -228,7 +227,7 @@ export default function App() {
     workspaceRequest('inspiration').then(({ board }) => {
       if (!mounted) return;
       if (generation !== inspirationGeneration.current) return;
-      savedInspiration.current = board ?? { items: INITIAL_INSPIRATION_ITEMS, categories: [] };
+      savedInspiration.current = board ?? { items: [], categories: [] };
       setInspirationBoard(savedInspiration.current);
       setInspirationReady(true);
     }).catch(() => { if (mounted) setInspirationError('Could not load the inspiration board.'); });
@@ -372,10 +371,10 @@ export default function App() {
       setInspirationError('');
       try {
         const board = change(savedInspiration.current);
-        await workspaceRequest('inspiration', board);
+        const saved = await workspaceRequest('inspiration', board);
         if (generation !== inspirationGeneration.current) return false;
-        savedInspiration.current = board;
-        setInspirationBoard(board);
+        savedInspiration.current = saved.board;
+        setInspirationBoard(saved.board);
         return true;
       } catch (error) {
         if (generation === inspirationGeneration.current) setInspirationError(error instanceof Error ? error.message : 'Could not save the board.');

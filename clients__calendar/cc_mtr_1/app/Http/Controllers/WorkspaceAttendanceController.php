@@ -53,12 +53,11 @@ class WorkspaceAttendanceController extends Controller
         try { $data = $attendance->fetch(); } catch (\Throwable $e) { return $this->unavailable(); }
         $date = now('Asia/Baghdad')->toDateString();
         $users = \App\Models\User::query()->where('is_active', true)->whereNotNull('attendance_employee_id')->get(['id', 'name', 'avatar', 'attendance_employee_id']);
-        $items = $users->map(function ($member) use ($data, $date) {
-            $employee = collect($data['employees'])->first(fn ($entry) => $entry['employee_id'] === $member->attendance_employee_id);
-            if (!$employee) return null;
-            $records = collect($data['records'])->filter(fn ($entry) => $entry['employee_id'] === $member->attendance_employee_id && $entry['date'] === $date);
-            return ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar_url, 'seconds' => $records->sum('seconds'), 'estimated' => $records->contains(fn ($entry) => in_array($entry['status'], ['Checked in', 'Open session — unverified'], true))];
-        })->filter()->values();
+        $items = collect($data['employees'])->map(function ($employee) use ($users, $data, $date) {
+            $member = $users->first(fn ($user) => $user->attendance_employee_id === $employee['employee_id']);
+            $records = collect($data['records'])->filter(fn ($entry) => $entry['employee_id'] === $employee['employee_id'] && $entry['date'] === $date);
+            return ['id' => $member?->id ?? 'attendance:'.$employee['employee_id'], 'name' => $member?->name ?? $employee['name'], 'avatar' => $member?->avatar_url, 'seconds' => $records->isEmpty() ? null : $records->sum('seconds'), 'estimated' => $records->contains(fn ($entry) => in_array($entry['status'], ['Checked in', 'Open session — unverified'], true))];
+        })->values();
         return response()->json(['date' => $date, 'items' => $items])->header('Cache-Control', 'private, no-store');
     }
 

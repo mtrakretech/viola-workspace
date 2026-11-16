@@ -485,15 +485,26 @@ class WorkspaceRoleAccessTest extends TestCase
         $designer = $this->account('designer');
         $production = $this->account('production-team');
         $owner = $this->account('client');
+        $upload = $this->actingAs($designer)->postJson('/workspace/inspiration/images', [
+            'image' => \Illuminate\Http\UploadedFile::fake()->image('reference.png'),
+        ])->assertCreated();
+        $imagePath = parse_url($upload->json('url'), PHP_URL_PATH);
+        $imagePath = preg_replace('#^/clients-calendar#', '', $imagePath);
+        $this->get($imagePath)->assertOk();
+        $this->get($imagePath.'?thumbnail=1')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->actingAs($production)->get($imagePath)->assertNotFound();
+        $this->actingAs($owner)->get($imagePath)->assertForbidden();
         $board = ['categories' => [['id' => 'custom-brand', 'name' => 'Brand']],
             'items' => [['id' => 'reference', 'title' => 'Reference', 'category' => 'custom-brand',
                 'imageUrl' => 'data:image/png;base64,'.base64_encode('fixture')]]];
         $this->actingAs($designer)->postJson('/workspace/inspiration', $board)->assertOk();
+        $board['items'][0]['author'] = ['id' => (string) $designer->id, 'name' => $designer->name, 'avatar' => $designer->avatar_url];
         $this->getJson('/workspace/inspiration')->assertOk()->assertJsonPath('board.items', $board['items'])->assertJsonPath('board.categories', $board['categories']);
         $this->actingAs($production)->getJson('/workspace/inspiration')->assertOk()->assertJsonPath('board', null);
         $this->postJson('/workspace/inspiration', $board)->assertOk();
         $this->actingAs($designer)->postJson('/workspace/inspiration', ['items' => [], 'categories' => []])->assertOk();
         $this->getJson('/workspace/inspiration')->assertJsonPath('board.items', []);
+        $board['items'][0]['author'] = ['id' => (string) $production->id, 'name' => $production->name, 'avatar' => $production->avatar_url];
         $this->actingAs($production)->getJson('/workspace/inspiration')->assertJsonPath('board.items', $board['items'])->assertJsonPath('board.categories', $board['categories']);
         $board['items'][0]['imageUrl'] = 'javascript:alert(1)';
         $this->postJson('/workspace/inspiration', $board)->assertUnprocessable()->assertJsonValidationErrors('items.0.imageUrl');

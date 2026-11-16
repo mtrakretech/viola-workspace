@@ -7,7 +7,8 @@ import {
 } from '../../types';
 import { InspirationCard } from './InspirationCard';
 import { InspirationFormModal } from './InspirationFormModal';
-import { INDUSTRY_PLAYLISTS } from '../../data/mockData';
+import { categoryIcon } from './categoryIcon';
+import { inspirationThumbnail } from './inspirationThumbnail';
 import { 
   X, 
   Plus, 
@@ -20,6 +21,24 @@ import {
   Car,
   Gem,
   Cpu,
+  Dumbbell,
+  Coffee,
+  HeartPulse,
+  Shirt,
+  GraduationCap,
+  Plane,
+  BedDouble,
+  Landmark,
+  Camera,
+  PawPrint,
+  ShoppingBag,
+  ScanLine,
+  Armchair,
+  Gamepad2,
+  Palette,
+  Megaphone,
+  Package,
+  Wrench,
   Layers,
   ChevronRight,
   ExternalLink
@@ -83,9 +102,9 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   const [categoryName, setCategoryName] = useState('');
   const [categoryBusy, setCategoryBusy] = useState(false);
   const [categoryError, setCategoryError] = useState('');
-  const playlists: IndustryPlaylist[] = [...INDUSTRY_PLAYLISTS, ...categories.map(category => ({
+  const playlists: IndustryPlaylist[] = categories.map(category => ({
     ...category, industry: category.name, clientId: category.id, clientName: category.name, itemCount: 0, coverImage: '',
-  }))];
+  }));
 
   // Active playlist
   const activePlaylist = useMemo(() => {
@@ -110,6 +129,25 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
         return <Gem size={size} />;
       case 'Cpu':
         return <Cpu size={size} />;
+      case 'Dumbbell': return <Dumbbell size={size} />;
+      case 'Coffee': return <Coffee size={size} />;
+      case 'HeartPulse': return <HeartPulse size={size} />;
+      case 'Shirt': return <Shirt size={size} />;
+      case 'GraduationCap': return <GraduationCap size={size} />;
+      case 'Plane': return <Plane size={size} />;
+      case 'BedDouble': return <BedDouble size={size} />;
+      case 'Landmark': return <Landmark size={size} />;
+      case 'Camera': return <Camera size={size} />;
+      case 'PawPrint': return <PawPrint size={size} />;
+      case 'ShoppingBag': return <ShoppingBag size={size} />;
+      case 'ScanLine': return <ScanLine size={size} />;
+      case 'Armchair': return <Armchair size={size} />;
+      case 'Gamepad2': return <Gamepad2 size={size} />;
+      case 'Palette': return <Palette size={size} />;
+      case 'Megaphone': return <Megaphone size={size} />;
+      case 'Package': return <Package size={size} />;
+      case 'Wrench': return <Wrench size={size} />;
+      case 'Layers': return <Layers size={size} />;
       default:
         return <Sparkles size={size} />;
     }
@@ -211,6 +249,8 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {playlists.map((pl) => {
                   const count = getItemCount(pl.id);
+                  const cover = [...items].reverse().find(item => (item.clientId === pl.clientId || (playlistIndustryTypeMap[pl.id] && item.industryType === playlistIndustryTypeMap[pl.id])) && (item.images?.[0] || item.imageUrl));
+                  const coverImage = cover?.images?.[0] || cover?.imageUrl || pl.coverImage;
 
                   return (
                     <div
@@ -222,11 +262,11 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                     >
                       {/* Top Cover Image Thumbnail */}
                       <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 mb-2.5">
-                        {pl.coverImage ? <img
-                          src={pl.coverImage}
+                        {coverImage ? <img
+                          src={inspirationThumbnail(coverImage)}
                           alt={pl.name}
                           loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        /> : <div className="grid h-full place-items-center text-zinc-400"><Layers size={26} /></div>}
+                        /> : <div className="grid h-full place-items-center text-zinc-400">{getSectionIcon(categoryIcon(pl.name), 26)}</div>}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
                         
                         {/* Count Badge */}
@@ -239,7 +279,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                       <div className="flex items-center justify-between px-1">
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 flex items-center justify-center text-zinc-700 dark:text-zinc-200 group-hover:bg-[var(--workspace-primary,#f4e8be)] group-hover:text-zinc-950 group-hover:border-[var(--workspace-primary,#f4e8be)] transition-colors shrink-0 font-bold">
-                            {getSectionIcon(pl.icon, 15)}
+                            {getSectionIcon(pl.icon || categoryIcon(pl.name), 15)}
                           </div>
                           <h3 className="font-display font-bold text-sm text-zinc-900 dark:text-white group-hover:text-amber-800 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] transition-colors truncate">
                             {pl.name}
@@ -295,11 +335,11 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             {/* Hero Section: Cover Image on Left + Large Title & Subtitle on Right */}
             <div className="px-6 py-4 flex items-center gap-4">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shrink-0 shadow-md">
-                <img
+                {activePlaylist?.coverImage ? <img
                   src={activePlaylist?.coverImage}
                   alt={activePlaylist?.name}
                   className="w-full h-full object-cover"
-                />
+                /> : <div className="grid h-full place-items-center text-zinc-400">{getSectionIcon(categoryIcon(activePlaylist?.name || ''), 28)}</div>}
               </div>
 
               <div className="min-w-0 flex-1">

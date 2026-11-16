@@ -217,6 +217,7 @@ class CalendarController extends Controller
         return Inertia::render('Calendar/Index', [
             'calendarOccurrencesByDate' => $calendarOccurrencesByDate,
             'dayTasksByDate' => $dayTasksByDate,
+            'calendarReminders' => $hidePrivateFields ? [] : CalendarReminderController::visible($user, $monthStart, $monthEnd),
             'month' => $month,
             'year' => $year,
             'selectedUserId' => $userId ? (int) $userId : null,

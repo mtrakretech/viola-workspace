@@ -7,6 +7,55 @@ use Illuminate\Support\Facades\Storage;
 
 class WorkspaceInspirationController extends Controller
 {
+    public function upload(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-inspiration')), 403);
+        $request->validate(['image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:204800']]);
+        $path = $request->file('image')->store("workspace-inspiration-images/{$user->id}", 'local');
+        abort_unless($path, 500, 'Could not store the image.');
+        return response()->json(['url' => '/clients-calendar/workspace/inspiration/images/'.basename($path)], 201);
+    }
+
+    public function image(Request $request, string $name)
+    {
+        $user = $request->user();
+        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-inspiration')), 403);
+        abort_unless(preg_match('/^[a-zA-Z0-9]+\.(jpg|jpeg|png|gif|webp)$/i', $name), 404);
+        $disk = Storage::disk('local');
+        $path = "workspace-inspiration-images/{$user->id}/{$name}";
+        abort_unless($disk->exists($path), 404);
+        if ($request->boolean('thumbnail')) {
+            $thumbnail = "workspace-inspiration-images/{$user->id}/thumbnails/{$name}.jpg";
+            if (! $disk->exists($thumbnail)) {
+                $source = $disk->path($path);
+                $info = @getimagesize($source);
+                // ponytail: Cap decoded pixels to avoid exhausting PHP memory; use an image worker for larger images.
+                if ($info && $info[0] > 0 && $info[1] > 0 && $info[0] * $info[1] <= 16000000 && function_exists('imagecreatetruecolor')) {
+                    $create = match ($info[2]) {
+                        IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng',
+                        IMAGETYPE_GIF => 'imagecreatefromgif', IMAGETYPE_WEBP => 'imagecreatefromwebp', default => null,
+                    };
+                    $image = $create && function_exists($create) ? @$create($source) : false;
+                    if ($image) {
+                        $scale = min(1, 600 / max($info[0], $info[1]));
+                        $thumb = imagecreatetruecolor(max(1, (int) round($info[0] * $scale)), max(1, (int) round($info[1] * $scale)));
+                        imagefill($thumb, 0, 0, imagecolorallocate($thumb, 255, 255, 255));
+                        imagecopyresampled($thumb, $image, 0, 0, 0, 0, imagesx($thumb), imagesy($thumb), $info[0], $info[1]);
+                        ob_start();
+                        imagejpeg($thumb, null, 75);
+                        $contents = ob_get_clean();
+                        imagedestroy($thumb);
+                        imagedestroy($image);
+                        if ($contents !== false) $disk->put($thumbnail, $contents);
+                    }
+                }
+            }
+            if ($disk->exists($thumbnail)) return $disk->response($thumbnail, null, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+        }
+        return $disk->response($path, null, ['Cache-Control' => 'private, max-age=3600', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
     public function __invoke(Request $request)
     {
         $user = $request->user();
@@ -14,7 +63,14 @@ class WorkspaceInspirationController extends Controller
         $disk = Storage::disk('local');
         $path = "workspace-inspiration/{$user->id}.json";
         if ($request->isMethod('get')) {
-            return response()->json(['board' => $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : null])
+            $board = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : null;
+            if ($board) {
+                foreach ($board['items'] as &$item) {
+                    if (($item['author']['id'] ?? null) == $user->id) $item['author']['avatar'] = $user->avatar_url;
+                }
+                unset($item);
+            }
+            return response()->json(['board' => $board])
                 ->header('Cache-Control', 'private, no-store');
         }
 
@@ -40,7 +96,15 @@ class WorkspaceInspirationController extends Controller
             'categories.*.id' => ['required', 'string', 'regex:/^custom-[a-z0-9-]{1,80}$/', 'distinct'],
             'categories.*.name' => ['required', 'string', 'max:60'],
         ]);
+        $previous = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
+        $authors = collect($previous['items'] ?? [])->keyBy('id');
+        foreach ($data['items'] as &$item) {
+            $old = $authors->get($item['id']);
+            $item['author'] = $old ? ($old['author'] ?? null) : ['id' => (string) $user->id, 'name' => $user->name];
+            if (($item['author']['id'] ?? null) == $user->id) $item['author']['avatar'] = $user->avatar_url;
+        }
+        unset($item);
         abort_unless($disk->put($path, json_encode($data, JSON_THROW_ON_ERROR)), 500);
-        return response()->json(['ok' => true])->header('Cache-Control', 'private, no-store');
+        return response()->json(['ok' => true, 'board' => $data])->header('Cache-Control', 'private, no-store');
     }
 }

@@ -1816,14 +1816,20 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 @media(max-width:640px) {
   .profile-settings-content .profile-identity > div:last-child > div:first-child > :first-child { width:96px; height:96px; }
 }
-.team-work-time { width:min(520px,calc(100% - 32px)); max-height:calc(100dvh - 64px); margin:auto; padding:20px; border:1px solid #ffffff24; border-radius:24px; color:#f4f4f5; background:#171b20ed; backdrop-filter:blur(24px); box-shadow:0 24px 80px #0008; }
-.team-work-time::backdrop { background:#0009; backdrop-filter:blur(6px); }
+.team-work-time { width:min(520px,calc(100% - 32px)); max-width:calc(100% - 32px); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; margin:auto; padding:clamp(16px,4vw,24px); border:1px solid #ffffff1c; border-radius:24px; color:#f4f4f5; background:linear-gradient(145deg,#272727,#151515 58%,#0c0c0c); box-shadow:0 24px 80px #000b; animation:team-time-open .22s ease-out; }
+.team-work-time::backdrop { background:#000a; backdrop-filter:blur(6px); }
+@keyframes team-time-open { from { opacity:0; transform:translateY(12px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (prefers-reduced-motion:reduce) { .team-work-time { animation:none; } }
 .team-work-time header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
 .team-work-time h2 { font-size:17px; font-weight:700; }
 .team-work-time p,.team-work-time small { font-size:12px; color:#a1a1aa; }
+.team-work-time .team-work-time-info { margin-bottom:12px; line-height:1.5; }
 .team-work-time button { min-height:44px; min-width:44px; padding:8px; border-radius:12px; background:#ffffff0b; }
-.team-work-time table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+.team-work-time table { width:100%; table-layout:fixed; border-collapse:collapse; text-align:left; font-size:13px; }
 .team-work-time :is(th,td) { padding:10px 5px; border-bottom:1px solid #ffffff12; }
+.team-work-time :is(th,td):first-child { width:46px; }
+.team-work-time th:last-child { width:88px; text-align:right; }
+.team-work-time th[scope="row"] { overflow-wrap:anywhere; }
 .team-work-time td:last-child { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .team-work-time small { display:block; }
 .team-work-time img,.team-time-avatar { width:36px; height:36px; object-fit:cover; border-radius:50%; }

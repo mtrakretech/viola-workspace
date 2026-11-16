@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { 
   InspirationItem
 } from '../../types';
@@ -36,15 +37,19 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   currentUser
 }) => {
   const [imageUrl, setImageUrl] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [textValue, setTextValue] = useState('');
   const [title, setTitle] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [imageError, setImageError] = useState('');
+  const [previewError, setPreviewError] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setImageError('');
+    setPreviewError(false);
+    setImageFile(null);
     if (editingItem) {
       setImageUrl(editingItem.images?.[0] || '');
       setTextValue(editingItem.note || editingItem.sourceUrl || '');
@@ -56,6 +61,13 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
     }
   }, [editingItem, isOpen]);
 
+  useEffect(() => {
+    if (!imageFile) return;
+    const url = URL.createObjectURL(imageFile);
+    setImageUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+
   if (!isOpen) return null;
 
   const isUrl = (val: string) => {
@@ -65,16 +77,10 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
 
   const handleFileUpload = (file: File) => {
     setImageError('');
+    setPreviewError(false);
     if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) { setImageError('Choose a JPG, PNG, GIF or WebP image.'); return; }
-    if (file.size > 2250000) { setImageError('Choose an image smaller than 2.25 MB.'); return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImageUrl(reader.result);
-      }
-    };
-    reader.onerror = () => setImageError('Could not read this image.');
-    reader.readAsDataURL(file);
+    if (file.size > 200 * 1024 * 1024) { setImageError('Choose an image no larger than 200 MB.'); return; }
+    setImageFile(file);
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -87,11 +93,13 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!imageUrl.trim() || saving) return;
-    if (!/^data:image\/(?:jpeg|png|gif|webp);base64,/.test(imageUrl)) {
-      try { if (!['http:', 'https:'].includes(new URL(imageUrl.trim()).protocol)) throw new Error(); }
+    if ((!imageUrl.trim() && !imageFile) || saving) return;
+    const normalizedUrl = imageUrl.trim().replace(/^www\./i, 'https://www.');
+    if (!imageFile && !/^data:image\/(?:jpeg|png|gif|webp);base64,/.test(imageUrl) && !imageUrl.startsWith('/clients-calendar/workspace/inspiration/images/')) {
+      try { if (!['http:', 'https:'].includes(new URL(normalizedUrl).protocol)) throw new Error(); }
       catch { setImageError('Enter a valid image URL starting with https:// or http://.'); return; }
     }
+    if (previewError) { setImageError('Image could not be loaded. Use a direct image link or upload the file instead.'); return; }
 
     const trimmedText = textValue.trim();
     const isLink = isUrl(trimmedText);
@@ -106,7 +114,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
       title: title.trim() || (isLink ? 'Web Resource' : trimmedText ? trimmedText.slice(0, 30) : 'Food Idea'),
       note: trimmedText,
       sourceUrl: isLink ? trimmedText : undefined,
-      images: [imageUrl.trim()],
+      images: [normalizedUrl],
       tags: [],
       category: editingItem?.category || 'Main Dishes',
       author: {
@@ -126,15 +134,24 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
     setSaving(true);
     setImageError('');
     try {
+      if (imageFile) {
+        const data = new FormData();
+        data.append('image', imageFile);
+        const uploaded = await workspaceRequest('inspiration/images', data);
+        newItem.images = [uploaded.url];
+        setImageFile(null);
+        setImageUrl(uploaded.url);
+      }
       if (await onSave(newItem)) onClose();
       else setImageError('Could not save the image. Please try again.');
-    } finally { setSaving(false); }
+    } catch (error) { setImageError(error instanceof Error ? error.message : 'Could not upload the image.'); }
+    finally { setSaving(false); }
   };
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center px-[var(--workspace-gutter)] py-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center px-6 sm:px-8 py-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        role="dialog" aria-modal="true" aria-labelledby="inspiration-image-title" className="w-full max-w-lg rounded-3xl bg-[var(--ui-color-a5067124a8,#141414)] border border-zinc-800 shadow-2xl flex flex-col max-h-[calc(100dvh-32px)] overflow-hidden"
+        role="dialog" aria-modal="true" aria-labelledby="inspiration-image-title" className="w-full max-w-xs sm:max-w-sm rounded-3xl bg-[var(--ui-color-a5067124a8,#141414)] border border-zinc-800 shadow-2xl flex flex-col max-h-[calc(100dvh-32px)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -153,24 +170,30 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form id="inspiration-image-form" onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+        <form id="inspiration-image-form" onSubmit={handleSubmit} onPaste={event => {
+          const file = Array.from(event.clipboardData.items).find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile();
+          if (file) { event.preventDefault(); handleFileUpload(file); }
+        }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
           {imageError && <p role="alert" className="text-sm text-rose-300">{imageError}</p>}
           {/* 1. Image Section: Upload or URL */}
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-2" data-ui-copy="copy-980fda328f08">
               Image
             </label>
+            <p className="text-xs text-zinc-400 mb-2">Choose, drop, or paste an image. You can also paste a direct image URL below.</p>
 
-            {imageUrl ? (
+            {imageUrl && (imageFile || /^(https?:\/\/|data:image\/|\/clients-calendar\/)/i.test(imageUrl)) ? (
               <div className="relative w-full aspect-video sm:aspect-[16/9] rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-700/60 mb-2.5">
                 <img
                   src={imageUrl}
                   alt="Preview"
                   className="w-full h-full object-cover"
+                  onLoad={() => setPreviewError(false)}
+                  onError={() => setPreviewError(true)}
                 />
                 <button
                   type="button"
-                  onClick={() => setImageUrl('')}
+                  onClick={() => { setImageFile(null); setImageUrl(''); setPreviewError(false); if (fileInputRef.current) fileInputRef.current.value = ''; }}
                   className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/70 hover:bg-black/90 text-xs font-medium text-white backdrop-blur-md border border-white/10 transition-colors"
                  data-ui-copy="copy-a414c14aa043">
                   Change
@@ -210,12 +233,14 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             <div className="mt-2 flex items-center gap-2">
               <input
                 type="text" inputMode="url" aria-label="Image URL"
-                value={imageUrl.startsWith('data:') ? '' : imageUrl}
-                onChange={(e) => { setImageUrl(e.target.value); setImageError(''); }}
+                value={imageFile || imageUrl.startsWith('data:') ? '' : imageUrl}
+                onChange={(e) => { setImageFile(null); setImageUrl(e.target.value); setImageError(''); setPreviewError(false); }}
+                onBlur={() => setImageUrl(value => value.trim().replace(/^www\./i, 'https://www.'))}
                 placeholder="Or paste image URL (https://...)"
-                className="flex-1 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-b1ea5f5a24e7"
+                className="min-w-0 flex-1 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-b1ea5f5a24e7"
               />
             </div>
+            {previewError && <p role="status" className="mt-2 text-xs text-rose-300">Image could not be loaded. Use a direct image link or upload the file instead.</p>}
           </div>
 
           {/* 2. Text / Note / Link Input */}

@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, MapPin } from 'lucide-react';
-import { readWeatherCache, WEATHER_CACHE_KEY, WEATHER_TTL } from './weatherCache';
+import { CalendarDays, ChevronDown, MapPin } from 'lucide-react';
+import { readWeatherCache, weatherCacheKey, WEATHER_TTL } from './weatherCache';
 
 type Weather = {
     current: { temperature_2m: number; weather_code: number; is_day: number };
     daily: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: number[] };
 };
+
+const cities = {
+    Erbil: { latitude: 36.1911, longitude: 44.0092 },
+    Duhok: { latitude: 36.86608, longitude: 42.9879 },
+    Akre: { latitude: 36.76038, longitude: 43.89428 },
+} as const;
+type City = keyof typeof cities;
 
 const weatherInfo = (code: number, day = true) => {
     if (code === 0) return { icon: day ? '☀️' : '🌙', label: 'Clear sky' };
@@ -51,6 +58,7 @@ function WeatherIcon({ icon, rain = false }: { icon: string; rain?: boolean }) {
 }
 
 export default function DashboardWeather() {
+    const [city, setCity] = useState<City>('Erbil');
     const [cached] = useState(() => { try { return readWeatherCache(sessionStorage); } catch { return null; } });
     const [weather, setWeather] = useState<Weather | null>(cached?.data ?? null);
     const [error, setError] = useState(false);
@@ -60,7 +68,8 @@ export default function DashboardWeather() {
         const controller = new AbortController();
         let timer: ReturnType<typeof setTimeout>;
         const load = () => {
-        const saved = (() => { try { return readWeatherCache(sessionStorage); } catch { return null; } })();
+        const key = weatherCacheKey(city);
+        const saved = (() => { try { return readWeatherCache(sessionStorage, Date.now(), key); } catch { return null; } })();
         if (saved) {
             setWeather(current => current ?? saved.data);
             setError(false);
@@ -68,14 +77,14 @@ export default function DashboardWeather() {
             return;
         }
         setError(false);
-        fetch('https://api.open-meteo.com/v1/forecast?latitude=36.1911&longitude=44.0092&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&past_days=6&forecast_days=7', { signal: controller.signal })
+        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${cities[city].latitude}&longitude=${cities[city].longitude}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&past_days=6&forecast_days=7`, { signal: controller.signal })
             .then(response => { if (!response.ok) throw new Error('Weather unavailable'); return response.json(); })
-            .then(data => { if (controller.signal.aborted) return; if (!data.current || !data.daily?.time?.length) throw new Error('Weather unavailable'); setWeather(data); try { sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data })); } catch {} timer = setTimeout(load, WEATHER_TTL); })
+            .then(data => { if (controller.signal.aborted) return; if (!data.current || !data.daily?.time?.length) throw new Error('Weather unavailable'); setWeather(data); try { sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data })); } catch {} timer = setTimeout(load, WEATHER_TTL); })
             .catch(() => { if (!controller.signal.aborted) { setError(true); setWeather(null); timer = setTimeout(load, 60000); } });
         };
         load();
         return () => { controller.abort(); clearTimeout(timer); };
-    }, []);
+    }, [city]);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(new Date()), 60000);
@@ -92,17 +101,22 @@ export default function DashboardWeather() {
     startOfWeek.setUTCDate(startOfWeek.getUTCDate() + 6);
     const weekEnd = startOfWeek.toISOString().slice(0, 10);
 
-    return <section className="dashboard-weather" aria-label="Erbil weather">
+    return <section className="dashboard-weather" aria-label={`${city} weather`}>
         <div className="weather-current">
             {current ? <>
                 <div className="weather-hero-icon" aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></div>
                 <div className="weather-temperature">{weather ? Math.round(weather.current.temperature_2m) : '—'}<sup>°C</sup></div>
                 <div className="weather-condition"><span aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></span> {current.label}{todayIndex >= 0 && weather?.daily.precipitation_probability_max[todayIndex] != null && ` · ${weather.daily.precipitation_probability_max[todayIndex]}% chance of rain today`}</div>
             </> : <div className="weather-placeholder" role="status">{error ? 'Weather unavailable. Retrying automatically.' : 'Loading weather…'}</div>}
-            <div className="weather-details"><div><MapPin size={20} /> Erbil, Kurdistan, Iraq</div><div><CalendarDays size={20} /> {dateFormat(now, { day: 'numeric', month: 'short', year: 'numeric' })} <strong>{dateFormat(now, { hour: '2-digit', minute: '2-digit', hour12: false })}</strong></div></div>
+            <div className="weather-details"><div><MapPin size={20} /><label className="weather-city-selector"><span>{city}, Kurdistan, Iraq</span><ChevronDown size={14} aria-hidden="true" /><select aria-label="Weather city" value={city} onChange={event => {
+                const next = event.target.value as City;
+                try { setWeather(readWeatherCache(sessionStorage, Date.now(), weatherCacheKey(next))?.data ?? null); } catch { setWeather(null); }
+                setError(false);
+                setCity(next);
+            }}>{Object.keys(cities).map(name => <option key={name} value={name}>{name}</option>)}</select></label></div><div><CalendarDays size={20} /> {dateFormat(now, { day: 'numeric', month: 'short', year: 'numeric' })} <strong>{dateFormat(now, { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()}</strong></div></div>
         </div>
         <div className="weather-forecast">
-            <div className="weather-forecast-heading"><h2>Weekly weather</h2></div>
+            <div className="weather-forecast-heading"><h2>{city} Weekly Weather</h2></div>
             {weather ? <>
                 <div className="weather-days">{weather.daily.time.map((date, index) => {
                     if (date < weekStart || date > weekEnd) return null;

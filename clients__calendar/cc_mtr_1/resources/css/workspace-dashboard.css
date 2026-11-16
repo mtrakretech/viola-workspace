@@ -46,6 +46,22 @@
 .dashboard-weather { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0 0 24px; color: #e8f0f7; }
 .weather-current, .weather-forecast { min-width: 0; border: 1px solid #ffffff1c; border-radius: 24px; background: linear-gradient(145deg, #26333e, #1c242a 70%); box-shadow: 0 12px 30px #0002; padding: 26px; }
 .weather-current { position: relative; display: flex; flex-direction: column; }
+.calendar-reminders { grid-column: 1 / -1; margin-top: 12px; display: grid; gap: 8px; }
+.calendar-reminders h4 { font-size: 13px; font-weight: 700; color: var(--color-text-gold, #f4e8be); }
+.calendar-reminder { display: grid; grid-template-columns: clamp(40px, 5vw, 64px) minmax(0,1fr) clamp(40px, 5vw, 64px); gap: 8px; align-items: center; min-width: 0; min-height: 96px; padding: 10px; border: 1px solid #ffffff20; border-radius: 16px; background: #ffffff08; font-size: 12px; overflow-wrap: anywhere; }
+.reminder-square { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: #ffffff10; font-weight: 700; }
+.reminder-square img { width: 100%; height: 100%; object-fit: cover; }
+.reminder-body { display: grid; gap: 4px; min-width: 0; }
+.reminder-body strong { font-size: 14px; }
+.calendar-reminder small { color: var(--color-text-secondary, #aaa); }
+.calendar-reminder-form { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; padding: 14px; border: 1px solid #ffffff20; border-radius: 14px; }
+.calendar-reminder-form label { display: grid; gap: 4px; font-size: 12px; }
+.calendar-reminder-form :is(input,select) { min-width: 0; width: 100%; min-height: 42px; padding: 8px; color: var(--color-text, #eee); background: var(--color-bg-input, #202020); border: 1px solid var(--color-border, #555); border-radius: 8px; }
+.calendar-reminder-form small,.calendar-reminder-form [role="alert"] { grid-column: 1 / -1; }
+.weather-city-selector { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; min-width: 0; max-width: 100%; line-height: 1.4; cursor: pointer; }
+.weather-city-selector svg { flex: none; }
+.weather-city-selector select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.weather-city-selector:has(select:focus-visible) { outline: 2px solid var(--workspace-primary, #f4e8be); outline-offset: 2px; border-radius: 4px; }
 .weather-refresh { position: absolute; top: 22px; right: 22px; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid #ffffff12; border-radius: 50%; background: #151d22; color: #e8f0f7; cursor: pointer; transition: transform .3s, background .3s; }
 .weather-refresh:hover { transform: rotate(45deg); background: #303e48; }
 .weather-refresh:focus-visible { outline: 2px solid #90c6ff; outline-offset: 3px; }

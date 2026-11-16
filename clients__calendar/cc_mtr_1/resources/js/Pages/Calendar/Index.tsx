@@ -31,6 +31,7 @@ import PortraitPrintLayout from './PortraitPrintLayout';
 type PrintMode = 'legacy' | 'portrait';
 
 interface CalendarProps extends PageProps {
+    calendarReminders: import('@/Components/CalendarReminders').CalendarReminder[];
     calendarOccurrencesByDate: Record<string, CalendarOccurrence[]>;
     dayTasksByDate: Record<string, DayTaskGroups>;
     month: number;
@@ -398,6 +399,9 @@ export default function CalendarIndex() {
                         dateKey={selectedDate}
                         settings={settings}
                         sections={phaseSections}
+                        reminders={(props.calendarReminders || []).filter(reminder => reminder.remind_at.slice(0, 10) === selectedDate)}
+                        clients={clients}
+                        employees={employees}
                         isSuperAdmin={auth.isSuperAdmin && !isClientPreview}
                         canCreateTasks={canCreateTasks}
                         canManageTaskPhases={canManageTaskPhases}

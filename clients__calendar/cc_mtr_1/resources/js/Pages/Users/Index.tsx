@@ -71,6 +71,7 @@ export default function UsersIndex() {
     }, [showModal, auth.isSuperAdmin]);
 
     const isClientRoleSelected = clientRoleId !== null && form.data.roles.includes(clientRoleId);
+    const isPendingApproval = !!editUser && pendingUsers.some(user => user.id === editUser.id);
 
     const openCreate = () => {
         form.reset();
@@ -317,7 +318,7 @@ export default function UsersIndex() {
                     <div className="modal workspace-user-modal" role="dialog" aria-modal="true" aria-label={editUser ? "Edit account" : "New account"} onClick={e => e.stopPropagation()}>
                         <h3 className="modal-title"><Icon name={editUser ? 'edit' : 'plus'} /> {editUser ? <span data-ui-copy="copy-7247e3094985">{"Edit User"}</span> : <span data-ui-copy="copy-ee30d73dc26d">{"New User"}</span>}</h3>
                         <form onSubmit={handleSubmit}>
-
+                            {isPendingApproval && <p className="batch-task-help" role="note">For a staff account, choose a staff role instead of Client, select the matching attendance employee, then enable Account access. Confirm the identity before linking; names are not matched automatically.</p>}
 
                             <div className="form-group user-avatar-editor">
                                 <div className="sidebar-user-avatar user-avatar-editor-preview">
@@ -350,11 +351,12 @@ export default function UsersIndex() {
                                     <option value="">Not linked</option>
                                     {form.data.attendance_employee_id && !attendanceEmployees.some(employee => employee.employee_id === form.data.attendance_employee_id) && <option value={form.data.attendance_employee_id}>Current link · {form.data.attendance_employee_id}</option>}
                                     {attendanceEmployees.map(employee => {
-                                        const assigned = users.some(user => user.id !== editUser?.id && user.attendance_employee_id === employee.employee_id);
-                                        return <option key={employee.employee_id} value={employee.employee_id} disabled={assigned}>{employee.name} · {employee.employee_id}{assigned ? ' (already linked)' : ''}</option>;
+                                        const assigned = users.find(user => user.id !== editUser?.id && user.attendance_employee_id === employee.employee_id);
+                                        return <option key={employee.employee_id} value={employee.employee_id} disabled={!!assigned}>{employee.name} · {employee.employee_id}{assigned ? ` (linked to ${assigned.name} #${assigned.id})` : ''}</option>;
                                     })}
                                 </select>
-                                <small id="attendance-help" className="batch-task-help">{attendanceState === 'loading' ? 'Loading attendance employees…' : attendanceState === 'error' ? 'Attendance service unavailable. Current link is preserved. Reopen this form to retry.' : 'Connect a Work Timer profile.'}</small>
+                                <small id="attendance-help" className="batch-task-help">{attendanceState === 'loading' ? 'Loading attendance employees…' : attendanceState === 'error' ? 'Attendance service unavailable. Current link is preserved. Reopen this form to retry.' : 'Select the verified employee. To move a link to a new account, first unlink the previous account. Work Timer access depends on the account’s permissions.'}</small>
+                                {isClientRoleSelected && form.data.attendance_employee_id && <p className="form-error">Client accounts cannot be linked to attendance. Choose a staff role or select Not linked.</p>}
                                 {form.errors.attendance_employee_id && <div className="form-error">{form.errors.attendance_employee_id}</div>}
                             </div>}
                             <div className="form-group">

@@ -4,6 +4,8 @@ import { getTaskPhaseStatus, TaskActionType } from '@/lib/taskMode';
 import { Task } from '@/types';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarPhase, CalendarSettings, formatDateNice, getPhaseColor } from './calendarConfig';
+import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
+import { router } from '@inertiajs/react';
 
 const isImageFile = (name: string | null) => /\.(?:png|jpe?g|gif|webp|avif)$/i.test(name || '');
 
@@ -22,6 +24,9 @@ export function DaySheet({
     onEdit,
     onDelete,
     onRevert,
+    reminders,
+    clients,
+    employees,
 }: {
     dateKey: string;
     settings: CalendarSettings;
@@ -37,8 +42,19 @@ export function DaySheet({
     onEdit: (task: Task) => void;
     onDelete: (task: Task) => void;
     onRevert: (value: { task: Task; phase: TaskActionType } | null) => void;
+    reminders: CalendarReminder[];
+    clients: { id: number; name: string }[];
+    employees: { id: number; name: string }[];
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
+    const [addingReminder, setAddingReminder] = useState(false);
+    const [reminderClient, setReminderClient] = useState('');
+    const [reminderUser, setReminderUser] = useState('');
+    const [reminderNote, setReminderNote] = useState('');
+    const [reminderDate, setReminderDate] = useState(dateKey);
+    const [reminderTime, setReminderTime] = useState('');
+    const [reminderError, setReminderError] = useState('');
+    const [savingReminder, setSavingReminder] = useState(false);
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
         dialogRef.current?.querySelector<HTMLButtonElement>('.calendar-day-sheet-close')?.focus();
@@ -66,6 +82,7 @@ export function DaySheet({
                                 + {settings.calendar_add_task_text}
                             </button>
                         )}
+                        {canCreateTasks && <button type="button" className="btn calendar-add-button calendar-add-button-mobile" onClick={() => setAddingReminder(!addingReminder)}>+ Add Reminder</button>}
                         <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close day sheet" data-ui-copy="copy-75f13c390b7b" data-ui-aria-label="copy-5dbb40c2e99c">
                             ×
                         </button>
@@ -73,6 +90,26 @@ export function DaySheet({
                 </div>
 
                 <div className={`calendar-day-sheet-sections${sections.length === 1 ? ' calendar-day-sheet-sections-single' : ''}`}>
+                    {addingReminder && <form className="calendar-reminder-form" onSubmit={event => {
+                        event.preventDefault();
+                        setReminderError(''); setSavingReminder(true);
+                        router.post('/clients-calendar/calendar/reminders', { client_id: reminderClient, user_id: reminderUser, note: reminderNote, date: reminderDate, time: reminderTime }, {
+                            preserveScroll: true,
+                            onSuccess: () => { setAddingReminder(false); setReminderNote(''); setReminderTime(''); },
+                            onError: errors => setReminderError(Object.values(errors)[0] || 'Could not save reminder.'),
+                            onFinish: () => setSavingReminder(false),
+                        });
+                    }}>
+                        <label>Client<select required value={reminderClient} onChange={event => setReminderClient(event.target.value)}><option value="">Select client</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
+                        <label>Employee<select required value={reminderUser} onChange={event => setReminderUser(event.target.value)}><option value="">Select employee</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>
+                        <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
+                        <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
+                        <label>Time<input type="time" required value={reminderTime} onChange={event => setReminderTime(event.target.value)} /></label>
+                        <small>Time zone: Asia/Baghdad. The selected employee receives the reminder.</small>
+                        {reminderError && <p role="alert">{reminderError}</p>}
+                        <button type="submit" className="btn calendar-add-button" disabled={savingReminder}>{savingReminder ? 'Saving…' : 'Schedule Reminder'}</button>
+                    </form>}
+                    <CalendarReminders reminders={reminders} />
                     {sections.map(section => (
                         <DayPhaseSection
                             key={`${dateKey}-${section.phase}`}

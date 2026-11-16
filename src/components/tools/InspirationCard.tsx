@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { InspirationItem } from '../../types';
+import { inspirationThumbnail } from './inspirationThumbnail';
 import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import { 
   ExternalLink, 
@@ -90,13 +91,17 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
 
   return (
     <div className="group flex flex-col w-full">
+      <div className="flex items-center gap-2 mb-2 min-w-0" aria-label={`Uploaded by ${item.author?.name || 'Unknown'}`}>
+        {item.author?.avatar ? <img src={item.author.avatar} alt="" className="w-7 h-7 rounded-full object-cover shrink-0" /> : <span aria-hidden="true" className="w-7 h-7 rounded-full bg-zinc-800 text-zinc-200 flex items-center justify-center text-xs font-bold shrink-0">{(item.author?.name || '?').charAt(0).toUpperCase()}</span>}
+        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 truncate">{item.author?.name || 'Unknown'}</span>
+      </div>
       {/* 1. Main Image Container (Rounded-2xl, minimalist, faithful to reference) */}
       <div 
         onClick={() => onSelect && onSelect(item)}
         className="relative w-full aspect-square rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800/80 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
       >
         <img
-          src={imageUrl}
+          src={inspirationThumbnail(imageUrl)}
           alt={item.title || 'Inspiration'}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
           loading="lazy"
@@ -131,7 +136,6 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
           )}
         </div>
       </div>
-
       {/* 2. Text / Note / Link Box (Exactly matching "Add a note..." in uploaded photo) */}
       <div className="mt-2 w-full">
         {isEditingNote ? (

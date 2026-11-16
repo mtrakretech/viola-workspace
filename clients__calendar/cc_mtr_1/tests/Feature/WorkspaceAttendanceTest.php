@@ -54,7 +54,14 @@ class WorkspaceAttendanceTest extends TestCase
         $manager = User::factory()->create(['is_active' => true]);
         $manager->roles()->attach(Role::firstOrCreate(['slug' => 'manager'], ['name' => 'Manager']));
         $this->actingAs($manager)->getJson('/workspace/attendance/team-today')->assertOk()
-            ->assertJsonPath('items.0.id', $worker->id)->assertJsonPath('items.0.seconds', 7200);
+            ->assertJsonPath('items.0.id', $worker->id)->assertJsonPath('items.0.seconds', 7200)
+            ->assertJsonPath('items.1.id', 'attendance:1')->assertJsonPath('items.1.seconds', 32000)
+            ->assertJsonPath('items.1.estimated', true);
+        $this->actingAs($this->admin())->getJson('/workspace/attendance/team-today')->assertOk()
+            ->assertJsonPath('items.0.id', $worker->id)->assertJsonPath('items.1.id', 'attendance:1');
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-11T12:00:00Z'));
+        $this->getJson('/workspace/attendance/team-today')->assertOk()->assertJsonPath('items.0.seconds', null)
+            ->assertJsonPath('items.1.seconds', null);
     }
 
     private function grantAttendance(User $user): void
@@ -175,5 +182,49 @@ class WorkspaceAttendanceTest extends TestCase
         $permission = \App\Models\Permission::firstOrCreate(['slug' => 'edit-users'], ['name' => 'Edit users', 'group' => 'users']);
         $worker->permissions()->attach($permission);
         $this->actingAs($worker)->putJson('/users/'.$other->id, ['attendance_employee_id' => '1'])->assertForbidden();
+    }
+
+    public function test_approval_links_selected_attendance_without_automatic_matches_or_permission_changes(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($this->fixture())]);
+        $admin = $this->admin();
+        $clientRole = Role::firstOrCreate(['slug' => 'client'], ['name' => 'Client']);
+        $staffRole = Role::firstOrCreate(['slug' => 'designer'], ['name' => 'Designer']);
+        $pending = User::factory()->create(['name' => 'Worker', 'is_active' => false]);
+        $pending->signup_pending = true;
+        $pending->save();
+        $pending->roles()->attach($clientRole);
+        $this->assertNull($pending->fresh()->attendance_employee_id);
+
+        $this->actingAs($admin)->putJson('/users/'.$pending->id, [
+            'is_active' => true, 'roles' => [$staffRole->id], 'attendance_employee_id' => '00000001',
+        ])->assertRedirect();
+        $pending = $pending->fresh();
+        $this->assertTrue($pending->is_active);
+        $this->assertFalse((bool) $pending->signup_pending);
+        $this->assertSame('00000001', $pending->attendance_employee_id);
+        $this->assertFalse($pending->hasPermission('workspace-attendance'));
+
+        $other = User::factory()->create(['is_active' => false]);
+        $other->signup_pending = true;
+        $other->save();
+        $this->putJson('/users/'.$other->id, [
+            'is_active' => true, 'roles' => [$staffRole->id], 'attendance_employee_id' => '00000001',
+        ])->assertUnprocessable()->assertJsonValidationErrors('attendance_employee_id');
+        $this->assertFalse($other->fresh()->is_active);
+        $this->assertTrue((bool) $other->fresh()->signup_pending);
+        $this->assertSame('00000001', $pending->fresh()->attendance_employee_id);
+
+        $this->putJson('/users/'.$other->id, [
+            'is_active' => true, 'roles' => [$staffRole->id], 'attendance_employee_id' => 'missing',
+        ])->assertUnprocessable()->assertJsonValidationErrors('attendance_employee_id');
+        $this->assertFalse($other->fresh()->is_active);
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => Http::response([], 503)]);
+        $this->putJson('/users/'.$other->id, [
+            'is_active' => true, 'roles' => [$staffRole->id], 'attendance_employee_id' => '1',
+        ])->assertUnprocessable()->assertJsonValidationErrors('attendance_employee_id');
+        $this->assertFalse($other->fresh()->is_active);
     }
 }

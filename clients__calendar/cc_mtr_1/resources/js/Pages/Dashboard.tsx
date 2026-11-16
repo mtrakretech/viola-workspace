@@ -15,8 +15,11 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { Bell } from 'lucide-react';
 import DashboardWeather from '@/Components/DashboardWeather';
+import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
 
 interface DashboardProps extends PageProps {
+    calendarReminders: CalendarReminder[];
+    reminderDates: { yesterday: string; today: string; tomorrow: string };
     reminderTaskIds: number[];
     todayTasks: Task[];
     yesterdayTasks: Task[];
@@ -33,7 +36,7 @@ interface DashboardProps extends PageProps {
 }
 
 export default function Dashboard() {
-    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings, reminderTaskIds } = usePage<DashboardProps>().props;
+    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings, reminderTaskIds, calendarReminders = [], reminderDates } = usePage<DashboardProps>().props;
     const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
     useEffect(() => {
         let active = true;
@@ -125,10 +128,11 @@ export default function Dashboard() {
 
 
             <div className="dashboard-columns">
-                <DayColumn reminderTaskIds={reminderTaskIds} title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-a50582d6b402" />
-                <DayColumn reminderTaskIds={reminderTaskIds} title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-919bebf2613d" />
-                <DayColumn reminderTaskIds={reminderTaskIds} title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-89f3f12c9f97" />
+                <DayColumn reminders={calendarReminders.filter(item => item.remind_at.startsWith(reminderDates?.yesterday))} reminderTaskIds={reminderTaskIds} title="Yesterday" tasks={yesterdayTasks} count={stats.total_yesterday} emptyText="No tasks yesterday" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-a50582d6b402" />
+                <DayColumn reminders={calendarReminders.filter(item => item.remind_at.startsWith(reminderDates?.today))} reminderTaskIds={reminderTaskIds} title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-919bebf2613d" />
+                <DayColumn reminders={calendarReminders.filter(item => item.remind_at.startsWith(reminderDates?.tomorrow))} reminderTaskIds={reminderTaskIds} title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-89f3f12c9f97" />
             </div>
+            <CalendarReminders reminders={calendarReminders.filter(item => [reminderDates?.yesterday, reminderDates?.today, reminderDates?.tomorrow].some(day => day && item.remind_at.startsWith(day)))} />
 
             {canManageTaskPhases && showNotesModal && actionTask && actionType && (
                 <div className="modal-backdrop" onClick={closeActionModal}>
@@ -176,6 +180,7 @@ function StatCard({ label, value }: { label: string; value: number }) {
 }
 
 function DayColumn({
+    reminders,
     reminderTaskIds,
     title,
     tasks,
@@ -186,6 +191,7 @@ function DayColumn({
     canManageTaskPhases,
     canShowPrivateTaskDetails,
 }: {
+    reminders: CalendarReminder[];
     reminderTaskIds: number[];
     title: string;
     tasks: Task[];

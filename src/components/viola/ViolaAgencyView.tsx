@@ -148,8 +148,8 @@ function WorkTimerDisplay({ card }: { card: WorkspaceCard }) {
   }, [card.timerRunning, card.timerUpdatedAt]);
   const value = elapsedWorkSeconds(card.timerSeconds, Boolean(card.timerRunning), card.timerUpdatedAt ?? now, now);
   const { progress, overtime } = workTimerProgress(value);
-  const time = formatWorkTimer(value ?? 0);
-  const timerLabel = value === undefined ? time + ' · Attendance unavailable; no recorded time loaded' : time;
+  const time = value === undefined ? '—:—:—' : formatWorkTimer(value);
+  const timerLabel = value === undefined ? card.description : time;
   return <div className="work-timer-layout">
     <div className="work-timer-copy">
       <h3 className="work-timer-title">Work Timer</h3>
@@ -211,7 +211,7 @@ function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
   const CardElement = card.onClick ? 'button' : 'div';
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card relative rounded-2xl ${isDragging ? 'opacity-70 shadow-xl' : ''}`}>
-      <CardElement ref={setActivatorNodeRef} {...attributes} {...listeners} {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })}
+      <CardElement ref={setActivatorNodeRef} {...attributes} {...listeners} {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.id === 'Work Timer' ? 'Work Timer, view team work time' : card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })}
         className={'w-full h-full bg-white dark:bg-[var(--ui-color-33ca933de9,#1a1a1a)] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-colors group flex flex-col justify-between min-h-[140px] shadow-xs ' + (card.onClick ? 'hover:bg-zinc-50 dark:hover:bg-[var(--ui-color-4daa8717e6,#222222)] cursor-pointer' : 'cursor-default')}>
         {card.id === 'Work Timer' ? <WorkTimerDisplay card={card} /> : <>
         <div className="w-10 h-10 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/50 dark:border-[var(--workspace-primary,#f4e8be)]/20 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]"><Icon size={19} /></div>
@@ -219,7 +219,6 @@ function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
           <div className={'flex justify-between gap-2 mt-0.5 ' + (card.id === 'Work Timer' ? 'items-end flex-wrap' : 'items-center')}><p className={'text-[11px] text-zinc-500 dark:text-zinc-400 ' + (card.id === 'Work Timer' ? 'min-w-0 flex-1 basis-36' : 'truncate')} data-ui-label={card.description}>{card.description}</p>{card.count && <span className={card.id === 'Work Timer' ? 'ml-auto shrink-0 text-2xl sm:text-[28px] leading-none font-semibold tabular-nums tracking-tight text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]' : 'text-[10px] font-mono text-zinc-400 shrink-0'}>{card.count}</span>}</div></div>
         </>}
       </CardElement>
-
     </div>
   );
 }
@@ -348,7 +347,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     return () => { active = false; };
   }, []);
   const allCards: WorkspaceCard[] = [
-    ...workspaceCards.filter(card => (card.title !== 'Work Timer' || can('workspace-attendance')) && (!client || card.title !== 'Bio Link')).map(card => ({ ...card, id: card.title })),
+    ...workspaceCards.filter(card => (card.title !== 'Work Timer' || canViewTeamTime || can('workspace-attendance')) && (!client || card.title !== 'Bio Link')).map(card => ({ ...card, id: card.title })),
     ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis' && (tool.id !== 'font-name' || can('workspace-fonts'))).map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
     { id: 'shortcut:portfolio', title: 'Portfolio', description: 'Explore Viola’s work and client brands', icon: LayoutGrid, onClick: () => setActiveModal('portfolio') },
     { id: 'shortcut:services', title: 'Our Services', description: 'Services for your brand', icon: Sparkles, onClick: () => setActiveModal('services') },

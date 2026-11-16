@@ -59,5 +59,22 @@ Artisan::command('workspace:task-reminders', function () {
             \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->delete();
         });
     });
+    \Illuminate\Support\Facades\DB::table('calendar_reminders')->whereNull('delivered_at')->where('remind_at', '<=', now())->orderBy('id')->pluck('id')->each(function ($id) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+            $reminder = \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->lockForUpdate()->first();
+            if (!$reminder || $reminder->delivered_at || \Carbon\Carbon::parse($reminder->remind_at)->isFuture()) return;
+            $recipient = \App\Models\User::find($reminder->user_id);
+            $client = \App\Models\Client::find($reminder->client_id);
+            $now = now();
+            if ($recipient?->is_active && !$recipient->isClient() && $client) {
+                $notice = \Illuminate\Support\Facades\DB::table('workspace_announcements')->insertGetId(['created_by' => $reminder->created_by, 'title' => 'Calendar reminder', 'body' => $client->name.' · '.$reminder->note, 'action_url' => '/clients-calendar/dashboard', 'audience' => 'task-update', 'sound' => 'silent', 'recipient_count' => 1, 'created_at' => $now, 'updated_at' => $now]);
+                \Illuminate\Support\Facades\DB::table('workspace_announcement_recipients')->insert(['announcement_id' => $notice, 'user_id' => $recipient->id, 'delivered_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+                if (\Illuminate\Support\Facades\DB::table('workspace_push_keys')->where('id', 1)->exists()) {
+                    foreach (\Illuminate\Support\Facades\DB::table('workspace_push_subscriptions')->where('user_id', $recipient->id)->pluck('id') as $device) \App\Jobs\DeliverWorkspaceWebPush::dispatch($device, $recipient->id, $notice)->afterCommit();
+                }
+            }
+            \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->update(['delivered_at' => $now, 'updated_at' => $now]);
+        });
+    });
 });
 Schedule::command('workspace:task-reminders')->everyMinute()->withoutOverlapping();
