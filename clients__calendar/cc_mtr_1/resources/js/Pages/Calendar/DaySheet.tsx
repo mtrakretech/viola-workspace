@@ -1,10 +1,12 @@
 import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
 import Icon from '@/Components/Icon';
+import { AlarmClock } from 'lucide-react';
 import { getTaskPhaseStatus, TaskActionType } from '@/lib/taskMode';
 import { Task } from '@/types';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarPhase, CalendarSettings, formatDateNice, getPhaseColor } from './calendarConfig';
 import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
+import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
 import { router } from '@inertiajs/react';
 
 const isImageFile = (name: string | null) => /\.(?:png|jpe?g|gif|webp|avif)$/i.test(name || '');
@@ -43,8 +45,8 @@ export function DaySheet({
     onDelete: (task: Task) => void;
     onRevert: (value: { task: Task; phase: TaskActionType } | null) => void;
     reminders: CalendarReminder[];
-    clients: { id: number; name: string }[];
-    employees: { id: number; name: string }[];
+    clients: { id: number; name: string; main_logo_url?: string | null }[];
+    employees: { id: number; name: string; avatar_url?: string }[];
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
     const [addingReminder, setAddingReminder] = useState(false);
@@ -82,7 +84,7 @@ export function DaySheet({
                                 + {settings.calendar_add_task_text}
                             </button>
                         )}
-                        {canCreateTasks && <button type="button" className="btn calendar-add-button calendar-add-button-mobile" onClick={() => setAddingReminder(!addingReminder)}>+ Add Reminder</button>}
+                        {canCreateTasks && <button type="button" className="btn calendar-add-button calendar-add-button-mobile reminder-add-button" aria-expanded={addingReminder} onClick={() => setAddingReminder(!addingReminder)}><AlarmClock size={15} aria-hidden="true" /> Add Reminder</button>}
                         <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close day sheet" data-ui-copy="copy-75f13c390b7b" data-ui-aria-label="copy-5dbb40c2e99c">
                             ×
                         </button>
@@ -100,16 +102,17 @@ export function DaySheet({
                             onFinish: () => setSavingReminder(false),
                         });
                     }}>
-                        <label>Client<select required value={reminderClient} onChange={event => setReminderClient(event.target.value)}><option value="">Select client</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
-                        <label>Employee<select required value={reminderUser} onChange={event => setReminderUser(event.target.value)}><option value="">Select employee</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>
+                        <div className="reminder-form-heading"><strong>New reminder</strong><span>Choose who and when to remind.</span></div>
+                        <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />
+                        <CalendarPersonPicker label="Employee" value={reminderUser} onChange={setReminderUser} options={[{ id: '', name: 'Select employee' }, ...employees.map(e => ({ id: String(e.id), name: e.name, image: e.avatar_url }))]} />
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
                         <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
                         <label>Time<input type="time" required value={reminderTime} onChange={event => setReminderTime(event.target.value)} /></label>
-                        <small>Time zone: Asia/Baghdad. The selected employee receives the reminder.</small>
+                        <small>Baghdad time · The selected employee will be notified.</small>
                         {reminderError && <p role="alert">{reminderError}</p>}
                         <button type="submit" className="btn calendar-add-button" disabled={savingReminder}>{savingReminder ? 'Saving…' : 'Schedule Reminder'}</button>
                     </form>}
-                    <CalendarReminders reminders={reminders} />
+                    <CalendarReminders reminders={reminders} canDelete />
                     {sections.map(section => (
                         <DayPhaseSection
                             key={`${dateKey}-${section.phase}`}
@@ -313,7 +316,7 @@ export function MobileFilterSheet({
     onApply,
     onClose,
 }: {
-    employees: { id: number; name: string }[];
+    employees: { id: number; name: string; avatar_url?: string }[];
     clientPreviewClients: { id: number; name: string }[];
     filterUserId: string;
     filterClientId: string;

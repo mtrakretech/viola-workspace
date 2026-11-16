@@ -104,8 +104,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-0.5">
-                      <h4 className="font-bold text-xs text-zinc-900 dark:text-white break-words">{n.title}</h4>
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                      <h4 className="min-w-0 flex-1 font-bold text-xs text-zinc-900 dark:text-white break-words">{n.title}</h4>
                       {!isRead && (
                         <span className="w-2 h-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] shrink-0 ring-1 ring-amber-400" />
                       )}

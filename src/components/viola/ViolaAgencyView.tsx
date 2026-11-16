@@ -1,3 +1,4 @@
+import './workspace-tools.css';
 import { TeamWorkTime } from './TeamWorkTime';
 import { workspaceAccess, type WorkspaceAccount } from '../../lib/workspace-access';
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -38,6 +39,7 @@ import {
   LockKeyhole,
   LayoutGrid,
   CalendarPlus,
+  GripVertical,
 } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
@@ -138,27 +140,27 @@ const STUDIO_TOOLS: StudioTool[] = [
 type AttendanceToday = { state: 'ready'; seconds: number; estimated: boolean; date: string; receivedAt: number } | { state: 'unlinked'; date: string } | { state: 'missing'; date: string };
 type WorkspaceCard = { id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void; timerSeconds?: number; timerRunning?: boolean; timerUpdatedAt?: number };
 
-function WorkTimerDisplay({ card }: { card: WorkspaceCard }) {
+function WorkTimerTile({ card }: { card: WorkspaceCard }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    if (!card.timerRunning) return;
     setNow(Date.now());
+    if (!card.timerRunning) return;
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, [card.timerRunning, card.timerUpdatedAt]);
-  const value = elapsedWorkSeconds(card.timerSeconds, Boolean(card.timerRunning), card.timerUpdatedAt ?? now, now);
-  const { progress, overtime } = workTimerProgress(value);
-  const time = value === undefined ? '—:—:—' : formatWorkTimer(value);
-  const timerLabel = value === undefined ? card.description : time;
-  return <div className="work-timer-layout">
-    <div className="work-timer-copy">
-      <h3 className="work-timer-title">Work Timer</h3>
-      <span className="work-timer-value" aria-label={timerLabel} title={timerLabel}>{time}</span>
+  const seconds = elapsedWorkSeconds(card.timerSeconds, Boolean(card.timerRunning), card.timerUpdatedAt ?? now, now);
+  const { progress, overtime } = workTimerProgress(seconds);
+  const time = seconds === undefined ? '—:—:—' : formatWorkTimer(seconds);
+  return <div className="tool-timer" data-running={Boolean(card.timerRunning)} data-overtime={overtime} title={card.description}>
+    <div className="tool-timer-dial">
+      <svg viewBox="0 0 120 120" role="progressbar" aria-label="8-hour workday" aria-valuemin={0} aria-valuemax={8} aria-valuenow={seconds === undefined ? undefined : progress * 8} aria-valuetext={seconds === undefined ? card.description : time}>
+        <circle className="tool-timer-track" cx="60" cy="60" r="46" />
+        <circle className="tool-timer-progress" cx="60" cy="60" r="46" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - progress)} />
+      </svg>
+      <TimerIcon className="tool-timer-symbol" aria-hidden="true" />
     </div>
-    <div className="work-timer-dial" data-overtime={overtime}>
-      <svg viewBox="0 0 120 120" role="progressbar" aria-label="8-hour workday" aria-valuemin={0} aria-valuemax={8} aria-valuenow={progress * 8} aria-valuetext={value === undefined ? 'Attendance unavailable' : formatWorkTimer(value) + (overtime ? ' · overtime' : '')}><circle className="work-timer-track" cx="60" cy="60" r="46" /><circle className="work-timer-arc" cx="60" cy="60" r="46" pathLength="100" strokeDasharray="100 100" strokeDashoffset={100 * (1 - progress)} style={{ opacity: progress === 0 ? 0 : 1 }} /></svg>
-      <span className="work-timer-pause"><TimerIcon size={26} aria-hidden="true" /></span>
-    </div>
+    <span className="tool-timer-value" aria-label={`Work time ${seconds === undefined ? 'unavailable' : time}`}>{time}</span>
+    <h3 className="tool-directory-name">Work Timer</h3>
   </div>;
 }
 
@@ -205,22 +207,26 @@ function OverTaskImage({ file, onRemove }: { file: File; onRemove: () => void })
   return <div className="over-task-image"><img src={url} alt="Selected over task" /><button type="button" onClick={onRemove} aria-label="Remove image">×</button></div>;
 }
 
+type ToolCategory = 'daily' | 'creative' | 'agency';
+function toolCategory(id: string): ToolCategory {
+  if (['Inspiration', 'tool:font-name', 'tool:logo-branding-brief', 'tool:social-media-brief', 'tool:brand-presentation'].includes(id)) return 'creative';
+  if (id.startsWith('shortcut:') && id !== 'shortcut:over-task' || ['Bio Link', 'tool:google-maps-review'].includes(id)) return 'agency';
+  return 'daily';
+}
 function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   const Icon = card.icon;
   const CardElement = card.onClick ? 'button' : 'div';
-  return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card relative rounded-2xl ${isDragging ? 'opacity-70 shadow-xl' : ''}`}>
-      <CardElement ref={setActivatorNodeRef} {...attributes} {...listeners} {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.id === 'Work Timer' ? 'Work Timer, view team work time' : card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })}
-        className={'w-full h-full bg-white dark:bg-[var(--ui-color-33ca933de9,#1a1a1a)] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-left transition-colors group flex flex-col justify-between min-h-[140px] shadow-xs ' + (card.onClick ? 'hover:bg-zinc-50 dark:hover:bg-[var(--ui-color-4daa8717e6,#222222)] cursor-pointer' : 'cursor-default')}>
-        {card.id === 'Work Timer' ? <WorkTimerDisplay card={card} /> : <>
-        <div className="w-10 h-10 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/50 dark:border-[var(--workspace-primary,#f4e8be)]/20 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]"><Icon size={19} /></div>
-        <div className="w-full"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-label={card.title}>{card.title}</h3>{card.onClick && <ChevronRight size={15} className="text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors shrink-0" />}</div>
-          <div className={'flex justify-between gap-2 mt-0.5 ' + (card.id === 'Work Timer' ? 'items-end flex-wrap' : 'items-center')}><p className={'text-[11px] text-zinc-500 dark:text-zinc-400 ' + (card.id === 'Work Timer' ? 'min-w-0 flex-1 basis-36' : 'truncate')} data-ui-label={card.description}>{card.description}</p>{card.count && <span className={card.id === 'Work Timer' ? 'ml-auto shrink-0 text-2xl sm:text-[28px] leading-none font-semibold tabular-nums tracking-tight text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]' : 'text-[10px] font-mono text-zinc-400 shrink-0'}>{card.count}</span>}</div></div>
-        </>}
-      </CardElement>
-    </div>
-  );
+  const category = toolCategory(card.id);
+  return <div ref={setNodeRef} data-category={category} data-tool={card.id} data-locked={card.count === 'Locked'} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card tool-directory-card ${isDragging ? 'is-dragging' : ''}`}>
+    <CardElement {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.id === 'Work Timer' ? 'Work Timer, view team work time' : card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })} className="tool-directory-open">
+      {card.id === 'Work Timer' ? <WorkTimerTile card={card} /> : <>
+        <span className="tool-directory-icon"><Icon size={26} aria-hidden="true" /></span>
+        <h3 className="tool-directory-name" data-ui-label={card.title}>{card.title}</h3>
+      </>}
+    </CardElement>
+    <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" className="tool-directory-drag" aria-label={`Reorder ${card.title}`} title="Drag to reorder"><GripVertical size={15} /></button>
+  </div>;
 }
 
 export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
@@ -312,6 +318,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     window.addEventListener('focus', refresh);
     return () => { active = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh); };
   }, [account?.id, canViewAttendance]);
+  const todayBaghdad = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const currentAttendance = attendance?.date === todayBaghdad ? attendance : null;
   const attendanceDescription = attendanceError ? 'Attendance unavailable · retrying' : !attendance ? 'Loading attendance…' : attendance.state === 'unlinked' ? 'Ask an admin to link your attendance' : attendance.state === 'missing' ? 'Employee not found · contact admin' : attendance.estimated ? 'Today · excluding breaks · estimated' : 'Today · excluding breaks';
 
   // Job application toast
@@ -322,7 +330,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
-    { title: 'Work Timer', onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: !attendanceError && attendance?.state === 'ready' && attendance.estimated, timerUpdatedAt: attendance?.state === 'ready' ? attendance.receivedAt : undefined, timerSeconds: attendance?.state === 'ready' ? attendance.seconds : undefined, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Device sync may lag about 10 minutes. Open shifts are estimates, not proof of presence.', icon: TimerIcon },
+    { title: 'Work Timer', onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: !attendanceError && currentAttendance?.state === 'ready' && currentAttendance.estimated, timerUpdatedAt: currentAttendance?.state === 'ready' ? currentAttendance.receivedAt : undefined, timerSeconds: currentAttendance?.state === 'ready' ? currentAttendance.seconds : attendance && attendance.date !== todayBaghdad && !attendanceError ? 0 : undefined, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Device sync may lag about 10 minutes. Open shifts are estimates, not proof of presence.', icon: TimerIcon },
   ];
   const [cardOrder, setCardOrder] = useState<string[]>([]);
   const [orderReady, setOrderReady] = useState(false);
@@ -450,11 +458,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {showTeamTime && canViewTeamTime && <TeamWorkTime onClose={() => setShowTeamTime(false)} />}
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
-        <section aria-label="Workspace" className="space-y-3" data-ui-aria-label="copy-66ded8295b52">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <h2 className="text-base font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-f606742f863e">Workspace</h2>
-
-          </div>
+        <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
           {lockedTool && <div role="status" className="rounded-xl border border-white/10 p-3 text-sm">{lockedTool} is restricted. Ask your admin for access. <button type="button" className="ml-2 underline" onClick={() => setLockedTool('')}>Dismiss</button></div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
           {!orderReady && !orderError && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-c056f89f0a61">Loading workspace tools…</p>}

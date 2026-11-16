@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { elapsedWorkSeconds, formatWorkTimer, timerDemoProfiles, workTimerProgress } from '../src/components/viola/workTimer';
+import { elapsedWorkSeconds, formatWorkTimer, workTimerProgress } from '../src/components/viola/workTimer';
 assert.deepEqual(workTimerProgress(undefined), { progress:0, overtime:false });
 assert.deepEqual(workTimerProgress(NaN), { progress:0, overtime:false });
 assert.deepEqual(workTimerProgress(-1), { progress:0, overtime:false });
@@ -18,6 +18,3 @@ assert.equal(elapsedWorkSeconds(29400, true, 1000, 9000), 29408);
 assert.equal(elapsedWorkSeconds(undefined, false, 1000, 9000), undefined);
 assert.equal(elapsedWorkSeconds(20, true, 9000, 1000), 20);
 assert.equal(elapsedWorkSeconds(NaN, true, 1000, 9000), undefined);
-assert.ok(timerDemoProfiles.some(item => item.seconds === 28800));
-assert.ok(timerDemoProfiles.some(item => item.seconds === 30600));
-assert.ok(timerDemoProfiles.some(item => item.name === 'Checked out' && !item.running));

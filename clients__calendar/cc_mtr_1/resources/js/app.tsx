@@ -30,7 +30,7 @@ createInertiaApp({
             pages,
         ),
     async setup({ el, App, props }) {
-        await Promise.all([400, 600, 700, 800, 900].map(weight => document.fonts.load(`${weight} 16px "Viola Eng"`)));
+        void Promise.all([400, 600, 700, 800, 900].map(weight => document.fonts.load(`${weight} 16px "Viola Eng"`))).catch(() => {});
         const root = createRoot(el);
 
         root.render(<App {...props} />);

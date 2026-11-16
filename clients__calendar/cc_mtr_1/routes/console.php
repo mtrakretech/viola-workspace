@@ -42,6 +42,7 @@ Artisan::command('logos:display', function () {
 })->purpose('Generate small display logos without modifying original uploads');
 
 Artisan::command('workspace:task-reminders', function () {
+    \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('delivered_at', '<=', now()->subMinutes(5))->delete();
     \Illuminate\Support\Facades\DB::table('task_reminders')->where('remind_at', '<=', now())->orderBy('id')->pluck('id')->each(function ($id) {
         \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
             $reminder = \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->lockForUpdate()->first();
@@ -49,12 +50,7 @@ Artisan::command('workspace:task-reminders', function () {
             $user = \App\Models\User::find($reminder->user_id);
             $task = $user?->scopeWorkspaceTasks(\App\Models\Task::query(), includeProductionOverview: true)->with('client')->find($reminder->task_id);
             if ($user && $user->is_active && $task) {
-                $now = now();
-                $notice = \Illuminate\Support\Facades\DB::table('workspace_announcements')->insertGetId(['created_by' => $user->id, 'title' => 'Task reminder', 'body' => 'Reminder: '.($task->client?->name ?? 'Your task'), 'action_url' => '/clients-calendar/dashboard', 'audience' => 'task-update', 'sound' => 'silent', 'recipient_count' => 1, 'created_at' => $now, 'updated_at' => $now]);
-                \Illuminate\Support\Facades\DB::table('workspace_announcement_recipients')->insert(['announcement_id' => $notice, 'user_id' => $user->id, 'delivered_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
-                if (\Illuminate\Support\Facades\DB::table('workspace_push_keys')->where('id', 1)->exists()) {
-                    foreach (\Illuminate\Support\Facades\DB::table('workspace_push_subscriptions')->where('user_id', $user->id)->pluck('id') as $device) \App\Jobs\DeliverWorkspaceWebPush::dispatch($device, $user->id, $notice)->afterCommit();
-                }
+                \App\Support\ReminderDelivery::send($user->id, $user->id, $task->client?->name ?? $task->external_name ?? 'Your task', $task->notes ?? '', $user->name, $reminder->remind_at);
             }
             \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->delete();
         });
@@ -67,14 +63,10 @@ Artisan::command('workspace:task-reminders', function () {
             $client = \App\Models\Client::find($reminder->client_id);
             $now = now();
             if ($recipient?->is_active && !$recipient->isClient() && $client) {
-                $notice = \Illuminate\Support\Facades\DB::table('workspace_announcements')->insertGetId(['created_by' => $reminder->created_by, 'title' => 'Calendar reminder', 'body' => $client->name.' · '.$reminder->note, 'action_url' => '/clients-calendar/dashboard', 'audience' => 'task-update', 'sound' => 'silent', 'recipient_count' => 1, 'created_at' => $now, 'updated_at' => $now]);
-                \Illuminate\Support\Facades\DB::table('workspace_announcement_recipients')->insert(['announcement_id' => $notice, 'user_id' => $recipient->id, 'delivered_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
-                if (\Illuminate\Support\Facades\DB::table('workspace_push_keys')->where('id', 1)->exists()) {
-                    foreach (\Illuminate\Support\Facades\DB::table('workspace_push_subscriptions')->where('user_id', $recipient->id)->pluck('id') as $device) \App\Jobs\DeliverWorkspaceWebPush::dispatch($device, $recipient->id, $notice)->afterCommit();
-                }
+                \App\Support\ReminderDelivery::send($reminder->created_by, $recipient->id, $client->name, $reminder->note, $recipient->name, $reminder->remind_at);
             }
             \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->update(['delivered_at' => $now, 'updated_at' => $now]);
         });
     });
 });
-Schedule::command('workspace:task-reminders')->everyMinute()->withoutOverlapping();
+Schedule::command('workspace:task-reminders')->everySecond()->withoutOverlapping();

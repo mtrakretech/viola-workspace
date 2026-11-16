@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Support;
+
+use App\Jobs\DeliverWorkspaceWebPush;
+use App\Models\Setting;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+class ReminderDelivery
+{
+    // Called inside the reminder row's delivery transaction. Push must wait for commit.
+    public static function send(int $creator, int $recipient, string $client, string $note, string $employee, string $remindAt): void
+    {
+        $now = now();
+        $scheduled = Carbon::parse($remindAt, config('app.timezone'))->setTimezone('Asia/Baghdad');
+        $placeholders = [
+            '{client}' => $client, '{note}' => $note, '{employee}' => $employee,
+            '{date}' => $scheduled->format('Y-m-d'), '{time}' => $scheduled->format('H:i'),
+        ];
+        $sound = Setting::get('reminder_notification_sound', 'chime');
+        $notice = DB::table('workspace_announcements')->insertGetId([
+            'created_by' => $creator,
+            'title' => strtr(Setting::get('reminder_notification_title', 'Calendar reminder'), $placeholders),
+            'body' => strtr(Setting::get('reminder_notification_message', '{client} · {note}'), $placeholders),
+            'action_url' => route('dashboard', [], false),
+            'audience' => 'task-update',
+            'sound' => in_array($sound, ['chime', 'bell', 'ping', 'silent'], true) ? $sound : 'chime',
+            'recipient_count' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('workspace_announcement_recipients')->insert([
+            'announcement_id' => $notice, 'user_id' => $recipient,
+            'delivered_at' => $now, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        if (filter_var(Setting::get('reminder_notification_push', '1'), FILTER_VALIDATE_BOOLEAN)
+            && DB::table('workspace_push_keys')->where('id', 1)->exists()) {
+            foreach (DB::table('workspace_push_subscriptions')->where('user_id', $recipient)->pluck('id') as $device) {
+                DeliverWorkspaceWebPush::dispatch($device, $recipient, $notice)->afterCommit();
+            }
+        }
+    }
+}

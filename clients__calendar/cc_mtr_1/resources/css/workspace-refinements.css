@@ -1715,3 +1715,151 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
 .workspace-dashboard .task-reminder-form input { min-width:0; width:100%; max-width:100%; padding:8px 5px; font-size:11px; }
 .workspace-dashboard .task-reminder-copy { font-size:12px; }
 .workspace-dashboard .task-reminder-form .btn { font-size:12px; }
+.workspace-dashboard .task-reminder-button,
+.workspace-dashboard .task-reminder-button.is-active { color: #151515; background: #f1aaaa; border-color: #d87979; }
+.workspace-dashboard .task-reminder-button:hover { background: #f6bcbc; }
+.workspace-dashboard .task-reminder-button svg { color: #151515; }
+.workspace-dashboard .reminders-count { color: #f1aaaa; background: #d86a6a1c; border-color: #d86a6a55; }
+.workspace-dashboard .weather-city-selector:has(select:focus-visible) { outline: none; }
+.workspace-dashboard .weather-city-selector:has(select:focus-visible) span { text-decoration: underline; text-underline-offset: 3px; }
+.workspace-dashboard .task-reminder-button,
+.workspace-dashboard .task-reminder-button.is-active { background: #343438; border-color: #ffffff20; color: #f07171; }
+.workspace-dashboard .task-reminder-button:hover { background: #47474c; }
+.workspace-dashboard .task-reminder-button svg { color: #f07171; }
+.calendar-day-sheet .calendar-reminders { background: #151515; border-color: #303030; }
+.calendar-day-sheet .reminder-client-card, .calendar-day-sheet .reminder-details-card, .calendar-day-sheet .reminder-employee { background: #1c1c1c; border-color: #303030; }
+.calendar-reminders .reminders-count, .workspace-dashboard .reminders-count { color: #ffd1d1; border-color: #dc737355; background: linear-gradient(145deg, #8a42464a, #46282a70); }
+.workspace-dashboard .task-reminder-panel.is-open .task-reminder-form { padding: 16px; gap: 12px; border: 1px solid #e4828240; border-radius: 16px; background: linear-gradient(145deg, #251c1d, #1b1a1a); }
+.workspace-dashboard .task-reminder-heading { display: flex; align-items: center; gap: 8px; color: #f2dada; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.workspace-dashboard .task-reminder-heading svg { color: #f07171; }
+.workspace-dashboard .task-reminder-copy { margin: 0; color: #a9a3a3; font-size: 11px; }
+.workspace-dashboard .task-reminder-form label { color: #c8bcbc; }
+.workspace-dashboard .task-reminder-form input { min-height: 42px; padding: 8px; background: #252222; border-color: #ffffff20; }
+.workspace-dashboard .task-reminder-form input:focus-visible { outline-color: #ef9696; }
+.workspace-dashboard .task-reminder-form .btn { min-height: 40px; border: 1px solid #db777755; border-radius: 10px; background: #63383b; color: #fff0f0; }
+.workspace-dashboard .task-reminder-form .btn:hover { background: #794447; }
+.workspace-dashboard .dashboard-task-notes { background: #202020 !important; border-color: #343434 !important; color: #bcbcbc !important; }
+
+
+
+.workspace-dashboard .task-card::before { top: 12px; bottom: 12px; left: 1px; border-radius: 3px; pointer-events: none; }
+.workspace-dashboard .task-reminder-button.is-active { background: #bd4249; border-color: #df7077; color: #fff; }
+.workspace-dashboard .task-reminder-button.is-active svg { color: #fff; }
+.workspace-dashboard .client-primary-logo { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+.workspace-dashboard .client-primary-logo-image { background: transparent; border: 0; border-radius: 0; object-fit: contain; }
+.weather-city-selector select { color-scheme: dark; }
+.weather-city-selector option { background: #242424; color: #eee; }
+
+/* Stretch all three reminder tiles to the same row height. */
+.calendar-reminder { align-items: stretch; }
+.calendar-reminder > .reminder-client-card,
+.calendar-reminder > .reminder-details-card,
+.calendar-reminder > .reminder-employee { align-self: stretch; height: auto; min-width: 0; box-sizing: border-box; }
+.reminder-details-card .reminder-body { min-width: 0; }
+.reminder-details-card .reminder-body > span { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+    .calendar-reminders { padding: 14px; }
+    .calendar-reminder { grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px; }
+    .calendar-reminder > .reminder-client-card,
+    .calendar-reminder > .reminder-details-card,
+    .calendar-reminder > .reminder-employee { min-height: 94px; border-radius: 11px; }
+    .calendar-reminder .reminder-square { width: 36px; height: 36px; }
+    .calendar-reminder .reminder-details-card { display: grid; align-content: center; gap: 8px; padding: 10px; }
+    .calendar-reminder .reminder-body { gap: 4px; }
+    .calendar-reminder .reminder-body strong { font-size: 12px; line-height: 1.4; }
+    .calendar-reminder .reminder-body > span { font-size: 11px; line-height: 1.4; }
+    .calendar-reminder .reminder-when { gap: 5px 10px; font-size: 10px; }
+    .calendar-reminder .reminder-when strong { font-size: 10px; }
+    .calendar-reminder .reminder-when svg { width: 12px; height: 12px; }
+}
+@media (max-width: 360px) {
+    .calendar-reminder { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 5px; }
+    .calendar-reminder .reminder-square { width: 29px; height: 29px; }
+    .calendar-reminder .reminder-details-card { padding: 8px; }
+}
+
+@media (max-width: 600px) {
+    .calendar-reminder .reminder-details-card { grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
+    .calendar-reminder .reminder-body { width: 100%; }
+    .calendar-reminder .reminder-body > span { display: none; }
+    .calendar-reminder .reminder-body strong { display: block; width: 100%; overflow-wrap: anywhere; }
+    .calendar-reminder .reminder-when { grid-column: 1; grid-row: auto; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; width: 100%; margin: 0; gap: 6px 10px; }
+}
+
+.workspace-dashboard .task-reminder-button.is-active svg {
+    transform-origin: 50% 65%;
+    animation: active-reminder-ring 2.8s ease-in-out infinite;
+}
+@keyframes active-reminder-ring {
+    0%, 30%, 100% { transform: rotate(0); }
+    5%, 15%, 25% { transform: rotate(14deg); }
+    10%, 20% { transform: rotate(-14deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .workspace-dashboard .task-reminder-button.is-active svg { animation: none; }
+}
+
+.workspace-dashboard .task-reminder-button.is-active { animation: active-reminder-pulse 1.6s ease-out infinite; }
+.workspace-dashboard .task-reminder-button.is-active svg { animation: active-reminder-ring 1.6s ease-in-out infinite; }
+@keyframes active-reminder-ring {
+    0%, 55%, 100% { transform: rotate(0) scale(1); }
+    8% { transform: rotate(-18deg) scale(1.12); }
+    16% { transform: rotate(18deg) scale(1.12); }
+    24% { transform: rotate(-14deg) scale(1.08); }
+    32% { transform: rotate(14deg) scale(1.08); }
+    40% { transform: rotate(-7deg) scale(1.04); }
+    48% { transform: rotate(7deg) scale(1.02); }
+}
+@keyframes active-reminder-pulse {
+    0% { box-shadow: 0 0 0 0 #df70774d; }
+    65%, 100% { box-shadow: 0 0 0 7px #df707700; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .workspace-dashboard .task-reminder-button.is-active,
+    .workspace-dashboard .task-reminder-button.is-active svg { animation: none; }
+}
+
+.workspace-dashboard .task-reminder-button:not(.is-active) { background: #343438; border-color: #ffffff20; color: #a8a8ae; }
+.workspace-dashboard .task-reminder-button:not(.is-active) svg { color: #a8a8ae; }
+.workspace-dashboard .task-reminder-button:not(.is-active):hover { background: #47474c; }
+.reminder-details-card { position: relative; padding-right: 34px; }
+.reminder-delete { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #cc8585; cursor: pointer; }
+.reminder-delete:hover { background: #f0717120; color: #ffaaaa; }
+.calendar-reminder-form > .calendar-person-picker { min-width: 0; width: 100%; }
+.calendar-reminder-form .calendar-person-trigger { width: 100%; min-height: 44px; }
+.calendar-reminder-form .calendar-person-options { max-height: 220px; overflow-y: auto; z-index: 20; }
+.calendar-reminder-form .calendar-employee-picker img { border-radius: 50%; }
+@media(max-width:600px) { .calendar-reminder .reminder-details-card { padding-right: 26px; } }
+
+/* Compact, centered print choices; preserve comfortable phone gutters. */
+.print-choice-modal { width: min(100% - 32px, 680px); max-width: 680px; padding: clamp(18px, 3vw, 28px); border: 1px solid #ffffff20; border-radius: 22px; background: linear-gradient(145deg, #1d1d1ff2, #141416f5); box-shadow: 0 24px 80px #0009, inset 0 1px #ffffff0c; -webkit-backdrop-filter: blur(18px) saturate(125%); backdrop-filter: blur(18px) saturate(125%); }
+.print-choice-modal .modal-title { margin-bottom: 8px; font-size: 18px; }
+.print-choice-copy { margin-bottom: 18px; font-size: 12px; }
+.print-choice-grid { gap: 10px; }
+.print-choice-card { min-height: 124px; padding: 14px; border-radius: 14px; background: #ffffff08; }
+.print-choice-title { font-size: 14px; }
+.print-choice-text { font-size: 12px; }
+.calendar-reminder-form .calendar-person-options { border: 1px solid #ffffff26; background: linear-gradient(135deg,#ffffff18,#ffffff08),rgba(20,19,23,.78); -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%); box-shadow: inset 0 1px #ffffff18,0 20px 50px #0008; }
+@media(max-width:600px) {
+ .print-choice-modal { width: calc(100% - 36px); max-height: calc(100dvh - 100px); overflow-y: auto; margin-inline: auto; padding: 18px; border-radius: 18px; }
+ .print-choice-grid { grid-template-columns: minmax(0, 1fr); }
+ .print-choice-card { min-height: 96px; }
+}
+.print-choice-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.print-choice-header .modal-title { margin: 0; }
+.print-choice-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid #ffffff16; border-radius: 11px; background: #ffffff08; color: #bdbdc2; cursor: pointer; transition: color 150ms ease, background 150ms ease; }
+.print-choice-close:hover { color: #fff; background: #ffffff14; }
+.print-choice-icon { width: 40px; height: 40px; color: var(--color-text-gold); }
+.print-choice-icon svg { width: 19px; height: 19px; }
+.print-choice-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.print-choice-header .modal-title { margin: 0; }
+.print-choice-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid #ffffff16; border-radius: 11px; background: #ffffff08; color: #bdbdc2; cursor: pointer; transition: color 150ms ease, background 150ms ease; }
+.print-choice-close:hover { color: #fff; background: #ffffff14; }
+.print-choice-icon { width: 40px; height: 40px; color: var(--color-text-gold); }
+.print-choice-icon svg { width: 19px; height: 19px; }
+.print-choice-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.print-choice-header .modal-title { margin: 0; }
+.print-choice-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid #ffffff16; border-radius: 11px; background: #ffffff08; color: #bdbdc2; cursor: pointer; transition: color 150ms ease, background 150ms ease; }
+.print-choice-close:hover { color: #fff; background: #ffffff14; }
+.print-choice-icon { width: 40px; height: 40px; color: var(--color-text-gold); }
+.print-choice-icon svg { width: 19px; height: 19px; }

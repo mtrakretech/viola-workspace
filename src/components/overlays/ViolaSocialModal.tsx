@@ -43,7 +43,7 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
 
   return (
     <div data-appearance-shell="social" className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md p-6 relative overflow-hidden shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
+      <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[calc(100dvh-2rem)] p-6 relative overflow-y-auto shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
         {/* Glow ambient circles */}
         <div className="absolute -top-16 -right-16 w-48 h-48 bg-amber-500/10 dark:bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-[var(--workspace-primary,#f4e8be)]/10 dark:bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
@@ -99,9 +99,9 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
                     <Icon size={18} />
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <h4 className="font-bold text-xs text-zinc-900 dark:text-white truncate">{s.name}</h4>
-                      <span className="font-mono text-[10px] text-zinc-500 font-bold">{s.handle}</span>
+                      <span className="min-w-0 break-words font-mono text-[10px] text-zinc-500 font-bold">{s.handle}</span>
                     </div>
                     <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{s.desc}</p>
                   </div>

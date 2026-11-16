@@ -9,6 +9,11 @@ type Campaign = { id: string | number; title: string; message?: string; body?: s
 const audienceLabels: Record<Audience, string> = { everyone: 'All workspace users', employees: 'Employees', clients: 'Clients' };
 
 export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
+  const [reminderSettings, setReminderSettings] = useState({ title: 'Calendar reminder', message: '{client} · {note}', sound: 'chime', push: true });
+  const [reminderSettingsReady, setReminderSettingsReady] = useState(false);
+  const [reminderStatus, setReminderStatus] = useState('');
+  const [savingReminderSettings, setSavingReminderSettings] = useState(false);
+  useEffect(() => { let active = true; workspaceRequest('notifications/reminder-settings').then(data => { if (active) { setReminderSettings(data); setReminderSettingsReady(true); } }).catch(error => { if (active) setReminderStatus(error.message); }); return () => { active = false; }; }, []);
   const [audience, setAudience] = useState<Audience>('everyone');
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
@@ -99,6 +104,19 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
         <div className="mt-2 text-2xl font-semibold">{item.value}</div><p className="mt-1 text-[11px] text-zinc-500">{item.detail}</p>
       </section>)}
     </div>
+
+    <section className="rounded-2xl border border-rose-300/20 bg-rose-300/5 p-5 space-y-4">
+      <div><h2 className="font-semibold">Reminder notifications</h2><p className="mt-1 text-xs text-zinc-400">Configure what the assigned user receives. Inbox delivery is always enabled. Device alerts require each device’s permission.</p></div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label className="text-xs space-y-2">Notification title<input className="block w-full rounded-xl border border-white/15 bg-transparent p-3" maxLength={120} value={reminderSettings.title} onChange={e => setReminderSettings(s => ({ ...s, title: e.target.value }))} /></label>
+        <label className="text-xs space-y-2">Sound<select className="block w-full rounded-xl border border-white/15 bg-zinc-900 p-3" value={reminderSettings.sound} onChange={e => setReminderSettings(s => ({ ...s, sound: e.target.value }))}>{Object.entries(notificationSounds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      </div>
+      <label className="block text-xs space-y-2">Message template<textarea className="block w-full rounded-xl border border-white/15 bg-transparent p-3" maxLength={1000} rows={2} value={reminderSettings.message} onChange={e => setReminderSettings(s => ({ ...s, message: e.target.value }))} /></label>
+      <p className="text-xs text-zinc-400">Available fields: {'{client}, {note}, {employee}, {date}, {time}'}. Reminders disappear five minutes after delivery.</p>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reminderSettings.push} onChange={e => setReminderSettings(s => ({ ...s, push: e.target.checked }))} /> Send to all subscribed devices belonging to the assigned user</label>
+      <button type="button" disabled={!reminderSettingsReady || savingReminderSettings} className="rounded-xl bg-rose-200 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50" onClick={async () => { setSavingReminderSettings(true); setReminderStatus(''); try { setReminderSettings(await workspaceRequest('notifications/reminder-settings', reminderSettings)); setReminderStatus('Reminder settings saved.'); } catch (error) { setReminderStatus(error instanceof Error ? error.message : 'Could not save settings.'); } finally { setSavingReminderSettings(false); } }}>{savingReminderSettings ? 'Saving…' : 'Save reminder settings'}</button>
+      {reminderStatus && <p role="status" className="text-xs text-zinc-300">{reminderStatus}</p>}
+    </section>
 
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,.7fr)] gap-5">
       <section className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-5 sm:p-6">

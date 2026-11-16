@@ -11,6 +11,28 @@ use Illuminate\Support\Facades\DB;
 
 class WorkspaceAnnouncementController extends Controller
 {
+    public function reminderSettings(Request $request)
+    {
+        abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(), 403);
+        if ($request->isMethod('post')) {
+            $data = $request->validate([
+                'title' => ['required', 'string', 'max:120'],
+                'message' => ['required', 'string', 'max:1000'],
+                'sound' => ['required', 'in:chime,bell,ping,silent'],
+                'push' => ['required', 'boolean'],
+            ]);
+            foreach ($data as $key => $value) {
+                \App\Models\Setting::set('reminder_notification_'.$key, $key === 'push' ? ($value ? '1' : '0') : trim($value));
+            }
+        }
+        return response()->json([
+            'title' => \App\Models\Setting::get('reminder_notification_title', 'Calendar reminder'),
+            'message' => \App\Models\Setting::get('reminder_notification_message', '{client} · {note}'),
+            'sound' => \App\Models\Setting::get('reminder_notification_sound', 'chime'),
+            'push' => \App\Models\Setting::get('reminder_notification_push', '1') === '1',
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function campaigns(Request $request)
     {
         abort_unless($request->user()->isSuperAdmin(), 403);

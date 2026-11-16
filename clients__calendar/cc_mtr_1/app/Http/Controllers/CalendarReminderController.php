@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Client;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -30,20 +31,39 @@ class CalendarReminderController extends Controller
         return back();
     }
 
+    public function destroy(Request $request, int $reminder)
+    {
+        DB::transaction(function () use ($request, $reminder) {
+            $row = DB::table('calendar_reminders')->where('id', $reminder)->lockForUpdate()->first();
+            abort_unless($row, 404);
+            $user = $request->user();
+            abort_unless($user->is_active && !$user->isClient() && ($user->isSuperAdmin() || $row->created_by == $user->id || $row->user_id == $user->id), 403);
+            DB::table('calendar_reminders')->where('id', $reminder)->delete();
+        });
+        return back();
+    }
+
     public static function visible(User $user, Carbon $start, Carbon $end)
     {
-        if ($user->isClient()) return collect();
-        return DB::table('calendar_reminders as reminders')
+        if (!$user->is_active || $user->isClient()) return collect();
+        $reminders = DB::table('calendar_reminders as reminders')
             ->join('users', 'users.id', '=', 'reminders.user_id')
             ->join('clients', 'clients.id', '=', 'reminders.client_id')
             ->whereBetween('reminders.remind_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
             ->when(!$user->isSuperAdmin(), fn ($query) => $query->where(fn ($q) => $q->where('reminders.user_id', $user->id)->orWhere('reminders.created_by', $user->id)))
+            ->where(fn ($q) => $q->whereNull('reminders.delivered_at')->orWhere('reminders.delivered_at', '>', now()->subMinutes(5)))
             ->orderBy('reminders.remind_at')
-            ->get(['reminders.id', 'reminders.note', 'reminders.remind_at', 'reminders.user_id', 'reminders.client_id', 'users.name as employee', 'clients.name as client'])
-            ->map(function ($row) {
-                $row->client_logo = \App\Models\Client::find($row->client_id)?->main_logo_url;
-                $row->employee_avatar = User::find($row->user_id)?->avatar_url;
-                return $row;
-            });
+            ->get(['reminders.id', 'reminders.note', 'reminders.remind_at', 'reminders.user_id', 'reminders.client_id', 'users.name as employee', 'clients.name as client']);
+
+        if ($reminders->isEmpty()) return $reminders;
+
+        $clients = Client::whereIn('id', $reminders->pluck('client_id')->unique())->get()->keyBy('id');
+        $employees = User::whereIn('id', $reminders->pluck('user_id')->unique())->get()->keyBy('id');
+
+        return $reminders->map(function ($row) use ($clients, $employees) {
+            $row->client_logo = $clients->get($row->client_id)?->main_logo_url;
+            $row->employee_avatar = $employees->get($row->user_id)?->avatar_url;
+            return $row;
+        });
     }
 }

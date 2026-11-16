@@ -1480,7 +1480,6 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
   .workspace-tools-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .workspace-tools-grid .workspace-tool-card { height:140px; }
   .workspace-tools-grid .workspace-tool-card > :first-child { padding:10px; border-radius:14px; overflow-wrap:anywhere; }
-  .workspace-tools-grid .workspace-tool-card > :first-child > :first-child:not(.work-timer-layout) { width:30px; height:30px; flex-shrink:0; }
   .workspace-tools-grid h3 { font-size:14px; line-height:1.3; }
   .workspace-tools-grid .workspace-tool-card p { font-size:12px; line-height:1.35; white-space:normal; overflow:visible; }
   .workspace-tools-grid .workspace-tool-card p + span { font-size:11px; }
@@ -1849,3 +1848,8 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 .navigation-selection { position:absolute; pointer-events:none; border-radius:999px; background:var(--workspace-primary,#f4e8be); z-index:0; }
 .navigation-selection-main { scale:1.05; box-shadow:0 1px 2px #0000000d,0 0 0 1px #ffffff66; }
 nav[data-appearance-shell=navigation] .liquid-navigation-glass > button { z-index:1; }
+
+/* Consistent meaning for notification and reminder icons. */
+.lucide-bell, .lucide-bell-ring, .lucide-bell-dot, .lucide-bell-plus { color: #f5cf55 !important; }
+.lucide-alarm-clock, .lucide-alarm-clock-check, .lucide-alarm-clock-plus { color: #f07171 !important; }
+.workspace-header-glass .lucide-bell { color: inherit !important; }

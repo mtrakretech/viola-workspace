@@ -1,6 +1,5 @@
 import { ScopedMonthlyReports } from './components/viola/ScopedMonthlyReports';
 import { workspaceAccess, type WorkspaceAccount } from './lib/workspace-access';
-import { NotesView } from './components/viola/NotesView';
 import ApprovalNotice from './components/calendar/ApprovalNotice';
 import { AppearanceRuntime, type Section } from './components/branding/SectionAppearance';
 import { ClientsCalendarIntegration } from './components/calendar/ClientsCalendarIntegration';
@@ -28,7 +27,6 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
-import { ProfileView } from './components/profile/ProfileView';
 import { ViolaAgencyView } from './components/viola/ViolaAgencyView';
 import { ViolaAIAuthWrapper } from './components/ai/ViolaAIAuthWrapper';
 import { ProductionTeamView } from './components/production/ProductionTeamView';
@@ -46,6 +44,10 @@ import { NotificationCenterModal } from './components/overlays/NotificationCente
 import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 import { ArrowLeft, PenTool } from 'lucide-react';
+
+const NotesView = lazy(() => import('./components/viola/NotesView').then(module => ({ default: module.NotesView })));
+
+const ProfileView = lazy(() => import('./components/profile/ProfileView').then(module => ({ default: module.ProfileView })));
 
 const ClientInspirationModal = lazy(() => import('./components/tools/ClientInspirationModal').then(module => ({ default: module.ClientInspirationModal })));
 const ViolaAIIntegration = lazy(() => import('./components/ai/ViolaAIIntegration').then(module => ({ default: module.ViolaAIIntegration })));
@@ -558,7 +560,7 @@ export default function App() {
 
       {/* Dynamic Viewport */}
       <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className={`flex-1 min-h-0 overflow-hidden relative flex flex-col ${isDark ? 'bg-[var(--ui-color-0345b83006,#0A0A0B)] text-zinc-100' : 'bg-[var(--ui-color-9a527891ad,#fafafa)] text-zinc-900'} transition-colors`}>
-        {renderTabContent()}
+        <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
           <ViolaAgencyView
             key={sectionResets.viola}

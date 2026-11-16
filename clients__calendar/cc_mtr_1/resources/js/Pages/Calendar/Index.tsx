@@ -12,6 +12,7 @@ import { Client, PageProps, Task, WorkType } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { type CSSProperties, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
+import { Printer, X } from 'lucide-react';
 import CalendarLogoTile from './CalendarLogoTile';
 import {
     buildCalendarDays,
@@ -493,25 +494,22 @@ export default function CalendarIndex() {
             {showPrintOptions && (
                 <div className="modal-backdrop" onClick={() => closeOverlay('.modal-backdrop:has(.print-choice-modal)', () => setShowPrintOptions(false))}>
                     <div className="modal print-choice-modal" onClick={event => event.stopPropagation()}>
-                        <h3 className="modal-title" data-ui-copy="copy-111a0e3364a3">Choose Print Layout</h3>
+                        <div className="print-choice-header"><h3 className="modal-title" data-ui-copy="copy-111a0e3364a3">Choose Print Layout</h3><button type="button" className="print-choice-close" aria-label="Close print layouts" onClick={() => closeOverlay('.modal-backdrop:has(.print-choice-modal)', () => setShowPrintOptions(false))}><X size={18} /></button></div>
                         <p className="print-choice-copy">{singlePrintClient ? `Print ${singlePrintClient.name} using either layout.` : 'Print the current calendar in landscape, or select a client for the portrait layout.'}</p>
 
                         <div className="print-choice-grid">
                             <button type="button" className="print-choice-card" onClick={() => runPrint('legacy')}>
-                                <span className="print-choice-icon" data-ui-copy="copy-c917d1363059">A4</span>
+                                <span className="print-choice-icon" aria-hidden="true"><Printer size={19} /></span>
                                 <span className="print-choice-title" data-ui-copy="copy-da373f22fc11">Minimalist Layout</span>
                                 <span className="print-choice-text" data-ui-copy="copy-d388b2e290ca">Minimalist landscape calendar.</span>
                             </button>
                             <button type="button" className="print-choice-card print-choice-card-accent" disabled={!singlePrintClient} onClick={() => runPrint('portrait')}>
-                                <span className="print-choice-icon" data-ui-copy="copy-c917d1363059">A4</span>
+                                <span className="print-choice-icon" aria-hidden="true"><Printer size={19} /></span>
                                 <span className="print-choice-title" data-ui-copy="copy-acf9c9105f90">Advanced Layout</span>
                                 <span className="print-choice-text">{singlePrintClient ? 'Advanced portrait calendar.' : 'Select a client to use portrait layout.'}</span>
                             </button>
                         </div>
 
-                        <div className="modal-actions">
-                            <button type="button" className="btn btn-secondary" onClick={() => closeOverlay('.modal-backdrop:has(.print-choice-modal)', () => setShowPrintOptions(false))} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
-                        </div>
                     </div>
                 </div>
             )}
