@@ -1,3 +1,5 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { calendarPanel, calendarRow } from '../ai/calendarMotion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bold, CheckSquare, Italic, List, ListOrdered, Pencil, Table2, Undo2, Rows3, Columns3, Check, X, Paperclip, FileDown, Camera, ScanLine } from 'lucide-react';
 import './note-editor.css';
@@ -36,6 +38,7 @@ export function noteText(body: string) {
 
 type NoteAttachment = { id: string; name: string };
 export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSketchSave, attachments, onAttachmentsChange, title, onTitleChange }: { id: string; body: string; onChange: (body: string) => void; onDraw: () => void; drawing: boolean; sketch?: string; onSketchSave: (image: string) => void; attachments: NoteAttachment[]; onAttachmentsChange: (attachments: NoteAttachment[]) => Promise<void>; title: string; onTitleChange: (value: string) => void }) {
+  const reduced = useReducedMotion();
   const [tableOpen, setTableOpen] = useState(false);
   const [rows, setRows] = useState(2);
   const [columns, setColumns] = useState(2);
@@ -49,10 +52,6 @@ export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSket
   attachmentsRef.current = attachments;
   const [attachmentStatus, setAttachmentStatus] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [recordingError, setRecordingError] = useState('');
-  const recorder = useRef<MediaRecorder | null>(null);
-  const alive = useRef(true);
   const sketchRef = useRef(sketch);
   sketchRef.current = sketch;
   const titleRef = useRef(title);
@@ -60,7 +59,6 @@ export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSket
   const [undoCount, setUndoCount] = useState(0);
   const textBurstOpen = useRef(false);
   const textBurstTimer = useRef<number | null>(null);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; recorder.current?.stream.getTracks().forEach(track => track.stop()); if (recorder.current?.state === 'recording') recorder.current.stop(); }; }, []);
   const history = useRef<Array<{ type: 'text' | 'sketch' | 'title' | 'attachments' | 'drawing'; value: string }>>([]);
   function rememberAction(type: 'text' | 'sketch' | 'title' | 'attachments' | 'drawing', value: string) {
     if (history.current.at(-1)?.type === type && history.current.at(-1)?.value === value) return;
@@ -121,30 +119,7 @@ export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSket
       attachmentsRef.current = next; await onAttachmentsChange(next); rememberAction('attachments', JSON.stringify(previous)); setAttachmentStatus('Attachment added.');
     } catch (error) { setAttachmentStatus(error instanceof Error ? `Attachment could not be saved: ${error.message}` : 'Attachment could not be saved.'); } finally { setUploading(false); }
   }
-  async function recordAudio() {
-    if (recording) { recorder.current?.stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { setRecordingError('Audio recording is not supported by this browser.'); return; }
-    try {
-      setRecordingError('');
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!alive.current) { stream.getTracks().forEach(track => track.stop()); return; }
-      let media: MediaRecorder;
-      try { media = new MediaRecorder(stream); } catch (error) { stream.getTracks().forEach(track => track.stop()); throw error; }
-      const chunks: Blob[] = [];
-      media.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-      media.onerror = () => { chunks.length = 0; if (alive.current) setRecordingError('Audio recording failed.'); };
-      media.onstop = () => {
-        stream.getTracks().forEach(track => track.stop());
-        recorder.current = null;
-        if (!alive.current) return;
-        setRecording(false);
-        const blob = new Blob(chunks, { type: media.mimeType || 'audio/webm' });
-        if (blob.size) void upload(new File([blob], `Recording-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.${blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'}`, { type: blob.type }));
-        else setRecordingError('No audio was recorded.');
-      };
-      recorder.current = media; media.start(); setRecording(true);
-    } catch (error) { setRecordingError(error instanceof Error ? error.message : 'Microphone access failed.'); }
-  }
+
   function run(command: string, value?: string) {
     const el = editor.current;
     if (!el) return;
@@ -176,22 +151,21 @@ export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSket
     [Pencil, 'Draw', () => { rememberAction('drawing', String(drawing)); onDraw(); }],
   ] as const;
   return <div className="flex min-h-0 flex-1 flex-col">
-    <div aria-label="Note formatting" className="mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center justify-center gap-0 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 my-2 sm:max-w-full">
+    <div aria-label="Note formatting" className="mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center justify-start sm:justify-center gap-0 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 my-2 sm:max-w-full">
       {actions.map(([Icon, label, action]) => <button type="button" key={label} title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={action} className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-amber-200 sm:size-10"><Icon size={16}/></button>)}
     </div>
     <input ref={attachmentInput} type="file" accept="image/*,application/pdf,.txt,.md,.csv,.doc,.docx,.xls,.xlsx" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
     <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
     <input ref={scanInput} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
     {attachmentStatus && <p role="status" className="mb-2 text-xs text-zinc-400">{attachmentStatus}</p>}
-    <div className="mb-2 flex flex-wrap items-center gap-2"><button type="button" disabled={uploading && !recording} onClick={() => void recordAudio()} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 disabled:opacity-40">{recording ? 'Stop recording' : 'Record audio'}</button>{recordingError && <span role="alert" className="text-xs text-rose-300">{recordingError}</span>}</div>
-    {attachments.length > 0 && <div aria-label="Note attachments" className="mb-2 flex flex-wrap gap-2">{attachments.map(attachment => <div key={attachment.id} className="flex max-w-full items-center gap-1 rounded-xl bg-white/5 text-sm"><a href={`/clients-calendar/workspace/note-attachments/${encodeURIComponent(attachment.id)}`} download={attachment.name} className="flex min-w-0 items-center gap-2 px-3 py-2 text-zinc-200"><FileDown size={16}/><span className="truncate">{attachment.name}</span></a><button type="button" aria-label={`Remove ${attachment.name}`} onClick={() => { const previous = attachmentsRef.current; const next = previous.filter(item => item.id !== attachment.id); rememberAction('attachments', JSON.stringify(previous)); attachmentsRef.current = next; void onAttachmentsChange(next).catch(() => setAttachmentStatus('Could not save attachment changes. Retry saving the note.')); }} className="rounded-lg p-2 text-zinc-400 hover:text-white"><X size={16}/></button></div>)}</div>}
+    <div aria-label="Note attachments" className="mb-2 flex flex-wrap gap-2 empty:hidden"><AnimatePresence initial={false}>{attachments.map(attachment => <motion.div layout {...(reduced ? { transition: { duration: 0 } } : calendarRow)} key={attachment.id} className="flex max-w-full items-center gap-1 rounded-xl bg-white/5 text-sm"><a href={`/clients-calendar/workspace/note-attachments/${encodeURIComponent(attachment.id)}`} download={attachment.name} className="flex min-w-0 items-center gap-2 px-3 py-2 text-zinc-200"><FileDown size={16}/><span className="truncate">{attachment.name}</span></a><button type="button" aria-label={`Remove ${attachment.name}`} onClick={() => { const previous = attachmentsRef.current; const next = previous.filter(item => item.id !== attachment.id); rememberAction('attachments', JSON.stringify(previous)); attachmentsRef.current = next; void onAttachmentsChange(next).catch(() => setAttachmentStatus('Could not save attachment changes. Retry saving the note.')); }} className="rounded-lg p-2 text-zinc-400 hover:text-white"><X size={16}/></button></motion.div>)}</AnimatePresence></div>
     <input aria-label="Note title" placeholder="Title" maxLength={500} value={title} onBeforeInput={() => rememberAction('title', titleRef.current)} onChange={event => { titleRef.current = event.target.value; onTitleChange(event.target.value); }} className="w-full !bg-transparent text-2xl sm:text-3xl font-bold outline-none placeholder:text-zinc-600" />
-    {tableOpen && <div className="mx-auto my-2 flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#222327] p-2 text-sm" role="group" aria-label="Table size">
+    <AnimatePresence initial={false}>{tableOpen && <motion.div key="table-size" {...(reduced ? { transition: { duration: 0 } } : calendarPanel)} className="mx-auto my-2 flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#222327] p-2 text-sm" role="group" aria-label="Table size">
       <label className="flex items-center gap-1.5 rounded-lg bg-zinc-700 px-2" title="Rows"><Rows3 size={16}/><input aria-label="Rows" type="number" min={1} max={20} value={rows} onChange={e => setRows(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} className="w-10 bg-transparent py-2 outline-none" /></label>
       <label className="flex items-center gap-1.5 rounded-lg bg-zinc-700 px-2" title="Columns"><Columns3 size={16}/><input aria-label="Columns" type="number" min={1} max={10} value={columns} onChange={e => setColumns(Math.max(1, Math.min(10, Number(e.target.value) || 1)))} className="w-10 bg-transparent py-2 outline-none" /></label>
       <button type="button" aria-label="Insert table" title="Insert table" className="rounded-lg bg-[#f4e8be] p-2 text-black" onClick={() => { const row = '<tr>' + '<td><br></td>'.repeat(columns) + '</tr>'; run('insertHTML', '<table><tbody>' + row.repeat(rows) + '</tbody></table><div><br></div>'); setTableOpen(false); }}><Check size={18}/></button>
       <button type="button" aria-label="Cancel table" title="Cancel" onClick={() => setTableOpen(false)} className="rounded-lg p-2 hover:bg-white/10"><X size={18}/></button>
-    </div>}
+    </motion.div>}</AnimatePresence>
     <div className="relative flex-1 min-h-0 overflow-auto">
     <div className="relative" style={{ minHeight: boardHeight }}>
     <div ref={editor} role="textbox" aria-label="Note body" aria-multiline="true" contentEditable suppressContentEditableWarning
@@ -200,7 +174,7 @@ export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSket
       onPaste={event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); save(); }}
       onClick={event => { if (event.target instanceof HTMLInputElement) { if (editor.current) rememberAction('text', editor.current.innerHTML); event.target.toggleAttribute('checked', event.target.checked); save(); } }}
       onDrop={event => event.preventDefault()}/>
-    {(drawing || sketch) && <NoteSketch image={sketch} active={drawing} onSave={onSketchSave} onBeforeStroke={image => rememberAction('sketch', image)} onImageHeight={height => setBoardHeight(current => Math.max(current, Math.ceil(height)))} onExtend={() => setBoardHeight(height => height + Math.max(600, window.innerHeight))} />}
+    <AnimatePresence initial={false}>{(drawing || sketch) && <motion.div key="sketch" {...(reduced ? { transition: { duration: 0 } } : calendarPanel)} className="notes-sketch-layer"><NoteSketch image={sketch} active={drawing} onSave={onSketchSave} onBeforeStroke={image => rememberAction('sketch', image)} onImageHeight={height => setBoardHeight(current => Math.max(current, Math.ceil(height)))} onExtend={() => setBoardHeight(height => height + Math.max(600, window.innerHeight))} /></motion.div>}</AnimatePresence>
     </div>
     </div>
   </div>;

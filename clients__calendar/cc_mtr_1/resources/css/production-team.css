@@ -543,3 +543,16 @@
   .production-client-page .production-entry-reference-fields { grid-template-columns: 1fr; }
   .production-client-page .production-status-toggle { flex-direction: column; min-height: 56px; }
 }
+
+/* Calendar panel controls use 180ms color transitions; keep touch feedback local. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.production-client-card, .production-needs-editing-item, .production-entry, .production-status-toggle, .production-notify-button) {
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .production-status-toggle svg { transition: opacity 180ms ease, scale 180ms cubic-bezier(.16,1,.3,1); }
+  .production-status-toggle[aria-checked="false"] svg { scale: .85; }
+  .production-status-toggle[aria-checked="true"] svg { scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="production-"] { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

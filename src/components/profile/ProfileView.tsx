@@ -1,3 +1,8 @@
+import { useProfileContentMotion } from './useProfileContentMotion';
+import './profile-motion.css';
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
+import { calendarPanel } from '../ai/calendarMotion';
+import { ToolMotionLayer } from '../viola/ToolMotionLayer';
 import { AIInstructions } from './AIInstructions';
 import { observeArrival } from '../../lib/observeArrival';
 import { lazy, Suspense } from 'react';
@@ -32,13 +37,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenWorkspaceAdmin,
   onLogout,
 }) => {
+  const reduced = useReducedMotion();
   // Navigation
   const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['security', 'change-password']);
   const activeSubScreen = storedSubScreen as SubScreenType;
   const setActiveSubScreen = (section: SubScreenType) => setStoredSubScreen(section);
   const [showProvider, setShowProvider] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => root.current ? observeArrival(root.current, '.profile-action-card, .profile-disclosure > summary, .settings-entry, .branding-settings > summary', root.current) : undefined, [activeSubScreen]);
+  useProfileContentMotion(root);
+  useEffect(() => root.current ? observeArrival(root.current, '.profile-identity, .profile-action-card, .profile-disclosure > summary, .settings-entry, .branding-settings > summary, .profile-identity img, .profile-identity h2, .profile-identity p, .profile-settings-content form > div, .profile-disclosure label, .branding-settings label', root.current) : undefined, [activeSubScreen]);
+
+  useEffect(() => root.current ? observeArrival(root.current, '.profile-edit-dialog label') : undefined, []);
 
   // Profile data
   const [profile, setProfile] = useState({
@@ -244,7 +253,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
 
   return (
-    <div ref={root} className="profile-view flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
+    <MotionConfig reducedMotion="user"><div ref={root} className="profile-view flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
       {/* Hidden file inputs for avatar upload */}
       <input
         type="file"
@@ -270,12 +279,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       />
 
       {/* Global Toast Notification */}
-      {saveToast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 font-bold text-xs shadow-2xl flex items-center gap-2 animate-in fade-in duration-200">
+      <AnimatePresence>{saveToast && (
+        <motion.div key={saveToast} {...(reduced ? {} : calendarPanel)} role="status" className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 font-bold text-xs shadow-2xl flex items-center gap-2">
           <CheckCircle2 size={16} className="text-emerald-400 dark:text-emerald-600" />
           <span>{saveToast}</span>
-        </div>
-      )}
+        </motion.div>
+      )}</AnimatePresence>
 
       {/* TOP HEADER */}
       <div className="profile-settings-header" data-subscreen={Boolean(activeSubScreen)}>
@@ -313,7 +322,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* MAIN CONTAINER (Responsive Web Desktop Layout) */}
-      <div className={`profile-settings-content w-full mx-auto pt-4 space-y-4 ${activeSubScreen ? "profile-settings-narrow" : "max-w-4xl px-4 sm:px-6"}`}>
+      <AnimatePresence mode="wait" initial={false}><motion.div key={activeSubScreen || "profile"} {...(reduced ? {} : calendarPanel)} className={`profile-settings-content w-full mx-auto pt-4 space-y-4 ${activeSubScreen ? "profile-settings-narrow" : "max-w-4xl px-4 sm:px-6"}`}>
 
         {/* =========================================================================
         ========================================================================== */}
@@ -337,7 +346,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     disabled={!canEditAccount}
                     onClick={handleStartEdit}
                     title="Edit Personal Information"
-                    className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all border-2 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]"
+                    className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-lg transition-all border-2 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]"
                     aria-label="Edit personal information" data-ui-aria-label="copy-26b24c665b1d" data-ui-title="copy-594ec869e128"
                   >
                     <UserRoundPen size={14} />
@@ -376,7 +385,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             {account && (account.accountType === 'super-admin' || account.permissions.includes('workspace-ai')) && <section aria-labelledby="profile-ai-title" className="space-y-3">
               <h3 id="profile-ai-title" className="profile-group-title">Viola AI</h3>
-              {account.accountType === 'super-admin' && <details className="profile-ai-settings profile-disclosure" onToggle={event => setShowProvider(event.currentTarget.open)}>
+              {account.accountType === 'super-admin' && <details className="profile-ai-settings profile-disclosure" onToggle={event => { if (event.currentTarget.open) setShowProvider(true); }}>
                 <summary className="profile-action"><span className="profile-action-icon"><Sliders size={18} /></span><span className="profile-action-copy"><strong>AI provider &amp; models</strong><small>Connection, API key and model defaults</small></span><ChevronDown size={16} className="profile-disclosure-chevron" /></summary>
                 {showProvider && <Suspense fallback={<p className="p-4 text-sm" role="status">Loading provider settings…</p>}><AIProviderSettings /></Suspense>}
                 <button type="button" onClick={onOpenAIAdmin} className="m-4 rounded-xl border border-white/15 px-4 py-2 text-sm">Manage aliases &amp; user access</button>
@@ -552,7 +561,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <button
                     type="submit"
                     disabled={isChangingPassword}
-                    className="px-5 py-2.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-bold text-xs hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 shadow-md shadow-black/10"
+                    className="px-5 py-2.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-bold text-xs hover:opacity-90 transition-all flex items-center gap-2 shadow-md shadow-black/10"
                   >
                     {isChangingPassword ? (
                       <>
@@ -572,13 +581,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         )}
 
-      </div>
+      </motion.div></AnimatePresence>
 
       {/* =========================================================================
           EDIT PERSONAL INFORMATION POPUP MODAL ("OPEN THE BOX")
       ========================================================================== */}
-      {bannerCrop && <BannerCrop source={bannerCrop} ratio={coverRef.current ? coverRef.current.clientWidth / coverRef.current.clientHeight : 8} onCancel={() => setBannerCrop(null)} onApply={image => { handleBannerChange(image); setBannerCrop(null); }} />}
-      {isEditing && (
+<AnimatePresence>{bannerCrop && <ToolMotionLayer key="crop" panelSelector=".crop-card"><BannerCrop source={bannerCrop} ratio={coverRef.current ? coverRef.current.clientWidth / coverRef.current.clientHeight : 8} onCancel={() => setBannerCrop(null)} onApply={image => { handleBannerChange(image); setBannerCrop(null); }} /></ToolMotionLayer>}</AnimatePresence>
+      <AnimatePresence>{isEditing && (<ToolMotionLayer key="edit" panelSelector=".profile-edit-dialog">
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center profile-edit-overlay" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
           <div className="profile-edit-dialog bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
@@ -733,7 +742,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2 rounded-xl bg-[var(--workspace-primary)] hover:brightness-105 text-zinc-950 font-bold text-xs active:scale-95 transition-all flex items-center gap-2 shadow-sm"
+                  className="px-5 py-2 rounded-xl bg-[var(--workspace-primary)] hover:brightness-105 text-zinc-950 font-bold text-xs transition-all flex items-center gap-2 shadow-sm"
                 >
                   {isSaving ? (
                     <>
@@ -751,13 +760,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </form>
           </div>
         </div>
-      )}
+      </ToolMotionLayer>)}</AnimatePresence>
 
       {/* =========================================================================
           CHANGE PROFILE PHOTO MODAL / SHEET
       ========================================================================== */}
-      {showAvatarModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <AnimatePresence>{showAvatarModal && (<ToolMotionLayer key="avatar" panelSelector=".fixed > div:first-child">
+        <div className="profile-avatar-overlay fixed inset-0 bg-black/75 backdrop-blur-sm z-[1250] flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
               <h3 className="font-display font-bold text-sm text-zinc-950 dark:text-white" data-ui-copy="copy-b114e7a92024">
@@ -799,13 +808,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
           </div>
         </div>
-      )}
+      </ToolMotionLayer>)}</AnimatePresence>
 
       {/* =========================================================================
           LOGOUT CONFIRMATION MODAL
       ========================================================================== */}
-      {showLogoutModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <AnimatePresence>{showLogoutModal && (<ToolMotionLayer key="logout" panelSelector=".fixed > div:first-child">
+        <div className="profile-avatar-overlay fixed inset-0 bg-black/75 backdrop-blur-sm z-[1250] flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-2xl text-center animate-in fade-in zoom-in-95 duration-150">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
               <LogOut size={22} />
@@ -844,7 +853,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
         </div>
-      )}
-    </div>
+      </ToolMotionLayer>)}</AnimatePresence>
+    </div></MotionConfig>
   );
 };

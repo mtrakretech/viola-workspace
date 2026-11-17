@@ -1,0 +1,15 @@
+/* Calendar control timing and native disclosure retention for all nested settings. */
+@media (prefers-reduced-motion: no-preference) {
+ .profile-view :is(.profile-action,.settings-entry,.branding-summary,button,input,select,textarea) { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease; }
+ .profile-action-icon,.settings-entry-icon { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+ .profile-action:is(:hover,:focus-visible) .profile-action-icon { background-color: #f4e8be20; }
+ .profile-disclosure-chevron,.branding-chevron { transition: transform 120ms cubic-bezier(.22,1,.36,1); }
+ .profile-view details { interpolate-size: allow-keywords; }
+ .profile-view details::details-content { height: 0; opacity: 0; overflow: clip; transition: height 180ms cubic-bezier(.22,1,.36,1), opacity 120ms ease-out, content-visibility 180ms allow-discrete; }
+ .profile-view details[open]::details-content { height: auto; opacity: 1; }
+}
+.profile-view .tool-motion-layer .animate-in { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+ .profile-view *, .profile-view *::before, .profile-view *::after, .profile-view details::details-content { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+ .profile-view details[open]::details-content { height: auto; opacity: 1; }
+}

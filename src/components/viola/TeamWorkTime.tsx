@@ -30,7 +30,7 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
     const interval = window.setInterval(() => { if (!document.hidden) void refresh(); }, 60000);
     return () => { active = false; window.clearInterval(interval); };
   }, [attempt]);
-  return <dialog ref={dialog} className="team-work-time" aria-labelledby="team-work-time-title" onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <dialog ref={dialog} className="team-work-time" aria-labelledby="team-work-time-title" onCancel={event => { event.preventDefault(); onClose(); }} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <header><div><h2 id="team-work-time-title">Team work time</h2><p>Today{date && ` · ${date}`}</p></div><button type="button" onClick={onClose} aria-label="Close work time"><X size={18} /></button></header>
     {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table><thead><tr><th scope="col"><span className="sr-only">Photo</span></th><th scope="col">Name</th><th scope="col">Time</th></tr></thead><tbody>{items.map(member => <tr key={member.id}><td>{member.avatar ? <img src={member.avatar} alt="" /> : <span className="team-time-avatar">{member.name.slice(0,1)}</span>}</td><th scope="row">{member.name}</th><td>{member.seconds === null ? 'No record' : formatWorkTimer(member.seconds)}{member.estimated && <small>Estimated</small>}</td></tr>)}</tbody></table>}
     {!loading && !error && !items.length && <p>No employees found in the attendance service.</p>}

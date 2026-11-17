@@ -1,3 +1,4 @@
+import { useProductionMotion } from './useProductionMotion';
 import Icon from '@/Components/Icon';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { type PageProps } from '@/types';
@@ -20,6 +21,7 @@ interface Props extends PageProps { startDate: string; endDate: string; clients:
 const prettyDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
 export default function ProductionTeamIndex() {
+    useProductionMotion();
     const { clients, startDate, endDate, pendingEditing } = usePage<Props>().props;
     const filtered = clients;
     const [range, setRange] = useState({ start: startDate, end: endDate });

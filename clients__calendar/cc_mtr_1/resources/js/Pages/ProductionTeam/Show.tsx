@@ -1,3 +1,5 @@
+import { closeOverlay } from '../Calendar/closeOverlay';
+import { useProductionMotion } from './useProductionMotion';
 import Icon from '@/Components/Icon';
 import { UnsavedChangesGuard, useDirtyProductionForm } from '@/Components/UnsavedChangesGuard';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -22,6 +24,7 @@ interface Props extends PageProps {
 }
 
 export default function ProductionClientPage() {
+    useProductionMotion();
     const props = usePage<Props>().props;
     const { client, month, rows, allXams, page, pageCount, canFill, auth } = props;
     const url = `/clients-calendar/production-team/${client.id}`;
@@ -192,8 +195,8 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
         {form.errors.version && <p className="form-error" role="alert">{form.errors.version}</p>}
         {Object.values(notify.errors).map(error => <p className="form-error" role="alert" key={error}>{error}</p>)}
         {notify.recentlySuccessful && <p role="status" className="production-notify-success">Notification sent.</p>}
-        <ConfirmModal isOpen={confirmNotify} title="Notify the team?" message="Send this update to managers and content writers." confirmText="Send notification" type="primary" isProcessing={notify.processing} onCancel={() => setConfirmNotify(false)} onConfirm={() => { notify.transform(() => ({ month, version: row.version })); notify.post('/clients-calendar/production-team/' + clientId + '/entries/' + row.position + '/notify', { preserveScroll: true, onSuccess: () => setConfirmNotify(false), onError: () => setConfirmNotify(false) }); }} />
-        <ConfirmModal isOpen={confirmReset} title="Reset this row?" message="This clears the date, content idea, notes, and statuses for everyone. The reset will be recorded under your name." confirmText="Reset row" onCancel={() => setConfirmReset(false)} onConfirm={() => { form.setData({ ...form.data, recording_name: '', recorded_at: '', editing: false, posted: false, cancelled: false, notes: '' }); setConfirmReset(false); }} />
+        <ConfirmModal isOpen={confirmNotify} title="Notify the team?" message="Send this update to managers and content writers." confirmText="Send notification" type="primary" isProcessing={notify.processing} onCancel={() => closeOverlay('.modal-backdrop', () => setConfirmNotify(false))} onConfirm={() => { notify.transform(() => ({ month, version: row.version })); notify.post('/clients-calendar/production-team/' + clientId + '/entries/' + row.position + '/notify', { preserveScroll: true, onSuccess: () => setConfirmNotify(false), onError: () => setConfirmNotify(false) }); }} />
+        <ConfirmModal isOpen={confirmReset} title="Reset this row?" message="This clears the date, content idea, notes, and statuses for everyone. The reset will be recorded under your name." confirmText="Reset row" onCancel={() => closeOverlay('.modal-backdrop', () => setConfirmReset(false))} onConfirm={() => { form.setData({ ...form.data, recording_name: '', recorded_at: '', editing: false, posted: false, cancelled: false, notes: '' }); setConfirmReset(false); }} />
         {row.saved_at && <p className="production-save-meta"><span data-ui-copy="copy-33bdee82e591">Last saved by </span>{row.editor_name || <span data-ui-copy="copy-9a4a0dddef20">{"Deleted user"}</span>} · {row.saved_at}<span data-ui-copy="copy-869845c30188">(Asia/Baghdad)</span></p>}
         {!disabled && <span className="production-autosave-status sr-only" aria-live="polite">{form.processing ? <span data-ui-copy="copy-a58661cd6b54">{"Saving…"}</span> : form.isDirty ? <span data-ui-copy="copy-615f90a28be4">{"Unsaved changes"}</span> : row.version > 0 ? <span data-ui-copy="copy-3219511f6db3">{"Saved"}</span> : ''}</span>}
     </form>;

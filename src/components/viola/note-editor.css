@@ -7,3 +7,16 @@ input[aria-label="Search notes"]:focus, input[aria-label="Search notes"]:focus-v
 .viola-note-editor table { width: 100%; table-layout: fixed; margin-block: .6em; border-collapse: collapse; }
 .viola-note-editor td, .viola-note-editor th { border: 1px solid #52525b; padding: .35em .55em; }
 .viola-note-editor input[type=checkbox] { margin-inline-end: .5em; accent-color: #f4e8be; }
+
+.notes-sidebar { max-width: 100vw; overflow: hidden; }
+.notes-sidebar[data-open="false"] { width: 0 !important; max-width: 0; padding-inline: 0; border-right-width: 0; opacity: 0; pointer-events: none; }
+.notes-sketch-layer { position: absolute; inset: 0; pointer-events: none; }
+@media (prefers-reduced-motion:no-preference) {
+ .notes-sidebar { transition: width 180ms cubic-bezier(.22,1,.36,1), max-width 180ms cubic-bezier(.22,1,.36,1), padding 180ms ease, opacity 120ms ease-out; }
+ .notes-motion :is(button,input), .notes-motion [role="menu"] button { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+ .notes-list-row button[aria-pressed="true"] { box-shadow: inset 2px 0 #f4e8be66; }
+ .notes-motion button:active:not(:disabled) { filter: brightness(1.08); }
+}
+@media (prefers-reduced-motion:reduce) {
+ .notes-motion *, .notes-motion *::before, .notes-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

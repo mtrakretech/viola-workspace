@@ -1,7 +1,10 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { calendarPanel } from '../ai/calendarMotion';
 import { useEffect, useRef, useState } from 'react';
 import { PenLine, Highlighter, Eraser, Minus, ArrowUpRight, Square, Circle, ChevronDown } from 'lucide-react';
 
 export function NoteSketch({ image, active, onSave, onExtend, onImageHeight, onBeforeStroke }: { image?: string; active: boolean; onSave: (image: string) => void; onExtend: () => void; onImageHeight: (height: number) => void; onBeforeStroke: (image: string) => void }) {
+  const reduced = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
   const origin = useRef<{x: number; y: number} | null>(null);
   const history = useRef<ImageData[]>([]);
@@ -99,7 +102,7 @@ export function NoteSketch({ image, active, onSave, onExtend, onImageHeight, onB
     {active && controlsOpen && <div onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} className="pointer-events-auto sticky top-0 z-10 mx-auto flex w-fit max-w-[calc(100vw-1rem)] flex-nowrap items-center gap-1 overflow-visible rounded-xl border border-white/10 bg-[#222327] p-1.5 text-xs sm:max-w-full sm:gap-2 sm:rounded-2xl sm:p-2 sm:text-sm">
       <div className="relative">
         <button type="button" aria-label="Drawing tool" aria-haspopup="menu" aria-expanded={toolMenu} onClick={() => setToolMenu(value => !value)} className="flex shrink-0 items-center gap-1 rounded-lg bg-[#333438] px-2 py-2 sm:gap-2 sm:px-3"><ToolIcon size={15}/><span>{tool}</span><ChevronDown size={13}/></button>
-        {toolMenu && <div role="menu" className="absolute left-0 top-full z-50 mt-2 min-w-40 rounded-xl border border-white/10 bg-[#292a2e] p-1 shadow-xl">{drawingTools.map(({name, icon: Icon}) => <button key={name} role="menuitemradio" aria-checked={tool === name} type="button" onClick={() => { setTool(name); setToolMenu(false); saveCanvas(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-white/10"><Icon size={17}/><span className="flex-1">{name}</span>{tool === name && <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-[#f4e8be]"/>}</button>)}</div>}
+        <AnimatePresence initial={false}>{toolMenu && <motion.div {...(reduced ? {} : calendarPanel)} role="menu" className="absolute left-0 top-full z-50 mt-2 min-w-40 rounded-xl border border-white/10 bg-[#292a2e] p-1 shadow-xl">{drawingTools.map(({name, icon: Icon}) => <button key={name} role="menuitemradio" aria-checked={tool === name} type="button" onClick={() => { setTool(name); setToolMenu(false); saveCanvas(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-white/10"><Icon size={17}/><span className="flex-1">{name}</span>{tool === name && <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-[#f4e8be]"/>}</button>)}</motion.div>}</AnimatePresence>
       </div>
       <input type="color" aria-label="Drawing color" value={color} onChange={e => { setColor(e.target.value); saveCanvas(); }} className="size-7 shrink-0 cursor-pointer overflow-hidden rounded-full border border-white/25 bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0" />
       <label className="relative block h-8 w-[85px] shrink-0">

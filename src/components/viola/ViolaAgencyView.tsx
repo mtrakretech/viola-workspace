@@ -1,3 +1,6 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ToolMotionLayer } from './ToolMotionLayer';
+import { observeArrival } from '../../lib/observeArrival';
 import './workspace-tools.css';
 import { TeamWorkTime } from './TeamWorkTime';
 import { workspaceAccess, type WorkspaceAccount } from '../../lib/workspace-access';
@@ -194,17 +197,21 @@ function OverTaskModal({ onClose }: { onClose: () => void }) {
       <label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} className={field} /></label>
       </div>
       <label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Notes<textarea rows={3} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} placeholder="What extra work was requested?" className={field + ' resize-none'} /></label>
-      <fieldset className="over-task-images"><legend>Over task images</legend><label className="over-task-upload">Add images<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const selected = Array.from(e.target.files || []); if (images.length + selected.length > 10 || selected.some(file => file.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) { setStatus({ ok: false, text: 'Choose up to 10 JPEG, PNG or WebP images, each under 10 MB.' }); } else { setImages([...images, ...selected]); setStatus(null); } e.target.value = ''; }} /></label><div className="over-task-image-grid">{images.map((file, index) => <OverTaskImage key={index} file={file} onRemove={() => setImages(images.filter((_, i) => i !== index))} />)}</div></fieldset>
+      <fieldset className="over-task-images"><legend>Over task images</legend><label className="over-task-upload">Add images<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const selected = Array.from(e.target.files || []); if (images.length + selected.length > 10 || selected.some(file => file.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) { setStatus({ ok: false, text: 'Choose up to 10 JPEG, PNG or WebP images, each under 10 MB.' }); } else { setImages([...images, ...selected]); setStatus(null); } e.target.value = ''; }} /></label><div className="over-task-image-grid"><AnimatePresence>{images.map((file, index) => <OverTaskImage key={imageKey(file)} file={file} onRemove={() => setImages(images.filter((_, i) => i !== index))} />)}</AnimatePresence></div></fieldset>
       {status && <p role={status.ok ? 'status' : 'alert'} className={'text-xs ' + (status.ok ? 'text-emerald-500' : 'text-rose-400')}>{status.text}</p>}
       <button type="submit" disabled={busy || (!clientId && !externalName.trim())} className="over-task-submit">{busy ? 'Saving…' : 'Add over task'}</button>
     </form>
   </div>;
 }
 
+const imageKeys = new WeakMap<File, number>();
+let nextImageKey = 0;
+function imageKey(file: File) { if (!imageKeys.has(file)) imageKeys.set(file, ++nextImageKey); return imageKeys.get(file); }
 function OverTaskImage({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const reduced = useReducedMotion();
   const [url, setUrl] = useState('');
   useEffect(() => { const next = URL.createObjectURL(file); setUrl(next); return () => URL.revokeObjectURL(next); }, [file]);
-  return <div className="over-task-image"><img src={url} alt="Selected over task" /><button type="button" onClick={onRemove} aria-label="Remove image">×</button></div>;
+  return <motion.div layout initial={reduced ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: reduced ? 0 : .15 }} className="over-task-image"><img src={url} alt="Selected over task" /><button type="button" onClick={onRemove} aria-label="Remove image">×</button></motion.div>;
 }
 
 type ToolCategory = 'daily' | 'creative' | 'agency';
@@ -214,11 +221,12 @@ function toolCategory(id: string): ToolCategory {
   return 'daily';
 }
 function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, transition: { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' } });
+  const reduced = useReducedMotion();
   const Icon = card.icon;
   const CardElement = card.onClick ? 'button' : 'div';
   const category = toolCategory(card.id);
-  return <div ref={setNodeRef} data-category={category} data-tool={card.id} data-locked={card.count === 'Locked'} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card tool-directory-card ${isDragging ? 'is-dragging' : ''}`}>
+  return <div ref={setNodeRef} data-category={category} data-tool={card.id} data-locked={card.count === 'Locked'} style={{ transform: CSS.Transform.toString(transform), transition: reduced ? 'none' : transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card tool-directory-card ${isDragging ? 'is-dragging' : ''}`}>
     <CardElement {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.id === 'Work Timer' ? 'Work Timer, view team work time' : card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })} className="tool-directory-open">
       {card.id === 'Work Timer' ? <WorkTimerTile card={card} /> : <>
         <span className="tool-directory-icon"><Icon size={26} aria-hidden="true" /></span>
@@ -394,6 +402,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       catch { setOrderError('Could not save your card order. Move a card to try again.'); }
     });
   };
+  useEffect(() => observeArrival(document.body, '.tool-directory-open, .tool-directory-icon, .tool-directory-name'), []);
   const selectedStudioTool = STUDIO_TOOLS.find((tool) => tool.id === activeStudioTool);
 
   const openStudioTool = (toolId: StudioToolId) => {
@@ -455,7 +464,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
-      {showTeamTime && canViewTeamTime && <TeamWorkTime onClose={() => setShowTeamTime(false)} />}
+      <AnimatePresence>{showTeamTime && canViewTeamTime && <ToolMotionLayer key="timer"><TeamWorkTime onClose={() => setShowTeamTime(false)} /></ToolMotionLayer>}</AnimatePresence>
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
@@ -473,6 +482,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
       </div>
 
+      <AnimatePresence mode="wait">{(activeStudioTool || activeModal || newSection) && <ToolMotionLayer key={`${activeStudioTool}-${activeModal}-${newSection}`}>
       {activeStudioTool === 'password-manager' && <Suspense fallback={<p className="p-6" role="status">Loading Password Manager…</p>}><PasswordManager onClose={closeStudioTool} addOnly={!can('workspace-passwords-manage')} /></Suspense>}
       {selectedStudioTool && selectedStudioTool.id !== 'password-manager' && (
         <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeStudioTool(); }}>
@@ -1025,6 +1035,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
           </div>
         </div>
       )}
+      </ToolMotionLayer>}</AnimatePresence>
     </div>
   );
 };

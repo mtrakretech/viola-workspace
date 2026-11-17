@@ -56,3 +56,20 @@
  .tool-timer-value { font-size: clamp(17px,11cqw,30px); }
 }
 @media(prefers-reduced-motion:reduce) { .tool-timer[data-overtime="true"] .tool-timer-dial::before { animation: none; opacity: .3; } }
+
+/* Calendar control color timing; sortable transforms belong to dnd-kit. */
+@media (prefers-reduced-motion:no-preference) {
+ .tool-directory .tool-directory-open { transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease; }
+ .tool-directory-icon { transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease; }
+ .tool-directory-open:is(:hover,:focus-visible) .tool-directory-icon { border-color: color-mix(in srgb,var(--tool-accent) 55%,transparent); background-color: color-mix(in srgb,var(--tool-accent) 18%,transparent); }
+ .tool-directory-open:active { box-shadow: inset 0 0 0 1px var(--tool-accent); }
+ .tool-motion-layer :is(button,input,select,textarea) { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+ .tool-motion-layer details::details-content { transition: opacity 120ms ease-out, content-visibility 120ms allow-discrete; opacity: 0; }
+ .tool-motion-layer details[open]::details-content { opacity: 1; }
+}
+@media (prefers-reduced-motion:reduce) {
+ .tool-motion-layer *, .tool-directory * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Layer presence owns opening/closing, avoiding competing legacy entry animations. */
+.tool-motion-layer .animate-in { animation: none; }
