@@ -1815,7 +1815,7 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 @media(max-width:640px) {
   .profile-settings-content .profile-identity > div:last-child > div:first-child > :first-child { width:96px; height:96px; }
 }
-.team-work-time { width:min(520px,calc(100% - 32px)); max-width:calc(100% - 32px); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; margin:auto; padding:clamp(16px,4vw,24px); border:1px solid #ffffff1c; border-radius:24px; color:#f4f4f5; background:linear-gradient(145deg,#272727,#151515 58%,#0c0c0c); box-shadow:0 24px 80px #000b; animation:team-time-open .22s ease-out; }
+.team-work-time { width:min(520px,calc(100% - 32px)); max-width:calc(100% - 32px); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; margin:auto; padding:clamp(16px,4vw,24px); border:1px solid #ffffff1c; border-radius:24px; color:#f4f4f5; background:linear-gradient(145deg, #151515 0%, #080808 48%, #000000 100%); box-shadow:0 24px 80px #000b; animation:team-time-open .22s ease-out; }
 .team-work-time::backdrop { background:#000a; backdrop-filter:blur(6px); }
 @keyframes team-time-open { from { opacity:0; transform:translateY(12px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
 @media (prefers-reduced-motion:reduce) { .team-work-time { animation:none; } }
@@ -1853,3 +1853,15 @@ nav[data-appearance-shell=navigation] .liquid-navigation-glass > button { z-inde
 .lucide-bell, .lucide-bell-ring, .lucide-bell-dot, .lucide-bell-plus { color: #f5cf55 !important; }
 .lucide-alarm-clock, .lucide-alarm-clock-check, .lucide-alarm-clock-plus { color: #f07171 !important; }
 .workspace-header-glass .lucide-bell { color: inherit !important; }
+
+.team-work-time header > div { min-width:0; }
+.team-work-time header button { flex-shrink:0; }
+.team-time-avatar { display:flex; align-items:center; justify-content:center; background:#ffffff0b; }
+@media(max-width:480px) { .team-work-time { width:calc(100% - 40px); max-width:calc(100% - 40px); padding:16px; border-radius:20px; } .team-work-time :is(th,td) { padding:9px 4px; } .team-work-time :is(th,td):first-child { width:38px; } .team-work-time img,.team-time-avatar { width:30px; height:30px; } }
+
+.vault-header-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.vault-header-actions .vault-icon-action { width:42px; height:42px; min-width:42px; padding:0; border-radius:50%; }
+.vault-icon-action svg { flex-shrink:0; }
+
+html, body, #root { background-color:#080808; color-scheme:dark; }
+iframe { background-color:#080808; color-scheme:dark; }

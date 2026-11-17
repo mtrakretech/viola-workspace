@@ -83,16 +83,21 @@ if ($production && parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '
 if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     if (($_SERVER['HTTP_ORIGIN'] ?? '') !== $origin) { http_response_code(403); exit('Invalid request origin.'); }
 }
-if (!$production && PHP_SAPI === 'cli-server' && (in_array($path, ['/tailwind.css', '/viola-client-roster.json', '/assets/css/app.css', '/assets/js/app.js', '/assets/js/report-period.mjs', '/assets/brand/Viola-Logo.png'], true) || preg_match('~^/assets/fonts/(?:ViolaEng-Medium|ViolaKrd-Bold)\.ttf$~', $path))) {
+if (!$production && PHP_SAPI === 'cli-server' && (in_array($path, ['/assets/vendor/quill.js', '/assets/vendor/quill.snow.css', '/assets/vendor/html2canvas.min.js', '/assets/vendor/jspdf.umd.min.js', '/tailwind.css', '/viola-client-roster.json', '/assets/css/app.css', '/assets/js/app.js', '/assets/js/report-motion.mjs', '/assets/js/report-period.mjs', '/assets/brand/Viola-Logo.png'], true) || preg_match('~^/assets/fonts/(?:ViolaEng-Medium|ViolaKrd-Bold)\.ttf$~', $path))) {
     $file = realpath($root . $path);
     if ($file && str_starts_with($file, $root . DIRECTORY_SEPARATOR) && is_file($file)) return false;
 }
 if ($production && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     $assets = [
+        '/assets/vendor/quill.js' => 'text/javascript',
+        '/assets/vendor/quill.snow.css' => 'text/css',
+        '/assets/vendor/html2canvas.min.js' => 'text/javascript',
+        '/assets/vendor/jspdf.umd.min.js' => 'text/javascript',
         '/tailwind.css' => 'text/css',
         '/viola-client-roster.json' => 'application/json',
         '/assets/css/app.css' => 'text/css',
         '/assets/js/app.js' => 'text/javascript',
+        '/assets/js/report-motion.mjs' => 'text/javascript',
         '/assets/js/report-period.mjs' => 'text/javascript',
         '/assets/brand/Viola-Logo.png' => 'image/png',
         '/assets/fonts/ViolaEng-Medium.ttf' => 'font/ttf',

@@ -1,4 +1,4 @@
-import { confirmDelete } from '../../lib/confirmDelete';
+import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronRight, Eye, EyeOff, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
@@ -10,6 +10,7 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
   const [items, setItems] = useState<Entry[]>([]);
   const [draft, setDraft] = useState<Entry | null>(null);
   const [error, setError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Entry | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -25,10 +26,10 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
     finally { setBusy(false); }
   }
   async function remove(entry: Entry) {
-    if (busy || !await confirmDelete(`Delete ${entry.name}? This cannot be undone.`)) return;
+    if (busy) return;
     setBusy(true); setError('');
     try { await workspaceRequest('passwords', { id: entry.id, delete: true }); backToAccounts(); await load(); }
-    catch { setError('Could not delete entry. Please try again.'); }
+    catch { throw new Error('Could not delete entry. Please try again.'); }
     finally { setBusy(false); }
   }
   const field = (key: 'name' | 'url' | 'email' | 'password' | 'codes' | 'twoFactor', label: string) => draft && <label className="vault-field">
@@ -47,7 +48,7 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
       {error && <p role="alert" className="vault-error">{error}</p>}
       {draft ? <form onSubmit={save} className="vault-editor">
         <header><span className="vault-avatar"><KeyRound size={19} /></span><h3>{draft.id ? draft.name : 'Add account'}</h3>
-          {draft.id && !editing && !addOnly && <button type="button" className="vault-secondary" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>}
+          {draft.id && !editing && !addOnly && <div className="vault-header-actions"><button type="button" disabled={busy} className="vault-secondary vault-icon-action" aria-label="Edit account" title="Edit account" onClick={() => setEditing(true)}><Pencil size={17} /></button><button type="button" disabled={busy} className="vault-danger vault-icon-action" aria-label="Delete account" title="Delete account" onClick={() => setDeleteTarget(draft)}><Trash2 size={17} /></button></div>}
         </header>
         <div className="vault-fields">
           {field('name', 'Service name')}{field('url', 'Website URL')}{field('email', 'Email or username')}{field('password', 'Password')}
@@ -56,12 +57,13 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
         {editing ? <div className="vault-actions">
           <button type="button" disabled={busy} className="vault-secondary" onClick={() => { if (draft.id) { setDraft(items.find(item => item.id === draft.id) || null); setEditing(false); setShowPassword(false); } else backToAccounts(); }}>Cancel</button>
           <button type="submit" disabled={busy} className="vault-primary">{busy ? 'Saving…' : 'Save account'}</button>
-        </div> : !addOnly && <div className="vault-actions"><button type="button" disabled={busy} className="vault-danger" onClick={() => remove(draft)}><Trash2 size={16} /> Delete account</button></div>}
+        </div> : null}
       </form> : loading ? <p role="status" className="vault-empty">Loading accounts…</p> : !items.length ? <div className="vault-empty"><KeyRound size={22} /><p>No saved accounts yet.</p></div> : <div className="vault-list">
         {items.map(item => <button type="button" key={item.id} className="vault-account" onClick={() => { setError(''); setDraft(item); setEditing(false); setShowPassword(false); }}>
           <span className="vault-avatar">{item.name.charAt(0).toUpperCase()}</span><span className="vault-account-copy"><strong>{item.name}</strong>{item.email && <small>{item.email}</small>}</span><ChevronRight size={16} />
         </button>)}
       </div>}
     </div>
+    <SatisfyingDeleteModal isOpen={Boolean(deleteTarget)} title="Delete account?" itemName={deleteTarget?.name} description="This saved account will be permanently deleted. This cannot be undone." onClose={() => setDeleteTarget(null)} onConfirmDelete={async () => { if (deleteTarget) await remove(deleteTarget); }} />
   </section>;
 }
