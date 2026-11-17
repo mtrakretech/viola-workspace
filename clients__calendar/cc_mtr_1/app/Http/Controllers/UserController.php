@@ -24,7 +24,7 @@ class UserController extends Controller
             'users' => $users,
             'roles' => Role::orderBy('name')->get(),
             'clients' => Client::where('is_active', true)
-                ->select('id', 'name')
+                ->select('id', 'name', 'main_logo_path')
                 ->orderBy('name')
                 ->get(),
         ]);

@@ -15,6 +15,16 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
 }) => {
   const { branding } = useBranding();
   const [hidden, setHidden] = useState(false);
+  const [accountEditorOpen, setAccountEditorOpen] = useState(false);
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== 'viola:account-editor' || typeof event.data.open !== 'boolean') return;
+      const frame = Array.from(document.querySelectorAll('iframe')).find(frame => frame.contentWindow === event.source && frame.getClientRects().length);
+      if (frame) setAccountEditorOpen(event.data.open);
+    };
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, []);
   useEffect(() => {
     const main = document.querySelector('main[data-appearance-section]');
     if (!main) return;
@@ -73,7 +83,7 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
     };
   }, []);
   return (
-    <header data-appearance-shell="header" data-scroll-hidden={hidden} style={{ width: navigationWidth }} className="liquid-navigation-glass workspace-header-glass relative h-16 px-4 sm:px-6 flex items-center justify-between border-b border-zinc-200/90 dark:border-white/10 sticky top-0 z-20 shrink-0 select-none transition-colors">
+    <header data-appearance-shell="header" data-scroll-hidden={hidden || accountEditorOpen} style={{ width: navigationWidth }} className="liquid-navigation-glass workspace-header-glass relative h-16 px-4 sm:px-6 flex items-center justify-between border-b border-zinc-200/90 dark:border-white/10 sticky top-0 z-20 shrink-0 select-none transition-colors">
       
       {/* Left: Viola Brand Monogram + Breadcrumb Title */}
       <div className="flex items-center min-w-0 max-w-[calc(100%-6rem)] sm:max-w-[30%]" style={{ gap: Number(branding.header_gap) }}>

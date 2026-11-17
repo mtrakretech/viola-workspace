@@ -43,7 +43,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   };
 
   return (
-    <div ref={root} data-appearance-shell="notifications" role="dialog" aria-modal="true" aria-label="Agency notices" className="fixed inset-0 bg-black/80 backdrop-blur-md z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4">
+    <div ref={root} data-appearance-shell="notifications" role="dialog" aria-modal="true" aria-label="Agency notices" className="fixed inset-0 bg-black/80 backdrop-blur-md z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-4">
       <div data-motion-panel className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[min(80dvh,calc(100dvh-4rem))] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
         {/* Header */}
         <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50/50 dark:bg-transparent">
@@ -70,7 +70,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             )}
             <button
               type="button" aria-label="Close notifications" data-workspace-back onClick={close}
-              className="p-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+              className="min-w-11 min-h-11 flex items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#efe7bc] cursor-pointer"
             >
               <X size={16} />
             </button>

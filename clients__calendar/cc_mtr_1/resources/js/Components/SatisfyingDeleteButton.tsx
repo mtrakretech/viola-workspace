@@ -7,6 +7,7 @@ export interface SatisfyingDeleteButtonProps {
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   disabled?: boolean;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 type AnimationStage = 'idle' | 'swallowing' | 'morphing' | 'success' | 'done';
@@ -17,6 +18,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
   size = 'md',
   className = '',
   disabled = false,
+  onBusyChange,
 }) => {
   const [stage, setStage] = useState<AnimationStage>('idle');
   const [restingWidth, setRestingWidth] = useState(size === 'sm' ? 120 : size === 'lg' ? 165 : 142);
@@ -58,6 +60,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
 
     clearTimeouts();
     // Phase 1: Swallowing (letters drop into the trash can)
+    onBusyChange?.(true);
     setStage('swallowing');
 
     // Phase 2: Lid closes and button morphs to circle with circular spinner
@@ -81,6 +84,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
       // Reset after completion
       const t4 = setTimeout(() => {
         setStage('idle');
+        onBusyChange?.(false);
       }, 300);
       timeoutRefs.current.push(t4);
     }, 1450);
@@ -93,7 +97,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
   const initialWidth = restingWidth;
 
   return (
-    <div ref={wrapRef} className={`calendar-delete-wrap ${className}`}>
+    <div ref={wrapRef} className={`calendar-delete-wrap ${className}`} style={{ width: '100%', minWidth: 0, height: buttonHeightPx, display: 'flex', justifyContent: 'center' }}>
       <motion.button
         type="button"
         onClick={handleClick}
@@ -109,7 +113,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
           width: { duration: 0.45, ease: [0.34, 1.56, 0.64, 1] },
           scale: { duration: 0.35, ease: 'easeOut' },
         }}
-        style={{ height: buttonHeightPx }}
+        style={{ height: buttonHeightPx, boxSizing: 'border-box', padding: '0 10px', background: 'linear-gradient(135deg, #502330, #351920)', border: '1px solid #ae4b5c', color: '#ffd9df' }}
         className="calendar-delete-animated"
       >
         {/* Glowing atmospheric halo in violet behind the button */}

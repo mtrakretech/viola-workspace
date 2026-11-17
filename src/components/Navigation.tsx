@@ -205,7 +205,7 @@ export const BottomTabBar: React.FC<{
               onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}
               className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>) : tabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = activeTab === tab.id || (['logo-brief', 'social-brief', 'notes'].includes(activeTab) && tab.id === 'viola');
+          const isActive = activeTab === tab.id || (['logo-brief', 'social-brief', 'notes'].includes(activeTab) && tab.id === 'viola') || (['users', 'roles', 'telegram-settings', 'calendar-settings', 'activity-log'].includes(activeTab) && tab.id === 'profile');
 
           return (
             <button

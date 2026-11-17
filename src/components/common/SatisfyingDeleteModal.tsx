@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import { SatisfyingDeleteButton } from './SatisfyingDeleteButton';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AlertCircle, Trash2, X } from 'lucide-react';
+import { AlertCircle, X } from 'lucide-react';
 
 export interface SatisfyingDeleteModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
 }) => {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => { if (!isOpen) { setDeleting(false); setError(''); } }, [isOpen]);
   return (
     <AnimatePresence>
       {isOpen && (
@@ -84,13 +86,11 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
             {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
             <div className="grid grid-cols-2 gap-3 pt-4">
               <button type="button" disabled={deleting} onClick={onClose} className="min-h-11 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200">Cancel</button>
-              <button type="button" disabled={deleting} className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-rose-400/25 bg-rose-400/10 px-3 text-xs font-semibold text-rose-200" onClick={async () => {
-                setDeleting(true);
+              <SatisfyingDeleteButton onBusyChange={setDeleting} onDelete={async () => {
                 setError('');
                 try { await onConfirmDelete(); onClose(); }
                 catch { setError('Could not delete. Nothing was confirmed; try again.'); }
-                finally { setDeleting(false); }
-              }}><Trash2 size={16} />{deleting ? 'Deleting…' : 'Delete'}</button>
+              }} />
             </div>
           </motion.div>
         </motion.div>

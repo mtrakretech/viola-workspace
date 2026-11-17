@@ -19,6 +19,8 @@
 @media screen and (prefers-reduced-motion: no-preference) {
     .workspace-dashboard .dashboard-profile-avatar,
     .workspace-dashboard .dashboard-subtitle,
+    .workspace-dashboard .weather-current,
+    .workspace-dashboard .weather-forecast,
     .workspace-dashboard .stats-grid > .stat-card,
     .workspace-dashboard .dashboard-columns > .card,
     .workspace-dashboard .dashboard-columns .task-card,
@@ -50,5 +52,27 @@
     .workspace-dashboard .dashboard-columns .task-card:nth-child(n+5) { animation-delay: calc(980ms + var(--task-column-delay)); }
     .calendar-redesign-page .calendar-day-card {
         animation: workspace-calendar-day-arrive 320ms cubic-bezier(.16, 1, .3, 1) var(--calendar-arrival-delay, 120ms) backwards;
+    }
+    .task-workspace,
+    .tasks-workspace-table,
+    .task-mobile-list .management-mobile-card {
+        animation: workspace-calendar-day-arrive 320ms cubic-bezier(.16, 1, .3, 1) backwards;
+    }
+    .tasks-workspace-table, .task-mobile-list .management-mobile-card { animation-delay: 120ms; }
+    .task-mobile-list .management-mobile-card,
+    .tasks-workspace-table tbody tr,
+    .task-workspace :is(.btn, .form-select) {
+        transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+    .task-mobile-list .management-mobile-card:hover { transform: translateY(-2px); border-color: #efe7bc55; }
+    .tasks-workspace-table tbody tr:hover { background-color: #efe7bc0a; }
+    :is(.reports-hero, .reports-stat-card, .reports-chart-card, .report-workspace-header, .production-report-filters, .production-report-metrics > div, .production-report-section, .production-report-detail) {
+        animation: workspace-calendar-day-arrive 320ms cubic-bezier(.16, 1, .3, 1) backwards;
+    }
+    :is(.reports-stat-card, .reports-chart-card, .production-report-metrics > div, .production-report-detail) {
+        transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+    :is(.reports-stat-card, .reports-chart-card, .production-report-metrics > div, .production-report-detail):hover {
+        border-color: #efe7bc55;
     }
 }

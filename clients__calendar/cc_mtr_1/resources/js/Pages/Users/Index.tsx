@@ -5,11 +5,12 @@ import { Client, PageProps, Role, User } from '@/types';
 import { useEffect, useMemo, useState, FormEvent } from 'react';
 import ConfirmModal from '@/Components/ConfirmModal';
 import Icon from '@/Components/Icon';
+import AvatarSelect from '@/Components/AvatarSelect';
 
 interface UsersProps extends PageProps {
     users: User[];
     roles: Role[];
-    clients: Pick<Client, 'id' | 'name'>[];
+    clients: Pick<Client, 'id' | 'name' | 'main_logo_url'>[];
 }
 
 type UserFormData = {
@@ -314,11 +315,11 @@ export default function UsersIndex() {
 
             {/* Create/Edit Modal */}
             {showModal && (
-                <div className="modal-backdrop" onClick={() => setShowModal(false)}>
+                <div className="modal-backdrop user-editor-backdrop" onClick={() => setShowModal(false)}>
                     <div className="modal workspace-user-modal" role="dialog" aria-modal="true" aria-label={editUser ? "Edit account" : "New account"} onClick={e => e.stopPropagation()}>
-                        <h3 className="modal-title"><Icon name={editUser ? 'edit' : 'plus'} /> {editUser ? <span data-ui-copy="copy-7247e3094985">{"Edit User"}</span> : <span data-ui-copy="copy-ee30d73dc26d">{"New User"}</span>}</h3>
-                        <form onSubmit={handleSubmit}>
-                            {isPendingApproval && <p className="batch-task-help" role="note">For a staff account, choose a staff role instead of Client, select the matching attendance employee, then enable Account access. Confirm the identity before linking; names are not matched automatically.</p>}
+                        <header className="user-editor-header"><div><span className="user-editor-eyebrow">ACCOUNT SETTINGS</span><h3 className="modal-title">{editUser ? "Edit account" : "New account"}</h3><p>Manage profile, roles and access.</p></div>{editUser && !editUser.roles?.some(role => role.slug === 'super-admin') && <button type="button" className="btn users-delete-button" onClick={() => { setShowModal(false); handleDelete(editUser.id); }} aria-label="Delete account" title="Delete account"><Icon name="trash" /></button>}<button type="submit" form="user-editor-form" className="btn btn-primary user-editor-save" disabled={form.processing}>{form.processing ? "Saving..." : editUser ? "Update" : "Create"}</button><button type="button" className="user-editor-close" aria-label="Close account editor" onClick={() => setShowModal(false)}><Icon name="close" /></button></header>
+                        <form id="user-editor-form" onSubmit={handleSubmit}>
+                            {isPendingApproval && <p className="batch-task-help" role="note">For staff, choose a staff role, verify the employee link and enable account access.</p>}
 
                             <div className="form-group user-avatar-editor">
                                 <div className="sidebar-user-avatar user-avatar-editor-preview">
@@ -355,22 +356,22 @@ export default function UsersIndex() {
                                         return <option key={employee.employee_id} value={employee.employee_id} disabled={!!assigned}>{employee.name} · {employee.employee_id}{assigned ? ` (linked to ${assigned.name} #${assigned.id})` : ''}</option>;
                                     })}
                                 </select>
-                                <small id="attendance-help" className="batch-task-help">{attendanceState === 'loading' ? 'Loading attendance employees…' : attendanceState === 'error' ? 'Attendance service unavailable. Current link is preserved. Reopen this form to retry.' : 'Select the verified employee. To move a link to a new account, first unlink the previous account. Work Timer access depends on the account’s permissions.'}</small>
+                                <small id="attendance-help" className="batch-task-help">{attendanceState === 'loading' ? 'Loading attendance employees…' : attendanceState === 'error' ? 'Attendance service unavailable. Current link is preserved. Reopen this form to retry.' : 'Verify the employee before linking. Unlink their previous account first if needed.'}</small>
                                 {isClientRoleSelected && form.data.attendance_employee_id && <p className="form-error">Client accounts cannot be linked to attendance. Choose a staff role or select Not linked.</p>}
                                 {form.errors.attendance_employee_id && <div className="form-error">{form.errors.attendance_employee_id}</div>}
                             </div>}
-                            <div className="form-group">
-                                <label className="form-label">{editUser ? <span data-ui-copy="copy-a0c84d1655d0">{"New Password (leave blank to keep)"}</span> : <span data-ui-copy="copy-6f53507d8cc4">{"Password"}</span>}</label>
+                            {!editUser && <div className="form-group">
+                                <label className="form-label">Password</label>
                                 <input type="password" className="form-input" value={form.data.password}
                                     onChange={e => form.setData('password', e.target.value)}
                                     required={!editUser} minLength={6} />
                                 {form.errors.password && <div className="form-error">{form.errors.password}</div>}
-                            </div>
+                            </div>}
                             <div className="form-group">
                                 <label className="form-label" data-ui-copy="copy-4f9e8fe8088e">Roles</label>
 
                                 <div className="management-role-picker">
-                                    {roles.map(role => (
+                                    {roles.filter(role => role.slug !== 'employee').map(role => (
                                         <button type="button" key={role.id}
                                             className={`btn btn-sm ${form.data.roles.includes(role.id) ? 'btn-primary' : 'btn-secondary'}`}
                                             onClick={() => toggleRole(role.id)}
@@ -386,38 +387,12 @@ export default function UsersIndex() {
                             {isClientRoleSelected && (
                                 <div className="form-group">
                                     <label className="form-label" data-ui-copy="copy-ab5fcd167703">Linked Client</label>
-                                    <select
-                                        className="form-select"
-                                        value={form.data.client_id}
-                                        onChange={e => form.setData('client_id', e.target.value)}
-                                        required={form.data.is_active && form.data.assigned_client_ids.length === 0}
-                                    >
-                                        <option value="" data-ui-copy="copy-76f3c3b210aa">Select active client</option>
-                                        {clients.map(client => (
-                                            <option key={client.id} value={client.id}>{client.name}</option>
-                                        ))}
-                                    </select>
+                                    <AvatarSelect logo label="Select active client" value={form.data.client_id} items={[{ id: 0, name: 'Select active client' }, ...clients.map(client => ({ id: client.id, name: client.name, image: client.main_logo_url }))]} onChange={value => form.setData('client_id', value === '0' ? '' : value)} />
                                     {form.errors.client_id && <div className="form-error">{form.errors.client_id}</div>}
                                 </div>
                             )}
-                            <fieldset className="form-group">
-                                <legend className="form-label">{isClientRoleSelected ? 'Additional linked clients' : 'Assigned clients'}</legend>
-                                <div className="grid max-h-40 gap-2 overflow-y-auto">
-                                    {clients.map(client => <label key={client.id} className="flex items-center gap-2">
-                                        <input type="checkbox" checked={form.data.assigned_client_ids.includes(client.id)} onChange={event => form.setData('assigned_client_ids', event.target.checked
-                                            ? [...form.data.assigned_client_ids, client.id]
-                                            : form.data.assigned_client_ids.filter(id => id !== client.id))} />
-                                        {client.name}
-                                    </label>)}
-                                </div>
-                                {Object.entries(form.errors).filter(([key]) => key.startsWith('assigned_client_ids')).map(([key, error]) => <p className="form-error" key={key}>{error}</p>)}
-                            </fieldset>
-                            <div className="modal-actions">{editUser && !editUser.roles?.some(role => role.slug === 'super-admin') && <button type="button" className="btn users-delete-button" onClick={() => { setShowModal(false); handleDelete(editUser.id); }}>Delete account</button>}
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} data-ui-copy="copy-8d2fff6e9a13">Cancel</button>
-                                <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                                    {form.processing ? <span data-ui-copy="copy-b06bdf3d351c">{"Saving..."}</span> : editUser ? <span data-ui-copy="copy-2c8ac619792e">{"Update"}</span> : <span data-ui-copy="copy-e18053e48b3e">{"Create"}</span>}
-                                </button>
-                            </div>
+
+
                         </form>
                     </div>
                 </div>

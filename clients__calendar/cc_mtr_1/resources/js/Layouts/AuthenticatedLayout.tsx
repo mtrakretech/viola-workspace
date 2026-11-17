@@ -25,6 +25,13 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
         document.addEventListener('scroll', scroll, true);
         return () => document.removeEventListener('scroll', scroll, true);
     }, []);
+    useEffect(() => {
+        const notify = () => window.parent.postMessage({ type: 'viola:account-editor', open: Boolean(document.querySelector('.workspace-user-modal')) }, window.location.origin);
+        const observer = new MutationObserver(notify);
+        observer.observe(document.body, { childList: true, subtree: true });
+        notify();
+        return () => { observer.disconnect(); window.parent.postMessage({ type: 'viola:account-editor', open: false }, window.location.origin); };
+    }, []);
     const { auth, appSettings, flash } = usePage<PageProps>().props;
     const workspaceUrl = usePage().url;
     useAnnotatedMotion(/^\/clients-calendar\/(clients(?:\?|$)|users(?:\?|$)|roles(?:\?|$)|dashboard(?:\?|$)|production-team(?:\/|\?|$)|tasks(?:\?|$)|reports(?:\/|\?|$)|spaces(?:\?|$)|calendar(?:\?|$))/.test(workspaceUrl), workspaceUrl);

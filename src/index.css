@@ -1878,3 +1878,57 @@ iframe { background-color:#080808; color-scheme:dark; }
 @media (prefers-reduced-motion: reduce) {
  .ai-studio-shell *, #ai-chat-settings *, .chat-glass-dialog { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Calendar visual language for the workspace authentication flow. */
+.workspace-login {
+  background: radial-gradient(ellipse at 50% 0%, #efe7bc0b, transparent 55%), #080b0e;
+  color: #f3f1e9;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+}
+.workspace-login-form input:not([type="file"]) { background: #101418; border-color: #2b3037; color: #f3f1e9; transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease; }
+.workspace-login-form input:not([type="file"]):hover { border-color: #efe7bc66; }
+.workspace-login-form input:not([type="file"]):focus-visible { outline: 2px solid #efe7bc; outline-offset: 2px; }
+.workspace-login-form > p, .pending-approval-status p { color: #a5a8b2; }
+.workspace-login-form > button:not(.workspace-forgot):not(.workspace-auth-switch), .pending-approval-actions > button:not(.workspace-auth-switch) { background: #efe7bc; color: #151713; }
+.workspace-login-form button, .pending-approval-actions button, .crop-overlay button { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease; }
+.workspace-login-form button:active:not(:disabled), .pending-approval-actions button:active:not(:disabled), .crop-overlay button:active:not(:disabled) { transform: scale(.98); }
+.pending-approval-card, .otp-verification-card, .crop-card-avatar { border-color: #2b3037; background-color: #101418; }
+.pending-approval-actions button:focus-visible, .crop-overlay button:focus-visible, .otp-verification-card button:focus-visible, .otp-verification-card input:focus-visible { outline: 2px solid #efe7bc; outline-offset: 2px; }
+.pending-approval-status p, .workspace-login-form p { overflow-wrap: anywhere; }
+@keyframes workspace-auth-arrive { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+ .workspace-login-form, .pending-approval-card, .crop-card-avatar { animation: workspace-auth-arrive 320ms cubic-bezier(.16,1,.3,1) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .workspace-login-form button, .pending-approval-actions button, .crop-overlay button, .workspace-login-form input { transition: none; }
+ .workspace-login-form button:active, .pending-approval-actions button:active, .crop-overlay button:active { transform: none; }
+}
+
+.approval-notice-trigger { min-height: 44px; background: #101418ed; border-color: #2b3037; color: #f3f1e9; }
+.approval-notice-panel { background: #101418; border-color: #2b3037; color: #f3f1e9; }
+.approval-notice-panel header button { width: 44px; height: 44px; }
+.approval-notice-panel li { min-width: 0; border-radius: 12px; transition: background-color 180ms ease; }
+.approval-notice-panel li:hover { background: #ffffff08; }
+.approval-notice-status { padding: 5px 9px; border-radius: 999px; background: linear-gradient(135deg,#3a212b,#25171d); color: #f2b1bc; }
+@media (prefers-reduced-motion: no-preference) { .approval-notice-panel { animation: workspace-auth-arrive 320ms cubic-bezier(.16,1,.3,1) both; } }
+@media (prefers-reduced-motion: reduce) { .approval-notice-panel li { transition: none; } }
+
+/* Center the floating composer without competing with Motion's transforms. */
+.ai-studio-shell .ai-chat-content { min-width:0; width:100%; overflow-x:clip; }
+.ai-studio-shell .ai-chat-content .ai-chat-floating {
+  left:0;
+  right:0;
+  margin-inline:auto;
+  transform:none;
+  width:min(768px,calc(100% - 40px));
+  max-width:calc(100% - 40px);
+  padding-inline:0;
+  box-sizing:border-box;
+}
+.ai-studio-shell .ai-chat-history { min-width:0; padding-top:80px; }
+.ai-studio-shell .ai-composer-box { min-width:0; width:100%; box-sizing:border-box; }
+@media(max-width:700px) {
+ .ai-studio-shell .ai-chat-content .ai-chat-floating { width:calc(100% - 32px); max-width:calc(100% - 32px); }
+ .ai-studio-shell .ai-chat-history { padding-inline:16px; padding-top:90px; }
+}

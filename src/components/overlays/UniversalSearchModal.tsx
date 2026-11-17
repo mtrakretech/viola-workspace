@@ -163,7 +163,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             <button
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="relative z-10 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" data-ui-aria-label="copy-12c9a8985d4b"
+              className="relative z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#efe7bc]" data-ui-aria-label="copy-12c9a8985d4b"
             >
               <X size={16} />
             </button>

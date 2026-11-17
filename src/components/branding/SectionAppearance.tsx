@@ -95,7 +95,19 @@ function styleSection(doc: Document, section: Section, palette?: Palette, shell?
   });
   const customTokens = Object.entries(palette.tokens || {}).filter(([key,value]) => /^(--ui-color-[a-f0-9]{10}|--color-[a-z]+(?:-[0-9]{2,3})?)$/.test(key) && CSS.supports('color', value)).map(([key,value]) => key+':'+value+';').join('');
   if (!palette.use_palette) { if(style.textContent===scope+'{'+customTokens+'}') return; style.textContent=scope+'{'+customTokens+'}'; notify(); return; }
-  const css = scope+'{'+customTokens+'}'+scope+'{--section-background:'+palette.background+';--section-surface:'+palette.surface+';--section-text:'+palette.text+';--section-muted:'+palette.muted+';--section-border:'+palette.border+';--section-accent:'+palette.accent+';--section-accent-text:'+palette.accent_text+';--color-bg-primary:'+palette.background+';--color-bg-secondary:'+palette.surface+';--color-text-primary:'+palette.text+';--color-text-secondary:'+palette.muted+';--color-text-muted:'+palette.muted+';--color-primary:'+palette.accent+';--workspace-primary:'+palette.accent+';background-color:var(--section-background)!important;color:var(--section-text)!important;}'+
+  // Palette accents must retain a readable foreground across every section.
+  const luminance = (hex: string) => {
+    const rgb = hex.slice(1).match(/../g)!.map(value => {
+      const channel = parseInt(value, 16) / 255;
+      return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+    });
+    return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
+  };
+  const accentLuminance = luminance(palette.accent);
+  const foregroundLuminance = luminance(palette.accent_text);
+  const ratio = (Math.max(accentLuminance, foregroundLuminance) + .05) / (Math.min(accentLuminance, foregroundLuminance) + .05);
+  const accentText = ratio >= 4.5 ? palette.accent_text : accentLuminance > .179 ? '#111111' : '#ffffff';
+  const css = scope+'{'+customTokens+'}'+scope+'{--section-background:'+palette.background+';--section-surface:'+palette.surface+';--section-text:'+palette.text+';--section-muted:'+palette.muted+';--section-border:'+palette.border+';--section-accent:'+palette.accent+';--section-accent-text:'+accentText+';--color-bg-primary:'+palette.background+';--color-bg-secondary:'+palette.surface+';--color-text-primary:'+palette.text+';--color-text-secondary:'+palette.muted+';--color-text-muted:'+palette.muted+';--color-primary:'+palette.accent+';--workspace-primary:'+palette.accent+';background-color:var(--section-background)!important;color:var(--section-text)!important;}'+
     scope+' :is(.card,.reports-hero,.calendar-shell){background:color-mix(in srgb,var(--section-surface) '+Number(palette.opacity)+'%,transparent)!important;border-color:var(--section-border)!important;}'+
     scope+' :is(.btn-primary){background:var(--section-accent)!important;color:var(--section-accent-text)!important;border-color:var(--section-accent)!important;}';
   if(style.textContent!==css) {style.textContent=css;notify();}

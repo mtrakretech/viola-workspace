@@ -7,6 +7,7 @@ export interface SatisfyingDeleteButtonProps {
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   disabled?: boolean;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 type AnimationStage = 'idle' | 'swallowing' | 'morphing' | 'success' | 'done';
@@ -17,6 +18,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
   size = 'md',
   className = '',
   disabled = false,
+  onBusyChange,
 }) => {
   const [stage, setStage] = useState<AnimationStage>('idle');
   const isAnimating = stage !== 'idle';
@@ -43,6 +45,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
 
     clearTimeouts();
     // Phase 1: Swallowing (letters drop into the trash can)
+    onBusyChange?.(true);
     setStage('swallowing');
 
     // Phase 2: Lid closes and button morphs to circle with circular spinner
@@ -66,6 +69,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
       // Reset after completion
       const t4 = setTimeout(() => {
         setStage('idle');
+        onBusyChange?.(false);
       }, 300);
       timeoutRefs.current.push(t4);
     }, 1450);

@@ -1,5 +1,5 @@
-import { ReactNode } from 'react';
-import Icon from './Icon';
+import { ReactNode, useState, useEffect } from 'react';
+import { SatisfyingDeleteButton } from './SatisfyingDeleteButton';
 
 interface ConfirmModalProps {
     isOpen: boolean;
@@ -24,6 +24,9 @@ export default function ConfirmModal({
     type = 'danger',
     isProcessing = false
 }: ConfirmModalProps) {
+    const [animating, setAnimating] = useState(false);
+    useEffect(() => { if (!isOpen) setAnimating(false); }, [isOpen]);
+    const busy = isProcessing || animating;
     if (!isOpen) return null;
 
     const getIcon = () => {
@@ -60,7 +63,7 @@ export default function ConfirmModal({
     };
 
     return (
-        <div className="modal-backdrop" onClick={onCancel}>
+        <div className="modal-backdrop" onClick={() => { if (!busy) onCancel(); }}>
             <div className="modal workspace-confirm-modal" role="alertdialog" aria-modal="true" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 24px' }}>
                 {getIcon()}
                 <h3 className="modal-title" style={{ marginBottom: 8, fontSize: '20px' }}>{title}</h3>
@@ -68,18 +71,23 @@ export default function ConfirmModal({
                     {message}
                 </p>
 
-                <div className="workspace-confirm-actions">
+                <div className="workspace-confirm-actions" style={{ maxWidth: 300, alignSelf: 'center' }}>
                     <button
                         type="button"
                         className="btn btn-secondary"
-                        onClick={onCancel}
-                        disabled={isProcessing}
+                        style={{ borderRadius: 9999, height: 44, minHeight: 44 }}
+                        onClick={() => { if (!busy) onCancel(); }}
+                        disabled={busy}
                     >
                         {cancelText}
                     </button>
-                    <button type="button" className={`btn ${getConfirmButtonClass()}`} onClick={onConfirm} disabled={isProcessing}>
-                        {type === 'danger' && <Icon name="trash" size={17} />}{isProcessing ? 'Processing…' : confirmText}
-                    </button>
+                    {type === 'danger' && /delete|remove/i.test(`${title} ${confirmText}`) ? (
+                        <SatisfyingDeleteButton label={confirmText === 'Confirm' ? 'Delete' : confirmText} disabled={isProcessing} onBusyChange={setAnimating} onDelete={onConfirm} />
+                    ) : (
+                        <button type="button" className={`btn ${getConfirmButtonClass()}`} onClick={onConfirm} disabled={busy}>
+                            {isProcessing ? 'Processing…' : confirmText}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>
