@@ -1,6 +1,13 @@
 <?php
 
 return [
+
+    'weatherkit' => [
+        'team' => env('WEATHERKIT_TEAM_ID'),
+        'service' => env('WEATHERKIT_SERVICE_ID'),
+        'key' => env('WEATHERKIT_KEY_ID'),
+        'private_key_path' => env('WEATHERKIT_PRIVATE_KEY_PATH'),
+    ],
     'attendance' => ['token' => env('ATTENDANCE_API_TOKEN')],
 
     /*

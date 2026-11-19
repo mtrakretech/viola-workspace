@@ -37,44 +37,41 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
     };
   }, []);
 
+  const locked = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-
-    if (isAnimating || disabled) return;
-
-    clearTimeouts();
-    // Phase 1: Swallowing (letters drop into the trash can)
+    if (locked.current || disabled) return;
+    locked.current = true;
     onBusyChange?.(true);
     setStage('swallowing');
-
-    // Phase 2: Lid closes and button morphs to circle with circular spinner
-    const t1 = setTimeout(() => {
+    timeoutRefs.current.push(setTimeout(async () => {
       setStage('morphing');
-    }, 550);
-
-    // Phase 3: Circle completes and checkmark pops in
-    const t2 = setTimeout(() => {
-      setStage('success');
-    }, 1100);
-
-    // Phase 4: Trigger actual delete callback
-    const t3 = setTimeout(async () => {
-      setStage('done');
+      let succeeded = false;
       try {
         await onDelete();
-      } catch (err) {
-        console.error('Delete action failed:', err);
+        succeeded = true;
+      } catch {
+        // The confirmation owns the request error.
+      } finally {
+        if (mounted.current) {
+          if (succeeded) setStage('success');
+          const reset = () => {
+            locked.current = false;
+            setStage('idle');
+            onBusyChange?.(false);
+          };
+          if (succeeded) timeoutRefs.current.push(setTimeout(reset, 300));
+          else reset();
+        }
       }
-      // Reset after completion
-      const t4 = setTimeout(() => {
-        setStage('idle');
-        onBusyChange?.(false);
-      }, 300);
-      timeoutRefs.current.push(t4);
-    }, 1450);
-
-    timeoutRefs.current.push(t1, t2, t3);
+    }, 550));
   };
 
   // Dimensions based on size
@@ -86,6 +83,7 @@ export const SatisfyingDeleteButton: React.FC<SatisfyingDeleteButtonProps> = ({
     <div className={`relative inline-flex items-center justify-center select-none ${className}`}>
       <motion.button
         type="button"
+        aria-label={label}
         onClick={handleClick}
         disabled={disabled || isAnimating}
         animate={{

@@ -535,6 +535,10 @@ if (app) {
         status: tokenFromServer ? app.dataset.status || 'draft' : 'new',
         lang: COPY[localState.lang] ? localState.lang : (COPY[savedLang] ? savedLang : 'en'),
         currentIndex: Math.max(0, Number(localState.currentIndex ?? (Number(app.dataset.currentSection || 1) - 1))),
+        maxVisitedIndex: Math.max(
+            Math.max(0, Number(localState.currentIndex ?? (Number(app.dataset.currentSection || 1) - 1))),
+            Math.max(0, Number(localState.maxVisitedIndex ?? 0))
+        ),
         data: normalizeDigitStrings({ ...serverData, ...(localState.data || {}) }),
         attachments: normalizeAttachments(serverAttachments),
         submitted: app.dataset.status === 'submitted',
@@ -542,6 +546,9 @@ if (app) {
 
     let autosaveTimer = null;
     let isSubmitting = false;
+    let lastRenderedSectionIndex = null;
+    let sectionAnimationTimer = null;
+    let newlyArrivedIndex = null;
 
     const els = {
         nav: document.getElementById('section-nav'),
@@ -597,6 +604,10 @@ if (app) {
 
     els.next.addEventListener('click', () => {
         state.currentIndex = Math.min(sections.length - 1, state.currentIndex + 1);
+        if (state.currentIndex > state.maxVisitedIndex) {
+            newlyArrivedIndex = state.currentIndex;
+            state.maxVisitedIndex = state.currentIndex;
+        }
         saveLocal();
         render();
         scheduleAutosave();
@@ -627,6 +638,8 @@ if (app) {
 
     function render() {
         state.currentIndex = Math.min(Math.max(0, state.currentIndex), sections.length - 1);
+        const sectionChanged = lastRenderedSectionIndex !== state.currentIndex;
+        lastRenderedSectionIndex = state.currentIndex;
         applyLanguage();
 
         const section = sections[state.currentIndex];
@@ -647,8 +660,29 @@ if (app) {
         els.next.textContent = t('next');
         els.submit.textContent = t('submit');
 
-        els.nav.innerHTML = sections.map((item, index) => renderNavItem(item, index)).join('');
+        els.nav.classList.remove('is-section-changing');
+        const panel = els.fields.closest('.brief-panel');
+        panel?.classList.remove('is-section-changing');
+        if (sectionAnimationTimer !== null) {
+            window.clearTimeout(sectionAnimationTimer);
+            sectionAnimationTimer = null;
+        }
+        els.nav.innerHTML = sections.slice(0, state.maxVisitedIndex + 1).map((item, index) => renderNavItem(item, index)).join('');
         els.fields.innerHTML = section.fields.map(renderField).join('');
+        if (sectionChanged) {
+            // Commit the cleared class before re-adding it so consecutive section changes
+            // reliably restart the entrance motion.
+            void els.nav.offsetWidth;
+            els.nav.classList.add('is-section-changing');
+            panel?.classList.add('is-section-changing');
+            sectionAnimationTimer = window.setTimeout(() => {
+                els.nav.classList.remove('is-section-changing');
+                panel?.classList.remove('is-section-changing');
+                els.nav.querySelectorAll('.is-arriving').forEach((item) => item.classList.remove('is-arriving'));
+                newlyArrivedIndex = null;
+                sectionAnimationTimer = null;
+            }, 450);
+        }
 
         els.prev.disabled = state.currentIndex === 0 || state.submitted;
         els.next.hidden = state.currentIndex === sections.length - 1;
@@ -663,7 +697,7 @@ if (app) {
     function renderNavItem(item, index) {
         const [title] = sectionCopy(item);
         return `
-            <li style="${VF}">
+            <li class="${index === newlyArrivedIndex ? 'is-arriving' : ''}" style="${VF}">
                 <button type="button" style="${VF}" class="${index === state.currentIndex ? 'is-active' : ''}" data-section-index="${index}" ${state.submitted ? 'disabled' : ''}>
                     <span class="brief-step-number" lang="en" dir="ltr" style="${VF}">${item.number}</span>
                     <span class="brief-step-copy" style="${VF}">${escapeHtml(title)}</span>
@@ -1211,6 +1245,7 @@ if (app) {
         state.token = null;
         state.status = 'new';
         state.currentIndex = 0;
+        state.maxVisitedIndex = 0;
         state.data = {};
         state.attachments = [];
         state.submitted = false;
@@ -1285,6 +1320,7 @@ if (app) {
             status: state.status,
             lang: state.lang,
             currentIndex: state.currentIndex,
+            maxVisitedIndex: state.maxVisitedIndex,
             data: state.data,
         }));
         localStorage.setItem(LANG_KEY, JSON.stringify(state.lang));

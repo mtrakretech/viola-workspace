@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { PageProps, Client } from '@/types';
 import { useEffect, useState, FormEvent, ChangeEvent, type CSSProperties } from 'react';
-import ConfirmModal from '@/Components/ConfirmModal';
+import SatisfyingDeleteModal from '../../../../../../src/components/common/SatisfyingDeleteModal';
 import Icon from '@/Components/Icon';
 
 interface ClientsProps extends PageProps {
@@ -140,14 +140,20 @@ export default function ClientsIndex() {
         setConfirmDelete(id);
     };
 
-    const executeDelete = () => {
-        if (confirmDelete) {
-            router.delete(`/clients-calendar/clients/${confirmDelete}`, {
-                preserveScroll: true,
-                onSuccess: () => setConfirmDelete(null)
-            });
-        }
-    };
+    const executeDelete = () => new Promise<void>((resolve, reject) => {
+        if (confirmDelete === null) { reject(new Error('Select a client to delete.')); return; }
+        let settled = false;
+        let cancel: (() => void) | undefined;
+        const timeout = window.setTimeout(() => { if (!settled) { settled = true; cancel?.(); reject(new Error('The server did not confirm deletion. Refresh to check the client before retrying.')); } }, 15000);
+        router.delete(`/clients-calendar/clients/${confirmDelete}`, {
+            preserveScroll: true,
+            onCancelToken: token => { cancel = () => token.cancel(); },
+            onSuccess: () => { if (!settled) { settled = true; window.clearTimeout(timeout); resolve(); } },
+            onError: errors => { if (!settled) { settled = true; window.clearTimeout(timeout); reject(new Error(Object.values(errors)[0] || 'Could not delete the client.')); } },
+            onCancel: () => { if (!settled) { settled = true; window.clearTimeout(timeout); reject(new Error('Deletion was cancelled.')); } },
+            onFinish: () => { if (!settled) { settled = true; window.clearTimeout(timeout); reject(new Error('The server did not confirm deletion.')); } },
+        });
+    });
 
     return (
         <AuthenticatedLayout title="Clients" data-ui-title="copy-5f890bd87a4a">
@@ -345,13 +351,13 @@ export default function ClientsIndex() {
                 </div>
             )}
 
-            <ConfirmModal
+            <SatisfyingDeleteModal
                 isOpen={confirmDelete !== null}
-                title="Delete Client"
-                message="Are you sure you want to delete this client? All associated tasks will also be removed."
-                type="danger"
-                onConfirm={executeDelete}
-                onCancel={() => setConfirmDelete(null)} data-ui-title="copy-e3a5f44bf7c6"
+                title="Delete client?"
+                itemName={clients.find(client => client.id === confirmDelete)?.name}
+                description="Are you sure you want to delete this client? All associated tasks will also be removed."
+                onClose={() => setConfirmDelete(null)}
+                onConfirmDelete={executeDelete}
             />
         </AuthenticatedLayout>
     );

@@ -178,6 +178,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/workspace/attendance/today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'today'])->middleware('throttle:30,1');
     Route::get('/workspace/attendance/team-today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'teamToday'])->middleware('throttle:30,1');
     Route::get('/workspace/attendance/employees', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'employees'])->middleware('throttle:30,1');
+    Route::post('/workspace/activity/heartbeat', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'heartbeat'])->middleware('throttle:120,1');
+    Route::get('/workspace/activity/tracker', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'snapshot'])->middleware('throttle:30,1');
     Route::get('/workspace/passwords', function (Request $request) {
         abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-passwords-add')), 403);
         $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id)->orderByDesc('id')->get();

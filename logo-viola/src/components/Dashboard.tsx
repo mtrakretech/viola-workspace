@@ -1,4 +1,4 @@
-import { confirmDelete } from './confirmDelete';
+import { SatisfyingDeleteModal } from '../../../src/components/common/SatisfyingDeleteModal';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -13,7 +13,7 @@ import { baghdadDateTime } from '../time';
 interface DashboardProps {
   submissions: SubmittedBrief[];
   onSelect: (submission: SubmittedBrief) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => Promise<void>;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -21,6 +21,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onSelect,
   onDelete,
 }) => {
+  const [deleteTarget, setDeleteTarget] = useState<SubmittedBrief | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [industryFilter, setIndustryFilter] = useState('All');
 
@@ -57,6 +58,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="brief-inbox space-y-6 max-w-5xl mx-auto animate-fade-in">
+      <SatisfyingDeleteModal isOpen={deleteTarget !== null} title="Delete brief?" itemName={deleteTarget?.data.brandNameEnglish || deleteTarget?.data.companyName} description="This brief will be permanently deleted. This cannot be undone." onClose={() => setDeleteTarget(null)} onConfirmDelete={() => deleteTarget ? onDelete(deleteTarget.id) : Promise.reject(new Error('Select a brief to delete.'))} />
       {/* Dashboard Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -201,9 +203,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       type="button"
                       onClick={async (e) => {
                         e.stopPropagation();
-                        if (await confirmDelete('Are you sure you want to delete this brief? This cannot be undone.')) {
-                          onDelete(sub.id);
-                        }
+                        setDeleteTarget(sub);
                       }}
                       className="p-2 hover:bg-red-50 text-stone-400 hover:text-red-500 rounded-lg transition-colors"
                       title="Delete brief" data-ui-title="copy-efef43fbf280"

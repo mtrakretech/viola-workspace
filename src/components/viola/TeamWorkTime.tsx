@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
-import { formatWorkTimer } from './workTimer';
+import { elapsedWorkSeconds, formatWorkTimer } from './workTimer';
 
 type Member = { id: number | string; name: string; avatar: string | null; seconds: number | null; estimated: boolean };
 export function TeamWorkTime({ onClose }: { onClose: () => void }) {
@@ -10,6 +9,8 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
   const [date, setDate] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [receivedAt, setReceivedAt] = useState(Date.now());
+  const [now, setNow] = useState(Date.now());
   const [attempt, retry] = useState(0);
   useEffect(() => { dialog.current?.showModal(); return () => dialog.current?.close(); }, []);
   useEffect(() => {
@@ -22,7 +23,7 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
       try {
         const data = await workspaceRequest('attendance/team-today');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date) || !Array.isArray(data.items) || data.items.some((item: Member) => (item.seconds !== null && (!Number.isFinite(item.seconds) || item.seconds < 0)) || typeof item.name !== 'string')) throw new Error('Invalid attendance response.');
-        if (active) { setItems(data.items); setDate(data.date); setError(''); }
+        if (active) { setItems(data.items); setDate(data.date); setReceivedAt(Date.now()); setError(''); }
       } catch (error) { if (active) setError(error instanceof Error ? error.message : 'Attendance unavailable.'); }
       finally { pending = false; if (active) setLoading(false); }
     };
@@ -30,9 +31,20 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
     const interval = window.setInterval(() => { if (!document.hidden) void refresh(); }, 60000);
     return () => { active = false; window.clearInterval(interval); };
   }, [attempt]);
-  return <dialog ref={dialog} className="team-work-time" aria-labelledby="team-work-time-title" onCancel={event => { event.preventDefault(); onClose(); }} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <header><div><h2 id="team-work-time-title">Team work time</h2><p>Today{date && ` · ${date}`}</p></div><button type="button" onClick={onClose} aria-label="Close work time"><X size={18} /></button></header>
-    {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table><thead><tr><th scope="col"><span className="sr-only">Photo</span></th><th scope="col">Name</th><th scope="col">Time</th></tr></thead><tbody>{items.map(member => <tr key={member.id}><td>{member.avatar ? <img src={member.avatar} alt="" /> : <span className="team-time-avatar">{member.name.slice(0,1)}</span>}</td><th scope="row">{member.name}</th><td>{member.seconds === null ? 'No record' : formatWorkTimer(member.seconds)}{member.estimated && <small>Estimated</small>}</td></tr>)}</tbody></table>}
+  useEffect(() => {
+    if (!items.some(member => member.estimated)) return;
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [items]);
+  return <dialog ref={dialog} className="team-work-time" aria-label="Team work time" onCancel={event => { event.preventDefault(); onClose(); }} tabIndex={-1} onClick={event => {
+    if (event.target !== event.currentTarget) return;
+    const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) onClose();
+  }}>
+    {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table><thead className="sr-only"><tr><th scope="col">Photo</th><th scope="col">Name</th><th scope="col">Time</th></tr></thead><tbody>{items.map(member => {
+      const seconds = member.seconds === null ? null : elapsedWorkSeconds(member.seconds, member.estimated, receivedAt, now) ?? member.seconds;
+      return <tr key={member.id}><td>{member.avatar ? <img src={member.avatar} alt="" /> : <span className="team-time-avatar">{member.name.slice(0,1)}</span>}</td><th scope="row">{member.name}</th><td>{seconds === null ? <span className="team-time-not-recorded">Not recorded</span> : formatWorkTimer(seconds)}</td></tr>;
+    })}</tbody></table>}
     {!loading && !error && !items.length && <p>No employees found in the attendance service.</p>}
   </dialog>;
 }

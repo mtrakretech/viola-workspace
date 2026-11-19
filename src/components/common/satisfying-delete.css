@@ -1,0 +1,9 @@
+.workspace-delete-card { box-sizing:border-box; width:min(384px,100%); max-height:calc(100dvh - 32px); overflow:auto; padding:24px; border-radius:32px; background:#151515; color:#fff; }
+.workspace-delete-header { display:flex; align-items:center; padding-bottom:12px; }
+.workspace-delete-body { display:grid; gap:8px; margin:12px 0; text-align:left; overflow-wrap:anywhere; }
+.workspace-delete-body > div { padding:12px; border-radius:12px; }
+.workspace-delete-actions { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; max-width:294px; margin:0 auto; padding-top:16px; }
+.workspace-delete-actions > button { width:100%; height:44px; min-width:0; }
+.workspace-delete-actions > div { display:flex; align-items:center; justify-content:center; width:100%; min-width:0; height:44px; }
+.workspace-delete-actions > div > button { max-width:100%; }
+@media(max-width:360px) { .workspace-delete-actions { grid-template-columns:minmax(0,142px); justify-content:center; } }

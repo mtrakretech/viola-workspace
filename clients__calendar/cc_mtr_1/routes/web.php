@@ -42,6 +42,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Dashboard
+    Route::get('/weather/{city}', \App\Http\Controllers\DashboardWeatherController::class)->middleware('throttle:30,1');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/tasks/{task}/reminder', [\App\Http\Controllers\TaskReminderController::class, 'store'])->middleware('throttle:30,1');
     Route::delete('/calendar/reminders/{reminder}', [\App\Http\Controllers\CalendarReminderController::class, 'destroy']);

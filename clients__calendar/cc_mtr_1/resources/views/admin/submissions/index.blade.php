@@ -1,4 +1,6 @@
 <x-layouts.app>
+    <link rel="stylesheet" href="{{ asset('social-brief/workspace-dialog.css') }}?v=20261118-1">
+    <script type="module" src="{{ asset('social-brief/workspace-dialog.js') }}?v=20261118-1"></script>
     <div
         class="admin-submissions-page mx-auto max-w-[1440px] space-y-6 px-1 pb-5 sm:space-y-7 sm:px-2"
         x-data="{
@@ -124,12 +126,34 @@
             confirmDelete(id, name) {
                 this.deleteIds = [String(id)];
                 this.deleteName = name;
-                this.showModal = true;
+                this.openDeleteConfirmation();
             },
             confirmBulkDelete() {
                 this.deleteIds = [...this.selectedIds];
                 this.deleteName = `${this.deleteIds.length} selected briefs`;
-                this.showModal = true;
+                this.openDeleteConfirmation();
+            },
+            async openDeleteConfirmation() {
+                if (this.deleting || !this.deleteIds.length) return;
+                const ids = [...this.deleteIds];
+                if (typeof window.showWorkspaceDelete !== 'function') { alert('The confirmation is unavailable. Refresh and try again.'); return; }
+                const confirmed = await window.showWorkspaceDelete({
+                    title: ids.length > 1 ? 'Delete briefs?' : 'Delete this brief?',
+                    itemName: this.deleteName,
+                    description: 'This permanently removes the selected brief and all associated uploaded files.',
+                    onConfirm: async () => {
+                        this.deleting = true;
+                        try {
+                            const resp = await fetch(@js(route('admin.submissions.bulk-destroy')), {
+                                method: 'POST',
+                                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '' },
+                                body: JSON.stringify({ ids }),
+                            });
+                            if (!resp.ok) throw new Error('Could not delete. Please try again.');
+                        } finally { this.deleting = false; }
+                    },
+                });
+                if (confirmed) window.location.reload();
             },
             async doDelete() {
                 if (this.deleting || !this.deleteIds.length) return;
@@ -181,28 +205,6 @@
             }
         }"
     >
-        {{-- Delete confirmation --}}
-        <div x-show="showModal" x-transition.opacity.duration.200ms class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm" @click.self="if (!deleting) showModal = false" x-cloak>
-            <section x-show="showModal" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-y-2 scale-[.98] opacity-0" x-transition:enter-end="translate-y-0 scale-100 opacity-100" class="w-full max-w-md overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" @click.stop>
-                <div class="flex items-start gap-3 border-b border-zinc-100 p-5 sm:p-6">
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
-                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg>
-                    </span>
-                    <div>
-                        <h2 id="delete-dialog-title" class="text-base font-bold text-zinc-950">Delete this brief?</h2>
-                        <p class="mt-1 text-sm leading-6 text-zinc-600">This permanently removes <strong class="text-zinc-900" x-text="deleteName"></strong> and all associated uploaded files.</p>
-                    </div>
-                </div>
-                <div class="flex flex-col-reverse gap-2 p-5 sm:flex-row sm:justify-end sm:p-6 sm:pt-4">
-                    <button type="button" @click="showModal = false" :disabled="deleting" class="admin-button-secondary">Cancel</button>
-                    <button type="button" @click="doDelete()" :disabled="deleting" class="admin-button-danger">
-                        <svg x-show="deleting" x-cloak class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3"/></svg>
-                        <span x-text="deleting ? 'Deleting…' : (deleteIds.length > 1 ? 'Delete briefs' : 'Delete brief')"></span>
-                    </button>
-                </div>
-            </section>
-        </div>
-
         {{-- Page heading --}}
         <header class="social-brief-hero admin-page-enter flex flex-col gap-5 rounded-3xl border border-amber-100 bg-gradient-to-br from-white via-white to-amber-50/70 p-5 shadow-sm shadow-amber-950/[0.03] sm:p-7 xl:flex-row xl:items-end xl:justify-between">
             <div class="min-w-0">

@@ -37,11 +37,12 @@ class WorkspaceAttendanceController extends Controller
         if (!collect($data['employees'])->contains(fn ($employee) => $employee['employee_id'] === $user->attendance_employee_id)) {
             return response()->json($base + ['state' => 'missing'])->header('Cache-Control', 'no-store');
         }
-        // Calculated records already include corrections; never add raw punches or overtime again.
         $records = collect($data['records'])->filter(fn ($record) => $record['employee_id'] === $user->attendance_employee_id && $record['date'] === $date);
+        // Use the attendance provider's calculated daily total, including its corrections.
+        $seconds = (int) $records->sum('seconds');
+        $estimated = $records->contains(fn ($record) => in_array($record['status'], ['Checked in', 'Open session — unverified'], true));
         return response()->json($base + [
-            'state' => 'ready', 'seconds' => $records->sum('seconds'),
-            'estimated' => $records->contains(fn ($record) => in_array($record['status'], ['Checked in', 'Open session — unverified'], true)),
+            'state' => 'ready', 'seconds' => $seconds, 'estimated' => $estimated,
             'fetchedAt' => now()->toIso8601String(),
         ])->header('Cache-Control', 'no-store');
     }
@@ -52,11 +53,15 @@ class WorkspaceAttendanceController extends Controller
         abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasRole('manager')), 403);
         try { $data = $attendance->fetch(); } catch (\Throwable $e) { return $this->unavailable(); }
         $date = now('Asia/Baghdad')->toDateString();
-        $users = \App\Models\User::query()->where('is_active', true)->whereNotNull('attendance_employee_id')->get(['id', 'name', 'avatar', 'attendance_employee_id']);
-        $items = collect($data['employees'])->map(function ($employee) use ($users, $data, $date) {
-            $member = $users->first(fn ($user) => $user->attendance_employee_id === $employee['employee_id']);
-            $records = collect($data['records'])->filter(fn ($entry) => $entry['employee_id'] === $employee['employee_id'] && $entry['date'] === $date);
-            return ['id' => $member?->id ?? 'attendance:'.$employee['employee_id'], 'name' => $member?->name ?? $employee['name'], 'avatar' => $member?->avatar_url, 'seconds' => $records->isEmpty() ? null : $records->sum('seconds'), 'estimated' => $records->contains(fn ($entry) => in_array($entry['status'], ['Checked in', 'Open session — unverified'], true))];
+        $employees = collect($data['employees'])->keyBy('employee_id');
+        $recordsByEmployee = collect($data['records'])->where('date', $date)->groupBy('employee_id');
+        $users = \App\Models\User::query()->where('is_active', true)->whereNotNull('attendance_employee_id')->orderBy('name')->get(['id', 'name', 'avatar', 'attendance_employee_id']);
+        // Build the team view from local account links. Never infer a person's time
+        // from a neighboring attendance row or show an unlinked upstream employee.
+        $items = $users->filter(fn ($member) => $employees->has($member->attendance_employee_id))->map(function ($member) use ($recordsByEmployee) {
+            $records = $recordsByEmployee->get($member->attendance_employee_id, collect());
+            $estimated = $records->contains(fn ($record) => in_array($record['status'], ['Checked in', 'Open session — unverified'], true));
+            return ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar_url, 'seconds' => $records->isEmpty() ? null : (int) $records->sum('seconds'), 'estimated' => $estimated];
         })->values();
         return response()->json(['date' => $date, 'items' => $items])->header('Cache-Control', 'private, no-store');
     }

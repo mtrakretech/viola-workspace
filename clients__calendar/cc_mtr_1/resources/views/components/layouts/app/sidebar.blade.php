@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
-        <link rel="stylesheet" href="{{ asset('social-brief/admin-refresh.css') }}?v=2">
+        <link rel="stylesheet" href="{{ asset('social-brief/admin-refresh.css') }}?v=20261118-5">
     </head>
     <body class="viola-admin-shell social-brief-admin min-h-[100dvh] min-w-0 bg-white">
         <flux:sidebar sticky stashable class="social-brief-sidebar border-r border-zinc-200 bg-zinc-50">

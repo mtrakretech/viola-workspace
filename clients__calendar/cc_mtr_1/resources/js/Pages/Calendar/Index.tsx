@@ -1,3 +1,5 @@
+import { deleteCalendarTask } from '@/lib/deleteCalendarTask';
+import SatisfyingDeleteModal from '../../../../../../src/components/common/SatisfyingDeleteModal';
 import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
 import CountUp from '@/Components/CountUp';
 import Icon, { type IconName } from '@/Components/Icon';
@@ -540,19 +542,13 @@ export default function CalendarIndex() {
                 onCancel={() => closeOverlay('.modal-backdrop:has(.workspace-confirm-modal)', () => setConfirmRevert(null))} data-ui-title="copy-7176a00eb9bb"
             />
 
-            <ConfirmModal
+            <SatisfyingDeleteModal
                 isOpen={taskToDelete !== null}
-                title="Delete Task"
-                message={`Delete the task for ${taskToDelete?.client?.name || 'this client'}?`}
-                type="danger"
-                confirmText="Delete Task"
-                onConfirm={() => {
-                    if (!taskToDelete) {
-                        return;
-                    }
-                    router.delete(`/clients-calendar/tasks/${taskToDelete.id}`, { preserveScroll: true, onSuccess: () => setTaskToDelete(null) });
-                }}
-                onCancel={() => closeOverlay('.modal-backdrop:has(.workspace-confirm-modal)', () => setTaskToDelete(null))} data-ui-title="copy-d2ccee7c7bb9"
+                title="Delete task?"
+                itemName={taskToDelete?.client?.name}
+                description="This task will be permanently deleted."
+                onClose={() => setTaskToDelete(null)}
+                onConfirmDelete={() => taskToDelete ? deleteCalendarTask(taskToDelete.id) : Promise.reject()}
             />
 
             {printMode === 'portrait' && (

@@ -92,7 +92,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
     } finally { setSending(false); }
   };
 
-  return <div className="flex-1 min-h-0 overflow-y-auto px-[var(--workspace-gutter)] pt-24 pb-28 space-y-5">
+  return <div className="calendar-notification-dashboard flex-1 min-h-0 overflow-y-auto px-[var(--workspace-gutter)] pt-24 pb-28 space-y-5">
     <div className="flex justify-end"><button type="button" onClick={onExit} aria-label="Exit notifications" title="Exit notifications" className="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10"><X size={20} /></button></div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       {[
@@ -114,7 +114,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
       <label className="block text-xs space-y-2">Message template<textarea className="block w-full rounded-xl border border-white/15 bg-transparent p-3" maxLength={1000} rows={2} value={reminderSettings.message} onChange={e => setReminderSettings(s => ({ ...s, message: e.target.value }))} /></label>
       <p className="text-xs text-zinc-400">Available fields: {'{client}, {note}, {employee}, {date}, {time}'}. Reminders disappear five minutes after delivery.</p>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reminderSettings.push} onChange={e => setReminderSettings(s => ({ ...s, push: e.target.checked }))} /> Send to all subscribed devices belonging to the assigned user</label>
-      <button type="button" disabled={!reminderSettingsReady || savingReminderSettings} className="rounded-xl bg-rose-200 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50" onClick={async () => { setSavingReminderSettings(true); setReminderStatus(''); try { setReminderSettings(await workspaceRequest('notifications/reminder-settings', reminderSettings)); setReminderStatus('Reminder settings saved.'); } catch (error) { setReminderStatus(error instanceof Error ? error.message : 'Could not save settings.'); } finally { setSavingReminderSettings(false); } }}>{savingReminderSettings ? 'Saving…' : 'Save reminder settings'}</button>
+      <button type="button" disabled={!reminderSettingsReady || savingReminderSettings} className="rounded-xl bg-[var(--workspace-primary,#f4e8be)] px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50" onClick={async () => { setSavingReminderSettings(true); setReminderStatus(''); try { setReminderSettings(await workspaceRequest('notifications/reminder-settings', reminderSettings)); setReminderStatus('Reminder settings saved.'); } catch (error) { setReminderStatus(error instanceof Error ? error.message : 'Could not save settings.'); } finally { setSavingReminderSettings(false); } }}>{savingReminderSettings ? 'Saving…' : 'Save reminder settings'}</button>
       {reminderStatus && <p role="status" className="text-xs text-zinc-300">{reminderStatus}</p>}
     </section>
 

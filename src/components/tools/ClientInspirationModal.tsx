@@ -97,6 +97,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   });
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [categoryFormOpen, setCategoryFormOpen] = useState(false);
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
 
   const [categoryName, setCategoryName] = useState('');
@@ -198,9 +199,9 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   };
 
   return (
-    <div data-appearance-shell="inspiration" data-appearance-owner="inspiration" className={embedded ? "w-full h-full flex flex-col bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white transition-colors overflow-hidden relative" : "fixed inset-0 z-50 flex items-center justify-center p-0 bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white animate-in fade-in duration-200 transition-colors"}>
+    <div data-appearance-shell="inspiration" data-appearance-owner="inspiration" className={embedded ? "inspiration-shell w-full h-full flex flex-col text-zinc-900 dark:text-white transition-colors overflow-hidden relative" : "inspiration-shell fixed inset-0 z-50 flex items-center justify-center p-0 text-zinc-900 dark:text-white animate-in fade-in duration-200 transition-colors"}>
       <div 
-        className="inspiration-canvas w-full h-full rounded-none bg-white dark:bg-[var(--ui-color-e49c766b3c,#121212)] text-zinc-900 dark:text-white border-0 shadow-none flex flex-col overflow-hidden relative"
+        className="inspiration-canvas w-full h-full rounded-none text-zinc-900 dark:text-white border-0 shadow-none flex flex-col overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ========================================================================= */}
@@ -208,7 +209,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
         {/* ========================================================================= */}
         {error && <p role="alert" className="px-6 pt-4 text-sm text-rose-300">{error}</p>}
         {!selectedPlaylistId ? (
-          <div className="flex-1 flex flex-col overflow-hidden w-full max-w-7xl mx-auto">
+          <div className="inspiration-view flex-1 flex flex-col overflow-hidden w-full max-w-7xl mx-auto">
             {/* Minimal Top Header */}
             <div className="flex items-center justify-between px-6 pt-6 pb-4">
               <div>
@@ -217,16 +218,20 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                 </h2>
               </div>
 
+              <div className="inspiration-header-actions">
+              {onAddCategory && <button type="button" className="inspiration-icon-button" aria-label="Add category" aria-expanded={categoryFormOpen} onClick={() => setCategoryFormOpen(open => !open)}><Plus size={20} /></button>}
               <button
                 onClick={onClose}
-                className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800/70 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Close inspirations"
+                className="inspiration-icon-button w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
                 title="Close" data-ui-title="copy-09631b3dcb28"
               >
                 <X size={20} />
               </button>
+              </div>
             </div>
 
-            {onAddCategory && <form className="inspiration-category-form" onSubmit={async event => {
+            {onAddCategory && categoryFormOpen && <form className="inspiration-category-form" onSubmit={async event => {
               event.preventDefault();
               const name = categoryName.trim();
               if (!name || categoryBusy) return;
@@ -236,17 +241,17 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               }
               setCategoryError('');
               setCategoryBusy(true);
-              try { if (await onAddCategory(name)) setCategoryName(''); }
+              try { if (await onAddCategory(name)) { setCategoryName(''); setCategoryFormOpen(false); } }
               finally { setCategoryBusy(false); }
             }}>
               <label htmlFor="inspiration-category">New category</label>
-              <input id="inspiration-category" placeholder="Category name" maxLength={60} required value={categoryName} onChange={event => { setCategoryName(event.target.value); setCategoryError(''); }} />
+              <input id="inspiration-category" autoFocus placeholder="Category name" maxLength={60} required value={categoryName} onChange={event => { setCategoryName(event.target.value); setCategoryError(''); }} onKeyDown={event => { if (event.key === 'Escape') { setCategoryFormOpen(false); setCategoryError(''); } }} />
               <button type="submit" disabled={!categoryName.trim() || categoryBusy}><Plus size={16} />{categoryBusy ? 'Adding…' : 'Add category'}</button>
               {categoryError && <p role="alert">{categoryError}</p>}
             </form>}
             {/* Grid */}
             <div className="min-h-0 flex-1 overflow-y-auto px-[var(--workspace-gutter)] pt-4 pb-24">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              <div className="inspiration-category-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {playlists.map((pl) => {
                   const count = getItemCount(pl.id);
                   const cover = [...items].reverse().find(item => (item.clientId === pl.clientId || (playlistIndustryTypeMap[pl.id] && item.industryType === playlistIndustryTypeMap[pl.id])) && (item.images?.[0] || item.imageUrl));
@@ -255,10 +260,14 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                   return (
                     <div
                       key={pl.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Open ${pl.name}, ${count} ${count === 1 ? 'idea' : 'ideas'}`}
                       onClick={() => {
                         setSelectedPlaylistId(pl.id);
                       }}
-                      className="group relative rounded-2xl sm:rounded-3xl bg-zinc-50 dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200/90 dark:border-zinc-800/80 hover:border-[var(--workspace-primary,#f4e8be)] dark:hover:border-[var(--workspace-primary,#f4e8be)]/60 transition-all duration-200 p-3 flex flex-col cursor-pointer hover:shadow-lg hover:-translate-y-0.5 active:scale-98"
+                      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedPlaylistId(pl.id); } }}
+                      className="inspiration-category-card group relative rounded-2xl sm:rounded-3xl border transition-all duration-200 p-3 flex flex-col cursor-pointer"
                     >
                       {/* Top Cover Image Thumbnail */}
                       <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 mb-2.5">
@@ -278,7 +287,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                       {/* Bottom Row: Circular Icon + Section Name */}
                       <div className="flex items-center justify-between px-1">
                         <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 flex items-center justify-center text-zinc-700 dark:text-zinc-200 group-hover:bg-[var(--workspace-primary,#f4e8be)] group-hover:text-zinc-950 group-hover:border-[var(--workspace-primary,#f4e8be)] transition-colors shrink-0 font-bold">
+                          <div className="inspiration-category-icon w-8 h-8 rounded-full border flex items-center justify-center shrink-0 font-bold">
                             {getSectionIcon(pl.icon || categoryIcon(pl.name), 15)}
                           </div>
                           <h3 className="font-display font-bold text-sm text-zinc-900 dark:text-white group-hover:text-amber-800 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] transition-colors truncate">
@@ -300,12 +309,13 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
           /* ========================================================================= */
           /* VIEW 2: SECTION GALLERY VIEW (RIGHT SCREEN IN USER'S PHOTO - E.G. RESTAURANT) */
           /* ========================================================================= */
-          <div className="flex-1 flex flex-col overflow-hidden w-full max-w-7xl mx-auto">
+          <div className="inspiration-view flex-1 flex flex-col overflow-hidden w-full max-w-7xl mx-auto">
             {/* Top Navigation Bar with circular back <, plus +, and close X */}
             <div className="flex items-center justify-between px-6 pt-6 pb-3">
               <button
                 onClick={() => setSelectedPlaylistId(null)}
-                className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Back to all inspiration categories"
+                className="inspiration-icon-button w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
                 title="Back to all sections" data-ui-title="copy-76078de46457"
               >
                 <ArrowLeft size={20} />
@@ -315,7 +325,8 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                 {/* Minimal Add Image & Note/Link Button */}
                 <button
                   onClick={() => setIsFormOpen(true)}
-                  className="w-10 h-10 rounded-full bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold flex items-center justify-center transition-transform active:scale-95 shadow-md shadow-[var(--workspace-primary,#f4e8be)]/30 cursor-pointer"
+                  aria-label="Add inspiration"
+                  className="inspiration-primary-icon w-10 h-10 rounded-full font-bold flex items-center justify-center transition-transform cursor-pointer"
                   title="Add image" data-ui-title="copy-5ce6ddc6b699"
                 >
                   <Plus size={22} className="stroke-[2.5]" />
@@ -324,7 +335,8 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                 {/* Close modal */}
                 <button
                   onClick={onClose}
-                  className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                  aria-label="Close inspirations"
+                  className="inspiration-icon-button w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
                   title="Close" data-ui-title="copy-09631b3dcb28"
                 >
                   <X size={20} />
@@ -355,7 +367,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             {/* Images Grid */}
             <div className="min-h-0 flex-1 overflow-y-auto px-[var(--workspace-gutter)] pt-4 pb-24">
               {currentSectionItems.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              <div className="inspiration-item-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                   {currentSectionItems.map((item) => (
                     <InspirationCard
                       key={item.id}
@@ -373,7 +385,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                   <p className="text-xs mt-1" data-ui-copy="copy-4a614fac76f3">Click the + button at top to add an image</p>
                   <button
                     onClick={() => setIsFormOpen(true)}
-                    className="mt-4 flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs shadow-md cursor-pointer"
+                    className="inspiration-primary-button mt-4 flex items-center gap-1.5 px-4 py-2 rounded-full font-bold text-xs cursor-pointer"
                   >
                     <Plus size={14} />
                     <span data-ui-copy="copy-38aad17ff350">Add Image</span>

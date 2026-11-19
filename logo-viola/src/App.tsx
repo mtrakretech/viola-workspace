@@ -258,10 +258,10 @@ function AppShell() {
       .catch((error) => alert(error.message));
   };
 
-  const handleDeleteSubmission = (id: string) => {
-    fetch(appPath(`/api/admin/submissions/${id}`), { method: 'DELETE' }).then((response) => {
-      if (response.ok) setSubmissions((prev) => prev.filter((s) => s.id !== id));
-    });
+  const handleDeleteSubmission = async (id: string) => {
+    const response = await fetch(appPath(`/api/admin/submissions/${encodeURIComponent(id)}`), { method: 'DELETE' });
+    if (!response.ok) throw new Error('Could not delete this brief. Please try again.');
+    setSubmissions((prev) => prev.filter((s) => s.id !== id));
   };
 
   const handleLogin = (event: React.FormEvent) => {

@@ -3,6 +3,7 @@ import { ToolMotionLayer } from './ToolMotionLayer';
 import { observeArrival } from '../../lib/observeArrival';
 import './workspace-tools.css';
 import { TeamWorkTime } from './TeamWorkTime';
+import { ActivityTracker } from './ActivityTracker';
 import { workspaceAccess, type WorkspaceAccount } from '../../lib/workspace-access';
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
@@ -33,6 +34,7 @@ import {
   CheckCircle2,
   HeartHandshake,
   Timer as TimerIcon,
+  Activity as ActivityIcon,
   KeyRound,
   History,
   ShieldCheck,
@@ -146,23 +148,22 @@ type WorkspaceCard = { id: string; title: string; description: string; count?: s
 function WorkTimerTile({ card }: { card: WorkspaceCard }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    setNow(Date.now());
     if (!card.timerRunning) return;
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, [card.timerRunning, card.timerUpdatedAt]);
-  const seconds = elapsedWorkSeconds(card.timerSeconds, Boolean(card.timerRunning), card.timerUpdatedAt ?? now, now);
+  const seconds = elapsedWorkSeconds(card.timerSeconds, Boolean(card.timerRunning), card.timerUpdatedAt ?? now, now) ?? 0;
   const { progress, overtime } = workTimerProgress(seconds);
-  const time = seconds === undefined ? '—:—:—' : formatWorkTimer(seconds);
+  const time = formatWorkTimer(seconds);
   return <div className="tool-timer" data-running={Boolean(card.timerRunning)} data-overtime={overtime} title={card.description}>
     <div className="tool-timer-dial">
-      <svg viewBox="0 0 120 120" role="progressbar" aria-label="8-hour workday" aria-valuemin={0} aria-valuemax={8} aria-valuenow={seconds === undefined ? undefined : progress * 8} aria-valuetext={seconds === undefined ? card.description : time}>
+      <svg viewBox="0 0 120 120" role="progressbar" aria-label="8-hour workday" aria-valuemin={0} aria-valuemax={8} aria-valuenow={progress * 8} aria-valuetext={time}>
         <circle className="tool-timer-track" cx="60" cy="60" r="46" />
         <circle className="tool-timer-progress" cx="60" cy="60" r="46" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - progress)} />
       </svg>
       <TimerIcon className="tool-timer-symbol" aria-hidden="true" />
     </div>
-    <span className="tool-timer-value" aria-label={`Work time ${seconds === undefined ? 'unavailable' : time}`}>{time}</span>
+    <span className="tool-timer-value" aria-label={`Work time ${time}`}>{time}</span>
     <h3 className="tool-directory-name">Work Timer</h3>
   </div>;
 }
@@ -298,6 +299,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [attendance, setAttendance] = useState<AttendanceToday | null>(null);
   const [attendanceError, setAttendanceError] = useState(false);
   const [showTeamTime, setShowTeamTime] = useState(false);
+  const [showActivityTracker, setShowActivityTracker] = useState(false);
   const canViewTeamTime = account?.accountType === 'super-admin' || account?.roles.includes('manager');
   const canViewAttendance = can('workspace-attendance');
   useEffect(() => {
@@ -313,10 +315,12 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
         if (active) { setAttendance({ ...data, receivedAt: Date.now() }); setAttendanceError(false); }
       } catch { if (active) {
         setAttendanceError(true);
-        // Retain today's last known total, frozen while the machine/service is unavailable.
-        setAttendance(previous => previous?.state === 'ready' && previous.date === new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-          ? { ...previous, seconds: elapsedWorkSeconds(previous.seconds, previous.estimated, previous.receivedAt, Date.now()) ?? previous.seconds, estimated: false, receivedAt: Date.now() }
-          : null);
+        // Keep the last good API total; its estimated seconds continue to tick locally.
+        const failedAt = Date.now();
+        setAttendance(previous => {
+          if (previous?.state !== 'ready' || previous.date !== new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())) return null;
+          return { ...previous, seconds: elapsedWorkSeconds(previous.seconds, previous.estimated, previous.receivedAt, failedAt) ?? previous.seconds, receivedAt: failedAt };
+        });
       } }
       finally { pending = false; }
     };
@@ -333,12 +337,13 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   // Job application toast
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
+    ...(account?.accountType === 'super-admin' ? [{ title: 'Tracker', description: 'Team website activity', count: 'Day · Week · Month', icon: ActivityIcon, onClick: () => setShowActivityTracker(true) }] : []),
     ...(canViewActivityLog ? [{ title: 'Notifications', description: 'Workspace announcements', count: 'Delivery dashboard', icon: Bell, onClick: onOpenNotificationsDashboard }] : []),
     { title: 'Notes', description: 'Capture your ideas and thoughts', icon: NotebookPen, onClick: onOpenNotes },
     { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
-    { title: 'Work Timer', onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: !attendanceError && currentAttendance?.state === 'ready' && currentAttendance.estimated, timerUpdatedAt: currentAttendance?.state === 'ready' ? currentAttendance.receivedAt : undefined, timerSeconds: currentAttendance?.state === 'ready' ? currentAttendance.seconds : attendance && attendance.date !== todayBaghdad && !attendanceError ? 0 : undefined, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Device sync may lag about 10 minutes. Open shifts are estimates, not proof of presence.', icon: TimerIcon },
+    { title: 'Work Timer', onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: currentAttendance?.state === 'ready' && currentAttendance.estimated, timerUpdatedAt: currentAttendance?.state === 'ready' ? currentAttendance.receivedAt : undefined, timerSeconds: currentAttendance?.state === 'ready' ? currentAttendance.seconds : 0, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Open sessions keep ticking between updates.', icon: TimerIcon },
   ];
   const [cardOrder, setCardOrder] = useState<string[]>([]);
   const [orderReady, setOrderReady] = useState(false);
@@ -465,6 +470,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   return (
     <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
       <AnimatePresence>{showTeamTime && canViewTeamTime && <ToolMotionLayer key="timer"><TeamWorkTime onClose={() => setShowTeamTime(false)} /></ToolMotionLayer>}</AnimatePresence>
+      <AnimatePresence>{showActivityTracker && account?.accountType === 'super-admin' && <ToolMotionLayer key="activity-tracker"><ActivityTracker onClose={() => setShowActivityTracker(false)} /></ToolMotionLayer>}</AnimatePresence>
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
@@ -785,7 +791,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
       {/* MODAL 3: FEEDBACK */}
       {activeModal === 'feedback' && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+        <div className="calendar-tool-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
           <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
@@ -796,6 +802,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">{feedbackFeed ? 'Community feedback' : 'Feedback'}</h3>
               </div>
               <button
+                aria-label="Close feedback"
                 onClick={() => setActiveModal(null)}
                 className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
               >
@@ -860,7 +867,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
       {/* MODAL 4: JOBS */}
       {activeModal === 'jobs' && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+        <div className="calendar-tool-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
           <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
@@ -871,6 +878,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-c51dc702dee3">Jobs</h3>
               </div>
               <button
+                aria-label="Close jobs"
                 onClick={() => setActiveModal(null)}
                 className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
               >
@@ -927,7 +935,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
       {/* MODAL 5: MEET THE TEAM */}
       {activeModal === 'team' && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+        <div className="calendar-tool-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
           <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
@@ -938,6 +946,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-e9f8f868762b">Team</h3>
               </div>
               <button
+                aria-label="Close team"
                 onClick={() => setActiveModal(null)}
                 className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
               >
@@ -959,7 +968,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
       {/* MODAL 6: CONTACT US */}
       {activeModal === 'contact' && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+        <div className="calendar-tool-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
           <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3">
             {/* Header */}
             <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
@@ -970,6 +979,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-75c3c6395bc9">Contact Us</h3>
               </div>
               <button
+                aria-label="Close contact"
                 onClick={() => setActiveModal(null)}
                 className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
               >

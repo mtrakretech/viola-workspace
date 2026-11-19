@@ -25,7 +25,9 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "dev:calendar": "cd clients__calendar/cc_mtr_1 && ../../.local-runtime/php/php -d upload_max_filesize=200M -d post_max_size=210M -d max_file_uploads=50 -S 127.0.0.1:3002 ../../scripts/calendar-router.php",
-    "dev:workspace-push": "cd clients__calendar/cc_mtr_1 && ../../.local-runtime/php/php artisan queue:work workspace-push --queue=workspace-push --sleep=1 --timeout=25"
+    "dev:workspace-push": "cd clients__calendar/cc_mtr_1 && ../../.local-runtime/php/php artisan queue:work workspace-push --queue=workspace-push --sleep=1 --timeout=25",
+    "build:report-delete": "esbuild scripts/report-delete-dialog.tsx --bundle --format=esm --minify --outfile=clientreport_violakrd/assets/js/workspace-delete-dialog.js --loader:.ttf=file --define:process.env.NODE_ENV=\\\"production\\\"",
+    "build:shared-dialogs": "esbuild scripts/workspace-dialog-bridge.tsx --bundle --format=esm --minify --outfile=branding-viola/public/workspace-dialog.js --define:process.env.NODE_ENV=\\\"production\\\" && esbuild scripts/workspace-dialog-bridge.tsx --bundle --format=esm --minify --outfile=clients__calendar/cc_mtr_1/public/social-brief/workspace-dialog.js --define:process.env.NODE_ENV=\\\"production\\\""
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

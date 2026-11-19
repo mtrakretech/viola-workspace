@@ -1,3 +1,7 @@
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import SatisfyingDeleteButton from '../components/common/SatisfyingDeleteButton';
+
 /** Native dialog supplies focus trapping, inert background, Escape, focus restoration. */
 export function confirmDelete(message: string): Promise<boolean> {
  return new Promise(resolve => {
@@ -12,12 +16,26 @@ export function confirmDelete(message: string): Promise<boolean> {
   const text=document.createElement('p');text.textContent=message;text.style.cssText='margin:0 0 24px;color:#bcbcc4;overflow-wrap:anywhere';
   const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px';
   const cancel=document.createElement('button');cancel.textContent='Cancel';cancel.autofocus=true;
-  const remove=document.createElement('button');remove.textContent='Delete';
-  for(const button of [cancel,remove]){button.type='button';button.style.cssText='font:inherit;cursor:pointer;min-height:44px;padding:10px 12px;border-radius:999px;border:1px solid #ffffff24;background:#ffffff08;color:#eee';}
-  remove.style.cssText+=';background:#b72f4a33;color:#ffb3c0;border-color:#ff667744';
-  const finish=(value:boolean)=>{dialog.close();dialog.remove();style.remove();previous?.focus();resolve(value);};
-  cancel.onclick=()=>finish(false);remove.onclick=()=>finish(true);dialog.oncancel=event=>{event.preventDefault();finish(false);};
-  dialog.onclick=event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)finish(false);}};
-  actions.append(cancel,remove);content.append(title,text,actions);dialog.append(content);document.head.append(style);document.body.append(dialog);dialog.showModal();
+  cancel.type='button';
+  actions.className='workspace-delete-actions';
+  const mount=document.createElement('div');
+  const root=createRoot(mount);
+  let busy=false;
+  const finish=(value:boolean)=>{
+    dialog.close();
+    dialog.remove();
+    style.remove();
+    queueMicrotask(() => root.unmount());
+    previous?.focus();
+    resolve(value);
+  };
+  cancel.onclick=()=>{if(!busy)finish(false);};
+  dialog.oncancel=event=>{event.preventDefault();if(!busy)finish(false);};
+  root.render(createElement(SatisfyingDeleteButton,{
+    onBusyChange: value=>{busy=value;cancel.disabled=value;},
+    onDelete:()=>finish(true),
+  }));
+  dialog.onclick=event=>{if(!busy && event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)finish(false);}};
+  actions.append(cancel,mount);content.append(title,text,actions);dialog.append(content);document.head.append(style);document.body.append(dialog);dialog.showModal();
  });
 }

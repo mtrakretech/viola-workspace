@@ -1,0 +1,19 @@
+/* Shared Workspace delete confirmation, hosted in the standalone report app. */
+.report-workspace-delete > .fixed { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.8); backdrop-filter:blur(12px); }
+.report-workspace-delete .workspace-delete-card { position:relative; width:min(384px,100%); padding:24px; border:1px solid #ffffff26; border-radius:32px; background:#151515; color:#f4f4f5; overflow:hidden; }
+.report-workspace-delete .workspace-delete-header > div { display:flex; align-items:center; gap:10px; }
+.report-workspace-delete .workspace-delete-header > div > div { display:flex; align-items:center; justify-content:center; width:32px; height:32px; flex:none; border-radius:50%; border:1px solid #f43f5e33; color:#fb7185; background:#f43f5e1a; }
+.report-workspace-delete .workspace-delete-header h3 { margin:0; font-size:16px; font-weight:700; }
+.report-workspace-delete .workspace-delete-body { font-size:12px; color:#a1a1aa; }
+.report-workspace-delete .workspace-delete-body > div { border:1px solid #ffffff1a; background:#ffffff0d; overflow-wrap:anywhere; }
+.report-workspace-delete .workspace-delete-body > div span:first-child { display:block; font:10px system-ui; text-transform:uppercase; margin-bottom:3px; color:#71717a; }
+.report-workspace-delete .workspace-delete-body p { margin:0; line-height:1.5; }
+.report-workspace-delete .workspace-delete-actions > button, .report-workspace-delete .workspace-delete-actions > div > button { display:flex; align-items:center; justify-content:center; height:44px; border-radius:999px; font:600 13px inherit; cursor:pointer; }
+.report-workspace-delete .workspace-delete-actions > button { background:#20242a; color:#f3f1e9; border:1px solid #3c424b; }
+.report-workspace-delete .workspace-delete-actions > div > button { position:relative; overflow:visible; border:1px solid #ae4b5c; background:linear-gradient(135deg,#502330,#351920); color:#ffd9df; }
+.report-workspace-delete .workspace-delete-actions button:disabled { cursor:default; opacity:.75; }
+.report-workspace-delete .workspace-delete-actions > div > button > div:first-child { display:none; }
+.report-workspace-delete .workspace-delete-actions > div > button > div:last-child { position:relative; display:flex; align-items:center; justify-content:center; gap:10px; }
+.report-workspace-delete .workspace-delete-actions > div > button span { display:inline-block; white-space:pre; }
+.report-workspace-delete .workspace-delete-card > .absolute { pointer-events:none; }
+.report-workspace-delete [role=alert] { color:#fda4af; font-size:12px; }

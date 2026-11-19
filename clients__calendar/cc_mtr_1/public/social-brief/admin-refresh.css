@@ -6,3 +6,76 @@
 .social-brief-admin .social-brief-sidebar a:not(.social-brief-brand),.social-brief-admin .social-brief-sidebar a:not(.social-brief-brand) :is(span,svg){color:#bcb6c5!important}.social-brief-admin .social-brief-sidebar a[aria-current=page],.social-brief-admin .social-brief-sidebar a[aria-current=page] :is(span,svg){color:#f4e8be!important}.social-brief-admin .social-brief-sidebar [data-flux-navlist-heading]{color:#a49dab!important}
 
 .social-brief-admin .social-brief-sidebar,.social-brief-admin [data-flux-header]{display:none!important}.social-brief-admin .viola-admin-main{margin-left:0!important;width:100%!important;max-width:none!important}
+
+/* Viola Workspace calendar surfaces */
+.social-brief-admin { background:#080b0e!important; color:#f3f1e9; }
+.social-brief-admin :is(.social-brief-hero,.social-brief-filters,.social-brief-controls,.admin-submission-card) { background:#101418!important; border-color:#2b3037!important; color:#f3f1e9; box-shadow:none; }
+.social-brief-admin .admin-filter-input { background:#191d21!important; border-color:#343b44!important; color:#f3f1e9!important; color-scheme:dark; min-height:44px; }
+.social-brief-admin :is(.admin-button-primary,.admin-button-export,.admin-button-filter) { background:#efe7bc!important; color:#171713!important; border-color:#efe7bc!important; min-height:44px; }
+.social-brief-admin :is(.admin-button-secondary,.admin-button-view) { background:#191d21!important; color:#f3f1e9!important; border-color:#343b44!important; min-height:44px; }
+.social-brief-admin :is(button,a,input,select,textarea):focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
+.social-brief-admin .admin-submission-card { overflow-wrap:anywhere; }
+@media(max-width:640px) { .social-brief-admin .admin-submissions-page { padding-inline:16px; padding-bottom:110px; } }
+@media(prefers-reduced-motion:no-preference) { .social-brief-admin .admin-page-enter { animation-duration:320ms; animation-timing-function:cubic-bezier(.16,1,.3,1); } }
+@media(prefers-reduced-motion:reduce) { .social-brief-admin .admin-page-enter { animation:none; } }
+
+/* Designer dashboard and its linked management screens follow the same Calendar palette. */
+.social-brief-admin { color-scheme:dark; background:#080b0e!important; color:#f3f1e9; font-family:"Viola English",system-ui,sans-serif; }
+.social-brief-admin .viola-admin-main { width:100%!important; max-width:none!important; min-width:0; margin:0!important; padding:clamp(18px,3vw,40px) clamp(16px,3vw,40px) calc(112px + env(safe-area-inset-bottom)); background:#080b0e; }
+.social-brief-admin .admin-submissions-page { width:100%; max-width:1440px; min-width:0; margin-inline:auto; color:#f3f1e9; }
+.social-brief-admin :is(.social-brief-hero,.social-brief-filters,.social-brief-controls,.admin-submission-card,.admin-submissions-table,.admin-submission-detail,.admin-resume-link-bar) { background:#101418!important; border-color:#2b3037!important; color:#f3f1e9; box-shadow:none!important; }
+.social-brief-admin .social-brief-hero { padding:clamp(20px,3vw,30px)!important; border-radius:20px!important; }
+.social-brief-admin .social-brief-hero h1 { color:#f3f1e9!important; font-size:clamp(26px,3vw,34px); }
+.social-brief-admin .social-brief-hero p,
+.social-brief-admin .admin-submissions-page :is(.text-zinc-600,.text-zinc-500,.text-zinc-400,.text-stone-600,.text-stone-500,.text-stone-400) { color:#a5a8b2!important; }
+.social-brief-admin .social-brief-hero [aria-label="Submission summary"]>span { background:#191d21!important; border-color:#343b44!important; color:#c2c4c8!important; }
+.social-brief-admin .social-brief-hero [aria-label="Submission summary"]>span:nth-child(2) { background:linear-gradient(120deg,#14251e,#203c30)!important; border-color:#315944!important; }
+.social-brief-admin .social-brief-hero [aria-label="Submission summary"]>span:nth-child(3) { background:linear-gradient(120deg,#25171d,#3a212b)!important; border-color:#65343f!important; }
+.social-brief-admin :is(.social-brief-filters,.social-brief-controls) { border-radius:16px!important; }
+.social-brief-admin .admin-submission-card { border-radius:16px!important; transition:transform 220ms ease,border-color 220ms ease,background-color 220ms ease; }
+.social-brief-admin .admin-submission-card:hover { transform:translateY(-2px); border-color:#efe7bc66!important; }
+.social-brief-admin .admin-submission-card [class*="bg-zinc-100"] { border:1px solid #3b424c; background:#191d21!important; color:#c2c4c8!important; }
+.social-brief-admin .admin-submission-card [class*="bg-emerald-50"] { border:1px solid #315944; background:linear-gradient(120deg,#14251e,#203c30)!important; color:#b9efd0!important; }
+.social-brief-admin .admin-submission-card [class*="bg-amber-50"] { border:1px solid #74663c; background:#efe7bc18!important; color:#efe7bc!important; }
+.social-brief-admin .admin-submissions-table { color:#f3f1e9; }
+.social-brief-admin .admin-submissions-table thead tr { background:#191d21!important; color:#a5a8b2!important; }
+.social-brief-admin .admin-submissions-table tbody tr { background:#101418; transition:background-color 180ms ease; }
+.social-brief-admin .admin-submissions-table tbody tr:hover { background:#191d21; }
+.social-brief-admin .admin-submissions-table :is(th,td) { border-color:#2b3037!important; }
+.social-brief-admin .admin-submissions-page :is(.text-zinc-950,.text-zinc-900,.text-zinc-800,.text-zinc-700,.text-stone-900,.text-stone-800,.text-stone-700) { color:#f3f1e9!important; }
+.social-brief-admin .admin-submissions-page :is(.border-zinc-100,.border-zinc-200,.border-zinc-300,.border-stone-100,.border-stone-200) { border-color:#2b3037!important; }
+.social-brief-admin .admin-submissions-page :is([class*="bg-white"],[class*="bg-zinc-50"],[class*="bg-stone-50"],[class*="bg-[#fefcf5]"]) { background-color:#191d21!important; }
+.social-brief-admin .admin-submissions-page :is([class*="divide-zinc-100"],[class*="divide-stone-100"])>:not([hidden])~:not([hidden]) { border-color:#2b3037!important; }
+.social-brief-admin :is(.admin-filter-input,.admin-submissions-page input:not([type=checkbox]):not([type=radio]),.admin-submissions-page select,.admin-submissions-page textarea) { min-height:44px; border:1px solid #343b44!important; border-radius:11px!important; background:#191d21!important; color:#f3f1e9!important; color-scheme:dark; box-shadow:none!important; }
+.social-brief-admin :is(.admin-filter-input,.admin-submissions-page input)::placeholder { color:#9296a1; opacity:1; }
+.social-brief-admin :is(button,a,input,select,textarea):focus-visible { outline:2px solid #efe7bc!important; outline-offset:2px; }
+.social-brief-admin :is(.admin-button-primary,.admin-button-export,.admin-button-filter) { min-height:44px; border:1px solid #efe7bc!important; border-radius:11px!important; background:#efe7bc!important; color:#171713!important; box-shadow:none!important; transition:filter 180ms ease,transform 180ms ease; }
+.social-brief-admin :is(.admin-button-secondary,.admin-button-view) { min-height:44px; border:1px solid #3b424c!important; border-radius:11px!important; background:#191d21!important; color:#f3f1e9!important; box-shadow:none!important; transition:background-color 180ms ease,border-color 180ms ease,transform 180ms ease; }
+.social-brief-admin :is(.admin-button-primary,.admin-button-export,.admin-button-filter,.admin-button-secondary,.admin-button-view):hover { filter:brightness(1.08); transform:translateY(-1px); }
+.social-brief-admin .admin-icon-danger { min-width:44px; min-height:44px; border:1px solid #65343f!important; border-radius:12px!important; background:linear-gradient(135deg,#25171d,#3a212b)!important; color:#ffb5bd!important; }
+.social-brief-admin .admin-icon-danger:hover { border-color:#a94c5b!important; background:linear-gradient(135deg,#3a2028,#512a35)!important; }
+.social-brief-admin .admin-submissions-page [role=status] { border-color:#315944!important; background:linear-gradient(120deg,#14251e,#203c30)!important; color:#c1f0d6!important; }
+.social-brief-admin .admin-submissions-page [role=alert] { border:1px solid #65343f!important; border-radius:12px; background:linear-gradient(120deg,#25171d,#3a212b)!important; color:#ffc0c7!important; }
+.social-brief-admin .admin-submissions-page input[type=checkbox] { width:18px; height:18px; accent-color:#efe7bc; }
+.social-brief-admin .admin-submissions-page [aria-busy=true] { cursor:progress; }
+.social-brief-admin .admin-submissions-page [aria-busy=true]::after { content:""; display:block; height:2px; margin-top:12px; border-radius:999px; background:linear-gradient(90deg,#efe7bc55,#efe7bc,#efe7bc55); background-size:200% 100%; animation:brief-admin-progress 1s linear infinite; }
+@keyframes brief-admin-progress { to { background-position:-200% 0; } }
+.social-brief-admin .admin-submissions-page :is(a,button) { overflow-wrap:anywhere; }
+.social-brief-admin .admin-submissions-page section[aria-label="Client submissions"] { min-width:0; }
+.social-brief-admin .admin-submissions-page section[aria-label="Client submissions"]>div { max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; }
+.social-brief-admin .admin-submissions-table { min-width:1180px; }
+.social-brief-admin .admin-submissions-page :is(.admin-resume-link-bar,[class*="bg-[#fefcf5]"]) { overflow-wrap:anywhere; }
+@media(max-width:767px) {
+  .social-brief-admin .viola-admin-main { padding:16px max(16px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+  .social-brief-admin .admin-submissions-page { padding-inline:0!important; }
+  .social-brief-admin .social-brief-hero { gap:18px; padding:20px!important; border-radius:17px!important; }
+  .social-brief-admin .social-brief-hero>div:last-child { width:100%; flex-wrap:wrap; }
+  .social-brief-admin .social-brief-hero>div:last-child>a { flex:1 1 145px; justify-content:center; }
+  .social-brief-admin .admin-submission-card { padding:16px!important; }
+  .social-brief-admin .admin-submission-card :is(.flex,.grid) { min-width:0; }
+  .social-brief-admin .admin-submission-card [class*="mt-4 flex"] { flex-wrap:wrap; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .social-brief-admin :is(.admin-submission-card,.admin-button-primary,.admin-button-export,.admin-button-filter,.admin-button-secondary,.admin-button-view) { transition:none!important; }
+  .social-brief-admin .admin-submissions-page [aria-busy=true]::after { animation:none; }
+}

@@ -1,3 +1,4 @@
+import SatisfyingDeleteModal from '../../../../../../src/components/common/SatisfyingDeleteModal';
 import { closeOverlay } from '../Calendar/closeOverlay';
 import { useProductionMotion } from './useProductionMotion';
 import Icon from '@/Components/Icon';
@@ -196,7 +197,25 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
         {Object.values(notify.errors).map(error => <p className="form-error" role="alert" key={error}>{error}</p>)}
         {notify.recentlySuccessful && <p role="status" className="production-notify-success">Notification sent.</p>}
         <ConfirmModal isOpen={confirmNotify} title="Notify the team?" message="Send this update to managers and content writers." confirmText="Send notification" type="primary" isProcessing={notify.processing} onCancel={() => closeOverlay('.modal-backdrop', () => setConfirmNotify(false))} onConfirm={() => { notify.transform(() => ({ month, version: row.version })); notify.post('/clients-calendar/production-team/' + clientId + '/entries/' + row.position + '/notify', { preserveScroll: true, onSuccess: () => setConfirmNotify(false), onError: () => setConfirmNotify(false) }); }} />
-        <ConfirmModal isOpen={confirmReset} title="Reset this row?" message="This clears the date, content idea, notes, and statuses for everyone. The reset will be recorded under your name." confirmText="Reset row" onCancel={() => closeOverlay('.modal-backdrop', () => setConfirmReset(false))} onConfirm={() => { form.setData({ ...form.data, recording_name: '', recorded_at: '', editing: false, posted: false, cancelled: false, notes: '' }); setConfirmReset(false); }} />
+        <SatisfyingDeleteModal isOpen={confirmReset} title="Reset this row?" description="This clears the date, content idea, notes, and statuses for everyone. The reset will be recorded under your name." confirmLabel="Reset row" onClose={() => setConfirmReset(false)} onConfirmDelete={() => new Promise<void>((resolve, reject) => {
+            const cleared = { ...form.data, recording_name: '', recorded_at: '', editing: false, posted: false, cancelled: false, notes: '' };
+            let settled = false;
+            const timer = window.setTimeout(() => { if (!settled) { settled = true; form.cancel(); reject(new Error('The server did not confirm the reset. Refresh to check the row.')); } }, 15000);
+            form.transform(() => cleared);
+            form.put(`/clients-calendar/production-team/${clientId}/entries/${row.position}`, {
+                preserveScroll: true, preserveState: true,
+                onSuccess: page => {
+                    const saved = (page.props.rows as ProductionRow[]).find(item => item.position === row.position);
+                    if (!saved) { settled = true; window.clearTimeout(timer); reject(new Error('Could not verify the saved row.')); return; }
+                    const next = { ...cleared, version: saved.version };
+                    latest.current = next; form.setDefaults(next); form.setData(next);
+                    settled = true; window.clearTimeout(timer); resolve();
+                },
+                onError: errors => { settled = true; window.clearTimeout(timer); reject(new Error(Object.values(errors)[0] || 'Could not reset this row.')); },
+                onCancel: () => { if (!settled) { settled = true; window.clearTimeout(timer); reject(new Error('Reset was cancelled.')); } },
+                onFinish: () => { form.transform(() => latest.current); if (!settled) { settled = true; window.clearTimeout(timer); reject(new Error('The server did not confirm the reset.')); } },
+            });
+        })} />
         {row.saved_at && <p className="production-save-meta"><span data-ui-copy="copy-33bdee82e591">Last saved by </span>{row.editor_name || <span data-ui-copy="copy-9a4a0dddef20">{"Deleted user"}</span>} · {row.saved_at}<span data-ui-copy="copy-869845c30188">(Asia/Baghdad)</span></p>}
         {!disabled && <span className="production-autosave-status sr-only" aria-live="polite">{form.processing ? <span data-ui-copy="copy-a58661cd6b54">{"Saving…"}</span> : form.isDirty ? <span data-ui-copy="copy-615f90a28be4">{"Unsaved changes"}</span> : row.version > 0 ? <span data-ui-copy="copy-3219511f6db3">{"Saved"}</span> : ''}</span>}
     </form>;

@@ -1,9 +1,9 @@
 // Public forecasts only; never store workspace or user data here.
-export const WEATHER_CACHE_KEY = 'viola-erbil-weather-v1';
-export const WEATHER_TTL = 15 * 60 * 1000;
+export const WEATHER_CACHE_KEY = 'viola-erbil-weather-v3';
+export const WEATHER_TTL = 5 * 60 * 1000;
 
 export function weatherCacheKey(city: string) {
-    return city === 'Erbil' ? WEATHER_CACHE_KEY : `viola-${city.toLowerCase()}-weather-v1`;
+    return city === 'Erbil' ? WEATHER_CACHE_KEY : `viola-${city.toLowerCase()}-weather-v3`;
 }
 
 export function readWeatherCache(storage: Pick<Storage, 'getItem'>, now = Date.now(), key = WEATHER_CACHE_KEY) {

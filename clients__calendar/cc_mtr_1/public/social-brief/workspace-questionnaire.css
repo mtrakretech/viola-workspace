@@ -1,3 +1,247 @@
 .workspace-questionnaire{--viola-page:#0d0b14;--viola-ink:#f4f3f7;--viola-soft-ink:#e4e0e9;--viola-muted:#aaa4b3;--viola-border:#ffffff14;--viola-accent:#e5d6a7;--viola-violet:#f4e8be;--viola-lilac:#f4e8be19;--viola-error:#ff8991;background:#0d0b14;color:#f4f3f7}.workspace-questionnaire .brief-shell{max-width:1300px;margin:auto;padding:18px 24px 100px}.workspace-questionnaire .brief-frame{border:1px solid #ffffff12;border-radius:22px;background:#171320;box-shadow:none;backdrop-filter:none}.workspace-questionnaire .brief-topbar{background:#171320;border-color:#ffffff12}.workspace-questionnaire .brief-brand,.workspace-questionnaire .brief-top-title{color:#f4f3f7;border-color:#ffffff12}.workspace-questionnaire .brief-brand{font-size:16px}.workspace-questionnaire .brief-top-title{font-size:14px}.workspace-questionnaire .brief-sidebar{background:#14111d;border-color:#ffffff12}.workspace-questionnaire .brief-progress,.workspace-questionnaire .brief-progress strong{color:#b9b2c0}.workspace-questionnaire .brief-progress-track{height:4px;background:#ffffff12}.workspace-questionnaire .brief-progress-track span{background:#f4e8be}.workspace-questionnaire .brief-section-nav{border-color:#ffffff12}.workspace-questionnaire .brief-section-nav button{color:#aaa4b3;border-radius:10px;font-size:13px}.workspace-questionnaire .brief-section-nav button:hover{background:#ffffff0b;color:#f4f3f7}.workspace-questionnaire .brief-section-nav button.is-active{background:#f4e8be18;border-color:#f4e8be30;color:#f4f3f7}.workspace-questionnaire .brief-step-number{background:#ffffff0a;color:#aaa4b3;font-size:12px}.workspace-questionnaire .brief-section-nav button.is-active .brief-step-number{background:#f4e8be;color:#17131b}.workspace-questionnaire .brief-step-copy{font-size:13px;line-height:1.25}.workspace-questionnaire .brief-form{background:#171320}.workspace-questionnaire .brief-panel{padding:34px clamp(20px,4vw,42px) 40px}.workspace-questionnaire .brief-panel-head{display:block;border-color:#ffffff12;padding-bottom:22px}.workspace-questionnaire .brief-panel h1{font-size:clamp(26px,3vw,34px);line-height:1.15;letter-spacing:-.035em;color:#f4f3f7}.workspace-questionnaire .brief-panel-head p{margin-top:8px;color:#aaa4b3;font-size:13px}.workspace-questionnaire .brief-field-label{color:#e5e1e9;font-size:13px}.workspace-questionnaire :is(.brief-input,.brief-textarea,.brief-select,.brief-social-platform select){min-height:44px;background:#0e0c15!important;border:1px solid #ffffff1c!important;border-radius:10px;color:#f4f3f7!important;color-scheme:dark;box-shadow:none}.workspace-questionnaire :is(.brief-input,.brief-textarea)::placeholder{color:#837d8d}.workspace-questionnaire :is(.brief-input,.brief-textarea,.brief-select,.brief-social-platform select):focus{outline:2px solid #f4e8be;outline-offset:2px}.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation,.brief-rating-row,.brief-ranking-row,.brief-upload-box,.brief-social-platform){background:#211c2b;color:#e5e1e9;border-color:#ffffff16;border-radius:10px}.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation):has(input:checked){background:#f4e8be1c;border-color:#f4e8be;color:#f4f3f7}.workspace-questionnaire :is(.brief-input-icon,.brief-social-icon,.brief-help,.brief-contact-note){color:#aaa4b3}.workspace-questionnaire :is(.brief-add-row,.brief-icon-button){background:#211c2b;color:#e5d6a7;border-color:#ffffff18;border-radius:10px}.workspace-questionnaire .brief-button-primary{background:#f4e8be!important;color:#17131b!important;border-color:#f4e8be!important;border-radius:11px}.workspace-questionnaire .brief-button-secondary{background:#211c2b!important;color:#eeeaf3!important;border-color:#ffffff1c!important;border-radius:11px}.workspace-questionnaire .brief-button:disabled{opacity:.45}.workspace-questionnaire :is(button,a):focus-visible{outline:2px solid #f4e8be;outline-offset:3px}.workspace-questionnaire .brief-footer{color:#8f8998}.workspace-questionnaire .brief-complete{background:#171320;color:#f4f3f7;border-color:#ffffff14}.workspace-questionnaire .brief-save-state{color:#aaa4b3}@media(max-width:767px){.workspace-questionnaire .brief-shell{padding:10px 12px 100px}.workspace-questionnaire .brief-frame{border-radius:16px}.workspace-questionnaire .brief-panel{padding:22px 18px 28px}}
 /* Header actions and ratings */
 .workspace-questionnaire .brief-top-actions{gap:10px;flex-wrap:wrap;padding:14px 22px}.workspace-questionnaire .brief-save-state{gap:7px;white-space:nowrap;color:#c5bfcc;font-size:12px}.workspace-questionnaire .brief-status-dot{width:8px;height:8px}.workspace-questionnaire .brief-resume-trigger{min-height:38px;gap:7px;padding:0 12px;border:1px solid #ffffff20;border-radius:10px;background:#26212f;color:#f1edf5;font-size:12px;white-space:nowrap}.workspace-questionnaire .brief-resume-trigger:hover,.workspace-questionnaire .brief-resume-trigger:focus-visible{background:#342d3e;border-color:#f4e8be70;color:#fff}.workspace-questionnaire .brief-resume-trigger svg{color:#f4e8be}.workspace-questionnaire .brief-resume-popover{background:#211c2b;border-color:#ffffff20;border-radius:12px;box-shadow:0 16px 40px #0008}.workspace-questionnaire .brief-resume-popover span{color:#e1d2aa}.workspace-questionnaire .brief-resume-popover code{color:#f4f3f7}.workspace-questionnaire .brief-resume-popover button{background:#f4e8be;color:#17131b}.workspace-questionnaire .brief-language-buttons{background:#0e0c15;border-color:#ffffff20;border-radius:10px;padding:3px;gap:2px}.workspace-questionnaire .brief-language-buttons button{min-width:34px;min-height:30px;padding:0 7px;border:0;border-radius:7px;color:#bdb6c6;font-size:11px}.workspace-questionnaire .brief-language-buttons button.is-active{background:#f4e8be;color:#17131b}.workspace-questionnaire .brief-contact-note{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border:1px solid #f4e8be25;border-radius:10px;background:#f4e8be0c;color:#d5cedd;font-size:12px;line-height:1.5}.workspace-questionnaire .brief-contact-note svg{flex:none;color:#ddca94}.workspace-questionnaire .brief-rating-grid{display:grid;gap:8px}.workspace-questionnaire .brief-rating-row{padding:12px 14px;background:#1e1928;border:1px solid #ffffff12;border-radius:12px;transition:border-color .18s,background .18s}.workspace-questionnaire .brief-rating-row:focus-within{border-color:#f4e8be80;background:#252030}.workspace-questionnaire .brief-rating-row>span{color:#f0edf5;font-size:14px}.workspace-questionnaire .brief-rating-row .brief-select{width:116px;min-height:42px;padding:0 35px 0 12px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#c9c1d0 50%),linear-gradient(135deg,#c9c1d0 50%,transparent 50%)!important;background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px!important;background-size:5px 5px!important;background-repeat:no-repeat!important;font-size:13px;cursor:pointer}.workspace-questionnaire .brief-rating-row .brief-select option{background:#211c2b;color:#f4f3f7}@media(max-width:767px){.workspace-questionnaire .brief-top-actions{justify-content:flex-start;gap:8px;padding:10px 16px}.workspace-questionnaire .brief-resume-trigger{min-height:36px}.workspace-questionnaire .brief-rating-row{padding:10px 12px}.workspace-questionnaire .brief-rating-row .brief-select{width:100px}}
+
+/* Workspace calendar palette */
+.workspace-questionnaire { background:#080b0e; --viola-page:#080b0e; --viola-surface:#101418; --viola-ink:#f3f1e9; --viola-soft-ink:#dddcd5; --viola-muted:#a5a8b2; --viola-border:#2b3037; --viola-accent:#efe7bc; --viola-violet:#efe7bc; }
+.workspace-questionnaire :is(.brief-frame,.brief-topbar,.brief-sidebar,.brief-form,.brief-complete) { background:#101418; border-color:#2b3037; }
+.workspace-questionnaire :is(.brief-input,.brief-textarea,.brief-select,.brief-social-platform select) { background:#191d21!important; border-color:#363d46!important; color:#f3f1e9!important; }
+.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation,.brief-rating-row,.brief-ranking-row,.brief-upload-box,.brief-social-platform,.brief-resume-trigger,.brief-resume-popover) { background:#191d21; border-color:#343b44; color:#f3f1e9; }
+.workspace-questionnaire :is(.brief-button,.brief-icon-button,.brief-add-row,.brief-resume-trigger) { min-height:44px; }
+.workspace-questionnaire :is(.brief-input,.brief-textarea,.brief-select,button):focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
+@media(max-width:767px) { .workspace-questionnaire .brief-shell { padding:16px max(16px,env(safe-area-inset-right)) 110px max(16px,env(safe-area-inset-left)); } }
+@media(prefers-reduced-motion:no-preference) { .workspace-questionnaire .brief-frame { animation:brief-workspace-arrive 320ms cubic-bezier(.16,1,.3,1) both; } .workspace-questionnaire :is(button,input,textarea,select) { transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease; } }
+@media(prefers-reduced-motion:reduce) { .workspace-questionnaire :is(button,input,textarea,select) { transition:none; } }
+@keyframes brief-workspace-arrive { from { opacity:0; transform:translateY(12px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+
+/* Workspace questionnaire: use Calendar's charcoal and ivory system across every form state. */
+.workspace-questionnaire {
+  --viola-page:#080b0e; --viola-surface:#101418; --viola-control:#191d21;
+  --viola-ink:#f3f1e9; --viola-soft-ink:#dddcd5; --viola-muted:#a5a8b2;
+  --viola-border:#2b3037; --viola-border-strong:#3b424c; --viola-accent:#efe7bc;
+  --viola-violet:#efe7bc; --viola-lilac:#efe7bc14; --viola-error:#ff9aa4;
+  color-scheme:dark; background:var(--viola-page); color:var(--viola-ink);
+}
+.workspace-questionnaire .brief-shell {
+  width:100%; max-width:1520px; min-width:0; min-height:100dvh; margin-inline:auto;
+  padding:clamp(14px,2.2vw,28px) clamp(16px,3vw,40px) 112px;
+}
+.workspace-questionnaire .brief-frame {
+  width:100%; min-width:0; min-height:calc(100dvh - 154px); overflow:clip;
+  border:1px solid var(--viola-border); border-radius:20px;
+  background:var(--viola-surface); box-shadow:0 18px 48px #0003; backdrop-filter:none;
+}
+.workspace-questionnaire .brief-topbar {
+  grid-template-columns:minmax(180px,.38fr) minmax(0,1fr) auto;
+  min-height:66px; background:#101418; border-color:var(--viola-border);
+}
+.workspace-questionnaire .brief-brand,
+.workspace-questionnaire .brief-top-title,
+.workspace-questionnaire .brief-top-actions { min-height:66px; padding:12px 20px; }
+.workspace-questionnaire .brief-brand { gap:10px; color:var(--viola-ink); font-size:15px; }
+.workspace-questionnaire .brief-logo-img { width:34px; height:24px; object-fit:contain; }
+.workspace-questionnaire .brief-top-title { border-color:var(--viola-border); color:var(--viola-ink); font-size:14px; }
+.workspace-questionnaire .brief-top-actions { gap:10px; flex-wrap:wrap; }
+.workspace-questionnaire .brief-workspace { grid-template-columns:minmax(220px,250px) minmax(0,1fr); }
+.workspace-questionnaire .brief-sidebar { position:sticky; top:0; align-self:start; max-height:calc(100dvh - 66px); overflow:auto; padding:22px 18px; background:#101418; border-color:var(--viola-border); }
+.workspace-questionnaire .brief-progress,
+.workspace-questionnaire .brief-progress strong { color:var(--viola-muted); }
+.workspace-questionnaire .brief-progress-track { height:5px; background:#2b3037; }
+.workspace-questionnaire .brief-progress-track span { background:var(--viola-accent); transition:width 220ms ease; }
+.workspace-questionnaire .brief-section-nav { gap:5px; margin-top:16px; padding-top:14px; border-color:var(--viola-border); }
+.workspace-questionnaire .brief-section-nav button {
+  min-height:42px; grid-template-columns:28px minmax(0,1fr); gap:9px; padding:7px;
+  border-radius:10px; color:var(--viola-muted);
+  transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease,transform 180ms ease;
+}
+.workspace-questionnaire .brief-section-nav button:hover { background:#191d21; color:var(--viola-ink); transform:translateY(-1px); }
+.workspace-questionnaire .brief-section-nav button.is-active { background:#efe7bc12; border-color:#efe7bc44; color:var(--viola-ink); }
+.workspace-questionnaire .brief-step-number { width:26px; height:26px; border-radius:8px; background:#191d21; color:var(--viola-muted); }
+.workspace-questionnaire .brief-section-nav button.is-active .brief-step-number { background:var(--viola-accent); color:#171713; }
+.workspace-questionnaire .brief-step-copy { font-size:13px; line-height:1.28; overflow-wrap:anywhere; }
+.workspace-questionnaire .brief-form { min-width:0; background:#101418; }
+.workspace-questionnaire .brief-panel { min-width:0; padding:clamp(24px,3.4vw,40px); }
+.workspace-questionnaire .brief-panel-head { display:block; padding-bottom:20px; border-color:var(--viola-border); }
+.workspace-questionnaire .brief-panel h1 { margin:0; color:var(--viola-ink); font-size:clamp(26px,3vw,34px); line-height:1.15; letter-spacing:-.035em; }
+.workspace-questionnaire .brief-panel-head p { margin-top:8px; color:var(--viola-muted); font-size:13px; line-height:1.5; }
+.workspace-questionnaire .brief-fields { gap:12px; margin-top:16px; }
+.workspace-questionnaire .brief-field { min-width:0; gap:6px; }
+.workspace-questionnaire .brief-field-label { color:#e6e4dc; font-size:13px; line-height:1.35; }
+.workspace-questionnaire .brief-required { color:#f28a95; }
+.workspace-questionnaire .brief-input-icon,
+.workspace-questionnaire .brief-social-icon { color:#a5a8b2; }
+.workspace-questionnaire :is(.brief-input,.brief-textarea,.brief-select,.brief-social-platform select) {
+  min-width:0; min-height:44px; padding:10px 13px; border:1px solid #343b44!important;
+  border-radius:11px; background:#191d21!important; color:#f3f1e9!important;
+  box-shadow:none!important; font-size:14px; line-height:1.35; color-scheme:dark;
+}
+.workspace-questionnaire .brief-input-shell .brief-input,
+.workspace-questionnaire [dir=rtl] .brief-input-shell .brief-input { padding-inline-start:38px; }
+.workspace-questionnaire :is(.brief-input,.brief-textarea)::placeholder { color:#9296a1; opacity:1; }
+.workspace-questionnaire :is(.brief-input,.brief-textarea,.brief-select,.brief-social-platform select):focus,
+.workspace-questionnaire :is(input,textarea,select,button):focus-visible { outline:2px solid var(--viola-accent); outline-offset:2px; border-color:#efe7bc!important; }
+.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation,.brief-rating-row,.brief-ranking-row,.brief-upload-box,.brief-social-platform,.brief-upload-item) {
+  min-width:0; border:1px solid #343b44; border-radius:11px; background:#191d21; color:var(--viola-soft-ink);
+}
+.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation) { min-height:44px; font-size:14px; }
+.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation):has(input:checked) { border-color:#efe7bc88; background:#efe7bc18; color:var(--viola-ink); }
+.workspace-questionnaire :is(.brief-chip input,.brief-radio input,.brief-confirmation input) { accent-color:#efe7bc; }
+.workspace-questionnaire .brief-social-row { grid-template-columns:minmax(130px,.4fr) minmax(0,1fr) 44px; gap:8px; }
+.workspace-questionnaire .brief-social-platform { background:transparent; }
+.workspace-questionnaire .brief-social-platform select { padding-inline-start:38px; padding-inline-end:28px; }
+.workspace-questionnaire :is(.brief-icon-button,.brief-add-row,.brief-resume-trigger) {
+  min-height:44px; border:1px solid #3b424c; border-radius:11px; background:#191d21; color:#efe7bc;
+  transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease,transform 180ms ease;
+}
+.workspace-questionnaire .brief-icon-button { width:44px; }
+.workspace-questionnaire :is(.brief-icon-button,.brief-add-row,.brief-resume-trigger):hover { background:#242a30; border-color:#efe7bc66; transform:translateY(-1px); }
+.workspace-questionnaire .brief-add-row { padding-inline:14px; font-size:14px; }
+.workspace-questionnaire .brief-rating-row,
+.workspace-questionnaire .brief-ranking-row { gap:12px; padding:12px 14px; }
+.workspace-questionnaire .brief-rating-row>span,
+.workspace-questionnaire .brief-ranking-row>span:first-child { min-width:0; color:var(--viola-ink); font-size:14px; overflow-wrap:anywhere; }
+.workspace-questionnaire .brief-rating-row .brief-select { width:min(140px,40vw); min-height:42px; font-size:13px; }
+.workspace-questionnaire .brief-upload-box { justify-self:start; max-width:100%; color:var(--viola-ink); border-style:dashed; border-color:#545b65; background:#191d21; }
+.workspace-questionnaire .brief-upload-item { grid-template-columns:48px minmax(0,1fr) 44px; gap:10px; padding:9px; }
+.workspace-questionnaire :is(.brief-upload-preview,.brief-upload-file) { width:48px; height:48px; border-radius:9px; background:#101418; border-color:#343b44; color:#efe7bc; }
+.workspace-questionnaire .brief-upload-name { color:var(--viola-ink); font-size:13px; overflow-wrap:anywhere; }
+.workspace-questionnaire .brief-contact-note { align-items:flex-start; gap:9px; padding:12px 14px; border:1px solid #8b7441; border-radius:11px; background:linear-gradient(110deg,#27251d,#191d21); color:#ded8c5; font-size:12px; line-height:1.5; }
+.workspace-questionnaire .brief-contact-note svg { flex:none; color:#efe7bc; }
+.workspace-questionnaire .brief-help { color:var(--viola-muted); font-size:12px; line-height:1.5; }
+.workspace-questionnaire .brief-error { border-color:#66323b; border-radius:11px; background:linear-gradient(110deg,#25171d,#311c23); color:#ffc0c7; font-size:13px; }
+.workspace-questionnaire .brief-actions { gap:12px; margin-top:24px; padding-top:18px; border-color:var(--viola-border); }
+.workspace-questionnaire .brief-button { min-width:132px; min-height:44px; border-radius:11px; font-size:14px; transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease,transform 180ms ease,box-shadow 180ms ease; }
+.workspace-questionnaire .brief-button-primary { border-color:var(--viola-accent); background:var(--viola-accent)!important; color:#171713!important; box-shadow:none; }
+.workspace-questionnaire .brief-button-primary:hover { background:#f7f0cf!important; transform:translateY(-1px); }
+.workspace-questionnaire .brief-button-secondary { border-color:#3b424c; background:#191d21!important; color:#f3f1e9!important; }
+.workspace-questionnaire .brief-button-secondary:hover { border-color:#656d78; background:#242a30!important; }
+.workspace-questionnaire .brief-button:disabled,
+.workspace-questionnaire :is(.brief-icon-button,.brief-add-row):disabled { opacity:.48; cursor:not-allowed; transform:none; }
+.workspace-questionnaire .brief-resume-popover { z-index:30; width:min(360px,calc(100vw - 40px)); border-color:#3b424c; border-radius:14px; background:#191d21; box-shadow:0 16px 40px #0009; }
+.workspace-questionnaire .brief-resume-popover span { color:#efe7bc; }
+.workspace-questionnaire .brief-resume-popover code { color:#f3f1e9; }
+.workspace-questionnaire .brief-resume-popover button { min-height:40px; border-radius:10px; background:#efe7bc; color:#171713; }
+.workspace-questionnaire .brief-language-buttons { border-color:#3b424c; border-radius:11px; background:#191d21; }
+.workspace-questionnaire .brief-language-buttons button { min-width:40px; min-height:36px; border-color:#2b3037; color:#a5a8b2; }
+.workspace-questionnaire .brief-language-buttons button.is-active { background:#efe7bc; color:#171713; }
+.workspace-questionnaire .brief-save-state { color:#c2c4c8; }
+.workspace-questionnaire .brief-status-dot.is-saved { background:#63d2a4; box-shadow:0 0 0 4px #63d2a422; }
+.workspace-questionnaire .brief-status-dot.is-error { background:#ed7785; box-shadow:0 0 0 4px #ed778522; }
+.workspace-questionnaire .brief-complete { width:min(760px,100%); margin:20px auto 0; border-color:#2b3037; border-radius:18px; background:#101418; color:#f3f1e9; box-shadow:0 18px 48px #0003; }
+.workspace-questionnaire .brief-complete h2 { color:#f3f1e9; }
+.workspace-questionnaire .brief-complete p { color:#a5a8b2; }
+.workspace-questionnaire .brief-footer { width:min(1520px,100%); color:#888d97; font-size:12px; }
+.workspace-questionnaire .brief-footer-link { color:#efe7bc; }
+.workspace-questionnaire .brief-honeypot { pointer-events:none; }
+.workspace-questionnaire .brief-section-nav li.is-arriving { animation:brief-step-arrive 320ms cubic-bezier(.16,1,.3,1) both; }
+.workspace-questionnaire .brief-social-row { min-width:0; }
+.workspace-questionnaire .brief-social-platform { min-width:0; min-height:44px; }
+.workspace-questionnaire .brief-social-icon { width:18px; height:18px; flex:0 0 18px; }
+.workspace-questionnaire :is(.brief-social-icon,.brief-input-icon) svg { display:block; width:16px!important; height:16px!important; max-width:16px; max-height:16px; flex:none; stroke:currentColor; stroke-width:1.8; }
+.workspace-questionnaire .brief-icon-button { width:44px; min-width:44px; min-height:44px; padding:0; flex:0 0 44px; }
+.workspace-questionnaire .brief-icon-button svg { display:block; width:17px!important; height:17px!important; max-width:17px; max-height:17px; flex:none; stroke:currentColor; stroke-width:1.8; }
+.workspace-questionnaire .brief-section-nav li.is-arriving .brief-step-number { animation:brief-step-number-arrive 280ms cubic-bezier(.16,1,.3,1) both; }
+@keyframes brief-step-arrive { from { opacity:0; transform:translateY(8px) scale(.975); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes brief-step-number-arrive { from { transform:scale(.78); } to { transform:scale(1); } }
+@keyframes brief-section-content-in { from { opacity:0; transform:translateY(9px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes brief-section-active-in { from { opacity:.6; transform:translateY(3px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media(prefers-reduced-motion:no-preference) {
+  .workspace-questionnaire .brief-panel.is-section-changing .brief-panel-head { animation:brief-section-content-in 320ms cubic-bezier(.16,1,.3,1) both; }
+  .workspace-questionnaire .brief-panel.is-section-changing .brief-field { animation:brief-section-content-in 320ms cubic-bezier(.16,1,.3,1) both; }
+  .workspace-questionnaire .brief-panel.is-section-changing .brief-field:nth-child(2) { animation-delay:25ms; }
+  .workspace-questionnaire .brief-panel.is-section-changing .brief-field:nth-child(3) { animation-delay:50ms; }
+  .workspace-questionnaire .brief-panel.is-section-changing .brief-field:nth-child(4) { animation-delay:75ms; }
+  .workspace-questionnaire .brief-panel.is-section-changing .brief-field:nth-child(n+5) { animation-delay:95ms; }
+  .workspace-questionnaire .brief-section-nav.is-section-changing button.is-active { animation:brief-section-active-in 260ms cubic-bezier(.16,1,.3,1) both; }
+}
+@media(max-width:1040px) {
+  .workspace-questionnaire .brief-topbar { grid-template-columns:minmax(0,1fr) auto; }
+  .workspace-questionnaire .brief-top-title { display:none; }
+  .workspace-questionnaire .brief-brand { grid-column:1; grid-row:1; }
+  .workspace-questionnaire .brief-top-actions { grid-column:2; grid-row:1; flex-wrap:wrap; justify-content:flex-end; border:0; }
+  .workspace-questionnaire .brief-workspace { grid-template-columns:1fr; }
+  .workspace-questionnaire .brief-sidebar { position:relative; max-height:none; padding:18px 20px; border-inline-end:0; border-bottom:1px solid var(--viola-border); }
+  .workspace-questionnaire .brief-section-nav { display:flex; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:#454b54 transparent; }
+  .workspace-questionnaire .brief-section-nav li { flex:0 0 min(220px,42vw); min-width:0; scroll-snap-align:start; }
+}
+@media(max-width:680px) {
+  .workspace-questionnaire .brief-shell { padding:12px max(16px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+  .workspace-questionnaire .brief-frame { min-height:calc(100dvh - 136px); border-radius:17px; }
+  .workspace-questionnaire .brief-topbar { grid-template-columns:minmax(0,1fr); padding:0; }
+  .workspace-questionnaire .brief-brand { grid-column:1; grid-row:1; min-height:54px; padding:12px 16px; }
+  .workspace-questionnaire .brief-top-actions { grid-column:1; grid-row:2; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; padding:10px 16px 14px; border-top:1px solid var(--viola-border); }
+  .workspace-questionnaire .brief-save-state { grid-column:1; width:auto; min-width:0; white-space:normal; font-size:11px; }
+  .workspace-questionnaire .brief-language { grid-column:2; width:auto; }
+  .workspace-questionnaire .brief-language-buttons { width:auto; }
+  .workspace-questionnaire .brief-resume-wrap { grid-column:1/-1; }
+  .workspace-questionnaire .brief-resume-trigger { width:100%; justify-content:center; }
+  .workspace-questionnaire .brief-resume-popover { inset-inline:0; width:100%; }
+  .workspace-questionnaire .brief-sidebar { padding:15px 14px; }
+  .workspace-questionnaire .brief-section-nav { gap:7px; margin-top:12px; padding-top:12px; }
+  .workspace-questionnaire .brief-section-nav li { flex-basis:min(72vw,210px); }
+  .workspace-questionnaire .brief-section-nav button { min-height:44px; }
+  .workspace-questionnaire .brief-panel { padding:22px 16px 20px; }
+  .workspace-questionnaire .brief-panel h1 { font-size:clamp(25px,7vw,31px); }
+  .workspace-questionnaire .brief-panel-head p { font-size:13px; }
+  .workspace-questionnaire .brief-fields { gap:13px; margin-top:16px; }
+  .workspace-questionnaire :is(.brief-input,.brief-textarea,.brief-select,.brief-social-platform select) { min-height:44px; font-size:16px; }
+  .workspace-questionnaire .brief-social-row { grid-template-columns:minmax(100px,.42fr) minmax(0,1fr) 44px; gap:6px; }
+  .workspace-questionnaire .brief-social-platform select { padding-inline-start:32px; padding-inline-end:22px; font-size:13px; }
+  .workspace-questionnaire .brief-social-icon { inset-inline-start:9px; width:16px; height:16px; }
+  .workspace-questionnaire .brief-social-row { grid-template-columns:minmax(0,1fr) 44px; align-items:stretch; }
+  .workspace-questionnaire :is(.brief-social-platform,.brief-social-row .brief-input-shell) { grid-column:1; min-width:0; }
+  .workspace-questionnaire .brief-social-row .brief-icon-button { grid-column:2; grid-row:2; align-self:stretch; }
+  .workspace-questionnaire .brief-actions { position:static; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:20px 0 0; padding:14px 0 0; border-top:1px solid var(--viola-border); background:transparent; backdrop-filter:none; }
+  .workspace-questionnaire .brief-button { width:100%; min-width:0; min-height:44px; padding-inline:10px; font-size:13px; }
+  .workspace-questionnaire #submit-brief { grid-column:1/-1; }
+  .workspace-questionnaire .brief-upload-item { grid-template-columns:40px minmax(0,1fr) 44px; gap:8px; }
+  .workspace-questionnaire :is(.brief-upload-preview,.brief-upload-file) { width:40px; height:40px; }
+  .workspace-questionnaire .brief-complete { padding:22px 18px; }
+  .workspace-questionnaire .brief-complete h2 { font-size:26px; }
+  .workspace-questionnaire .brief-footer { padding-inline:16px; font-size:11px; line-height:1.5; }
+}
+@media(max-width:390px) {
+  .workspace-questionnaire .brief-panel { padding-inline:13px; }
+  .workspace-questionnaire .brief-social-row { grid-template-columns:minmax(0,1fr) 44px; gap:5px; }
+  .workspace-questionnaire .brief-icon-button { width:44px; min-width:44px; flex-basis:44px; }
+  .workspace-questionnaire .brief-step-copy { font-size:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workspace-questionnaire .brief-panel.is-section-changing :is(.brief-panel-head,.brief-field),
+  .workspace-questionnaire .brief-section-nav.is-section-changing button.is-active,
+  .workspace-questionnaire .brief-section-nav li.is-arriving,
+  .workspace-questionnaire .brief-section-nav li.is-arriving .brief-step-number { animation:none; }
+  .workspace-questionnaire :is(button,input,textarea,select,.brief-progress-track span) { transition:none!important; }
+}
+
+/* Match Calendar control sizing, contrast and restrained icon geometry. */
+.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation) input:is([data-checkbox-field],[data-radio-field],[data-confirmation-field]) {
+  appearance:none; -webkit-appearance:none; box-sizing:border-box; display:inline-grid; place-content:center;
+  flex:0 0 18px; width:18px!important; min-width:18px; max-width:18px; height:18px!important; min-height:18px; max-height:18px;
+  margin:0 9px 0 0; padding:0!important; border:1.5px solid #7f8790!important; border-radius:50%!important;
+  background:#101418!important; box-shadow:none!important; cursor:pointer; vertical-align:middle;
+}
+.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation) input:is([data-checkbox-field],[data-radio-field],[data-confirmation-field]):checked {
+  border-color:#efe7bc!important; background:radial-gradient(circle,#101418 0 3px,#efe7bc 3.6px 100%)!important;
+}
+.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation) input:is([data-checkbox-field],[data-radio-field],[data-confirmation-field]):focus-visible { outline:2px solid #efe7bc!important; outline-offset:3px; }
+.workspace-questionnaire :is(.brief-chip,.brief-radio,.brief-confirmation) input:is([data-checkbox-field],[data-radio-field],[data-confirmation-field]):disabled { cursor:not-allowed; opacity:.55; }
+
+.workspace-questionnaire .brief-rating-row { background:#191d21!important; border-color:#343b44!important; color:#f3f1e9!important; }
+.workspace-questionnaire .brief-rating-row>span { color:#f3f1e9!important; }
+.workspace-questionnaire .brief-rating-row:focus-within { background:#20252a!important; border-color:#efe7bc88!important; }
+.workspace-questionnaire .brief-rating-row .brief-select {
+  background-color:#101418!important; border-color:#3b424c!important; color:#f3f1e9!important; color-scheme:dark;
+  background-image:linear-gradient(45deg,transparent 50%,#a5a8b2 50%),linear-gradient(135deg,#a5a8b2 50%,transparent 50%)!important;
+}
+.workspace-questionnaire .brief-rating-row .brief-select option { background:#101418!important; color:#f3f1e9!important; }
+.workspace-questionnaire .brief-rating-row .brief-select:focus-visible { outline:2px solid #efe7bc!important; outline-offset:2px; }
+
+.workspace-questionnaire .brief-icon-button { align-self:center; display:grid; place-items:center; }
+.workspace-questionnaire .brief-icon-button svg,
+.workspace-questionnaire .brief-input-icon svg,
+.workspace-questionnaire .brief-social-icon svg,
+.workspace-questionnaire .brief-contact-note svg {
+  display:block; flex:0 0 auto; width:16px!important; min-width:16px; max-width:16px;
+  height:16px!important; min-height:16px; max-height:16px; aspect-ratio:1/1; object-fit:contain;
+}

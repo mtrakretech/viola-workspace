@@ -149,9 +149,9 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center px-6 sm:px-8 py-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="inspiration-form-backdrop fixed inset-0 z-[110] flex items-center justify-center px-6 sm:px-8 py-4 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        role="dialog" aria-modal="true" aria-labelledby="inspiration-image-title" className="w-full max-w-xs sm:max-w-sm rounded-3xl bg-[var(--ui-color-a5067124a8,#141414)] border border-zinc-800 shadow-2xl flex flex-col max-h-[calc(100dvh-32px)] overflow-hidden"
+        role="dialog" aria-modal="true" aria-labelledby="inspiration-image-title" className="inspiration-form-dialog w-full max-w-xs sm:max-w-sm rounded-3xl border shadow-2xl flex flex-col max-h-[calc(100dvh-32px)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

@@ -5,14 +5,15 @@
 .tool-directory-card[data-category="agency"] { --tool-accent: #b79450; }
 .tool-directory-card[data-tool="Notifications"] { --tool-accent: #cfab4d; }
 .tool-directory-card[data-tool="Work Timer"] { --tool-accent: #69ad91; }
+.tool-directory-card[data-tool="Tracker"] { --tool-accent: #efe7bc; }
 .tool-directory .tool-directory-open { width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px,2vw,22px); padding: clamp(12px,2vw,24px); border: 1px solid color-mix(in srgb,var(--tool-accent) 23%,#ddd); border-radius: inherit; background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--tool-accent) 12%,transparent),transparent 68%),#fff; text-align: center; transition: border-color .2s, box-shadow .2s; }
 .dark .tool-directory .tool-directory-open { border-color: color-mix(in srgb,var(--tool-accent) 22%,#252528); background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--tool-accent) 15%,transparent),transparent 70%),#171719; }
 .tool-directory .tool-directory-open:hover { border-color: color-mix(in srgb,var(--tool-accent) 70%,transparent); box-shadow: 0 8px 30px #0001; }
 .tool-directory-icon { display: grid; place-items: center; flex: none; width: clamp(44px,4.5vw,64px); height: clamp(44px,4.5vw,64px); border-radius: 28%; color: var(--tool-accent); background: color-mix(in srgb,var(--tool-accent) 12%,transparent); border: 1px solid color-mix(in srgb,var(--tool-accent) 20%,transparent); }
 .tool-directory-icon svg { width: 48%; height: 48%; }
 .tool-directory-name { max-width: 100%; margin: 0; font-size: clamp(12px,1.1vw,16px); font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
-.tool-directory-drag { position: absolute; top: 7px; right: 7px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: #888; cursor: grab; touch-action: none; opacity: .4; }
-.tool-directory-drag:hover, .tool-directory-drag:focus-visible { background: #8882; opacity: 1; }
+.tool-directory-drag { position: absolute; top: 7px; right: 7px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: transparent; background: transparent; cursor: grab; touch-action: none; opacity: 0; }
+.tool-directory-drag:focus-visible { color: #888; background: #8882; opacity: 1; }
 .tool-directory .tool-directory-open:focus-visible, .tool-directory-drag:focus-visible { outline: 2px solid var(--tool-accent,var(--workspace-primary,#bfa76b)); outline-offset: 3px; }
 .tool-directory .tool-directory-card.is-dragging { opacity: .7; box-shadow: 0 14px 50px #0005; }
 .tool-directory-card[data-locked="true"] .tool-directory-icon { color: #888; background: #8881; border-color: #8882; }

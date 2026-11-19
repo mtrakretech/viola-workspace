@@ -3,6 +3,7 @@ import { CalendarDays, ChevronDown, MapPin } from 'lucide-react';
 import { readWeatherCache, weatherCacheKey, WEATHER_TTL } from './weatherCache';
 
 type Weather = {
+    attribution?: { logo: string; legal: string };
     current: { temperature_2m: number; weather_code: number; is_day: number };
     daily: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: number[] };
 };
@@ -31,6 +32,49 @@ const weatherInfo = (code: number, day = true) => {
     if ([80, 81, 82].includes(code)) return { icon: '🌧️', label: 'Rain showers' };
     return { icon: '❔', label: 'Weather unavailable' };
 };
+
+type AppleDay = {
+    forecastStart: string;
+    conditionCode: string;
+    temperatureMax: number;
+    temperatureMin: number;
+    precipitationChance: number;
+};
+
+const appleConditionCodes: Record<string, number> = {
+    Clear: 0, MostlyClear: 1, PartlyCloudy: 2, MostlyCloudy: 3, Cloudy: 3,
+    Foggy: 45, Drizzle: 51, FreezingDrizzle: 56, Rain: 63, HeavyRain: 65,
+    FreezingRain: 66, Flurries: 71, Snow: 73, HeavySnow: 75, Blizzard: 75,
+    BlowingSnow: 71, Sleet: 66, WintryMix: 71, SunShowers: 80, ScatteredShowers: 80,
+    Thunderstorms: 95, IsolatedThunderstorms: 95, ScatteredThunderstorms: 95,
+    StrongStorms: 95, SunThunderstorms: 95, Hail: 96,
+};
+
+function fromAppleWeather(data: {
+    current: { temperature: number; conditionCode: string; daylight: boolean };
+    days: AppleDay[];
+    attribution: NonNullable<Weather['attribution']>;
+}): Weather {
+    const localDate = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    const days = data.days;
+    return {
+        attribution: data.attribution,
+        current: {
+            temperature_2m: data.current.temperature,
+            weather_code: appleConditionCodes[data.current.conditionCode] ?? -1,
+            is_day: Number(data.current.daylight),
+        },
+        daily: {
+            time: days.map(day => localDate.format(new Date(day.forecastStart))),
+            weather_code: days.map(day => appleConditionCodes[day.conditionCode] ?? -1),
+            temperature_2m_max: days.map(day => day.temperatureMax),
+            temperature_2m_min: days.map(day => day.temperatureMin),
+            precipitation_probability_max: days.map(day => Math.round(day.precipitationChance * 100)),
+        },
+    };
+}
 
 const dateFormat = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', ...options }).format(date);
 
@@ -88,8 +132,17 @@ export default function DashboardWeather() {
         }
         setError(false);
         loading = true;
-        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${cities[city].latitude}&longitude=${cities[city].longitude}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&past_days=6&forecast_days=7`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
-            .then(response => { if (!response.ok) throw new Error('Weather unavailable'); return response.json(); })
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
+        fetch(new URL(`./weather/${city}`, window.location.href), { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+            .then(async response => {
+                if (response.status === 204) {
+                    const fallback = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${cities[city].latitude}&longitude=${cities[city].longitude}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FBaghdad&past_days=6&forecast_days=7`, { signal, cache: 'no-store' });
+                    if (!fallback.ok) throw new Error('Weather unavailable');
+                    return fallback.json();
+                }
+                if (!response.ok) throw new Error('Weather unavailable');
+                return fromAppleWeather(await response.json());
+            })
             .then(data => { if (controller.signal.aborted) return; if (!data.current || !data.daily?.time?.length) throw new Error('Weather unavailable'); setWeather(data); try { sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data })); } catch {} timer = setTimeout(load, WEATHER_TTL); })
             .catch(() => { if (!controller.signal.aborted) { setError(true); setWeather(null); timer = setTimeout(load, 60000); } })
             .finally(() => { loading = false; });
@@ -118,16 +171,18 @@ export default function DashboardWeather() {
     const todayIndex = weather?.daily.time.indexOf(today) ?? -1;
     const startOfWeek = new Date(`${today}T12:00:00Z`);
     startOfWeek.setUTCDate(startOfWeek.getUTCDate() - (startOfWeek.getUTCDay() + 1) % 7);
-    const weekStart = startOfWeek.toISOString().slice(0, 10);
-    startOfWeek.setUTCDate(startOfWeek.getUTCDate() + 6);
-    const weekEnd = startOfWeek.toISOString().slice(0, 10);
+    const weekDates = Array.from({ length: 7 }, (_, offset) => {
+        const date = new Date(startOfWeek);
+        date.setUTCDate(date.getUTCDate() + offset);
+        return date.toISOString().slice(0, 10);
+    });
 
     return <section className="dashboard-weather" aria-label={`${city} weather`}>
         <div className="weather-current">
             {current ? <>
                 <div className="weather-hero-icon" aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></div>
                 <div className="weather-temperature">{weather ? Math.round(weather.current.temperature_2m) : '—'}<sup>°C</sup></div>
-                <div className="weather-condition"><span aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></span> {current.label}{todayIndex >= 0 && weather?.daily.precipitation_probability_max[todayIndex] != null && ` · ${weather.daily.precipitation_probability_max[todayIndex]}% chance of rain today`}</div>
+                <div className="weather-condition"><span aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></span> {current.label}{todayIndex >= 0 && weather?.daily.precipitation_probability_max[todayIndex] != null && ` · ${weather.daily.precipitation_probability_max[todayIndex]}% chance of ${weather.attribution ? 'precipitation' : 'rain'} today`}</div>
             </> : <div className="weather-placeholder" role="status">{error ? 'Weather unavailable. Retrying automatically.' : 'Loading weather…'}</div>}
             <div className="weather-details"><div><MapPin size={20} /><label className="weather-city-selector"><span>{city}, Kurdistan, Iraq</span><ChevronDown size={14} aria-hidden="true" /><select aria-label="Weather city" value={city} onChange={event => {
                 const next = event.target.value as City;
@@ -137,13 +192,24 @@ export default function DashboardWeather() {
             }}>{Object.keys(cities).map(name => <option key={name} value={name}>{name}</option>)}</select></label></div><div><CalendarDays size={20} /> {dateFormat(now, { day: 'numeric', month: 'short', year: 'numeric' })} <strong>{dateFormat(now, { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()}</strong></div></div>
         </div>
         <div className="weather-forecast">
-            <div className="weather-forecast-heading"><h2>{city} Weekly Weather</h2></div>
+            <div className="weather-forecast-heading">
+                <h2>{city} Weekly Weather</h2>
+                {weather?.attribution && <a className="shrink-0 text-xs underline underline-offset-2" href={weather.attribution.legal} target="_blank" rel="noreferrer" aria-label="Apple Weather data sources">
+
+                </a>}
+            </div>
             {weather ? <>
-                <div className="weather-days">{weather.daily.time.map((date, index) => {
-                    if (date < weekStart || date > weekEnd) return null;
-                    const info = weatherInfo(weather.daily.weather_code[index]);
+                <div className="weather-days">{weekDates.map(date => {
+                    const index = weather.daily.time.indexOf(date);
                     const day = new Date(`${date}T12:00:00+03:00`);
-                    return <div className="weather-day" key={date} title={`${date}: ${info.label}; ${weather.daily.precipitation_probability_max[index]}% chance of rain; high ${Math.round(weather.daily.temperature_2m_max[index])}°C, low ${Math.round(weather.daily.temperature_2m_min[index])}°C`}><span className={`weather-day-name${date === today ? ' is-today' : ''}`}>{date === today ? 'Today' : dateFormat(day, { weekday: 'short' })}</span><span className="weather-day-icon" aria-label={info.label} role="img"><WeatherIcon icon={info.icon} rain={info.icon === '🌧️'} /></span><span className="weather-day-temp">{Math.round(weather.daily.temperature_2m_max[index])}° <small>{Math.round(weather.daily.temperature_2m_min[index])}°</small></span></div>;
+                    const dayLabel = date === today ? 'Today' : dateFormat(day, { weekday: 'short' });
+                    if (index === -1) return <div className="weather-day" key={date} title={`${date}: Weather unavailable`}>
+                        <span className="weather-day-name">{dayLabel}</span>
+                        <span className="weather-day-icon" aria-label="Weather unavailable" role="img">—</span>
+                        <span className="weather-day-temp">—</span>
+                    </div>;
+                    const info = date === today && current ? current : weatherInfo(weather.daily.weather_code[index]);
+                    return <div className="weather-day" key={date} title={`${date}: ${info.label}; ${weather.daily.precipitation_probability_max[index]}% chance of precipitation; high ${Math.round(weather.daily.temperature_2m_max[index])}°C, low ${Math.round(weather.daily.temperature_2m_min[index])}°C`}><span className={`weather-day-name${date === today ? ' is-today' : ''}`}>{dayLabel}</span><span className="weather-day-icon" aria-label={info.label} role="img"><WeatherIcon icon={info.icon} rain={info.icon === '🌧️'} /></span><span className="weather-day-temp">{Math.round(weather.daily.temperature_2m_max[index])}° <small>{Math.round(weather.daily.temperature_2m_min[index])}°</small></span></div>;
                 })}</div>
             </> : <p className="weather-forecast-empty">{error ? 'Forecast unavailable.' : 'Loading forecast…'}</p>}
         </div>

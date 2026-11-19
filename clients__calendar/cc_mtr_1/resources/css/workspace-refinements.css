@@ -1982,3 +1982,39 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
 .workspace-confirm-modal .workspace-confirm-actions .calendar-delete-animated {
     height: 44px !important;
 }
+
+/* Reminder controls: clear contrast against the dashboard cards. */
+.workspace-dashboard .task-reminder-panel.is-open .task-reminder-form { background: #101418; border-color: #555146; }
+.workspace-dashboard .task-reminder-form label { color: #e9e7df; }
+.workspace-dashboard .task-reminder-form input { background: #20252b; border-color: #555b64; color: #fff; }
+.workspace-dashboard .task-reminder-form input:focus-visible { outline-color: #efe7bc; }
+.workspace-dashboard .task-reminder-form .btn { background: #efe7bc; border-color: #efe7bc; color: #171713; font-weight: 700; }
+.workspace-dashboard .task-reminder-form .btn:hover:not(:disabled) { background: #fff4c9; color: #171713; }
+.workspace-dashboard .task-reminder-form .btn:disabled { opacity: .6; }
+
+.app-layout .workspace-confirm-modal .workspace-confirm-actions { max-width:294px !important; }
+.app-layout .workspace-confirm-modal .workspace-confirm-actions > .btn,
+.app-layout .workspace-confirm-modal .workspace-confirm-actions > .calendar-delete-wrap { height:44px; min-height:44px; border-radius:999px; }
+
+.workspace-delete-actions { width:100%; max-width:294px; margin-inline:auto; column-gap:10px; }
+.workspace-delete-actions > div { min-width:0; }
+.workspace-delete-actions button { box-sizing:border-box; height:44px; max-width:100%; border-radius:999px; }
+.workspace-delete-actions > button { border:1px solid #3c424b; background:#20242a; color:#f3f1e9; }
+.workspace-delete-actions div button { background:linear-gradient(135deg,#502330,#351920); color:#ffd9df; border:1px solid #ae4b5c; box-shadow:none; }
+.workspace-delete-actions div button > div:first-child { display:none; }
+
+/* Explicit spacing so calendar resets cannot flatten the shared dialog. */
+.workspace-delete-card { box-sizing:border-box; padding:24px; background:#15171c; overflow-wrap:anywhere; }
+
+
+.workspace-delete-card .workspace-delete-actions { display:grid; gap:10px; padding-top:16px; }
+@media (max-width:360px) {
+    .workspace-delete-card .workspace-delete-actions { grid-template-columns:minmax(0,142px); justify-content:center; }
+}
+
+/* Calendar fills the standalone view without the surrounding app chrome. */
+.app-layout-calendar-focus > .sidebar,
+.app-layout-calendar-focus > .main-content > .topbar,
+.app-layout-calendar-focus > .main-content > .app-footer-calendar-focus { display:none; }
+.app-layout-calendar-focus > .main-content,
+.app-layout-calendar-focus > .main-content.sidebar-collapsed { margin-left:0; margin-inline-start:0; width:100%; min-width:0; }

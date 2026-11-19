@@ -8,6 +8,7 @@ export default defineConfig(() => {
     base: process.env.LOGO_BASE_PATH || '/',
     plugins: [react(), tailwindcss()],
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
       },

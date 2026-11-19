@@ -90,15 +90,15 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
   };
 
   return (
-    <div className="group flex flex-col w-full">
-      <div className="flex items-center gap-2 mb-2 min-w-0" aria-label={`Uploaded by ${item.author?.name || 'Unknown'}`}>
+    <div className="group inspiration-item-card flex flex-col w-full">
+      <div className="inspiration-item-author flex items-center gap-2 mb-2 min-w-0" aria-label={`Uploaded by ${item.author?.name || 'Unknown'}`}>
         {item.author?.avatar ? <img src={item.author.avatar} alt="" className="w-7 h-7 rounded-full object-cover shrink-0" /> : <span aria-hidden="true" className="w-7 h-7 rounded-full bg-zinc-800 text-zinc-200 flex items-center justify-center text-xs font-bold shrink-0">{(item.author?.name || '?').charAt(0).toUpperCase()}</span>}
         <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 truncate">{item.author?.name || 'Unknown'}</span>
       </div>
       {/* 1. Main Image Container (Rounded-2xl, minimalist, faithful to reference) */}
       <div 
         onClick={() => onSelect && onSelect(item)}
-        className="relative w-full aspect-square rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800/80 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
+        className="inspiration-item-image relative w-full aspect-square rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800/80 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
       >
         <img
           src={inspirationThumbnail(imageUrl)}
@@ -108,7 +108,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
         />
 
         {/* Subtle hover overlay with quick actions */}
-        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-start justify-between p-2">
+        <div className="inspiration-item-actions absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-start justify-between p-2">
           {/* Left: View full image */}
           <button
             onClick={(e) => {
@@ -116,9 +116,10 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
               onSelect && onSelect(item);
             }}
             title="View image"
-            className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/90 text-zinc-300 hover:text-white flex items-center justify-center transition-colors backdrop-blur-sm" data-ui-title="copy-8c56af531d6c"
+            aria-label={`View ${item.title || 'inspiration'} image`}
+            className="inspiration-item-action w-10 h-10 rounded-full flex items-center justify-center transition-colors backdrop-blur-sm" data-ui-title="copy-8c56af531d6c"
           >
-            <Maximize2 size={12} />
+            <Maximize2 size={16} />
           </button>
 
           {/* Right: Delete button */}
@@ -129,9 +130,10 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
                 setShowDeleteModal(true);
               }}
               title="Delete item"
-              className="w-7 h-7 rounded-full bg-black/60 hover:bg-red-600/90 text-zinc-300 hover:text-white flex items-center justify-center transition-colors backdrop-blur-sm" data-ui-title="copy-e680f66a48fe"
+              aria-label={`Delete ${item.title || 'inspiration'}`}
+              className="inspiration-item-action inspiration-item-delete w-10 h-10 rounded-full flex items-center justify-center transition-colors backdrop-blur-sm" data-ui-title="copy-e680f66a48fe"
             >
-              <Trash2 size={12} />
+              <Trash2 size={16} />
             </button>
           )}
         </div>
