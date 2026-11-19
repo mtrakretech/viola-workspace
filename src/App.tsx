@@ -445,11 +445,6 @@ export default function App() {
       <SocialBriefWorkspace />
     </div>;
     if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
-        <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
-        <span className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-100 dark:bg-[var(--ui-color-3a093f76d3,#2d2118)] text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]"><PenTool size={19} /></span>
-        <div><h1 className="text-base font-bold" data-ui-copy="copy-421fb661f819">Logo Branding Brief</h1><p className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-2747bb1cb3b6">Manage client briefs and questionnaire links</p></div>
-      </header>
       <iframe title="Logo Branding Brief" src="/logo-brief/login?workspace=1" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-0e3005ddfa,#f8f7f4)]" data-ui-title="copy-fe7df88886ec" />
     </div>;
 
@@ -537,7 +532,7 @@ export default function App() {
         <ScrollEnhancer />
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      {!(activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'bio-link' || activeTab === 'social-brief' || activeTab === 'branding-presentation' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
+      {!(activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'bio-link' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'branding-presentation' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}

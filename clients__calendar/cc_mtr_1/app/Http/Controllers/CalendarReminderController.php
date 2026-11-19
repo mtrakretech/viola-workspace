@@ -43,6 +43,18 @@ class CalendarReminderController extends Controller
         return back();
     }
 
+    public function complete(Request $request, int $reminder)
+    {
+        DB::transaction(function () use ($request, $reminder) {
+            $row = DB::table('calendar_reminders')->where('id', $reminder)->lockForUpdate()->first();
+            abort_unless($row, 404);
+            $user = $request->user();
+            abort_unless($user->is_active && !$user->isClient() && $row->user_id == $user->id, 403);
+            DB::table('calendar_reminders')->where('id', $reminder)->delete();
+        });
+        return back();
+    }
+
     public static function visible(User $user, Carbon $start, Carbon $end)
     {
         if (!$user->is_active || $user->isClient()) return collect();
@@ -50,8 +62,7 @@ class CalendarReminderController extends Controller
             ->join('users', 'users.id', '=', 'reminders.user_id')
             ->join('clients', 'clients.id', '=', 'reminders.client_id')
             ->whereBetween('reminders.remind_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
-            ->when(!$user->isSuperAdmin(), fn ($query) => $query->where(fn ($q) => $q->where('reminders.user_id', $user->id)->orWhere('reminders.created_by', $user->id)))
-            ->where(fn ($q) => $q->whereNull('reminders.delivered_at')->orWhere('reminders.delivered_at', '>', now()->subMinutes(5)))
+            ->where('reminders.user_id', $user->id)
             ->orderBy('reminders.remind_at')
             ->get(['reminders.id', 'reminders.note', 'reminders.remind_at', 'reminders.user_id', 'reminders.client_id', 'users.name as employee', 'clients.name as client']);
 
@@ -62,6 +73,7 @@ class CalendarReminderController extends Controller
 
         return $reminders->map(function ($row) use ($clients, $employees) {
             $row->client_logo = $clients->get($row->client_id)?->main_logo_url;
+            $row->client_primary_color = $clients->get($row->client_id)?->print_primary_color;
             $row->employee_avatar = $employees->get($row->user_id)?->avatar_url;
             return $row;
         });

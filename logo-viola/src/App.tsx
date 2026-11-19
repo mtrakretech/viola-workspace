@@ -97,6 +97,12 @@ function AppShell() {
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [draftStatus, setDraftStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [latestSubmittedId, setLatestSubmittedId] = useState<string | null>(null);
+  useEffect(() => {
+    if (viewMode !== 'success-view') return;
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setViewMode('fill-form'); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [viewMode]);
   const [noteText, setNoteText] = useState('');
   const [sharePassword, setSharePassword] = useState('');
   const [shareUrl, setShareUrl] = useState('');
@@ -379,8 +385,8 @@ function AppShell() {
       </header>
       {formLogoutError && <p role="alert" className="max-w-5xl mx-auto mb-4 text-sm text-red-700 relative z-10">{formLogoutError}</p>}
 
-      {inWorkspace && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); setHasStartedBrief(true); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
-      {inWorkspace && viewMode === 'fill-form' && <p className="workspace-brief-draft-note">Your answers stay in this page until you submit.</p>}
+      {inWorkspace && workspaceAuth && admin?.workspace && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); setHasStartedBrief(true); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
+
       {/* Main Content Stage */}
       <main className="relative z-10 max-w-5xl mx-auto">
         <AnimatePresence mode="wait">
@@ -437,7 +443,8 @@ function AppShell() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              className="max-w-2xl mx-auto"
+              className="brief-success-backdrop"
+              onClick={(event) => { if (event.target === event.currentTarget) setViewMode('fill-form'); }}
             >
               <div className="brief-success-card">
                 <div className="brief-success-icon"><CheckCircle2 size={28} /></div>
@@ -445,7 +452,7 @@ function AppShell() {
                 <h1>Thank you.</h1>
                 <p>The logo brief for <strong>{activeBrief.data.brandNameEnglish}</strong> is ready for the design team.</p>
                 <div className="brief-success-details"><div><span>Contact</span><strong>{activeBrief.data.fullName}</strong></div><div><span>WhatsApp</span><strong>{activeBrief.data.phoneWhatsApp}</strong></div><div><span>Email</span><strong>{activeBrief.data.email}</strong></div></div>
-                <div className="brief-success-actions"><button type="button" onClick={() => setViewMode('view-brief')}>View brief ↗</button><button type="button" onClick={() => { setFormData(INITIAL_FORM_DATA); setCurrentStep(1); setHasStartedBrief(inWorkspace); setViewMode('fill-form'); }}>Start another</button></div>
+
               </div>
             </motion.div>
           )}
@@ -534,11 +541,8 @@ function AppShell() {
                 >
                   {/* Form Intro Banner (Compact when active) */}
                   <div className="text-center max-w-xl mx-auto mb-8">
-                    <span className="px-3 py-1 bg-viola-gold text-[10px] tracking-widest font-bold text-stone-700 uppercase rounded-full border border-viola-gold-dark/30 shadow-sm inline-block mb-3" data-ui-copy="copy-2414780c1deb">
-                      Logo Questionnaire
-                    </span>
                     <h2 className="text-2xl md:text-3xl font-serif text-stone-900 font-semibold tracking-tight" data-ui-copy="copy-7ae4679ac498">
-                      Logo design brief
+                      Logo Design Brief by Viola Agency
                     </h2>
                   </div>
 
@@ -644,7 +648,7 @@ function AppShell() {
                         <div className="flex items-center gap-3 mb-3">
                           <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-d7bd01df63ed">Step 01</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-bf72d31ac09c">Business</span>
+                          <span className="brief-section-badge px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-bf72d31ac09c">Business</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-a9b4fa368b44">
                           Tell us about your business
@@ -659,7 +663,6 @@ function AppShell() {
                           <h3 className="text-lg font-serif font-semibold text-stone-900 pb-2 border-b border-viola-gold/40 flex items-center gap-2">
                             <Building2 className="w-5 h-5 text-viola-gold-dark" /><span data-ui-copy="copy-2b2cf78578bc">1. Business Information
                           </span></h3>
-                          <p className="text-xs text-stone-500 mt-1" data-ui-copy="copy-fe58fc2b5b13">Please write your brand specifications exactly as desired.</p>
                         </div>
 
                         {/* Brand Names Grid */}
@@ -818,7 +821,7 @@ function AppShell() {
                         <div className="flex items-center gap-3 mb-3">
                           <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-92b84660b77d">Step 02</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-7602082a3f55">Personality</span>
+                          <span className="brief-section-badge px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-7602082a3f55">Personality</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-bc8616f7abc7">
                           Define your brand
@@ -853,7 +856,7 @@ function AppShell() {
                                 }`}
                               >
                                 <span
-                                  className={`w-4 h-4 rounded border shrink-0 flex items-center justify-center transition-all ${
+                                  className={`w-[18px] h-[18px] rounded-full border shrink-0 flex items-center justify-center transition-all ${
                                     isChecked
                                       ? 'bg-viola-charcoal border-viola-charcoal text-viola-gold'
                                       : 'border-stone-300 bg-white'
@@ -980,7 +983,7 @@ function AppShell() {
                         <div className="flex items-center gap-3 mb-3">
                           <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-0aac9cd5ad32">Step 03</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-7b92c5017207">Architecture Stage</span>
+                          <span className="brief-section-badge px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-7b92c5017207">Architecture Stage</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-eb48c7736d2b">
                           Choose your direction
@@ -1061,7 +1064,7 @@ function AppShell() {
                                 >
                                   {style}
                                   <span
-                                    className={`w-3.5 h-3.5 rounded border shrink-0 flex items-center justify-center transition-all ${
+                                    className={`w-[18px] h-[18px] rounded-full border shrink-0 flex items-center justify-center transition-all ${
                                       isChecked
                                         ? 'bg-viola-charcoal border-viola-charcoal text-viola-gold'
                                         : 'border-stone-300 bg-white'
@@ -1153,7 +1156,7 @@ function AppShell() {
                         <div className="flex items-center gap-3 mb-3">
                           <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-d9cfb006262e">Step 04</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-fe68cd4afe5d">Colors</span>
+                          <span className="brief-section-badge px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-fe68cd4afe5d">Colors</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-c222191d3a04">
                           Colors and inspiration
@@ -1238,7 +1241,7 @@ function AppShell() {
                                 >
                                   {like}
                                   <span
-                                    className={`w-3.5 h-3.5 rounded border shrink-0 flex items-center justify-center transition-all ${
+                                    className={`w-[18px] h-[18px] rounded-full border shrink-0 flex items-center justify-center transition-all ${
                                       isChecked
                                         ? 'bg-viola-charcoal border-viola-charcoal text-viola-gold'
                                         : 'border-stone-300 bg-white'
@@ -1299,7 +1302,7 @@ function AppShell() {
                         <div className="flex items-center gap-3 mb-3">
                           <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] tracking-wider uppercase" data-ui-copy="copy-22c1cbe2e5ba">Step 05</span>
                           <div className="h-px bg-slate-950/10 flex-grow" />
-                          <span className="px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-9503ebcaa5ab">Details</span>
+                          <span className="brief-section-badge px-2 py-0.5 bg-slate-950 text-[8px] tracking-[0.2em] font-extrabold uppercase text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded" data-ui-copy="copy-9503ebcaa5ab">Details</span>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-slate-950 tracking-tight leading-tight" data-ui-copy="copy-06313064fcb7">
                           Final details
@@ -1408,7 +1411,7 @@ function AppShell() {
                               type="text"
                               value={formData.fullName}
                               onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                              placeholder="e.g., Karwan Ahmed"
+                              placeholder="e.g., Shah Ahmed"
                               className={`w-full p-3 rounded-xl border text-sm glass-input ${
                                 validationErrors.fullName ? 'border-red-400' : ''
                               }`} data-ui-placeholder="copy-a6a9a6e9db1b"
@@ -1520,20 +1523,20 @@ function AppShell() {
                 </AnimatePresence>
 
                 <section className="brief-progress" aria-label="Questionnaire progress">
-                  <div className="brief-progress-header"><div><span className="brief-progress-kicker">YOUR PROGRESS</span><h4>Step {currentStep} of {stepMeta.length}</h4><p>{stepMeta[currentStep - 1]?.title}</p></div><span className="brief-progress-percent">{Math.round(currentStep / stepMeta.length * 100)}%</span></div>
+                  <div className="brief-progress-header"><div><h4>Step {currentStep} of {stepMeta.length}</h4></div><span className="brief-progress-percent">{Math.round(currentStep / stepMeta.length * 100)}%</span></div>
                   <div className="brief-progress-track" aria-hidden="true"><span style={{width: `${currentStep / stepMeta.length * 100}%`}} /></div>
                   <nav className="brief-progress-steps" aria-label="Questionnaire steps">{stepMeta.map(step => <button key={step.num} type="button" aria-current={step.num === currentStep ? 'step' : undefined} className={step.num === currentStep ? 'active' : step.num < currentStep ? 'done' : ''} onClick={() => { if (step.num < currentStep || (step.num > currentStep && validateStep(currentStep))) setCurrentStep(step.num); }}><span>{step.num < currentStep ? '✓' : step.num}</span><span>{step.title}</span></button>)}</nav>
                 </section>
 
                 {/* Form Nav Buttons bar */}
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-viola-gold/30">
+                <div className="brief-form-actions">
                   {/* Reset/Start fresh button */}
                   <button
                     type="button"
                     onClick={handleResetForm}
                     className="w-full sm:w-auto px-4 py-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl text-xs font-semibold tracking-wide uppercase transition-all"
                    data-ui-copy="copy-9685b6f82a35">
-                    Reset & Start Fresh
+                    Reset
                   </button>
 
                   <div className="flex gap-2.5 w-full sm:w-auto">
@@ -1551,15 +1554,15 @@ function AppShell() {
                       <button
                         type="button"
                         onClick={handleNext}
-                        className="flex-1 sm:flex-none px-8 py-3.5 bg-slate-900 text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded-full text-xs font-bold uppercase tracking-widest shadow-xl shadow-slate-900/20 hover:scale-105 transition-all flex items-center justify-center gap-1.5"
+                        className="brief-next-step flex-1 sm:flex-none px-8 py-3.5 bg-slate-900 text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded-full text-xs font-bold uppercase tracking-widest shadow-xl shadow-slate-900/20 transition-all flex items-center justify-center gap-1.5"
                       ><span data-ui-copy="copy-fe6933b2755b">Next Step
-                        </span><ChevronRight className="w-4 h-4 text-[var(--ui-color-24afd39ef2,#f4e8be)]" />
+                        </span><ChevronRight className="w-4 h-4 shrink-0 text-[var(--ui-color-24afd39ef2,#f4e8be)]" />
                       </button>
                     ) : (
                       <button
                         type="submit"
                         className="flex-1 sm:flex-none px-8 py-3.5 bg-slate-900 text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded-full text-xs font-bold uppercase tracking-widest shadow-xl shadow-slate-900/20 hover:scale-105 transition-all flex items-center justify-center gap-1.5 border border-slate-700"
-                      ><span data-ui-copy="copy-1c3f2b5bf8a1">Submit Logo Brief
+                      ><span data-ui-copy="copy-1c3f2b5bf8a1">Submit brief
                         </span><Send className="w-4 h-4 text-[var(--ui-color-24afd39ef2,#f4e8be)]" />
                       </button>
                     )}

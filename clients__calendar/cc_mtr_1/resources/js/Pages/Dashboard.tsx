@@ -116,6 +116,11 @@ export default function Dashboard() {
                     <h1 className="dashboard-greeting" style={{color:welcome.dashboard_use_primary === '1' ? welcome.primary_color : welcome.dashboard_title_color}}>{welcome.dashboard_title.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</h1>
                     <p className="dashboard-subtitle" style={{color:welcome.dashboard_subtitle_color}}>{welcome.dashboard_subtitle.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</p>
                 </div>
+                {!auth.isClient && <button type="button" className={'dashboard-reminder-jump' + (calendarReminders.length ? ' is-active' : '')} disabled={!calendarReminders.length} aria-label={calendarReminders.length ? `${calendarReminders.length} active reminders. Show reminders` : 'No active reminders'} title={calendarReminders.length ? 'Show reminders' : 'No active reminders'} onClick={() => {
+                    const section = document.querySelector<HTMLElement>('.workspace-dashboard .calendar-reminders');
+                    section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+                    section?.focus({ preventScroll: true });
+                }}><AlarmClock size={21} aria-hidden="true" />{calendarReminders.length > 0 && <span>{calendarReminders.length}</span>}</button>}
             </div>
 
             <DashboardWeather />
@@ -133,7 +138,7 @@ export default function Dashboard() {
                 <DayColumn reminders={calendarReminders.filter(item => item.remind_at.startsWith(reminderDates?.today))} reminderTaskIds={reminderTaskIds} title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-919bebf2613d" />
                 <DayColumn reminders={calendarReminders.filter(item => item.remind_at.startsWith(reminderDates?.tomorrow))} reminderTaskIds={reminderTaskIds} title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-89f3f12c9f97" />
             </div>
-            {!auth.isClient && calendarReminders.length > 0 && <CalendarReminders reminders={calendarReminders} />}
+            <CalendarReminders reminders={calendarReminders} showEmpty withClock />
 
             {canManageTaskPhases && showNotesModal && actionTask && actionType && (
                 <div className="modal-backdrop" onClick={closeActionModal}>

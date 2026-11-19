@@ -1,0 +1,7 @@
+import { useState } from 'react';
+import { Star } from 'lucide-react';
+export function FeedbackRating({value,onChange,disabled=false}:{value:number;onChange:(value:number)=>void;disabled?:boolean}) {
+ const [preview,setPreview]=useState<number|null>(null);
+ const labels=['Poor','Fair','Good','Great','Excellent'];
+ return <div className="peek-rating" aria-disabled={disabled}><div className="peek-rating__row" role="radiogroup" aria-label="Rate your experience" onMouseLeave={()=>setPreview(null)}>{[1,2,3,4,5].map(star=><button key={star} type="button" role="radio" aria-checked={value===star} aria-label={`${star} stars: ${labels[star-1]}`} disabled={disabled} className="peek-rating__star" onFocus={()=>setPreview(star)} onBlur={()=>setPreview(null)} onPointerEnter={()=>setPreview(star)} onClick={()=>onChange(star)} onKeyDown={event=>{if(['ArrowRight','ArrowUp','ArrowLeft','ArrowDown'].includes(event.key)){event.preventDefault();const next=Math.max(1,Math.min(5,value+(['ArrowRight','ArrowUp'].includes(event.key)?1:-1)));onChange(next);setPreview(next);(event.currentTarget.parentElement?.children[next-1] as HTMLElement)?.focus();}}}><span className="peek-rating__lift" style={{transform:preview!==null&&star<=preview?`translateY(-${star===preview?12:6}px) scale(1.08)`:undefined}}><Star className="peek-rating__glyph" data-lit={star<=(preview??value)} fill="currentColor" /></span></button>)}<span className="peek-rating__tip" data-show={preview!==null} style={{transform:`translateX(${((preview??1)-1)*44}px)`}}>{labels[(preview??value)-1]}</span></div></div>;
+}

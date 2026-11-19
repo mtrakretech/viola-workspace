@@ -40,6 +40,10 @@ ChartJS.defaults.color = '#a6a6a6'; // var(--color-text-muted)
 ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 interface ReportProps extends PageProps {
+    packageMonth: string;
+    packageProgress: {id:number;name:string;logo:string|null;progress:number;hasPackage:boolean;counts:Record<string,{quota:number;scheduled:number}>}[];
+
+    topClients: {id:number;name:string;logo:string|null;posts:number;reels:number;stories:number}[];
     startDate: string;
     endDate: string;
     totalTasks: number;
@@ -55,6 +59,29 @@ interface ReportProps extends PageProps {
     };
 }
 
+type PackageProgress = ReportProps['packageProgress'][number];
+
+function PackageProgressRing({ client }: { client: PackageProgress }) {
+    const ring = React.useRef<HTMLDivElement>(null);
+    const [entered, setEntered] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window));
+    useEffect(() => {
+        if (entered || !ring.current) return;
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                setEntered(true);
+                observer.disconnect();
+            }
+        }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+        observer.observe(ring.current);
+        return () => observer.disconnect();
+    }, [entered]);
+
+    return <div ref={ring} className={`reports-package-ring${entered ? ' is-in-view' : ''}`} role="progressbar" aria-label={client.name + ' package coverage'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={client.progress}>
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" /><circle style={{stroke:client.progress < 50 ? '#ff5268' : '#20d997',strokeDashoffset:100-client.progress,'--package-ring-offset':100-client.progress} as React.CSSProperties} className="package-ring-progress" cx="50" cy="50" r="44" pathLength="100" strokeDasharray="100" /></svg>
+        {client.logo ? <img src={client.logo} alt="" /> : <span>{client.name.slice(0,2)}</span>}
+    </div>;
+}
+
 export default function ReportsIndex() {
     const [themeVersion,setThemeVersion] = useState(0);
     const [primary, setPrimary] = useState(() => getComputedStyle(document.body).getPropertyValue('--workspace-primary').trim() || '#f4e8be');
@@ -65,7 +92,7 @@ export default function ReportsIndex() {
         return () => {window.removeEventListener('workspace-theme', update);document.removeEventListener('workspace-appearance-copy', update);};
     }, []);
 
-    const { startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
+    const { packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
 
     const [filterStart, setFilterStart] = useState(startDate);
     const [filterEnd, setFilterEnd] = useState(endDate);
@@ -264,6 +291,21 @@ export default function ReportsIndex() {
                 </div>
             </div>
 
+            <section className="card reports-top-clients" aria-label="Top clients">
+                <h2>Top Clients</h2>
+                <p>Ranked by total posts, reels and stories</p>
+                <div className="reports-podium">{topClients.map((client, index) => <article key={client.id} className={`reports-podium-place place-${index + 1}`} aria-label={`Rank ${index + 1}: ${client.name}`}>
+                    <div className="reports-podium-identity">
+                        <div className="reports-podium-avatar">{client.logo ? <img src={client.logo} alt="" width={80} height={80} /> : <span>{client.name.slice(0,2).toUpperCase()}</span>}
+                        </div>
+                        <h3>{client.name}</h3>
+                        <dl>{[['Posts',client.posts],['Reels',client.reels],['Stories',client.stories]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd><CountUp value={Number(value)} /></dd></div>)}</dl>
+                    </div>
+                    <div className="reports-podium-step"><span>{index + 1}</span></div>
+                </article>)}</div>
+                {!topClients.length && <p>No active client packages available.</p>}
+            </section>
+
             {/* Charts Grid */}
             <div className="reports-chart-grid">
                 <div className="card reports-chart-card">
@@ -324,6 +366,15 @@ export default function ReportsIndex() {
                 </div>
 
             </div>
+
+            <section className="card reports-packages">
+                <h2>Client packages</h2><p>{packageMonth} · Scheduled coverage</p>
+                <div className="reports-package-grid">{[...packageProgress].sort((a,b) => Number(b.hasPackage && b.progress === 100) - Number(a.hasPackage && a.progress === 100) || b.progress - a.progress || a.name.localeCompare(b.name)).map(client => <article key={client.id} className={client.hasPackage && client.progress === 100 ? 'is-covered' : ''}>
+                    <PackageProgressRing client={client} />
+                    <h3>{client.name}</h3><p>{!client.hasPackage ? 'No package set' : client.progress === 100 ? 'Package covered' : client.progress + '% of the way'}</p>
+                    <dl>{Object.entries(client.counts).map(([type,count]) => <div key={type}><dt>{type}</dt><dd>{count.scheduled} / {count.quota}</dd></div>)}</dl>
+                </article>)}</div>
+            </section>
         </AuthenticatedLayout>
     );
 }

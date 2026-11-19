@@ -119,7 +119,7 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
   const hasBrandName = formData.brandNameEnglish || formData.brandNameKurdish || formData.brandNameArabic;
 
   return (
-    <div className="bg-white/75 border border-slate-200/50 backdrop-blur-md rounded-[32px] p-6 shadow-xl shadow-stone-900/5 overflow-hidden relative">
+    <div className="brief-brandboard-preview bg-white/75 border border-slate-200/50 backdrop-blur-md rounded-[32px] p-6 shadow-xl shadow-stone-900/5 overflow-hidden relative">
       {/* Absolute faint paper textures */}
       <div className="absolute inset-0 bg-noise opacity-[0.015] pointer-events-none" />
 
@@ -145,7 +145,7 @@ export const BrandboardSandbox: React.FC<BrandboardSandboxProps> = ({ formData }
       </div>
 
       {/* Brand Board Stage */}
-      <div className="bg-radial from-[var(--ui-color-f2074b6cef,#ffffff)] to-[var(--ui-color-e59ca674dc,#faf8f2)] border border-slate-200/40 rounded-2xl p-8 text-center min-h-[260px] flex flex-col justify-center items-center relative shadow-inner overflow-hidden">
+      <div className="brief-brandboard-stage bg-radial from-[var(--ui-color-f2074b6cef,#ffffff)] to-[var(--ui-color-e59ca674dc,#faf8f2)] border border-slate-200/40 rounded-2xl p-8 text-center min-h-[260px] flex flex-col justify-center items-center relative shadow-inner overflow-hidden">
         {/* Subtle decorative background guide lines */}
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1px] bg-slate-900/[0.02] pointer-events-none" />
         <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1px] bg-slate-900/[0.02] pointer-events-none" />

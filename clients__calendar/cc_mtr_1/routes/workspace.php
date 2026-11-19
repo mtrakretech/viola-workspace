@@ -92,7 +92,29 @@ Route::middleware('auth')->group(function () {
     })->middleware('throttle:5,10');
     Route::get('/workspace/feedback', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
-        return response()->json(['items' => \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('share_publicly', true)->latest('id')->limit(100)->get(['rating', 'message', 'created_at'])->map(fn ($item) => ['rating' => (int) $item->rating, 'message' => $item->message, 'created_at' => \Illuminate\Support\Carbon::parse($item->created_at)->toIso8601String()])])->header('Cache-Control', 'no-store');
+        $items = \Illuminate\Support\Facades\DB::table('workspace_feedback as feedback')
+            ->join('users', 'users.id', '=', 'feedback.user_id')
+            ->leftJoin('clients', 'clients.id', '=', 'users.client_id')
+            ->where('feedback.share_publicly', true)
+            ->where('users.is_active', true)
+            ->latest('feedback.id')->limit(100)
+            ->get(['feedback.rating', 'feedback.message', 'feedback.created_at', 'users.name as user_name', 'users.avatar as user_avatar', 'users.client_id', 'clients.name as client_name', 'clients.main_logo_path', 'clients.logo_path'])
+            ->map(function ($item) {
+                $isClient = $item->client_id !== null;
+                $logoPath = $item->main_logo_path ?: $item->logo_path;
+                $image = $isClient
+                    ? ($logoPath ? \Illuminate\Support\Facades\Storage::disk('public')->url($logoPath) : null)
+                    : ($item->user_avatar ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->user_avatar) : null);
+                return [
+                    'rating' => (int) $item->rating,
+                    'message' => $item->message,
+                    'created_at' => \Illuminate\Support\Carbon::parse($item->created_at)->toIso8601String(),
+                    'author_name' => $isClient ? ($item->client_name ?: $item->user_name) : $item->user_name,
+                    'author_type' => $isClient ? 'client' : 'user',
+                    'author_image' => $image,
+                ];
+            });
+        return response()->json(['items' => $items])->header('Cache-Control', 'no-store');
     });
     Route::post('/workspace/feedback', function (Request $request) {
         abort_unless($request->user()->is_active, 403);

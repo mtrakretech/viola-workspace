@@ -139,7 +139,32 @@ class ReportController extends Controller
             $currentDate->addDay();
         }
 
+        $packageMonth = Carbon::now('Asia/Baghdad')->startOfMonth();
+        $packageTasks = Task::with('workType:id,slug')->whereBetween('scheduled_date', [$packageMonth, $packageMonth->copy()->endOfMonth()])->get()->groupBy('client_id');
+        $targets = \App\Models\ClientMonthlyTarget::where('month', $packageMonth->format('Y-m'))->get()->keyBy('client_id');
+        $packageProgress = Client::where('is_active', true)->orderBy('name')->get()->map(function ($client) use ($packageTasks, $targets) {
+            $target = $targets->get($client->id);
+            $tasks = $packageTasks->get($client->id, collect());
+            $counts = [];
+            foreach (['posts' => 'post', 'reels' => 'reel', 'stories' => 'story'] as $key => $slug) {
+                $quota = max(0, (int) ($target?->{$key} ?? $client->{'monthly_'.$key}));
+                $scheduled = $tasks->filter(fn ($task) => in_array($task->workType?->slug, [$slug, $key], true))->count();
+                $counts[$key] = ['quota' => $quota, 'scheduled' => $scheduled];
+            }
+            $total = collect($counts)->sum('quota');
+            $covered = collect($counts)->sum(fn ($count) => min($count['quota'], $count['scheduled']));
+            return ['id' => $client->id, 'name' => $client->name, 'logo' => $client->main_logo_url, 'counts' => $counts, 'progress' => $total > 0 ? (int) floor(100 * $covered / $total) : 0, 'hasPackage' => $total > 0];
+        });
         return Inertia::render('Reports/Index', [
+            'packageProgress' => $packageProgress,
+            'packageMonth' => $packageMonth->format('F Y'),
+            'topClients' => Client::where('is_active', true)
+                ->orderByRaw('(COALESCE(monthly_posts, 0) + COALESCE(monthly_reels, 0) + COALESCE(monthly_stories, 0)) DESC')
+                ->orderBy('id')->limit(5)->get()->map(fn ($client) => [
+                    'id' => $client->id, 'name' => $client->name, 'logo' => $client->main_logo_url,
+                    'posts' => (int) $client->monthly_posts, 'reels' => (int) $client->monthly_reels,
+                    'stories' => (int) $client->monthly_stories,
+                ]),
             'startDate' => $startDate->format('Y-m-d'),
             'endDate' => $endDate->format('Y-m-d'),
             'stats' => [

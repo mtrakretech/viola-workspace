@@ -93,7 +93,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
 
       {/* Brand Identity Questionnaire Header */}
       <div className="bg-white rounded-2xl border border-viola-gold/50 shadow-md p-8 relative overflow-hidden print:border-none print:shadow-none print:p-0">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-viola-gold/25 to-transparent rounded-full -mr-10 -mt-10 pointer-events-none" />
+        <div className="brief-detail-decoration absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-viola-gold/25 to-transparent rounded-full -mr-10 -mt-10 pointer-events-none" />
 
         <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4">
           <div>
@@ -108,7 +108,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
             </span></p>
           </div>
 
-          <div className="text-left md:text-right">
+          <div className="brief-agency-signature text-left md:text-right">
             <div className="font-serif text-lg font-bold text-stone-900 tracking-tight" data-ui-copy="copy-f4c7d1d58b42">Viola Agency</div>
             <p className="text-xs text-stone-500 italic mt-0.5" data-ui-copy="copy-622879c1eb40">Marketing • Branding • Design • Technology</p>
           </div>
@@ -130,7 +130,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
               <div className="md:w-3/4 flex flex-wrap gap-1.5">
                 {data.languages.length > 0 ? (
                   data.languages.map((lang) => (
-                    <span key={lang} className="px-2.5 py-1 bg-viola-gold-light border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
+                    <span key={lang} className="brief-detail-tag px-2.5 py-1 bg-viola-gold-light border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
                       {lang}
                     </span>
                   ))
@@ -156,7 +156,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
               <div className="md:w-3/4 flex flex-wrap gap-1.5">
                 {data.personalityTraits.length > 0 ? (
                   data.personalityTraits.map((trait) => (
-                    <span key={trait} className="px-2.5 py-1 bg-amber-50 border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
+                    <span key={trait} className="brief-detail-tag px-2.5 py-1 bg-amber-50 border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
                       {trait}
                     </span>
                   ))
@@ -164,7 +164,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
                   <span className="text-sm italic text-stone-400" data-ui-copy="copy-734f311752ff">None selected</span>
                 )}
                 {data.otherPersonality && (
-                  <span className="px-2.5 py-1 bg-stone-100 border border-stone-200 text-xs font-semibold rounded-full text-stone-600"><span data-ui-copy="copy-95ba244e4afe">Other: </span>{data.otherPersonality}
+                  <span className="brief-detail-tag px-2.5 py-1 bg-stone-100 border border-stone-200 text-xs font-semibold rounded-full text-stone-600"><span data-ui-copy="copy-95ba244e4afe">Other: </span>{data.otherPersonality}
                   </span>
                 )}
               </div>
@@ -201,7 +201,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
               <div className="md:w-3/4 flex flex-wrap gap-1.5">
                 {data.logoStyle.length > 0 ? (
                   data.logoStyle.map((style) => (
-                    <span key={style} className="px-2.5 py-1 bg-stone-50 border border-stone-200 text-xs font-semibold rounded-full text-stone-700">
+                    <span key={style} className="brief-detail-tag px-2.5 py-1 bg-stone-50 border border-stone-200 text-xs font-semibold rounded-full text-stone-700">
                       {style}
                     </span>
                   ))
@@ -217,7 +217,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
               <div className="md:w-3/4 flex flex-wrap gap-1.5">
                 {data.symbolsIncluded.length > 0 ? (
                   data.symbolsIncluded.map((sym) => (
-                    <span key={sym} className="px-2.5 py-1 bg-viola-gold-light border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
+                    <span key={sym} className="brief-detail-tag px-2.5 py-1 bg-viola-gold-light border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
                       {sym}
                     </span>
                   ))
@@ -246,7 +246,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
               <div className="md:w-3/4 flex flex-wrap gap-1.5">
                 {data.colorFeelings.length > 0 ? (
                   data.colorFeelings.map((feeling) => (
-                    <span key={feeling} className="px-2.5 py-1 bg-viola-gold-light border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
+                    <span key={feeling} className="brief-detail-tag px-2.5 py-1 bg-viola-gold-light border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
                       {feeling}
                     </span>
                   ))
@@ -289,7 +289,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
               <div className="md:w-3/4 flex flex-wrap gap-1.5">
                 {data.logoLikes.length > 0 ? (
                   data.logoLikes.map((like) => (
-                    <span key={like} className="px-2.5 py-1 bg-stone-50 border border-stone-200 text-xs font-semibold rounded-full text-stone-700">
+                    <span key={like} className="brief-detail-tag px-2.5 py-1 bg-stone-50 border border-stone-200 text-xs font-semibold rounded-full text-stone-700">
                       {like}
                     </span>
                   ))
@@ -319,7 +319,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
               <div className="md:w-3/4 flex flex-wrap gap-1.5">
                 {data.usagePlacements.length > 0 ? (
                   data.usagePlacements.map((place) => (
-                    <span key={place} className="px-2.5 py-1 bg-viola-gold-light border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
+                    <span key={place} className="brief-detail-tag px-2.5 py-1 bg-viola-gold-light border border-viola-gold/40 text-xs font-semibold rounded-full text-stone-700">
                       {place}
                     </span>
                   ))
@@ -327,7 +327,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
                   <span className="text-sm italic text-stone-400" data-ui-copy="copy-734f311752ff">None selected</span>
                 )}
                 {data.otherUsage && (
-                  <span className="px-2.5 py-1 bg-stone-100 text-xs font-semibold rounded-full text-stone-600"><span data-ui-copy="copy-95ba244e4afe">Other: </span>{data.otherUsage}
+                  <span className="brief-detail-tag px-2.5 py-1 bg-stone-100 text-xs font-semibold rounded-full text-stone-600"><span data-ui-copy="copy-95ba244e4afe">Other: </span>{data.otherUsage}
                   </span>
                 )}
               </div>

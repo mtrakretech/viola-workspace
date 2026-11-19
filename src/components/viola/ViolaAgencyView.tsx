@@ -1,3 +1,5 @@
+import { FeedbackRating } from './FeedbackRating';
+import CardStack from '../animata/card/card-stack';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ToolMotionLayer } from './ToolMotionLayer';
 import { observeArrival } from '../../lib/observeArrival';
@@ -17,7 +19,7 @@ import {
   Users, 
   Phone, 
   ChevronRight, 
-  Check, 
+  Check,
   X, 
   Send,
   Lightbulb,
@@ -44,6 +46,7 @@ import {
   LockKeyhole,
   LayoutGrid,
   CalendarPlus,
+  Plus,
   GripVertical,
 } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
@@ -265,8 +268,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [lockedTool, setLockedTool] = useState('');
   const [newSection, setNewSection] = useState('');
   const [feedbackFeed, setFeedbackFeed] = useState(false);
-  const [publicFeedback, setPublicFeedback] = useState<{ rating: number; message: string; created_at: string }[]>([]);
+  const [publicFeedback, setPublicFeedback] = useState<{ rating: number; message: string; created_at: string; author_name: string; author_type: 'client' | 'user'; author_image: string | null }[]>([]);
   const [feedbackError, setFeedbackError] = useState('');
+  const feedbackStackItems = React.useMemo(() => publicFeedback.map((item,index) => ({ ...item, id: String(index) })), [publicFeedback]);
   const [canViewActivityLog, setCanViewActivityLog] = useState(false);
   const [canViewUsers, setCanViewUsers] = useState(false);
   const [canViewRoles, setCanViewRoles] = useState(false);
@@ -287,6 +291,13 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [contactMessage, setContactMessage] = useState('');
   const [contactSent, setContactSent] = useState(false);
   const [contactError, setContactError] = useState('');
+
+  useEffect(() => {
+    if (activeModal !== 'feedback') return;
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setActiveModal(null); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [activeModal]);
 
   // Feedback state
   const [rating, setRating] = useState(5);
@@ -375,7 +386,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { id: 'shortcut:packages', title: 'Packages', description: 'Choose your package', icon: Crown, onClick: () => setActiveModal('packages') },
     { id: 'shortcut:jobs', title: 'Jobs', description: 'Career opportunities', icon: Briefcase, onClick: () => setActiveModal('jobs') },
     { id: 'shortcut:contact', title: 'Contact Us', description: 'Get in touch with Viola', icon: Phone, onClick: () => setActiveModal('contact') },
-    { id: 'shortcut:feedback', title: 'Feedback', description: 'Rate Viola and browse shared feedback', icon: Star, onClick: () => { setFeedbackFeed(false); setFeedbackSent(false); setFeedbackError(''); setActiveModal('feedback'); } },
+    { id: 'shortcut:feedback', title: 'Feedback', description: 'Browse community feedback and share your own', icon: Star, onClick: () => { setFeedbackFeed(true); setFeedbackSent(false); setFeedbackError(''); setActiveModal('feedback'); void openFeedbackFeed(); } },
     { id: 'shortcut:social', title: 'Viola Social Media', description: 'Find Viola on social media', icon: Globe, onClick: onOpenSocial },
     { id: 'shortcut:team', title: 'Meet the Team', description: 'Meet the people behind Viola', icon: Users, onClick: () => setActiveModal('team') },
     { id: 'shortcut:sponsor', title: 'Live Sponsor', description: 'Sponsorship information', icon: HeartHandshake, onClick: () => setNewSection('Live Sponsor') },
@@ -441,11 +452,10 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const handleSendFeedback = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (feedbackBusy || feedbackSent || !feedbackText.trim()) return;
-    const sharePublicly = new FormData(e.currentTarget).get('share-publicly') === 'on';
     setFeedbackBusy(true);
     setFeedbackError('');
     try {
-      await workspaceRequest('feedback', { rating, message: feedbackText.trim(), share_publicly: sharePublicly });
+      await workspaceRequest('feedback', { rating, message: feedbackText.trim(), share_publicly: true });
       setFeedbackSent(true);
       setFeedbackText('');
       await openFeedbackFeed();
@@ -791,47 +801,30 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
       {/* MODAL 3: FEEDBACK */}
       {activeModal === 'feedback' && (
-        <div className="calendar-tool-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3">
-            {/* Header */}
-            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
+        <div onClick={event => { if (event.target === event.currentTarget && !feedbackFeed) setActiveModal(null); }} className={`calendar-tool-overlay feedback-page-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in ${feedbackFeed ? 'is-community' : 'is-compose'}`}>
+          <div className={`feedback-page-shell bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3 ${feedbackFeed ? 'is-community' : 'is-compose'}`}>
+            {!feedbackFeed && <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
-                  <Star size={20} />
-                </div>
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">{feedbackFeed ? 'Community feedback' : 'Feedback'}</h3>
               </div>
-              <button
-                aria-label="Close feedback"
-                onClick={() => setActiveModal(null)}
-                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
-              >
-                <X size={16} />
-              </button>
-            </div>
+              <div className="flex items-center gap-2">
+                {feedbackFeed && <button type="button" aria-label="Add feedback" title="Add feedback" className="feedback-add-compact flex h-9 w-9 items-center justify-center rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 shadow-md transition-transform hover:scale-105" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={17} /></button>}
+                <button
+                  aria-label="Close feedback"
+                  onClick={() => setActiveModal(null)}
+                  className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>}
 
-            {feedbackFeed ? <div className="p-5 overflow-y-auto space-y-3">{feedbackError && <p role="alert" className="text-sm text-rose-400">{feedbackError}</p>}{!publicFeedback.length && <p className="py-8 text-center text-sm text-zinc-400">No shared feedback yet.</p>}{publicFeedback.map((item,index) => <article key={index} className="rounded-2xl border border-white/10 bg-white/[.03] p-4 animate-in fade-in slide-in-from-bottom-2"><div className="mb-2 flex gap-1 text-amber-400" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm text-zinc-200">{item.message}</p><time className="mt-3 block text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></article>)}<div className="flex gap-2 pt-2"><button type="button" className="flex-1 rounded-xl border border-white/10 py-3 text-sm" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);}}>Write feedback</button><button type="button" className="flex-1 rounded-xl bg-[var(--workspace-primary,#f4e8be)] py-3 text-sm font-bold text-zinc-950" onClick={() => setActiveModal(null)}>Close</button></div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">
+            {feedbackFeed ? <div className="feedback-page-content min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">{feedbackError && <p role="alert" className="mb-4 text-sm text-rose-400">{feedbackError}</p>}{!publicFeedback.length && !feedbackError && <p className="py-12 text-center text-sm text-zinc-400">No shared feedback yet. Be the first to share your experience.</p>}<button type="button" aria-label="Close feedback" onClick={() => setActiveModal(null)} className="feedback-page-close"><X size={19} /></button>{feedbackStackItems.length > 1 && <section className="feedback-spotlight" aria-label="Featured feedback"><CardStack items={feedbackStackItems} depth={3}><CardStack.Viewport className="feedback-stack-viewport"><CardStack.List<typeof feedbackStackItems[number]>>{(item,index,layer) => <CardStack.Card key={item.id} layer={layer} stackIndex={index} className="feedback-stack-card"><header className="flex items-center gap-3 mb-4"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : item.author_name.slice(0,1)}</div><div><p className="font-semibold">{item.author_name}</p><small>{item.author_type === 'client' ? 'Client' : 'Workspace member'}</small></div></header><div className="flex gap-1 mb-3" style={{color:'var(--workspace-primary,#f4e8be)'}}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={15} fill="currentColor" />)}</div><p className="text-sm leading-relaxed">{item.message}</p>{index === 0 && <CardStack.Trigger aria-label="Show next feedback" className="feedback-stack-next">Next feedback <ChevronRight size={16} /></CardStack.Trigger>}</CardStack.Card>}</CardStack.List></CardStack.Viewport></CardStack></section>}<div className="feedback-section-heading feedback-all-heading"><span>Community feedback</span><div className="flex items-center gap-3"><button type="button" aria-label="Add feedback" title="Add feedback" className="feedback-add-compact flex h-9 w-9 items-center justify-center rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 shadow-md transition-transform hover:scale-105" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={17} /></button></div></div><div className="feedback-community-grid">{publicFeedback.map((item,index) => <article key={index} className="feedback-community-card rounded-2xl border border-white/10 bg-white/[.03] p-5 animate-in fade-in slide-in-from-bottom-2"><header className="mb-4 flex items-center gap-3"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : <span>{item.author_name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span>}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-zinc-100">{item.author_name}</p><p className="text-[10px] text-zinc-500">{item.author_type === 'client' ? 'Client' : 'Workspace member'}</p></div><time className="shrink-0 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></header><div className="mb-3 flex gap-1 text-amber-300" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">{item.message}</p></article>)}</div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">
               <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center max-w-xs mx-auto" data-ui-copy="copy-9d4402cf38bb">
                 Your continuous feedback fuels our pursuit of perfection. How would you rate your agency interface today?
               </p>
 
-              {/* Star Rating */}
-              <div className="flex items-center justify-center gap-2 py-2">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    type="button"
-                    key={star}
-                    onClick={() => setRating(star)}
-                    className="text-amber-500 dark:text-[var(--workspace-primary,#f4e8be)] hover:scale-110 transition-transform cursor-pointer"
-                  >
-                    <Star
-                      size={28}
-                      fill={star <= rating ? '#f4e8be' : 'none'}
-                      stroke="currentColor"
-                    />
-                  </button>
-                ))}
-              </div>
+              <div className="flex justify-center"><FeedbackRating value={rating} onChange={setRating} disabled={feedbackBusy} /></div>
 
               {/* Commentary */}
               <div className="space-y-1.5">
@@ -849,17 +842,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 />
               </div>
 
-              <label className="flex items-start gap-3 rounded-xl border border-white/10 p-3 text-xs text-zinc-300"><input type="checkbox" name="share-publicly" className="mt-0.5 accent-amber-400" /><span>Share my feedback anonymously with other workspace users.</span></label>
               {feedbackError && <p role="alert" className="text-xs text-rose-400">{feedbackError}</p>}{feedbackSent && <p role="status" className="text-xs text-emerald-400">Feedback submitted.</p>}
               <button
                 type="submit"
                 disabled={feedbackSent || feedbackBusy || !feedbackText.trim()}
                 className="w-full py-3 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
               >
-                <Send size={15} />
-                <span>{feedbackBusy ? "Submitting…" : feedbackSent ? <span data-ui-copy="copy-379b4cdea87d">{"Submitted! Thank You"}</span> : <span data-ui-copy="copy-49a434736204">{"Submit Experience Log"}</span>}</span>
+                <span>{feedbackBusy ? "Submitting…" : feedbackSent ? <span data-ui-copy="copy-379b4cdea87d">{"Submitted! Thank You"}</span> : <span>Share Feedback</span>}</span>
               </button>
-              <button type="button" disabled={feedbackBusy} onClick={openFeedbackFeed} className="w-full py-2 text-xs text-zinc-400 underline underline-offset-4">View community feedback</button>
             </form>}
           </div>
         </div>
