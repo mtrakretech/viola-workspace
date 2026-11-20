@@ -9,7 +9,7 @@ type Report = { id: string; name: string; posts: ReportPost[]; excludedPostUrls:
 const dateFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' });
 const postDate = (date?: string) => date && Number.isFinite(Date.parse(date)) ? dateFormat.format(new Date(date)) : '';
 
-export function ScopedMonthlyReports({ canExport, onBack }: { canExport: boolean; onBack: () => void }) {
+export function ScopedMonthlyReports({ canExport, onBack, clientAccount = false }: { clientAccount?: boolean; canExport: boolean; onBack: () => void }) {
   const [reports, setReports] = useState<Report[]>([]);
   const [clientId, setClientId] = useState('');
   const [month, setMonth] = useState(dateFormat.format(new Date()).slice(0, 7));
@@ -47,7 +47,7 @@ export function ScopedMonthlyReports({ canExport, onBack }: { canExport: boolean
     {status && <p role="status" className="scoped-reports-panel">{status}</p>}
     {report && <>
       <div className="scoped-reports-panel scoped-reports-filters">
-        <div><span className="scoped-reports-label">Client</span><MetaAdsSelect label="Report client" value={clientId} onChange={setClientId} options={reports.map(entry => ({value: entry.id, label: entry.name, icon: <Users size={18}/>}))}/></div>
+        {!clientAccount && <div><span className="scoped-reports-label">Client</span><MetaAdsSelect label="Report client" value={clientId} onChange={setClientId} options={reports.map(entry => ({value: entry.id, label: entry.name, icon: <Users size={18}/>}))}/></div>}
         <label className="scoped-reports-month"><span className="scoped-reports-label">Reporting month</span><span><CalendarDays size={18}/><input aria-label="Reporting month" type="month" value={month} onChange={event => {if (event.target.value) setMonth(event.target.value);}}/></span></label>
         <p>Published content for <strong>{report.name}</strong></p>
       </div>

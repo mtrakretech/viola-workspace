@@ -2191,3 +2191,12 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
  .calendar-three-column:not(:has(> .calendar-client-panel)) { grid-template-columns:minmax(0,1fr); }
  .calendar-three-column:not(:has(> .calendar-client-panel)) > .calendar-shell { width:100%; min-width:0; }
 }
+
+/* Client calendars use the same compact, touch-friendly mobile toolbar. */
+@media screen and (max-width:640px) {
+ .calendar-three-column:not(:has(> .calendar-client-panel)) .calendar-shell { min-width:0; padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
+ .calendar-three-column:not(:has(> .calendar-client-panel)) .calendar-month-nav { width:100%; justify-content:space-between; gap:8px; }
+ .calendar-three-column:not(:has(> .calendar-client-panel)) .calendar-month-heading { min-width:0; display:flex; align-items:baseline; justify-content:center; gap:6px; }
+ .calendar-three-column:not(:has(> .calendar-client-panel)) .calendar-nav-button { min-width:44px; min-height:44px; }
+ .calendar-three-column:not(:has(> .calendar-client-panel)) .calendar-day-card { border-radius:10px; }
+}

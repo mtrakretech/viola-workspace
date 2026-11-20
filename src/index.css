@@ -2136,3 +2136,14 @@ iframe { background-color:#080808; color-scheme:dark; }
 .feedback-add-compact svg { width:17px; height:17px; }
 .feedback-add-compact { width:34px !important; height:34px !important; min-width:34px; min-height:34px !important; background:#efe7bc !important; color:#101418 !important; box-shadow:0 3px 10px #0004 !important; }
 .feedback-add-compact svg { width:16px; height:16px; }
+
+/* Header sizing is independent of the active navigation's button count. */
+[data-appearance-shell="header"].workspace-header-glass { width:min(390px,calc(100% - 24px)); max-width:calc(100% - 24px); box-sizing:border-box; }
+.workspace-header-glass > div:first-child > div:last-child { min-width:0; }
+.workspace-header-glass > div:first-child span { overflow:hidden; text-overflow:ellipsis; font-size:clamp(11px,4.3cqw,16px) !important; }
+.workspace-header-glass > div:last-child { flex-shrink:0; }
+@media(max-width:480px) {
+  .workspace-header-glass > div:last-child button { width:40px; height:40px; display:grid; place-items:center; padding:8px; }
+  .ai-studio-shell .ai-composer-controls { min-width:0; }
+  .ai-studio-shell .ai-composer-settings:empty { display:none; }
+}

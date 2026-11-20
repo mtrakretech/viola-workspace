@@ -32,14 +32,6 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
     observer.observe(main, { attributes: true, attributeFilter: ['data-appearance-section'] });
     return () => observer.disconnect();
   }, []);
-  const [navigationWidth, setNavigationWidth] = useState<number>();
-  useEffect(() => {
-    const navigation = document.querySelector('[data-appearance-shell="navigation"]');
-    if (!navigation) return;
-    const observer = new ResizeObserver(() => setNavigationWidth(navigation.getBoundingClientRect().width));
-    observer.observe(navigation);
-    return () => observer.disconnect();
-  }, []);
   useEffect(() => {
     const message = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.data?.type !== 'viola:header-scroll' || typeof event.data.hidden !== 'boolean') return;
@@ -83,7 +75,7 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
     };
   }, []);
   return (
-    <header data-appearance-shell="header" data-scroll-hidden={hidden || accountEditorOpen} style={{ width: navigationWidth }} className="liquid-navigation-glass workspace-header-glass relative h-16 px-4 sm:px-6 flex items-center justify-between border-b border-zinc-200/90 dark:border-white/10 sticky top-0 z-20 shrink-0 select-none transition-colors">
+    <header data-appearance-shell="header" data-scroll-hidden={hidden || accountEditorOpen} className="liquid-navigation-glass workspace-header-glass relative h-16 px-4 sm:px-6 flex items-center justify-between border-b border-zinc-200/90 dark:border-white/10 sticky top-0 z-20 shrink-0 select-none transition-colors">
       
       {/* Left: Viola Brand Monogram + Breadcrumb Title */}
       <div className="flex items-center min-w-0 max-w-[calc(100%-6rem)] sm:max-w-[30%]" style={{ gap: Number(branding.header_gap) }}>
