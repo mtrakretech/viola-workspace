@@ -44,7 +44,6 @@ import {
   Settings,
   Bell,
   NotebookPen,
-  LockKeyhole,
   LayoutGrid,
   CalendarPlus,
   Plus,
@@ -266,7 +265,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenNotificationsDashboard,
 }) => {
   const { admin, client, restricted, can } = workspaceAccess(account);
-  const [lockedTool, setLockedTool] = useState('');
   const [newSection, setNewSection] = useState('');
   const [feedbackFeed, setFeedbackFeed] = useState(false);
   const [publicFeedback, setPublicFeedback] = useState<{ rating: number; message: string; created_at: string; author_name: string; author_type: 'client' | 'user'; author_image: string | null }[]>([]);
@@ -393,7 +391,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { id: 'shortcut:sponsor', title: 'Live Sponsor', description: 'Sponsorship information', icon: HeartHandshake, onClick: () => setNewSection('Live Sponsor') },
     ...(client ? [] : [{ id: 'shortcut:over-task', title: 'Over Task', description: 'Log extra posts and reels', icon: CalendarPlus, onClick: () => setActiveModal('over-task') }]),
   ];
-  const protectedCards = allCards.map(card => {
+  const protectedCards = allCards.filter(card => {
     const locked = (!admin && card.id === 'Bio Link') ||
       (card.id === 'Notes' && !can('workspace-notes')) ||
       (card.id === 'Client Assets' && !can('workspace-assets-download')) ||
@@ -401,7 +399,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       (card.id === 'tool:password-manager' && !can('workspace-passwords-add')) ||
       (card.id === 'tool:monthly-report' && !can('workspace-reports-view')) ||
       (restricted && ['tool:brand-presentation', 'tool:logo-branding-brief', 'tool:social-media-brief'].includes(card.id));
-    return locked ? { ...card, icon: LockKeyhole, count: 'Locked', onClick: () => setLockedTool(card.title) } : card;
+    return !locked;
   });
   const positions = new Map(cardOrder.map((id, index) => [id, index]));
   const sortedCards = [...protectedCards].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
@@ -485,7 +483,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
-          {lockedTool && <div role="status" className="rounded-xl border border-white/10 p-3 text-sm">{lockedTool} is restricted. Ask your admin for access. <button type="button" className="ml-2 underline" onClick={() => setLockedTool('')}>Dismiss</button></div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
           {!orderReady && !orderError && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-c056f89f0a61">Loading workspace tools…</p>}
           {orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
