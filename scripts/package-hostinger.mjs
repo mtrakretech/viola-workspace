@@ -43,6 +43,8 @@ for (const [key, value] of Object.entries(values)) if (/^[A-Z_]+$/.test(key) && 
   writeFileSync(entry, (pkg.type === 'module' ? "import './hostinger-env.cjs';\n" : "require('./hostinger-env.cjs');\n") + readFileSync(entry,'utf8'));
   pkg.scripts.build = "NODE_OPTIONS=--require=./hostinger-env.cjs " + pkg.scripts.build.replace('&& next build','&& NODE_OPTIONS=--require=./hostinger-env.cjs next build');
   if (dir === 'viola-ai') pkg.scripts.build += ' --webpack';
+  // Shared Logo components are already compiled into the local dist build.
+  if (dir === 'logo-viola') pkg.scripts.build = `node -e "require('node:fs').accessSync('dist/index.html')"`;
   writeFileSync(packageFile,JSON.stringify(pkg,null,2)+'\n');
 }
 const copyBuild = (source, destination) => cpSync(path.join(root, source), path.join(stage, destination), {

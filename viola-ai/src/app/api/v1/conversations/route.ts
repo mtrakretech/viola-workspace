@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const principal = await authenticateApiKey(request, 'chat:write');
   if (!principal) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const parsed = createSchema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid request.' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request.' }, { status: 400 });
   if (hasScopedWorkspaceAI(principal.user) || parsed.data.workspaceClientId) {
     const clients = await getWorkspaceClientDirectory(request.headers.get('cookie') || '').catch(() => []);
     if (!clients.some(client => String(client.id) === parsed.data.workspaceClientId)) return NextResponse.json({ error: 'Select an assigned Workspace client.' }, { status: 403 });

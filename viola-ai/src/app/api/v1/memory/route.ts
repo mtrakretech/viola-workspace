@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const principal = await authenticateApiKey(request, 'memory:write');
   if (!principal) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const parsed = writeSchema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid request.' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request.' }, { status: 400 });
   if (!(await allowedClientPaths(request))(parsed.data.path)) return NextResponse.json({ error: 'Memory path unavailable.' }, { status: 403 });
   const result = await memoryWrite(principal.user.id, parsed.data.path, parsed.data.content, parsed.data.if_version, `API_KEY:${principal.apiKeyId}`);
   await auditApiAccess(principal, 'memory.write', result.success, parsed.data.path);

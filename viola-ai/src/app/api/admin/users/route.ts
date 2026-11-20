@@ -93,7 +93,7 @@ export async function PATCH(req: Request) {
     const parsed = updateUserSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid payload' }, { status: 400 });
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid payload' }, { status: 400 });
     }
 
     const { userId, status, role, displayName, canChangePassword, grants } = parsed.data;
@@ -204,7 +204,7 @@ export async function POST(req: Request) {
   const admin = await getAuthenticatedUser();
   if (!admin || admin.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const parsed = createUserSchema.safeParse(await req.json());
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid user.' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid user.' }, { status: 400 });
   const input = parsed.data;
   const email = input.email.toLowerCase().trim();
   if (await prisma.user.findUnique({ where: { email } })) return NextResponse.json({ error: 'Email already exists.' }, { status: 409 });

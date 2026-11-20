@@ -13,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const principal = await authenticateApiKey(request, 'chat:write');
   if (!principal) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const parsed = inputSchema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid message.' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid message.' }, { status: 400 });
   const { id } = await params;
   const conversation = await prisma.conversation.findFirst({ where: { id, ...await ownedConversationScope(principal.user) } });
   if (!conversation) return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });

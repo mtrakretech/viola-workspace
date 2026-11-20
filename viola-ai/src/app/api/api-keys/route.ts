@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   if (!user || user.status !== 'APPROVED') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!canUseWorkspaceDeveloper(user)) return NextResponse.json({ error: 'Ask your admin for access to this feature.' }, { status: 403 });
   const parsed = createSchema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid API key request.' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid API key request.' }, { status: 400 });
   if ((parsed.data.scopes.includes('admin:read') || parsed.data.scopes.includes('admin:write')) && user.role !== 'SUPER_ADMIN') {
     return NextResponse.json({ error: 'Only super admins can create admin-scoped keys.' }, { status: 403 });
   }

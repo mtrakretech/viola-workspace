@@ -185,7 +185,7 @@ export async function PATCH(req: Request) {
     const parsed = updateModelSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid payload' }, { status: 400 });
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid payload' }, { status: 400 });
     }
 
     const { modelId, isActive, contextSize, supportsTools, name } = parsed.data;
