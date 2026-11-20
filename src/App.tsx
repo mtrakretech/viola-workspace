@@ -425,7 +425,7 @@ export default function App() {
     </div>;
     if (activeTab === 'font-studio') return <Suspense fallback={<DeferredLoading />}><FontStudio onClose={() => setActiveTab('viola')} /></Suspense>;
     if (activeTab === 'monthly-report') return <div className="flex flex-col flex-1 min-h-0">
-      {access.admin ? <iframe title="Monthly Report" src="/monthly-report/" className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-684da74c4ea0" /> : <ScopedMonthlyReports canExport={access.can('workspace-reports-export')} />}
+      {access.admin ? <iframe title="Monthly Report" src="/monthly-report/" className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-684da74c4ea0" /> : <ScopedMonthlyReports canExport={access.can('workspace-reports-export')} onBack={() => setActiveTab('viola')} />}
     </div>;
     if (activeTab === 'branding-presentation') return <div className="branding-presentation-workspace flex flex-col flex-1 min-h-0 bg-[#080b0e]">
       <iframe title="Branding Presentation" src="/branding-presentation/" className="w-full flex-1 min-h-0 border-0 bg-[#080b0e]" data-ui-title="copy-c1fbc8c2c7e2" />

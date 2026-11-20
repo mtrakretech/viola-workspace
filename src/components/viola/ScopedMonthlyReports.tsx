@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, BarChart3, CalendarDays, Download, Film, Image, Layers, Users } from 'lucide-react';
+import { MetaAdsSelect } from './MetaAdsSelect';
+import './meta-ads.css';
+import './scoped-monthly-reports.css';
 
 type ReportPost = { date?: string; platform?: string; type?: string; url?: string };
 type Report = { id: string; name: string; posts: ReportPost[]; excludedPostUrls: string[] };
 const dateFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' });
 const postDate = (date?: string) => date && Number.isFinite(Date.parse(date)) ? dateFormat.format(new Date(date)) : '';
 
-export function ScopedMonthlyReports({ canExport }: { canExport: boolean }) {
+export function ScopedMonthlyReports({ canExport, onBack }: { canExport: boolean; onBack: () => void }) {
   const [reports, setReports] = useState<Report[]>([]);
   const [clientId, setClientId] = useState('');
   const [month, setMonth] = useState(dateFormat.format(new Date()).slice(0, 7));
@@ -33,16 +37,29 @@ export function ScopedMonthlyReports({ canExport }: { canExport: boolean }) {
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <section className="mx-auto w-full max-w-3xl overflow-y-auto px-4 py-6 pb-28">
-    {status && <p role="status">{status}</p>}
+  const reels = posts.filter(post => post.type?.toLowerCase() === 'reel').length;
+  return <section className="scoped-reports" aria-label="Monthly report">
+    <header className="scoped-reports-header">
+      <button type="button" className="scoped-reports-back" onClick={onBack} aria-label="Back to tools"><ArrowLeft size={20}/></button>
+      <div><p className="scoped-reports-eyebrow">Client workspace</p><h1>Monthly report</h1><p>Your published content, all in one place.</p></div>
+      {canExport && <button type="button" className="scoped-reports-export" disabled={!posts.length} onClick={download}><Download size={17}/>Download CSV</button>}
+    </header>
+    {status && <p role="status" className="scoped-reports-panel">{status}</p>}
     {report && <>
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-white/10 p-4">
-        <label className="grid gap-1 text-sm">Client<select className="rounded-lg bg-zinc-900 p-2" value={clientId} onChange={event => setClientId(event.target.value)}>{reports.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
-        <label className="grid gap-1 text-sm">Month<input className="rounded-lg bg-zinc-900 p-2" type="month" value={month} onChange={event => setMonth(event.target.value)} /></label>
-        {canExport && <button type="button" className="rounded-lg bg-white/10 p-2" disabled={!posts.length} onClick={download}>Download CSV</button>}
+      <div className="scoped-reports-panel scoped-reports-filters">
+        <div><span className="scoped-reports-label">Client</span><MetaAdsSelect label="Report client" value={clientId} onChange={setClientId} options={reports.map(entry => ({value: entry.id, label: entry.name, icon: <Users size={18}/>}))}/></div>
+        <label className="scoped-reports-month"><span className="scoped-reports-label">Reporting month</span><span><CalendarDays size={18}/><input aria-label="Reporting month" type="month" value={month} onChange={event => {if (event.target.value) setMonth(event.target.value);}}/></span></label>
+        <p>Published content for <strong>{report.name}</strong></p>
       </div>
-      <p className="my-4 text-sm">{posts.length} published posts</p>
-      <ul className="divide-y divide-white/10">{posts.map((post, index) => <li className="flex gap-3 py-2 text-sm" key={index}><span>{postDate(post.date)}</span><span>{post.platform}</span><span>{post.type}</span>{post.url && /^https?:\/\//i.test(post.url) && <a className="ml-auto underline" target="_blank" rel="noreferrer" href={post.url}>View post</a>}</li>)}</ul>
+      <div className="scoped-reports-stats">{[
+        {label: 'Published posts', value: posts.length, icon: Layers},
+        {label: 'Reels', value: reels, icon: Film},
+        {label: 'Other posts', value: posts.length - reels, icon: Image},
+      ].map(({label, value, icon: Icon}) => <div className="scoped-reports-panel" key={label}><span className="scoped-reports-stat-icon"><Icon size={20}/></span><div><p>{label}</p><strong>{value}</strong></div></div>)}</div>
+      <section className="scoped-reports-panel scoped-reports-posts" aria-label="Published content">
+        <header><div><h2><BarChart3 size={19}/>Published content</h2><p>Publication dates, formats and original post links.</p></div><span className="scoped-reports-count">{posts.length} posts</span></header>
+        {posts.length ? <div className="scoped-reports-table"><table><caption className="sr-only">Published posts for {report.name}, {month}</caption><thead><tr><th scope="col">Published</th><th scope="col">Platform</th><th scope="col">Format</th><th scope="col"><span className="sr-only">Post link</span></th></tr></thead><tbody>{posts.map((post, index) => <tr key={index}><td><span className="scoped-reports-date"><CalendarDays size={16}/>{postDate(post.date) || '—'}</span></td><td className="capitalize">{post.platform || '—'}</td><td><span className="scoped-reports-badge">{post.type?.toLowerCase() === 'reel' ? <Film size={14}/> : <Image size={14}/>}{post.type || 'Post'}</span></td><td>{post.url && /^https?:\/\//i.test(post.url) && <a target="_blank" rel="noopener noreferrer" href={post.url} aria-label={'View ' + (post.type || 'post') + ' from ' + postDate(post.date) + ' (opens in new tab)'}>View post<ArrowUpRight size={16}/></a>}</td></tr>)}</tbody></table></div> : <div className="scoped-reports-empty"><CalendarDays size={30}/><h3>No published posts this month</h3><p>Choose another month to view your published content.</p></div>}
+      </section>
     </>}
   </section>;
 }
