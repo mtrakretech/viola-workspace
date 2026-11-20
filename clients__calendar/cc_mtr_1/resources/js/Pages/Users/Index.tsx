@@ -1,3 +1,4 @@
+import MetaAdsPageAssignments from '@/Components/MetaAdsPageAssignments';
 import WorkspaceMailSettings from '@/Components/WorkspaceMailSettings';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, usePage, router, useForm } from '@inertiajs/react';
@@ -360,11 +361,13 @@ export default function UsersIndex() {
                                 {isClientRoleSelected && form.data.attendance_employee_id && <p className="form-error">Client accounts cannot be linked to attendance. Choose a staff role or select Not linked.</p>}
                                 {form.errors.attendance_employee_id && <div className="form-error">{form.errors.attendance_employee_id}</div>}
                             </div>}
-                            {!editUser && <div className="form-group">
-                                <label className="form-label">Password</label>
-                                <input type="password" className="form-input" value={form.data.password}
+                            {editUser && auth.isSuperAdmin && <MetaAdsPageAssignments key={editUser.id} userId={editUser.id} />}
+                            {(!editUser || !editUser.roles?.some(role => role.slug === 'super-admin')) && <div className="form-group user-password-reset">
+                                <label className="form-label" htmlFor="user-new-password">{editUser ? 'Reset password' : 'Password'}</label>
+                                <input id="user-new-password" autoComplete="new-password" type="password" className="form-input" value={form.data.password}
                                     onChange={e => form.setData('password', e.target.value)}
                                     required={!editUser} minLength={6} />
+                                {editUser && <small className="batch-task-help">Leave empty to keep the current password. Enter a new password to reset it when you click Update.</small>}
                                 {form.errors.password && <div className="form-error">{form.errors.password}</div>}
                             </div>}
                             <div className="form-group">

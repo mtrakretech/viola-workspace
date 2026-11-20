@@ -368,3 +368,17 @@ Route::get('/workspace/approval-requests', function (Request $request) {
  abort_unless($request->user()?->is_active && $request->user()->isSuperAdmin(),403);
  return response()->json(['users'=>\App\Models\User::where('signup_pending',true)->where('is_active',false)->get(['id','name','email','avatar','created_at'])])->header('Cache-Control','no-store');
 })->middleware(['auth','throttle:60,1']);
+
+Route::get('/workspace/meta-ads/settings', [\App\Http\Controllers\MetaAdsSettingsController::class, 'show'])->middleware('auth');
+Route::post('/workspace/meta-ads/settings', [\App\Http\Controllers\MetaAdsSettingsController::class, 'save'])->middleware(['auth', 'throttle:20,1']);
+Route::middleware(['auth', 'throttle:60,1'])->group(function () {
+    Route::post('/workspace/meta-ads/test', [\App\Http\Controllers\MetaAdsController::class, 'test']);
+    Route::get('/workspace/meta-ads/pages', [\App\Http\Controllers\MetaAdsController::class, 'pages']);
+    Route::get('/workspace/meta-ads/campaigns', [\App\Http\Controllers\MetaAdsController::class, 'campaigns']);
+});
+
+Route::get('/workspace/meta-ads/users/{user}', [\App\Http\Controllers\MetaAdsController::class, 'assignments'])->middleware('auth');
+Route::post('/workspace/meta-ads/users/{user}', [\App\Http\Controllers\MetaAdsController::class, 'saveAssignments'])->middleware('auth');
+
+Route::get('/workspace/meta-ads/clients', [\App\Http\Controllers\MetaAdsController::class, 'clients'])->middleware('auth');
+Route::get('/workspace/meta-ads/report', [\App\Http\Controllers\MetaAdsController::class, 'report'])->middleware(['auth', 'throttle:60,1']);

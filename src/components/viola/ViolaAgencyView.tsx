@@ -1,3 +1,4 @@
+import { MetaAdsDashboard } from './MetaAdsDashboard';
 import { FeedbackRating } from './FeedbackRating';
 import CardStack from '../animata/card/card-stack';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -650,7 +651,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
         </div>
       )}
 
-      {newSection && <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setNewSection('')}>
+      {newSection === 'Live Sponsor' && <MetaAdsDashboard admin={Boolean(admin)} onClose={() => setNewSection('')} />}
+      {newSection && newSection !== 'Live Sponsor' && <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setNewSection('')}>
         <div role="dialog" aria-modal="true" aria-labelledby="new-section-title" className="over-task-dialog" onClick={e => e.stopPropagation()}>
           <div className="over-task-header"><h3 id="new-section-title" className="text-lg font-bold">{newSection}</h3><button type="button" aria-label="Close" onClick={() => setNewSection('')} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><X size={16} /></button></div>
           <p className="text-sm text-zinc-400">This section has not been configured yet.</p>

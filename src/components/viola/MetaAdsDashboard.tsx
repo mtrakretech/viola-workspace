@@ -1,0 +1,65 @@
+import { MetaAdsReport } from './MetaAdsReport';
+import './meta-ads.css';
+import { MetaAdsSelect } from './MetaAdsSelect';
+import { CalendarDays, ArrowDownWideNarrow, ArrowUpWideNarrow, BarChart3, CirclePlay, CircleAlert, Clock3, Pause, CircleCheck, LayoutGrid, Ban, HeartHandshake } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { RefreshCw, Settings, X } from 'lucide-react';
+import { workspaceRequest } from '../calendar/WorkspaceAuth';
+import { MetaAdsSettings } from './MetaAdsSettings';
+
+type Campaign = { id: string; name: string; page: string; status: string; spend: number; results: number | null; result_type: string; cost_per_result: number | null; end: string | null; budget: {type: string; amount: number; planned_total: number} | null; issues: {summary: string; message: string}[] };
+type CampaignData = { fetched_at: string; stale: boolean; count: number; totals: {spend: number; impressions: number; clicks: number; results_by_type: Record<string, {results: number; cost_per_result: number | null}>}; campaigns: Campaign[] };
+const money = (value: number | null | undefined) => value == null ? '—' : new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 4}).format(value);
+const number = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString();
+const presets = ['Today', 'Yesterday', 'This week', 'Last 7 days', 'This month', 'Last 30 days', 'Maximum', 'Custom range'];
+function dates(preset: string) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const end = new Date(today + 'T12:00:00Z');
+  const start = new Date(end);
+  if (preset === 'Yesterday') { start.setUTCDate(start.getUTCDate() - 1); end.setUTCDate(end.getUTCDate() - 1); }
+  if (preset === 'This week') start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7);
+  if (preset === 'Last 7 days') start.setUTCDate(start.getUTCDate() - 6);
+  if (preset === 'Last 30 days') start.setUTCDate(start.getUTCDate() - 29);
+  if (preset === 'This month') start.setUTCDate(1);
+  if (preset === 'Maximum') start.setTime(Date.UTC(2000, 0, 1));
+  return { since: start.toISOString().slice(0, 10), until: end.toISOString().slice(0, 10) };
+}
+export function MetaAdsDashboard({admin, onClose}: {admin: boolean; onClose: () => void}) {
+  const [settings, setSettings] = useState(false);
+  const [campaignId, setCampaignId] = useState('');
+  const [range, setRange] = useState(dates('This month'));
+  const [draftRange, setDraftRange] = useState(dates('This month'));
+  const [rangeError, setRangeError] = useState('');
+  const [preset, setPreset] = useState('This month');
+  const [status, setStatus] = useState('running');
+  const [sort, setSort] = useState('spend');
+  const [order, setOrder] = useState('desc');
+  const [refresh, setRefresh] = useState(0);
+  const [data, setData] = useState<CampaignData | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(true);
+  useEffect(() => {
+    if (settings || campaignId) return;
+    let active = true;
+    setBusy(true); setError(''); setData(null);
+    const query = new URLSearchParams({...range, sort, order});
+    if (status) query.set('status', status);
+    if (refresh) query.set('fresh', '1');
+    workspaceRequest('meta-ads/campaigns?' + query).then(result => { if (active) setData(result); }).catch(error => { if (active) setError(error.message); }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [settings, campaignId, range, status, sort, order, refresh]);
+  const control = 'rounded-xl border border-zinc-300 dark:border-white/15 bg-white dark:bg-zinc-900 px-3 py-2 text-sm';
+  return <div className="meta-ads-overlay fixed inset-0 z-50 bg-black/70 backdrop-blur-xl p-3 sm:p-6 flex items-center justify-center"><section role="dialog" aria-modal="true" aria-label="Live Sponsor" className="meta-ads-panel w-full max-w-6xl max-h-[calc(100dvh-148px)] overflow-auto rounded-3xl border border-zinc-300 dark:border-white/15 bg-white/95 dark:bg-zinc-950/95 text-zinc-900 dark:text-white shadow-2xl">
+    <header className="flex items-center justify-between gap-3 p-6 border-b border-zinc-200 dark:border-white/10"><div><h2 className="text-xl font-bold font-display flex items-center gap-3"><HeartHandshake size={23}/>Live Sponsor</h2><p className="text-sm text-zinc-500">Meta Ads</p></div><div className="flex gap-2">{admin && <button className={control} onClick={() => setSettings(!settings)} aria-label={settings ? 'Show campaigns' : 'Meta Ads API settings'}><Settings size={18}/></button>}<button className={control} onClick={onClose} aria-label="Close Live Sponsor"><X size={18}/></button></div></header>
+    <div className="p-4 sm:p-6 space-y-6">{settings ? <MetaAdsSettings/> : <>
+      <div className="flex flex-wrap gap-2"><MetaAdsSelect label="Date range" value={preset} onChange={value => {setPreset(value); setRefresh(0); setRangeError(''); if (value !== 'Custom range') {setRange(dates(value)); setDraftRange(dates(value));}}} options={presets.map(value => ({value, label: value, icon: <CalendarDays size={18}/>}))}/><MetaAdsSelect label="Sort campaigns" value={sort} onChange={value => {setSort(value); setRefresh(0);}} options={Object.entries({spend: 'Spend', name: 'Campaign name', start: 'Start date', end: 'End date', results: 'Results', cost_per_result: 'Cost per result', impressions: 'Impressions'}).map(([value,label]) => ({value,label,icon: <BarChart3 size={18}/>}))}/><MetaAdsSelect label="Sort direction" value={order} onChange={value => {setOrder(value); setRefresh(0);}} options={[{value:'desc',label:'Descending',icon:<ArrowDownWideNarrow size={18}/>},{value:'asc',label:'Ascending',icon:<ArrowUpWideNarrow size={18}/>}]} /><button disabled={busy} className={control + ' flex items-center gap-2 disabled:opacity-50'} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={16} className={busy ? 'animate-spin motion-reduce:animate-none' : ''}/>Refresh now</button></div>
+      {preset === 'Custom range' && <form className="meta-ads-date-range" onSubmit={event => {event.preventDefault(); if (!draftRange.since || !draftRange.until || draftRange.since > draftRange.until) {setRangeError('Choose a valid date range.'); return;} setRange({...draftRange}); setRefresh(0); setRangeError('');}}><label>From<input aria-label="From date" type="date" required value={draftRange.since} onChange={event => setDraftRange({...draftRange, since:event.target.value})}/></label><label>To<input aria-label="To date" type="date" required min={draftRange.since} value={draftRange.until} onChange={event => setDraftRange({...draftRange, until:event.target.value})}/></label><button className={control} type="submit">Apply dates</button>{rangeError && <p role="alert" className="text-red-500">{rangeError}</p>}</form>}
+      {campaignId ? <MetaAdsReport id={campaignId} since={range.since} until={range.until} refresh={refresh} onBack={() => setCampaignId('')}/> : <>
+      <div className="flex flex-wrap gap-2" aria-label="Campaign status">{[['','All'],['running','Running'],['error','Error'],['in_review','In review'],['not_delivering','Not delivering'],['paused','Paused'],['finished','Finished']].map(([value,label]) => <button key={value} aria-pressed={status === value} onClick={() => {setStatus(value); setRefresh(0);}} className={control + ' inline-flex items-center gap-2 transition-colors ' + (status === value ? ' !bg-[var(--workspace-primary,#f4e8be)] !text-zinc-950' : '')}>{({'': <LayoutGrid size={15}/>, running: <CirclePlay size={15}/>, error: <CircleAlert size={15}/>, in_review: <Clock3 size={15}/>, not_delivering: <Ban size={15}/>, paused: <Pause size={15}/>, finished: <CircleCheck size={15}/>})[value]}{label}</button>)}</div>
+      {busy && <p role="status" className="animate-pulse motion-reduce:animate-none text-sm text-zinc-500">Loading campaigns…</p>}{error && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-500">{error}</p>}
+      {data && <><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[['Spend', money(data.totals.spend)], ['Impressions',number(data.totals.impressions)], ['Clicks',number(data.totals.clicks)], ['CTR',data.totals.impressions ? (data.totals.clicks / data.totals.impressions * 100).toFixed(2) + '%' : '—'], ...Object.entries(data.totals.results_by_type || {}).flatMap(([type,total]) => [[type.replaceAll('_',' ') + ' results', number(total.results)], ['Cost per ' + type.replaceAll('_',' '), money(total.cost_per_result)]])].map(([label,value]) => <div key={label} className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-100/50 dark:bg-white/5 p-4"><p className="text-xs text-zinc-500 capitalize">{label}</p><p className="mt-2 text-xl font-semibold tabular-nums">{value}</p></div>)}</div>
+      <p className="text-xs text-zinc-500">Last updated {new Date(data.fetched_at).toLocaleString()} {data.stale && ' · Showing last saved data'}</p>
+      <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Campaign','Status','Spend','Budget','Results','Cost per result','End date'].map(label => <th key={label} className="p-3 border-b border-zinc-200 dark:border-white/10 whitespace-nowrap">{label}</th>)}</tr></thead><tbody>{data.campaigns.map(campaign => <tr key={campaign.id} className="border-b border-zinc-200 dark:border-white/10"><td className="p-3 min-w-60"><button type="button" className="font-medium text-left hover:underline focus-visible:outline focus-visible:outline-2 rounded" onClick={() => {setCampaignId(campaign.id); setRefresh(0);}} aria-label={"Open report for " + campaign.name}>{campaign.name}</button><p className="text-xs text-zinc-500">{campaign.page}</p>{campaign.status === 'error' && campaign.issues.map((issue,index) => <p className="text-xs text-red-500 mt-2" key={index}>{issue.summary} {issue.message}</p>)}</td><td className="p-3"><span className={'rounded-full px-2 py-1 text-xs whitespace-nowrap ' + (campaign.status === 'error' ? 'bg-red-500/10 text-red-500' : campaign.status === 'running' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-zinc-500/10')}>{campaign.status.replaceAll('_',' ')}</span></td><td className="p-3">{money(campaign.spend)}</td><td className="p-3">{campaign.budget ? `${money(campaign.budget.amount)} ${campaign.budget.type}` : '—'}</td><td className="p-3">{number(campaign.results)}<span className="block text-xs text-zinc-500">{campaign.result_type?.replaceAll('_',' ')}</span></td><td className="p-3">{money(campaign.cost_per_result)}</td><td className="p-3 whitespace-nowrap">{campaign.end ? new Date(campaign.end).toLocaleDateString() : '—'}</td></tr>)}</tbody></table>{!data.campaigns.length && <p className="p-6 text-center text-zinc-500">No campaigns match these filters.</p>}</div></>}
+    </>}</>}</div>
+  </section></div>;
+}

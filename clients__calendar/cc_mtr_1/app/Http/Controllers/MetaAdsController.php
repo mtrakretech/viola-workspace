@@ -1,0 +1,141 @@
+<?php
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{Http, Cache, DB};
+use Illuminate\Http\Client\ConnectionException;
+
+class MetaAdsController extends Controller
+{
+    public static function fetch(string $path, array $query = [], ?array $settings = null): array
+    {
+        $settings ??= MetaAdsSettingsController::settings();
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            try {
+                $http = Http::acceptJson()->timeout(20)->withoutRedirecting();
+                if ($path !== '/api/health') $http = $http->withHeaders(['x-api-key' => $settings['api_key']]);
+                $response = $http->get($settings['base_url'].$path, $query);
+                if ($response->serverError() && $attempt === 0) { usleep(2000000); continue; }
+                $message = match ($response->status()) {
+                    401 => 'API key is wrong. Check Meta Ads API Settings.',
+                    424 => 'Data not available yet',
+                    default => $response->json('error') ?? 'Meta Ads API request failed ('.$response->status().').',
+                };
+                abort_unless($response->successful(), 502, is_string($message) ? $message : json_encode($message));
+                $data = $response->json();
+                abort_unless(is_array($data), 502, 'Meta Ads API returned invalid JSON.');
+                return $data;
+            } catch (ConnectionException $error) {
+                if ($attempt === 0) { usleep(2000000); continue; }
+                abort(502, 'Meta Ads API network request failed or timed out.');
+            }
+        }
+        abort(502, 'Meta Ads API request failed.');
+    }
+
+    private function authorizeUser(Request $request, bool $admin = false): void
+    {
+        abort_unless($request->user()?->is_active, 403);
+        if ($admin) abort_unless($request->user()->isSuperAdmin(), 403);
+    }
+
+    public function test(Request $request)
+    {
+        $this->authorizeUser($request, true);
+        $results = [];
+        foreach (['health', 'accounts', 'pages'] as $step) {
+            try {
+                $data = self::fetch('/api/'.$step);
+                $passed = match ($step) {
+                    'health' => ($data['ok'] ?? false) === true,
+                    'accounts' => ($data['count'] ?? 0) >= 1,
+                    default => isset($data['pages']) && is_array($data['pages']),
+                };
+                $results[] = ['step' => $step, 'passed' => $passed, 'version' => $data['version'] ?? null, 'last_run' => $data['background_refresh']['last_run'] ?? null, 'count' => $data['count'] ?? null];
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $error) {
+                $results[] = ['step' => $step, 'passed' => false, 'error' => $error->getMessage()];
+            }
+        }
+        return response()->json(['connected' => collect($results)->every(fn ($result) => $result['passed']), 'results' => $results]);
+    }
+
+    public function pages(Request $request)
+    {
+        $this->authorizeUser($request, true);
+        return response()->json(self::fetch('/api/pages'));
+    }
+
+    public function clients(Request $request)
+    {
+        $this->authorizeUser($request, true);
+        $users = \App\Models\User::with('client')->whereHas('roles', fn ($query) => $query->where('slug', 'client'))
+            ->orderBy('name')->get(['id', 'name', 'email', 'is_active', 'client_id', 'avatar'])
+            ->map(fn ($user) => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'is_active' => $user->is_active, 'client_name' => $user->client?->name, 'logo_url' => $user->client?->main_logo_url, 'avatar_url' => $user->avatar_url]);
+        return response()->json(['users' => $users])->header('Cache-Control', 'no-store');
+    }
+
+    public function assignments(Request $request, \App\Models\User $user)
+    {
+        $this->authorizeUser($request, true);
+        return response()->json(['pages' => self::fetch('/api/pages')['pages'], 'selected' => DB::table('meta_ads_user_pages')->where('user_id', $user->id)->pluck('page_id')]);
+    }
+
+    public function saveAssignments(Request $request, \App\Models\User $user)
+    {
+        $this->authorizeUser($request, true);
+        $data = $request->validate(['page_ids' => 'present|array|max:100', 'page_ids.*' => 'required|string|distinct|max:100']);
+        $pages = collect(self::fetch('/api/pages')['pages'])->keyBy('page_id');
+        foreach ($data['page_ids'] as $id) abort_unless($pages->has($id) && $id !== '', 422, 'Unknown Page.');
+        DB::transaction(function () use ($user, $data, $pages) {
+            \App\Models\User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            DB::table('meta_ads_user_pages')->where('user_id', $user->id)->delete();
+            foreach ($data['page_ids'] as $id) DB::table('meta_ads_user_pages')->insert(['user_id' => $user->id, 'page_id' => $id, 'instagram_id' => $pages[$id]['instagram_id'] ?? null]);
+        });
+        return response()->json(['ok' => true]);
+    }
+
+    public function report(Request $request)
+    {
+        $request->validate(['campaign_id' => 'required|string|regex:/^[0-9]+$/|max:100']);
+        $data = $this->campaigns($request)->getData(true);
+        $campaign = collect($data['campaigns'])->firstWhere('id', $request->input('campaign_id'));
+        abort_unless($campaign, 404, 'Campaign not available for your Pages and date range.');
+        $key = 'meta-report:'.hash('sha256', json_encode([MetaAdsSettingsController::settings(), $request->only(['since', 'until'])]));
+        $snapshot = Cache::remember($key, 60, fn () => self::fetch('/api/snapshot', ['from' => $request->input('since'), 'to' => $request->input('until'), 'include_daily' => 1]));
+        $saved = collect($snapshot['campaigns'] ?? [])->firstWhere('id', $campaign['id']);
+        return response()->json(['campaign' => $campaign, 'daily' => $saved['daily'] ?? [], 'fetched_at' => $data['fetched_at'], 'stale' => $data['stale'], 'since' => $data['since'], 'until' => $data['until']])->header('Cache-Control', 'no-store');
+    }
+
+    public function campaigns(Request $request)
+    {
+        $this->authorizeUser($request);
+        $query = $request->validate([
+            'campaign_id' => 'nullable|string|regex:/^[0-9]+$/|max:100',
+            'status' => 'nullable|in:running,error,in_review,not_delivering,paused,finished',
+            'since' => 'required|date_format:Y-m-d', 'until' => 'required|date_format:Y-m-d|after_or_equal:since',
+            'sort' => 'nullable|in:spend,name,start,end,results,cost_per_result,impressions',
+            'order' => 'nullable|in:asc,desc', 'fresh' => 'nullable|in:1',
+        ]);
+        $query['entities'] = 0;
+        $query['limit'] = 1000;
+        $user = $request->user();
+        $ids = DB::table('meta_ads_user_pages')->where('user_id', $user->id)->pluck('page_id')->all();
+        if (!$user->isSuperAdmin()) {
+            abort_if(empty($ids), 403, 'No Pages assigned. Ask an administrator to assign your Meta Ads Pages.');
+            $query['page_id'] = implode(',', $ids);
+        }
+        $settings = MetaAdsSettingsController::settings();
+        $key = 'meta-ads:'.hash('sha256', json_encode([$user->id, $query, $ids, $settings]));
+        if (isset($query['fresh'])) {
+            $data = self::fetch('/api/campaigns', $query);
+        } else {
+            $data = Cache::remember($key, 60, fn () => self::fetch('/api/campaigns', $query));
+        }
+        if (!$user->isSuperAdmin()) {
+            foreach ($data['campaigns'] ?? [] as $campaign) {
+                abort_unless(in_array((string) ($campaign['page_id'] ?? ''), array_map('strval', $ids), true), 502, 'Meta Ads API returned a campaign outside your assigned Pages.');
+            }
+        }
+        return response()->json($data)->header('Cache-Control', 'no-store');
+    }
+}

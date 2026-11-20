@@ -2183,3 +2183,5 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
 .calendar-reminder .reminder-details-card .reminder-done { background:linear-gradient(135deg,#35865b,#205b3e); color:#fff; }
 .calendar-reminder .reminder-details-card .reminder-done > svg { color:#fff; flex-shrink:0; }
 .calendar-reminder .reminder-details-card .reminder-done:hover:not(:disabled) { background:linear-gradient(135deg,#409d6b,#286f4c); }
+.workspace-user-modal .user-password-reset, .workspace-user-modal #user-editor-form > section {grid-column:1/-1; padding:16px; border:1px solid #ffffff14; border-radius:14px; background:#ffffff03;}
+.workspace-user-modal #user-editor-form {padding-bottom:48px;}
