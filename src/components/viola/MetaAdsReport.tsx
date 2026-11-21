@@ -5,13 +5,14 @@ import { workspaceRequest } from '../calendar/WorkspaceAuth';
 type Report = { fetched_at: string; stale: boolean; campaign: Record<string, any>; daily: Record<string, any>[] };
 const number = (value: unknown) => typeof value === 'number' ? value.toLocaleString() : '—';
 const money = (value: unknown) => typeof value === 'number' ? new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 4}).format(value) : '—';
-export function MetaAdsReport({id, since, until, refresh, cacheTick, onBack}: {id: string; since: string; until: string; refresh: number; cacheTick: number; onBack: () => void}) {
+export function MetaAdsReport({id, since, until, refresh, cacheTick, onBusyChange, onBack}: {id: string; since: string; until: string; refresh: number; cacheTick: number; onBusyChange: (busy: boolean) => void; onBack: () => void}) {
   const [data, setData] = useState<Report | null>(null);
   const [error, setError] = useState('');
   const consumedRefresh = useRef(refresh);
   const displayedQuery = useRef('');
   const [busy, setBusy] = useState(true);
   const [retry, setRetry] = useState(0);
+  useEffect(() => { onBusyChange(busy); return () => onBusyChange(false); }, [busy, onBusyChange]);
   useEffect(() => {
     let active = true;
     setBusy(true); setError('');
