@@ -34,7 +34,14 @@ export function WorkspaceSeo() {
         <label className="grid gap-1 text-sm">Browser theme color<input type="color" value={form.theme_color} onChange={event => setForm({...form, theme_color:event.target.value})}/></label>
         <label className="grid gap-1 text-sm">Search indexing<select className="rounded-xl border border-white/15 bg-zinc-900 px-3 py-2" value={form.robots} onChange={event => setForm({...form, robots:event.target.value})}><option value="noindex">Hide from search</option><option value="index">Allow indexing</option></select></label>
       </fieldset>
-      <div className="rounded-xl border border-white/15 bg-white/5 p-4"><p className="text-xs text-zinc-400">Link preview</p><strong>{form.title}</strong><p className="break-words text-sm text-zinc-400">{form.description}</p></div>
+      <div className="overflow-hidden rounded-xl border border-white/15 bg-white/5">
+        {form.image.startsWith('https://') && <img key={form.image} src={form.image} alt={form.image_alt} referrerPolicy="no-referrer" className="aspect-[1.91] w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
+        <div className="grid gap-1 p-4">
+          <p className="text-xs text-zinc-400">Link preview</p>
+          <strong className="break-words">{form.title}</strong>
+          <p className="break-words text-sm text-zinc-400">{form.description}</p>
+        </div>
+      </div>
       <button disabled={!ready || saving} className="justify-self-start rounded-xl bg-[#f4e8be] px-4 py-2 text-zinc-950 disabled:opacity-50">{saving ? 'Saving…' : 'Save SEO settings'}</button>
       <p role="status" className="text-sm">{status}</p>
     </form>
