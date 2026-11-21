@@ -183,6 +183,8 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
           if (safeUrl(seo.favicon)) page = page.replace(/<link rel="icon"[^>]*>/g, '');
         }
         const canonical = safeUrl(seo.canonical) || publicOrigin + '/';
+        const image = safeUrl(seo.image);
+        page = page.replace(/<meta name="twitter:card"[^>]*>/g, '');
         const tags = [
           meta('name','robots',seo.robots === 'index' ? 'index,follow' : 'noindex,nofollow'),
           meta('name','theme-color',seo.theme_color || '#080808'),
@@ -190,9 +192,13 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
           meta('property','og:title',seo.title),
           meta('property','og:description',seo.description),
           meta('property','og:url',canonical),
-          meta('property','og:image',safeUrl(seo.image)),
-          meta('property','og:image:alt',seo.image_alt),
-          meta('name','twitter:image',safeUrl(seo.image)),
+          meta('property','og:image',image),
+          meta('property','og:image:alt',image && seo.image_alt),
+          meta('name','twitter:card',image ? 'summary_large_image' : 'summary'),
+          meta('name','twitter:title',seo.title),
+          meta('name','twitter:description',seo.description),
+          meta('name','twitter:image',image),
+          meta('name','twitter:image:alt',image && seo.image_alt),
           '<link rel="canonical" href="'+escape(canonical)+'">',
           safeUrl(seo.favicon) ? '<link rel="icon" href="'+escape(seo.favicon)+'">' : '',
         ];
