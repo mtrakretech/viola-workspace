@@ -1,6 +1,7 @@
 'use strict';
 
-const { request: httpsRequest } = require('node:https');
+const { request: httpsRequest, Agent } = require('node:https');
+const upstreamAgent = new Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 2 });
 const { createReadStream } = require('node:fs');
 const { stat } = require('node:fs/promises');
 const path = require('node:path');
@@ -37,7 +38,7 @@ function relay(req, res, backend, route, publicOrigin, secret) {
     res.writeHead(502, { 'content-type':'text/plain', 'cache-control':'no-store' });
     res.end('Workspace service unavailable');
   };
-  const upstream = httpsRequest(backend, { path: route, method: req.method, headers: outbound, timeout: 110_000 }, reply => {
+  const upstream = httpsRequest(backend, { path: route, method: req.method, headers: outbound, agent: upstreamAgent, timeout: 25_000 }, reply => {
     const response = headers(reply.headers);
     // Never send a staff browser directly to a private backend on an upstream redirect.
     if (typeof response.location === 'string' && response.location.startsWith(backend + '/')) {
@@ -69,7 +70,7 @@ async function staticFile(req, res, root, pathname) {
     throw error;
   }
   if (!file.isFile()) return false;
-  const type = types[path.extname(filename)];
+  const type = types[path.extname(filename)] || ({'.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.avif':'image/avif','.woff':'font/woff'})[path.extname(filename)];
   if (!type) return false;
   res.writeHead(200, { 'content-type': type, 'content-length': file.size, 'x-content-type-options':'nosniff',
     'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' });
@@ -87,6 +88,15 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
   if (new Set([publicOrigin, php, bio, logo]).size !== 4) throw new Error('Workspace and service origins must be distinct');
   const secret = env.VIOLA_GATEWAY_KEY;
   if (!/^[a-f0-9]{64}$/i.test(secret || '')) throw new Error('VIOLA_GATEWAY_KEY must be a 32-byte hex secret');
+  let localLogo = null;
+  if (env.VIOLA_LOGO_LOCAL_MODULE) {
+    const saved = { ...process.env };
+    try { localLogo = require(env.VIOLA_LOGO_LOCAL_MODULE); }
+    finally {
+      for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+      Object.assign(process.env, saved);
+    }
+  }
 
   return async (req, res) => {
     const raw = req.url || '/';
@@ -102,6 +112,21 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
       return true;
     }
     const route = url.pathname + url.search;
+    // Only known public asset directories may bypass their PHP front controllers.
+    // Private uploads and application routes continue through authorization.
+    const codeRoot = env.VIOLA_PHP_CODE_ROOT;
+    if (codeRoot) {
+      const assets = [
+        ['/clients-calendar/build/', 'clients__calendar/cc_mtr_1/public/build'],
+        ['/clients-calendar/fonts/', 'clients__calendar/cc_mtr_1/public/fonts'],
+        ['/clients-calendar/social-brief/', 'clients__calendar/cc_mtr_1/public/social-brief'],
+        ['/monthly-report/assets/', 'clientreport_violakrd/assets'],
+        ['/branding-presentation/assets/', 'branding-viola/public/assets'],
+      ];
+      for (const [prefix, directory] of assets) {
+        if (pathname.startsWith(prefix) && await staticFile(req, res, path.resolve(codeRoot, directory), '/' + pathname.slice(prefix.length))) return true;
+      }
+    }
     if (/^\/(?:clients-calendar|flux|livewire(?:-[a-zA-Z0-9]+)?|branding-presentation|monthly-report)(?:\/|$)/.test(url.pathname)) {
       relay(req, res, php, route, publicOrigin, secret);
       return true;
@@ -111,6 +136,12 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
       return true;
     }
     if (/^\/logo-brief(?:\/|$)/.test(url.pathname)) {
+      if (localLogo) {
+        req.url = (url.pathname.slice('/logo-brief'.length) || '/') + url.search;
+        req.headers['x-viola-workspace-key'] = secret;
+        localLogo(req, res);
+        return true;
+      }
       relay(req, res, logo, (url.pathname.slice('/logo-brief'.length) || '/') + url.search, publicOrigin, secret);
       return true;
     }
