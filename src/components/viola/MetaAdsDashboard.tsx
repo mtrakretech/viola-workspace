@@ -33,7 +33,7 @@ export function MetaAdsDashboard({admin, onClose}: {admin: boolean; onClose: () 
   const [rangeError, setRangeError] = useState('');
   const [preset, setPreset] = useState('This month');
   const [status, setStatus] = useState('running');
-  const [sort, setSort] = useState('spend');
+  const [sort, setSort] = useState('start');
   const [order, setOrder] = useState('desc');
   const [refresh, setRefresh] = useState(0);
   const [cacheTick, setCacheTick] = useState(0);
