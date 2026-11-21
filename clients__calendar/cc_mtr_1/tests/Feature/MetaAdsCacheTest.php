@@ -57,4 +57,13 @@ class MetaAdsCacheTest extends TestCase {
   $this->actingAs($user)->getJson($url)->assertOk()->assertJsonPath('campaigns.0.budget.source','saved_snapshot')->assertJsonPath('campaigns.0.budget.planned_total',50)->assertJsonPath('campaigns.0.spend',20);
   $this->getJson($url)->assertOk(); Http::assertSentCount(2);
  }
+ public function test_optional_budget_failure_does_not_hide_live_campaigns(): void {
+  Cache::flush();
+  $user=User::factory()->create(['is_active'=>true]);
+  DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
+  Http::fake(fn ($request) => str_contains($request->url(),'/api/snapshot')
+   ? Http::response(['error'=>'Snapshot unavailable'],424)
+   : Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>null,'spend'=>20]]],200));
+  $this->actingAs($user)->getJson('/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21')->assertOk()->assertJsonPath('campaigns.0.budget',null)->assertJsonPath('campaigns.0.spend',20);
+ }
 }
