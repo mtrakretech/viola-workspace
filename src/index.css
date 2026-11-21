@@ -2212,3 +2212,17 @@ main > .workspace-tool-header {position:absolute;top:calc(76px + env(safe-area-i
 .meta-ads-section .meta-ads-panel > header {position:static;background:transparent;backdrop-filter:none;padding:12px 0 20px;}
 .meta-ads-section .meta-ads-panel > div {padding:0;}
 .meta-ads-section tbody tr {cursor:pointer;}
+
+.profile-view :is(.profile-disclosure-chevron, .branding-chevron) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  margin-inline-start: auto;
+  border: 1px solid #ffffff20;
+  border-radius: 10px;
+  background: #ffffff08;
+  color: #f4e8be;
+}
+.profile-view svg.profile-disclosure-chevron { padding: 7px; }

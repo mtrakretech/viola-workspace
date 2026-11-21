@@ -1,3 +1,5 @@
+import { WorkspaceSeo } from "./WorkspaceSeo";
+
 import { useProfileContentMotion } from './useProfileContentMotion';
 import './profile-motion.css';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
@@ -379,6 +381,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <ProfileAction icon={Calendar} title="Calendar settings" description="Manage calendar appearance and text" onClick={() => onOpenWorkspaceAdmin('calendar-settings')} />
                 <ProfileAction icon={Clock} title="Activity log" description="Review sign-ins and workspace activity" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
               </div>
+              <WorkspaceSeo />
+
               <Suspense fallback={<p role="status">Loading appearance controls…</p>}><SectionAppearanceEditor /></Suspense>
               <BrandingSettings />
             </section>}

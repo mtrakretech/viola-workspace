@@ -8,18 +8,19 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
     try {
       cleanup.current?.();
       const doc = event.currentTarget.contentDocument;
-      if (doc?.querySelector('#app') && onBack) {
+      if (doc?.body && onBack) {
           const heading = doc.createElement('header');
+          heading.className = 'workspace-inline-tool-header';
           heading.style.cssText = 'display:flex;align-items:center;gap:12px;padding:88px 24px 20px;color:#f4f4f5;background:transparent;';
           const back = doc.createElement('button');
           back.type = 'button'; back.setAttribute('aria-label', 'Back to tools'); back.textContent = '←';
           back.style.cssText = 'width:42px;height:42px;flex:none;border:1px solid #ffffff26;border-radius:13px;background:#ffffff05;color:inherit;font-size:24px;cursor:pointer;';
           back.onclick = onBack;
-          const title = doc.createElement('h1'); title.textContent = 'Monthly Report';
+          const title = doc.createElement('h1'); title.textContent = props.title || '';
           title.style.cssText = 'margin:0;font-size:20px;font-weight:700;';
           heading.append(back, title); doc.body.prepend(heading);
           const style = doc.createElement('style');
-          style.textContent = '@media screen{html{background:linear-gradient(145deg,#151515,#080808 48%,#000) fixed!important;color-scheme:dark}body,#app,#app .main-content{background:transparent!important}body{padding-top:0!important}#app > .main-content > div:first-child{padding-top:0!important}}@media(max-width:480px){body>header:first-child{padding:88px 14px 16px!important}}@media print{body>header:first-child{display:none!important}}';
+          style.textContent = '@media screen{html{background:linear-gradient(145deg,#151515,#080808 48%,#000) fixed!important;color-scheme:dark}body,#app,#app .main-content{background:transparent!important}body{padding-top:0!important}#app > .main-content > div:first-child{padding-top:0!important}}@media(max-width:480px){.workspace-inline-tool-header{padding:88px 14px 16px!important}}@media print{.workspace-inline-tool-header{display:none!important}}';
           doc.head.append(style);
           cleanup.current = () => { heading.remove(); style.remove(); };
           props.onLoad?.(event);

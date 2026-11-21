@@ -6,7 +6,7 @@ const upstreamAgent = new Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets
 const mediaAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
 const authenticationAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
 const { createReadStream } = require('node:fs');
-const { stat } = require('node:fs/promises');
+const { stat, readFile } = require('node:fs/promises');
 const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
 
@@ -147,6 +147,61 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
         return true;
       }
       relay(req, res, logo, (url.pathname.slice('/logo-brief'.length) || '/') + url.search, publicOrigin, secret);
+      return true;
+    }
+    if (['/', '/index.html'].includes(pathname) && ['GET', 'HEAD'].includes(req.method)) {
+      let page = await readFile(path.join(root, 'index.html'), 'utf8');
+      try {
+        const seo = await new Promise((resolve, reject) => {
+          const upstream = httpsRequest(php, {
+            path: '/clients-calendar/workspace/seo',
+            headers: { 'x-viola-workspace-key': secret, accept: 'application/json' },
+          }, reply => {
+            let body = '';
+            reply.setEncoding('utf8');
+            reply.on('data', chunk => {
+              body += chunk;
+              if (body.length > 16384) upstream.destroy(new Error('Metadata response too large'));
+            });
+            reply.on('error', reject);
+            reply.on('end', () => {
+              try { resolve(reply.statusCode === 200 ? JSON.parse(body) : {}); }
+              catch (error) { reject(error); }
+            });
+          });
+          const timer = setTimeout(() => upstream.destroy(new Error('Metadata timeout')), 1500);
+          upstream.on('close', () => clearTimeout(timer));
+          upstream.on('error', reject);
+          upstream.end();
+        });
+        const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+        const meta = (attribute, name, value) => value ? '<meta '+attribute+'="'+name+'" content="'+escape(value)+'">' : '';
+        const safeUrl = value => typeof value === 'string' && value.startsWith('https://') ? value : '';
+        if (seo.title) {
+          page = page.replace(/<title>[^<]*<[/]title>/i, () => '<title>'+escape(seo.title)+'</title>');
+          page = page.replace(/<meta (?:name="description"|property="og:(?:title|description)")[^>]*>/g, '');
+          if (safeUrl(seo.favicon)) page = page.replace(/<link rel="icon"[^>]*>/g, '');
+        }
+        const canonical = safeUrl(seo.canonical) || publicOrigin + '/';
+        const tags = [
+          meta('name','robots',seo.robots === 'index' ? 'index,follow' : 'noindex,nofollow'),
+          meta('name','theme-color',seo.theme_color || '#080808'),
+          meta('name','description',seo.description),
+          meta('property','og:title',seo.title),
+          meta('property','og:description',seo.description),
+          meta('property','og:url',canonical),
+          meta('property','og:image',safeUrl(seo.image)),
+          meta('property','og:image:alt',seo.image_alt),
+          meta('name','twitter:image',safeUrl(seo.image)),
+          '<link rel="canonical" href="'+escape(canonical)+'">',
+          safeUrl(seo.favicon) ? '<link rel="icon" href="'+escape(seo.favicon)+'">' : '',
+        ];
+        page = page.replace('</head>', () => tags.join('')+'</head>');
+      } catch {
+        page = page.replace('</head>', '<meta name="robots" content="noindex,nofollow"></head>');
+      }
+      res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff' });
+      res.end(req.method === 'HEAD' ? undefined : page);
       return true;
     }
     return staticFile(req, res, root, pathname);

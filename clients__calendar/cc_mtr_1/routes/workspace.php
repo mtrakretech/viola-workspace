@@ -394,3 +394,22 @@ Route::post('/workspace/meta-ads/users/{user}', [\App\Http\Controllers\MetaAdsCo
 
 Route::get('/workspace/meta-ads/clients', [\App\Http\Controllers\MetaAdsController::class, 'clients'])->middleware('auth');
 Route::get('/workspace/meta-ads/report', [\App\Http\Controllers\MetaAdsController::class, 'report'])->middleware(['auth', 'throttle:60,1']);
+
+Route::match(['get', 'post'], '/workspace/seo', function (Request $request) {
+    if ($request->isMethod('post')) {
+        abort_unless($request->user()?->is_active && $request->user()->isSuperAdmin(), 403);
+        $data = $request->validate([
+            'title' => 'required|string|max:120',
+            'description' => 'nullable|string|max:500',
+            'favicon' => 'nullable|url:https|max:2048',
+            'image' => 'nullable|url:https|max:2048',
+            'image_alt' => 'nullable|string|max:300',
+            'canonical' => 'nullable|url:https|max:2048',
+            'theme_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'robots' => 'required|in:noindex,nofollow,index,follow',
+        ]);
+        \App\Models\Setting::set('workspace_seo', json_encode($data, JSON_THROW_ON_ERROR));
+        return response()->json($data);
+    }
+    return response()->json(json_decode(\App\Models\Setting::get('workspace_seo', '{}'), true) ?: (object) []);
+});
