@@ -43,6 +43,8 @@
 .meta-ads-overlay > .meta-ads-panel {max-height:100%;}
 .meta-ads-filters .meta-ads-select{min-width:0;width:100%}
 .meta-ads-filters .meta-ads-select-trigger{width:100%;min-width:0}
+.meta-ads-filters .meta-ads-select:nth-child(2) .meta-ads-select-menu {left:auto;right:0;}
+@media(min-width:1024px){.meta-ads-filters .meta-ads-select:nth-child(2) .meta-ads-select-menu {left:0;right:auto;}}
 .feedback-add-compact[hidden]{display:none!important}
 .meta-ads-section tbody tr{cursor:pointer}
 .meta-ads-section tbody tr:hover{background:rgba(255,255,255,.04)}
