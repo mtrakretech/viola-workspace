@@ -151,8 +151,9 @@ class MetaAdsController extends Controller
                 $saved = Cache::remember($budgetKey, 600, fn () => self::fetch('/api/snapshot', ['limit' => 1000, 'include_daily' => 0]));
                 $budgets = collect($saved['campaigns'] ?? [])->keyBy('id');
                 foreach ($data['campaigns'] as &$campaign) {
-                    $budget = $budgets[$campaign['id'] ?? '']['budget'] ?? null;
-                    if (empty($campaign['budget']) && is_array($budget)) {
+                    $savedCampaign = $budgets[$campaign['id'] ?? ''] ?? null;
+                    $budget = $savedCampaign['budget'] ?? null;
+                    if (empty($campaign['budget']) && is_array($budget) && (!isset($savedCampaign['page_id']) || (string) $savedCampaign['page_id'] === (string) ($campaign['page_id'] ?? ''))) {
                         $campaign['budget'] = $budget + ['source' => 'saved_snapshot', 'fetched_at' => $saved['fetched_at'] ?? null];
                     }
                 }

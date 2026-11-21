@@ -67,4 +67,13 @@ class MetaAdsCacheTest extends TestCase {
    : Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>null,'spend'=>20]]],200));
   $this->actingAs($user)->getJson('/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21')->assertOk()->assertJsonPath('campaigns.0.budget',null)->assertJsonPath('campaigns.0.spend',20);
  }
+ public function test_saved_budget_with_conflicting_page_is_not_merged(): void {
+  Cache::flush();
+  $user=User::factory()->create(['is_active'=>true]);
+  DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
+  Http::fake(fn ($request) => Http::response(str_contains($request->url(),'/api/snapshot')
+   ? ['campaigns'=>[['id'=>'456','page_id'=>'789','budget'=>['planned_total'=>999]]]]
+   : ['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>null]]],200));
+  $this->actingAs($user)->getJson('/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21')->assertOk()->assertJsonPath('campaigns.0.budget',null);
+ }
 }
