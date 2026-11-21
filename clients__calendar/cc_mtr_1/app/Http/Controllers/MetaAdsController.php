@@ -154,7 +154,7 @@ class MetaAdsController extends Controller
                     $savedCampaign = $budgets[$campaign['id'] ?? ''] ?? null;
                     $budget = $savedCampaign['budget'] ?? null;
                     if (empty($campaign['budget']) && is_array($budget) && in_array($budget['type'] ?? null, ['daily', 'lifetime'], true) && is_numeric($budget['amount'] ?? null) && (float) $budget['amount'] >= 0 && is_numeric($budget['planned_total'] ?? null) && (float) $budget['planned_total'] >= 0 && (!isset($savedCampaign['page_id']) || (string) $savedCampaign['page_id'] === (string) ($campaign['page_id'] ?? ''))) {
-                        $campaign['budget'] = $budget + ['source' => 'saved_snapshot', 'fetched_at' => $saved['fetched_at'] ?? null];
+                        $campaign['budget'] = array_merge($budget, ['source' => 'saved_snapshot', 'fetched_at' => $saved['fetched_at'] ?? null]);
                     }
                 }
                 unset($campaign);

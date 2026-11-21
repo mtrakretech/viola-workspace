@@ -52,7 +52,7 @@ class MetaAdsCacheTest extends TestCase {
   $user=User::factory()->create(['is_active'=>true]);
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
   Http::fake(fn ($request) => Http::response(str_contains($request->url(),'/api/snapshot')
-   ? ['fetched_at'=>'2026-11-20T18:00:00Z','campaigns'=>[['id'=>'456','budget'=>['type'=>'lifetime','amount'=>50,'planned_total'=>50]]]]
+   ? ['fetched_at'=>'2026-11-20T18:00:00Z','campaigns'=>[['id'=>'456','budget'=>['type'=>'lifetime','amount'=>50,'planned_total'=>50,'source'=>'live']]]]
    : ['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>null,'spend'=>20]]],200));
   $url='/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21';
   $this->actingAs($user)->getJson($url)->assertOk()->assertJsonPath('campaigns.0.budget.source','saved_snapshot')->assertJsonPath('campaigns.0.budget.planned_total',50)->assertJsonPath('campaigns.0.spend',20);
