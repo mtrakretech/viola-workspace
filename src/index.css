@@ -2177,6 +2177,7 @@ html.dark {color-scheme:only dark;}
 .workspace-tool-back:focus-visible {outline:2px solid #f4e8be;outline-offset:3px;}
 .workspace-tool-header {display:flex;align-items:center;gap:12px;flex:none;min-width:0;padding:16px clamp(16px,3vw,32px);color:#f4f4f5;background:transparent;}
 .workspace-tool-header h1 {font-size:clamp(17px,2vw,23px);font-weight:700;line-height:1.25;overflow-wrap:anywhere;min-width:0;}
+.workspace-tool-header[hidden] {display:none !important;}
 main > .workspace-tool-header {padding-top:calc(88px + env(safe-area-inset-top,0px));padding-bottom:12px;}
 .over-task-header > .workspace-tool-back {order:-1;}
 .feedback-page-content > .workspace-tool-header {padding:0 0 20px;max-width:1080px;margin:auto;}

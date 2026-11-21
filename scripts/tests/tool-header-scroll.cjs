@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const header = fs.readFileSync('src/components/common/ToolHeader.tsx', 'utf8');
+const frame = fs.readFileSync('src/components/common/WorkspaceFrame.tsx', 'utf8');
+assert(header.includes('header.hidden = target.scrollTop > 24'));
+assert(header.includes("removeEventListener('scroll', scroll, true)"));
+assert(frame.includes('background-color: transparent !important'));
+assert(frame.includes('cleanup.current = () => doc.removeEventListener'));
+assert(frame.includes('> 24'));
+assert(fs.readFileSync('src/index.css','utf8').includes('.workspace-tool-header[hidden] {display:none !important;}'));
+console.log('tool-header-scroll: 6 checks passed');

@@ -14,6 +14,37 @@ if ($production) {
     header('Cache-Control: private, no-store');
     $path = preg_replace('~^/monthly-report(?=/|$)~', '', $path) ?: '/';
 }
+if ($production && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+    $assets = [
+        '/assets/vendor/quill.js' => 'text/javascript',
+        '/assets/vendor/quill.snow.css' => 'text/css',
+        '/assets/vendor/html2canvas.min.js' => 'text/javascript',
+        '/assets/vendor/jspdf.umd.min.js' => 'text/javascript',
+        '/tailwind.css' => 'text/css',
+        '/viola-client-roster.json' => 'application/json',
+        '/assets/css/app.css' => 'text/css',
+        '/assets/js/app.js' => 'text/javascript',
+        '/assets/js/workspace-delete-dialog.js' => 'text/javascript',
+        '/assets/js/workspace-delete-dialog.css' => 'text/css',
+        '/assets/js/report-motion.mjs' => 'text/javascript',
+        '/assets/js/report-period.mjs' => 'text/javascript',
+        '/assets/brand/Viola-Logo.png' => 'image/png',
+        '/assets/fonts/ViolaEng-Medium.ttf' => 'font/ttf',
+        '/assets/fonts/ViolaKrd-Bold.ttf' => 'font/ttf',
+    ];
+    if (isset($assets[$path]) && $path !== '/viola-client-roster.json') {
+        $file = realpath($root . $path);
+        if (!$file || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !is_file($file)) {
+            http_response_code(404);
+            exit;
+        }
+        header('Content-Type: ' . $assets[$path]);
+        header('X-Content-Type-Options: nosniff');
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') readfile($file);
+        exit;
+    }
+}
+// Only allowlisted public code assets bypass authentication. Reports, media and roster do not.
 $cookie = $_SERVER['HTTP_COOKIE'] ?? '';
 if (str_contains($cookie, "\r") || str_contains($cookie, "\n")) { http_response_code(401); exit; }
 $context = stream_context_create(['http' => ['header' => "Accept: application/json\r\nCookie: $cookie\r\n", 'timeout' => 8, 'follow_location' => 0, 'ignore_errors' => true]]);
@@ -88,35 +119,10 @@ if (!$production && PHP_SAPI === 'cli-server' && (in_array($path, ['/assets/vend
     $file = realpath($root . $path);
     if ($file && str_starts_with($file, $root . DIRECTORY_SEPARATOR) && is_file($file)) return false;
 }
-if ($production && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
-    $assets = [
-        '/assets/vendor/quill.js' => 'text/javascript',
-        '/assets/vendor/quill.snow.css' => 'text/css',
-        '/assets/vendor/html2canvas.min.js' => 'text/javascript',
-        '/assets/vendor/jspdf.umd.min.js' => 'text/javascript',
-        '/tailwind.css' => 'text/css',
-        '/viola-client-roster.json' => 'application/json',
-        '/assets/css/app.css' => 'text/css',
-        '/assets/js/app.js' => 'text/javascript',
-        '/assets/js/workspace-delete-dialog.js' => 'text/javascript',
-        '/assets/js/workspace-delete-dialog.css' => 'text/css',
-        '/assets/js/report-motion.mjs' => 'text/javascript',
-        '/assets/js/report-period.mjs' => 'text/javascript',
-        '/assets/brand/Viola-Logo.png' => 'image/png',
-        '/assets/fonts/ViolaEng-Medium.ttf' => 'font/ttf',
-        '/assets/fonts/ViolaKrd-Bold.ttf' => 'font/ttf',
-    ];
-    if (isset($assets[$path])) {
-        $file = realpath($root . $path);
-        if (!$file || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !is_file($file)) {
-            http_response_code(404);
-            exit;
-        }
-        header('Content-Type: ' . $assets[$path]);
-        header('X-Content-Type-Options: nosniff');
-        if ($_SERVER['REQUEST_METHOD'] === 'GET') readfile($file);
-        exit;
-    }
+if ($production && $path === '/viola-client-roster.json' && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+    header('Content-Type: application/json');
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') readfile($root . '/viola-client-roster.json');
+    exit;
 }
 if ($path !== '/' && !str_starts_with($path, '/api/')) { http_response_code(404); exit('Not found'); }
 if ($production) {
