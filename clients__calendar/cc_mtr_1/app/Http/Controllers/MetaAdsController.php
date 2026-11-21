@@ -101,7 +101,13 @@ class MetaAdsController extends Controller
         $campaign = collect($data['campaigns'])->firstWhere('id', $request->input('campaign_id'));
         abort_unless($campaign, 404, 'Campaign not available for your Pages and date range.');
         $key = 'meta-report:'.hash('sha256', json_encode([MetaAdsSettingsController::settings(), $request->only(['since', 'until'])]));
-        $snapshot = Cache::remember($key, 600, fn () => self::fetch('/api/snapshot', ['from' => $request->input('since'), 'to' => $request->input('until'), 'include_daily' => 1]));
+        $query = ['from' => $request->input('since'), 'to' => $request->input('until'), 'include_daily' => 1];
+        if ($request->input('fresh') === '1') {
+            $snapshot = self::fetch('/api/snapshot', $query);
+            Cache::put($key, $snapshot, 600);
+        } else {
+            $snapshot = Cache::remember($key, 600, fn () => self::fetch('/api/snapshot', $query));
+        }
         $saved = collect($snapshot['campaigns'] ?? [])->firstWhere('id', $campaign['id']);
         return response()->json(['campaign' => $campaign, 'daily' => $saved['daily'] ?? [], 'fetched_at' => $data['fetched_at'], 'stale' => $data['stale'], 'since' => $data['since'], 'until' => $data['until']])->header('Cache-Control', 'no-store');
     }

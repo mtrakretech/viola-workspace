@@ -1,21 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BarChart3 } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
 type Report = { fetched_at: string; stale: boolean; campaign: Record<string, any>; daily: Record<string, any>[] };
 const number = (value: unknown) => typeof value === 'number' ? value.toLocaleString() : '—';
 const money = (value: unknown) => typeof value === 'number' ? new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 4}).format(value) : '—';
-export function MetaAdsReport({id, since, until, refresh, onBack}: {id: string; since: string; until: string; refresh: number; onBack: () => void}) {
+export function MetaAdsReport({id, since, until, refresh, cacheTick, onBack}: {id: string; since: string; until: string; refresh: number; cacheTick: number; onBack: () => void}) {
   const [data, setData] = useState<Report | null>(null);
   const [error, setError] = useState('');
+  const consumedRefresh = useRef(refresh);
   useEffect(() => {
     let active = true;
     setData(null); setError('');
     const query = new URLSearchParams({campaign_id: id, since, until});
-    if (refresh) query.set('fresh', '1');
+    if (refresh > consumedRefresh.current) { query.set('fresh', '1'); consumedRefresh.current = refresh; }
     workspaceRequest('meta-ads/report?' + query).then(result => {if (active) setData(result);}).catch(error => {if (active) setError(error.message);});
     return () => {active = false;};
-  }, [id, since, until, refresh]);
+  }, [id, since, until, refresh, cacheTick]);
   const c = data?.campaign;
   return <section className="space-y-6" aria-label="Campaign report">
     <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-medium text-[var(--workspace-primary,#b99a54)]"><ArrowLeft size={18}/>Back to campaigns</button>

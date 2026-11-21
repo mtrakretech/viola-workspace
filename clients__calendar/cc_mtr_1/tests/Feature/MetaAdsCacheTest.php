@@ -21,4 +21,15 @@ class MetaAdsCacheTest extends TestCase {
   $other=User::factory()->create(['is_active'=>true]);
   $this->actingAs($other)->getJson($url)->assertForbidden();
  }
+ public function test_report_refresh_replaces_daily_snapshot_cache(): void {
+  Cache::flush();
+  $user=User::factory()->create(['is_active'=>true]);
+  DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
+  Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','daily'=>[]]],'fetched_at'=>'now','stale'=>false,'since'=>'2026-11-01','until'=>'2026-11-21'],200)]);
+  $url='/workspace/meta-ads/report?campaign_id=456&since=2026-11-01&until=2026-11-21';
+  $this->actingAs($user)->getJson($url)->assertOk(); Http::assertSentCount(2);
+  $this->getJson($url)->assertOk(); Http::assertSentCount(2);
+  $this->getJson($url.'&fresh=1')->assertOk(); Http::assertSentCount(4);
+  $this->getJson($url)->assertOk(); Http::assertSentCount(4);
+ }
 }
