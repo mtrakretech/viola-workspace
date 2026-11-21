@@ -10,6 +10,8 @@ Verified November 21, 2026 using the authenticated browser:
 - Social Brief, 320px and 768px: inner document has no horizontal overflow; no broken images or captured console errors.
 - Live Sponsor: inline section; campaign report loads at 390px and 768px without page overflow. Sort menu at 320px occupies x=68–308, within viewport.
 - Feedback, 390px: saved rating/comment restored; existing-rating editor uses Edit your rating / Save rating; add-rating absent from rated feed. No public feedback submitted in browser tests.
+- Branding Presentation, Bio Link, Google Maps Review, 320px: each inner document width and scroll width are 320px; content loads. External review submission not performed.
+- Public report JavaScript responds HTTP 200 without authentication. Workspace root supplies no Permissions-Policy header; supplied unsupported-feature warnings cannot be attributed to that root response.
 
 Automated checks: TypeScript; nine Laravel cache/authorization/rating tests (62 assertions); 61 report security checks; gateway auth pool, header scroll, campaign/report refresh, preview reuse, save error/retry checks pass.
 
