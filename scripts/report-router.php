@@ -16,7 +16,7 @@ if ($production) {
 }
 $cookie = $_SERVER['HTTP_COOKIE'] ?? '';
 if (str_contains($cookie, "\r") || str_contains($cookie, "\n")) { http_response_code(401); exit; }
-$context = stream_context_create(['http' => ['header' => "Accept: application/json\r\nCookie: $cookie\r\n", 'timeout' => 3, 'follow_location' => 0]]);
+$context = stream_context_create(['http' => ['header' => "Accept: application/json\r\nCookie: $cookie\r\n", 'timeout' => 8, 'follow_location' => 0, 'ignore_errors' => true]]);
 $body = @file_get_contents($sessionUrl, false, $context);
 $session = $body === false ? null : json_decode($body, true);
 if ($body === false) { header('Content-Type: application/json'); http_response_code(503); echo json_encode(['error' => 'Workspace authentication temporarily unavailable. Retry saving.']); exit; }
