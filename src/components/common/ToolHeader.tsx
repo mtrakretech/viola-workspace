@@ -11,9 +11,10 @@ export function ToolHeader({ title, onBack, children }: { title: string; onBack:
     const header = ref.current;
     const main = header?.closest('main');
     if (!header || !main) return;
+    header.hidden = false;
     const scroll = (event: Event) => {
       const target = event.target;
-      if (target instanceof Element) header.hidden = target.scrollTop > 24;
+      if (target instanceof Element && target.scrollHeight > target.clientHeight) header.hidden = target.scrollTop > 24;
     };
     main.addEventListener('scroll', scroll, true);
     return () => main.removeEventListener('scroll', scroll, true);
