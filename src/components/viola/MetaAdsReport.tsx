@@ -9,19 +9,24 @@ export function MetaAdsReport({id, since, until, refresh, cacheTick, onBack}: {i
   const [data, setData] = useState<Report | null>(null);
   const [error, setError] = useState('');
   const consumedRefresh = useRef(refresh);
+  const displayedQuery = useRef('');
+  const [busy, setBusy] = useState(true);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    setData(null); setError('');
+    setBusy(true); setError('');
     const query = new URLSearchParams({campaign_id: id, since, until});
+    const queryKey = query.toString();
+    if (displayedQuery.current !== queryKey) { setData(null); displayedQuery.current = queryKey; }
     if (refresh > consumedRefresh.current) { query.set('fresh', '1'); consumedRefresh.current = refresh; }
-    workspaceRequest('meta-ads/report?' + query).then(result => {if (active) setData(result);}).catch(error => {if (active) setError(error.message);});
+    workspaceRequest('meta-ads/report?' + query).then(result => {if (active) setData(result);}).catch(error => {if (active) setError(error.message);}).finally(() => {if (active) setBusy(false);});
     return () => {active = false;};
-  }, [id, since, until, refresh, cacheTick]);
+  }, [id, since, until, refresh, cacheTick, retry]);
   const c = data?.campaign;
-  return <section className="space-y-6" aria-label="Campaign report">
+  return <section className="space-y-6" aria-label="Campaign report" aria-busy={busy}>
     <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-medium text-[var(--workspace-primary,#b99a54)]"><ArrowLeft size={18}/>Back to campaigns</button>
-    {error && <p role="alert" className="text-red-500">{error}</p>}
-    {!data && !error && <p role="status">Loading campaign report…</p>}
+    {error && <div role="alert" className="text-red-400"><p>{error}</p>{data && <p className="text-xs">Showing previously loaded metrics.</p>}<button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Retry report</button></div>}
+    {busy && <p role="status">{data ? 'Refreshing campaign report…' : 'Loading campaign report…'}</p>}
     {data && c && <>
       <div><p className="text-xs uppercase tracking-widest text-zinc-500">Campaign report · {since} — {until}</p><h3 className="mt-2 text-2xl font-bold break-words">{c.name}</h3><p className="mt-2 text-sm text-zinc-500">{c.page} · {c.instagram} · {c.business}</p></div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[
