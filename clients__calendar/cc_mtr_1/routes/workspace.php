@@ -401,15 +401,57 @@ Route::match(['get', 'post'], '/workspace/seo', function (Request $request) {
         $data = $request->validate([
             'title' => 'required|string|max:120',
             'description' => 'nullable|string|max:500',
-            'favicon' => 'nullable|url:https|max:2048',
-            'image' => 'nullable|url:https|max:2048',
+            'favicon' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
+                if (!preg_match('~^/clients-calendar/workspace/seo-image/[a-f0-9]{64}[.](png|jpg|webp)$~D', $value)) {
+                    $rule = \Illuminate\Support\Facades\Validator::make([$attribute => $value], [$attribute => 'url:https']);
+                    if ($rule->fails()) $fail('Use an HTTPS image URL.');
+                }
+            }],
+            'favicon_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:max_width=4096,max_height=4096',
+            'image' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
+                if (!preg_match('~^/clients-calendar/workspace/seo-image/[a-f0-9]{64}[.](png|jpg|webp)$~D', $value)) {
+                    $rule = \Illuminate\Support\Facades\Validator::make([$attribute => $value], [$attribute => 'url:https']);
+                    if ($rule->fails()) $fail('Use an HTTPS image URL.');
+                }
+            }],
+            'image_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:max_width=4096,max_height=4096',
             'image_alt' => 'nullable|string|max:300',
             'canonical' => 'nullable|url:https|max:2048',
             'theme_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'robots' => 'required|in:noindex,nofollow,index,follow',
         ]);
+        foreach (['favicon', 'image'] as $field) {
+            $file = $request->file($field.'_file');
+            unset($data[$field.'_file']);
+            if (!$file) continue;
+            $extension = match ($file->getMimeType()) {
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                default => abort(422, 'Unsupported image format.'),
+            };
+            $name = hash_file('sha256', $file->getPathname()).'.'.$extension;
+            abort_unless($file->storeAs('workspace-seo', $name, 'local'), 500, 'Could not save the image.');
+            $data[$field] = '/clients-calendar/workspace/seo-image/'.$name;
+        }
         \App\Models\Setting::set('workspace_seo', json_encode($data, JSON_THROW_ON_ERROR));
         return response()->json($data);
     }
     return response()->json(json_decode(\App\Models\Setting::get('workspace_seo', '{}'), true) ?: (object) []);
 });
+
+Route::get('/workspace/seo-image/{file}', function (string $file) {
+    $disk = \Illuminate\Support\Facades\Storage::disk('local');
+    $path = 'workspace-seo/'.$file;
+    abort_unless($disk->exists($path), 404);
+    $type = match (pathinfo($file, PATHINFO_EXTENSION)) {
+        'jpg' => 'image/jpeg',
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+    };
+    return $disk->response($path, null, [
+        'Content-Type' => $type,
+        'Cache-Control' => 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->where('file', '[a-f0-9]{64}[.](png|jpg|webp)');

@@ -177,13 +177,15 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
         const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
         const meta = (attribute, name, value) => value ? '<meta '+attribute+'="'+name+'" content="'+escape(value)+'">' : '';
         const safeUrl = value => typeof value === 'string' && value.startsWith('https://') ? value : '';
+        const assetUrl = value => typeof value === 'string' && /^\/clients-calendar\/workspace\/seo-image\/[a-f0-9]{64}[.](png|jpg|webp)$/.test(value)
+          ? publicOrigin + value : safeUrl(value);
         if (seo.title) {
           page = page.replace(/<title>[^<]*<[/]title>/i, () => '<title>'+escape(seo.title)+'</title>');
           page = page.replace(/<meta (?:name="description"|property="og:(?:title|description)")[^>]*>/g, '');
-          if (safeUrl(seo.favicon)) page = page.replace(/<link rel="icon"[^>]*>/g, '');
+          if (assetUrl(seo.favicon)) page = page.replace(/<link rel="icon"[^>]*>/g, '');
         }
         const canonical = safeUrl(seo.canonical) || publicOrigin + '/';
-        const image = safeUrl(seo.image);
+        const image = assetUrl(seo.image);
         page = page.replace(/<meta name="twitter:card"[^>]*>/g, '');
         const tags = [
           meta('name','robots',seo.robots === 'index' ? 'index,follow' : 'noindex,nofollow'),
@@ -200,7 +202,7 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
           meta('name','twitter:image',image),
           meta('name','twitter:image:alt',image && seo.image_alt),
           '<link rel="canonical" href="'+escape(canonical)+'">',
-          safeUrl(seo.favicon) ? '<link rel="icon" href="'+escape(seo.favicon)+'">' : '',
+          assetUrl(seo.favicon) ? '<link rel="icon" href="'+escape(assetUrl(seo.favicon))+'">' : '',
         ];
         page = page.replace('</head>', () => tags.join('')+'</head>');
       } catch {
