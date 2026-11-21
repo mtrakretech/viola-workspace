@@ -32,4 +32,18 @@ class MetaAdsCacheTest extends TestCase {
   $this->getJson($url.'&fresh=1')->assertOk(); Http::assertSentCount(4);
   $this->getJson($url)->assertOk(); Http::assertSentCount(4);
  }
+ public function test_cached_campaigns_cannot_survive_assignment_revocation_or_scope_mismatch(): void {
+  Cache::flush();
+  $user=User::factory()->create(['is_active'=>true]);
+  DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
+  Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123']]],200)]);
+  $url='/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21';
+  $this->actingAs($user)->getJson($url)->assertOk();
+  DB::table('meta_ads_user_pages')->where('user_id',$user->id)->delete();
+  $this->getJson($url)->assertForbidden(); Http::assertSentCount(1);
+  DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'789']);
+  $this->getJson($url)->assertStatus(502); Http::assertSentCount(2);
+  $user->update(['is_active'=>false]);
+  $this->getJson($url)->assertUnauthorized(); Http::assertSentCount(2);
+ }
 }

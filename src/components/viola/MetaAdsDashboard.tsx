@@ -39,6 +39,7 @@ export function MetaAdsDashboard({admin, onClose}: {admin: boolean; onClose: () 
   const [cacheTick, setCacheTick] = useState(0);
   useEffect(() => { const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setCacheTick(value => value + 1); }, 600000); return () => window.clearInterval(timer); }, []);
   const consumedRefresh = useRef(0);
+  const displayedQuery = useRef('');
   const [data, setData] = useState<CampaignData | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
@@ -48,6 +49,8 @@ export function MetaAdsDashboard({admin, onClose}: {admin: boolean; onClose: () 
     setBusy(true); setError('');
     const query = new URLSearchParams({...range, sort, order});
     if (status) query.set('status', status);
+    const queryKey = query.toString();
+    if (displayedQuery.current !== queryKey) { setData(null); displayedQuery.current = queryKey; }
     if (refresh > consumedRefresh.current) {query.set('fresh', '1'); consumedRefresh.current = refresh;}
     workspaceRequest('meta-ads/campaigns?' + query).then(result => { if (active) setData(result); }).catch(error => { if (active) setError(error.message); }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
