@@ -10,7 +10,7 @@ class MetaAdsCacheTest extends TestCase {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
-  Http::fake(['*'=>Http::response(['campaigns'=>[['page_id'=>'123']], 'totals'=>['spend'=>12]],200)]);
+  Http::fake(['*'=>Http::response(['campaigns'=>[['page_id'=>'123','budget'=>['type'=>'lifetime','amount'=>100,'planned_total'=>100]]], 'totals'=>['spend'=>12]],200)]);
   $url='/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21';
   $this->actingAs($user)->getJson($url)->assertOk();
   $this->getJson($url)->assertOk(); Http::assertSentCount(1);
@@ -25,7 +25,7 @@ class MetaAdsCacheTest extends TestCase {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
-  Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','daily'=>[]]],'fetched_at'=>'now','stale'=>false,'since'=>'2026-11-01','until'=>'2026-11-21'],200)]);
+  Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>['type'=>'lifetime','amount'=>100,'planned_total'=>100],'daily'=>[]]],'fetched_at'=>'now','stale'=>false,'since'=>'2026-11-01','until'=>'2026-11-21'],200)]);
   $url='/workspace/meta-ads/report?campaign_id=456&since=2026-11-01&until=2026-11-21';
   $this->actingAs($user)->getJson($url)->assertOk(); Http::assertSentCount(2);
   $this->getJson($url)->assertOk(); Http::assertSentCount(2);
@@ -36,7 +36,7 @@ class MetaAdsCacheTest extends TestCase {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
-  Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123']]],200)]);
+  Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>['type'=>'lifetime','amount'=>100,'planned_total'=>100]]]],200)]);
   $url='/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21';
   $this->actingAs($user)->getJson($url)->assertOk();
   DB::table('meta_ads_user_pages')->where('user_id',$user->id)->delete();
@@ -45,5 +45,16 @@ class MetaAdsCacheTest extends TestCase {
   $this->getJson($url)->assertStatus(502); Http::assertSentCount(2);
   $user->update(['is_active'=>false]);
   $this->getJson($url)->assertUnauthorized(); Http::assertSentCount(2);
+ }
+ public function test_missing_live_budget_uses_labeled_cached_snapshot(): void {
+  Cache::flush();
+  $user=User::factory()->create(['is_active'=>true]);
+  DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
+  Http::fake(fn ($request) => Http::response(str_contains($request->url(),'/api/snapshot')
+   ? ['fetched_at'=>'2026-11-20T18:00:00Z','campaigns'=>[['id'=>'456','budget'=>['type'=>'lifetime','amount'=>50,'planned_total'=>50]]]]
+   : ['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>null,'spend'=>20]]],200));
+  $url='/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21';
+  $this->actingAs($user)->getJson($url)->assertOk()->assertJsonPath('campaigns.0.budget.source','saved_snapshot')->assertJsonPath('campaigns.0.budget.planned_total',50)->assertJsonPath('campaigns.0.spend',20);
+  $this->getJson($url)->assertOk(); Http::assertSentCount(2);
  }
 }

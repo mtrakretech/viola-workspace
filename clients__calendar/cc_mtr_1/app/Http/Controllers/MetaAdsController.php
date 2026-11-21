@@ -145,6 +145,22 @@ class MetaAdsController extends Controller
                 abort_unless(in_array((string) ($campaign['page_id'] ?? ''), array_map('strval', $ids), true), 502, 'Meta Ads API returned a campaign outside your assigned Pages.');
             }
         }
+        if (collect($data['campaigns'] ?? [])->contains(fn ($campaign) => empty($campaign['budget']))) {
+            try {
+                $budgetKey = 'meta-budget:'.hash('sha256', json_encode($settings));
+                $saved = Cache::remember($budgetKey, 600, fn () => self::fetch('/api/snapshot', ['limit' => 1000, 'include_daily' => 0]));
+                $budgets = collect($saved['campaigns'] ?? [])->keyBy('id');
+                foreach ($data['campaigns'] as &$campaign) {
+                    $budget = $budgets[$campaign['id'] ?? '']['budget'] ?? null;
+                    if (empty($campaign['budget']) && is_array($budget)) {
+                        $campaign['budget'] = $budget + ['source' => 'saved_snapshot', 'fetched_at' => $saved['fetched_at'] ?? null];
+                    }
+                }
+                unset($campaign);
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $error) {
+                // Optional saved budgets must not hide otherwise available live metrics.
+            }
+        }
         return response()->json($data)->header('Cache-Control', 'no-store');
     }
 }
