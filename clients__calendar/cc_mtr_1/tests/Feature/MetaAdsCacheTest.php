@@ -76,4 +76,13 @@ class MetaAdsCacheTest extends TestCase {
    : ['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>null]]],200));
   $this->actingAs($user)->getJson('/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21')->assertOk()->assertJsonPath('campaigns.0.budget',null);
  }
+ public function test_invalid_saved_budget_is_not_presented_as_money(): void {
+  Cache::flush();
+  $user=User::factory()->create(['is_active'=>true]);
+  DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
+  Http::fake(fn ($request) => Http::response(str_contains($request->url(),'/api/snapshot')
+   ? ['campaigns'=>[['id'=>'456','budget'=>['type'=>'lifetime','amount'=>-10,'planned_total'=>'unknown']]]]
+   : ['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>null]]],200));
+  $this->actingAs($user)->getJson('/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21')->assertOk()->assertJsonPath('campaigns.0.budget',null);
+ }
 }
