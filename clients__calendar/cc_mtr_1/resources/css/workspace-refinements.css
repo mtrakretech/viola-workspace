@@ -2200,3 +2200,20 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
  .calendar-three-column:not(:has(> .calendar-client-panel)) .calendar-nav-button { min-width:44px; min-height:44px; }
  .calendar-three-column:not(:has(> .calendar-client-panel)) .calendar-day-card { border-radius:10px; }
 }
+
+.weather-city-glass {position:relative; min-width:0; z-index:5;}
+.weather-city-trigger {display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid #ffffff16; border-radius:12px; background:#ffffff05; color:inherit; text-align:left; cursor:pointer;}
+.weather-city-trigger > span {min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.weather-city-trigger > svg {flex-shrink:0;}
+.weather-city-options {position:absolute; left:0; top:calc(100% + 8px); width:260px; max-width:calc(100vw - 64px); padding:7px; border:1px solid #ffffff26; border-radius:16px; background:linear-gradient(145deg,#292a2cf5,#17181af5); backdrop-filter:blur(24px) saturate(140%); -webkit-backdrop-filter:blur(24px) saturate(140%); box-shadow:0 16px 40px #0006; z-index:40; transform-origin:top left; transition:opacity 150ms,transform 150ms;}
+.weather-city-options[data-closed] {opacity:0; transform:translateY(-5px);}
+.weather-city-option {display:flex; align-items:center; gap:12px; min-height:50px; padding:10px 12px; border-radius:11px; color:#ededed; cursor:pointer;}
+.weather-city-option > span {flex:1;}
+.weather-city-option small {display:block; color:#999; font-size:11px; margin-top:3px;}
+.weather-city-option > svg {color:var(--workspace-primary,#f4e8be);}
+.weather-city-option.is-focused,.weather-city-option.is-selected {background:#ffffff0d;}
+.weather-city-trigger:focus-visible {outline:2px solid var(--workspace-primary,#f4e8be);outline-offset:3px;}
+.dashboard-weather:has(.weather-city-options) {position:relative;z-index:10;}
+@media(prefers-reduced-motion:reduce) {.weather-city-options {transition:none;}}
+.weather-details .weather-city-options {display:block;}
+.weather-city-options .weather-city-option {width:100%;gap:12px;}

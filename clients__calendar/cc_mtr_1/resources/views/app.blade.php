@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head><meta name="color-scheme" content="dark">
+    <head><meta name="color-scheme" content="dark"><style>html,body{margin:0;background:#0c0c0c;color:#f4f4f5;color-scheme:dark}</style>
         <meta charset="utf-8">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <link rel="stylesheet" href="/viola-fonts.css">

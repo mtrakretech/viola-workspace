@@ -1,5 +1,6 @@
+import { Listbox } from '@headlessui/react';
 import { useEffect, useId, useState } from 'react';
-import { CalendarDays, ChevronDown, MapPin } from 'lucide-react';
+import { CalendarDays, ChevronDown, MapPin, Check } from 'lucide-react';
 import { readWeatherCache, weatherCacheKey, WEATHER_TTL } from './weatherCache';
 
 type Weather = {
@@ -184,12 +185,11 @@ export default function DashboardWeather() {
                 <div className="weather-temperature">{weather ? Math.round(weather.current.temperature_2m) : '—'}<sup>°C</sup></div>
                 <div className="weather-condition"><span aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></span> {current.label}{todayIndex >= 0 && weather?.daily.precipitation_probability_max[todayIndex] != null && ` · ${weather.daily.precipitation_probability_max[todayIndex]}% chance of ${weather.attribution ? 'precipitation' : 'rain'} today`}</div>
             </> : <div className="weather-placeholder" role="status">{error ? 'Weather unavailable. Retrying automatically.' : 'Loading weather…'}</div>}
-            <div className="weather-details"><div><MapPin size={20} /><label className="weather-city-selector"><span>{city}, Kurdistan, Iraq</span><ChevronDown size={14} aria-hidden="true" /><select aria-label="Weather city" value={city} onChange={event => {
-                const next = event.target.value as City;
+            <div className="weather-details"><div><MapPin size={20} /><Listbox value={city} onChange={(next: City) => {
                 try { setWeather(readWeatherCache(sessionStorage, Date.now(), weatherCacheKey(next))?.data ?? null); } catch { setWeather(null); }
                 setError(false);
                 setCity(next);
-            }}>{Object.keys(cities).map(name => <option key={name} value={name}>{name}</option>)}</select></label></div><div><CalendarDays size={20} /> {dateFormat(now, { day: 'numeric', month: 'short', year: 'numeric' })} <strong>{dateFormat(now, { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()}</strong></div></div>
+            }}><div className="weather-city-glass"><Listbox.Button className="weather-city-trigger" aria-label="Weather city"><span>{city}, Kurdistan, Iraq</span><ChevronDown size={14} aria-hidden="true" /></Listbox.Button><Listbox.Options transition className="weather-city-options">{(Object.keys(cities) as City[]).map(name => <Listbox.Option key={name} value={name} className={({ active, selected }) => 'weather-city-option' + (active ? ' is-focused' : '') + (selected ? ' is-selected' : '')}>{({ selected }) => <><MapPin size={16}/><span>{name}<small>Kurdistan, Iraq</small></span>{selected && <Check size={16}/>}</>}</Listbox.Option>)}</Listbox.Options></div></Listbox></div><div><CalendarDays size={20} /> {dateFormat(now, { day: 'numeric', month: 'short', year: 'numeric' })} <strong>{dateFormat(now, { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()}</strong></div></div>
         </div>
         <div className="weather-forecast">
             <div className="weather-forecast-heading">

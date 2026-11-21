@@ -1,3 +1,4 @@
+import { WorkspaceFrame } from './components/common/WorkspaceFrame';
 import { ScopedMonthlyReports } from './components/viola/ScopedMonthlyReports';
 import { workspaceAccess, type WorkspaceAccount } from './lib/workspace-access';
 import ApprovalNotice from './components/calendar/ApprovalNotice';
@@ -68,8 +69,8 @@ function SocialBriefWorkspace() {
   const [dashboardOpened, setDashboardOpened] = useState(false);
   return <div className="social-brief-workspace flex flex-col flex-1 min-h-0 bg-[#080b0e]">
     <nav aria-label="Social brief views" className="social-brief-switch"><button type="button" aria-pressed={view === 'questionnaire'} onClick={() => setView('questionnaire')}>Questionnaire</button><button type="button" aria-pressed={view === 'dashboard'} onClick={() => { setDashboardOpened(true); setView('dashboard'); }}>Designer dashboard</button></nav>
-    <iframe title="Social media questionnaire" src="/clients-calendar/social-brief/admin/questionnaire" className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />
-    {dashboardOpened && <iframe title="Social brief designer dashboard" src="/clients-calendar/social-brief/admin/submissions" className={view === 'dashboard' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
+    <WorkspaceFrame title="Social media questionnaire" src="/clients-calendar/social-brief/admin/questionnaire" className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />
+    {dashboardOpened && <WorkspaceFrame title="Social brief designer dashboard" src="/clients-calendar/social-brief/admin/submissions" className={view === 'dashboard' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
   </div>;
 }
 
@@ -421,14 +422,14 @@ export default function App() {
     if (!account) return null;
     if (!access.canOpenTab(activeTab)) return <div role="status" className="m-auto p-6 text-center">This area is restricted. Ask your admin for access.</div>;
     if (activeTab === 'bio-link') return <div className="flex flex-col flex-1 min-h-0">
-      <iframe title="Bio Link" src={import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:3006/admin` : '/bio-link/admin'} className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-5f41adf328b3" />
+      <WorkspaceFrame title="Bio Link" src={import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:3006/admin` : '/bio-link/admin'} className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-5f41adf328b3" />
     </div>;
     if (activeTab === 'font-studio') return <Suspense fallback={<DeferredLoading />}><FontStudio onClose={() => setActiveTab('viola')} /></Suspense>;
     if (activeTab === 'monthly-report') return <div className="flex flex-col flex-1 min-h-0">
-      {access.admin ? <iframe title="Monthly Report" src="/monthly-report/" className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-684da74c4ea0" /> : <ScopedMonthlyReports clientAccount={access.client} canExport={access.can('workspace-reports-export')} onBack={() => setActiveTab('viola')} />}
+      {access.admin ? <WorkspaceFrame title="Monthly Report" src="/monthly-report/" className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-684da74c4ea0" /> : <ScopedMonthlyReports clientAccount={access.client} canExport={access.can('workspace-reports-export')} onBack={() => setActiveTab('viola')} />}
     </div>;
     if (activeTab === 'branding-presentation') return <div className="branding-presentation-workspace flex flex-col flex-1 min-h-0 bg-[#080b0e]">
-      <iframe title="Branding Presentation" src="/branding-presentation/" className="w-full flex-1 min-h-0 border-0 bg-[#080b0e]" data-ui-title="copy-c1fbc8c2c7e2" />
+      <WorkspaceFrame title="Branding Presentation" src="/branding-presentation/" className="w-full flex-1 min-h-0 border-0 bg-[#080b0e]" data-ui-title="copy-c1fbc8c2c7e2" />
     </div>;
     if (activeTab === 'google-maps-review') return <div className="flex flex-col flex-1 min-h-0">
       <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
@@ -436,7 +437,7 @@ export default function App() {
         <h1 className="text-base font-bold" data-ui-copy="copy-c0628c0301ea">Review Google Maps</h1>
         <a href="https://g.page/r/CcstW-vvSOsYEBM/review" target="_blank" rel="noopener noreferrer" className="ml-auto text-sm underline" data-ui-copy="copy-4cfb2d86e488">Open Google Reviews</a>
       </header>
-      <iframe title="Review Google Maps" src="/review-google-maps/index.html" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-613950e400,#f5eabe)]" data-ui-title="copy-2ebd1fd4617f" />
+      <WorkspaceFrame title="Review Google Maps" src="/review-google-maps/index.html" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-613950e400,#f5eabe)]" data-ui-title="copy-2ebd1fd4617f" />
     </div>;
     if (activeTab === 'calendar') return <ClientsCalendarIntegration key={sectionResets.calendar} section={calendarView} />;
     if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab('viola')} />;
@@ -445,7 +446,7 @@ export default function App() {
       <SocialBriefWorkspace />
     </div>;
     if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <iframe title="Logo Branding Brief" src="/logo-brief/login?workspace=1" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-0e3005ddfa,#f8f7f4)]" data-ui-title="copy-fe7df88886ec" />
+      <WorkspaceFrame title="Logo Branding Brief" src="/logo-brief/login?workspace=1" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-0e3005ddfa,#f8f7f4)]" data-ui-title="copy-fe7df88886ec" />
     </div>;
 
     if (activeTab === 'notes') return <NotesView onClose={() => setActiveTab('viola')} />;

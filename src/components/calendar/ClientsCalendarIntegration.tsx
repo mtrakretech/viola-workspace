@@ -1,3 +1,4 @@
+import { WorkspaceFrame } from '../common/WorkspaceFrame';
 import React, { useRef } from 'react';
 
 const sections: Record<string, string> = {
@@ -17,6 +18,6 @@ export function ClientsCalendarIntegration({ section = 'calendar' }: { section?:
     } catch { initialPath.current = prefix; }
   }
   return <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-    <iframe onLoad={event => { try { const win = event.currentTarget.contentWindow; if (win && win.location.origin === window.location.origin && win.location.pathname.startsWith('/clients-calendar/')) sessionStorage.setItem('viola_calendar_current_path', win.location.pathname + win.location.search + win.location.hash); } catch {} }} key={section} title="Clients Calendar" src={initialPath.current}
+    <WorkspaceFrame onLoad={event => { try { const win = event.currentTarget.contentWindow; if (win && win.location.origin === window.location.origin && win.location.pathname.startsWith('/clients-calendar/')) sessionStorage.setItem('viola_calendar_current_path', win.location.pathname + win.location.search + win.location.hash); } catch {} }} key={section} title="Clients Calendar" src={initialPath.current}
     className="h-full min-h-0 w-full flex-1 border-0 bg-[#0c0c0c]" data-ui-title="copy-0ab6c6ee0cc0" /></div>;
 }
