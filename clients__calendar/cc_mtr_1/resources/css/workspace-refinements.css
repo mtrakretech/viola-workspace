@@ -2224,3 +2224,14 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
  .weather-city-options .weather-city-option {min-height:40px;padding:8px 10px;gap:9px;font-size:12px;border-radius:9px;}
  .weather-city-trigger {padding:6px 8px;gap:7px;}
 }
+
+/* Keep the weather city chip compact instead of inheriting generic button sizing. */
+.workspace-embedded-layout .weather-details .weather-city-trigger {
+ min-height:0; height:auto; min-width:0; padding:5px 9px; line-height:1.25;
+}
+@media(max-width:640px) {
+ .workspace-embedded-layout .weather-details .weather-city-trigger {
+  min-height:0; height:28px; padding:3px 8px; line-height:1.2; border-radius:9px;
+ }
+ .weather-details .weather-city-glass {align-self:center;}
+}
