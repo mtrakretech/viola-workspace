@@ -100,8 +100,8 @@ class MetaAdsController extends Controller
         $data = $this->campaigns($request)->getData(true);
         $campaign = collect($data['campaigns'])->firstWhere('id', $request->input('campaign_id'));
         abort_unless($campaign, 404, 'Campaign not available for your Pages and date range.');
-        $key = 'meta-report:'.hash('sha256', json_encode([MetaAdsSettingsController::settings(), $request->only(['since', 'until'])]));
-        $query = ['from' => $request->input('since'), 'to' => $request->input('until'), 'include_daily' => 1];
+        $key = 'meta-report:'.hash('sha256', json_encode([MetaAdsSettingsController::settings(), $campaign['id'], $request->only(['since', 'until'])]));
+        $query = ['from' => $request->input('since'), 'to' => $request->input('until'), 'campaign_id' => $campaign['id'], 'limit' => 1000, 'include_daily' => 1];
         if ($request->input('fresh') === '1') {
             $snapshot = self::fetch('/api/snapshot', $query);
             Cache::put($key, $snapshot, 600);

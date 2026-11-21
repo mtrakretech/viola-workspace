@@ -28,6 +28,7 @@ class MetaAdsCacheTest extends TestCase {
   Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>['type'=>'lifetime','amount'=>100,'planned_total'=>100],'daily'=>[]]],'fetched_at'=>'now','stale'=>false,'since'=>'2026-11-01','until'=>'2026-11-21'],200)]);
   $url='/workspace/meta-ads/report?campaign_id=456&since=2026-11-01&until=2026-11-21';
   $this->actingAs($user)->getJson($url)->assertOk(); Http::assertSentCount(2);
+  Http::assertSent(fn ($request) => str_contains($request->url(), '/api/snapshot') && $request['campaign_id'] === '456' && $request['limit'] === 1000);
   $this->getJson($url)->assertOk(); Http::assertSentCount(2);
   $this->getJson($url.'&fresh=1')->assertOk(); Http::assertSentCount(4);
   $this->getJson($url)->assertOk(); Http::assertSentCount(4);
