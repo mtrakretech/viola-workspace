@@ -21,6 +21,9 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           heading.append(back, title); doc.body.prepend(heading);
           const style = doc.createElement('style');
           style.textContent = '@media screen{html{background:linear-gradient(145deg,#151515,#080808 48%,#000) fixed!important;color-scheme:dark}body,#app,#app .main-content,.workspace-embedded-layout,.workspace-embedded-layout > .main-content > main.page-content{background:transparent!important}.workspace-embedded-layout > .main-content > main.page-content{padding-top:0!important}body{padding-top:0!important}#app > .main-content > div:first-child{padding-top:0!important}}@media(max-width:480px){.workspace-inline-tool-header{padding:88px 14px 16px!important}}@media print{.workspace-inline-tool-header{display:none!important}}';
+          if (props.title === 'Bio Link') {
+            style.textContent += '.dashboard{--dash-bg:#0e0e0e!important;--dash-card:#181818!important;--dash-ink:#f4f4f5!important;--dash-muted:#b8bbc4!important;background:transparent!important}.dashboard :is(.dashboard-sidebar,.dashboard-topbar){background:#151515!important}';
+          }
           doc.head.append(style);
           cleanup.current = () => { heading.remove(); style.remove(); };
           props.onLoad?.(event);

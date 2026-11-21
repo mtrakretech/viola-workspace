@@ -40,11 +40,12 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
     };
     window.addEventListener('message', message);
     const positions = new WeakMap<EventTarget, number>();
+    let sponsor: Element | null = null;
     const scroll = (event: Event) => {
       const target = event.target;
       if (!target) return;
       const element = (target as Node).nodeType === 9 ? (target as Document).scrollingElement : target as Element;
-      if (!element) return;
+      if (!element || (sponsor && element !== sponsor)) return;
       const y = element.scrollTop;
       const previous = positions.get(target) ?? 0;
       if (y < 16 || Math.abs(y - previous) > 6) {
@@ -54,6 +55,12 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
     };
     const docs = new Set<Document>();
     const attach = () => {
+      const nextSponsor = document.querySelector('.meta-ads-section');
+      if (nextSponsor !== sponsor) {
+        sponsor = nextSponsor;
+        setHidden(false);
+        setAccountEditorOpen(false);
+      }
       for (const frame of document.querySelectorAll('iframe')) {
         try {
           const doc = frame.contentDocument;

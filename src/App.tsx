@@ -423,17 +423,17 @@ export default function App() {
     if (!account) return null;
     if (!access.canOpenTab(activeTab)) return <div role="status" className="m-auto p-6 text-center">This area is restricted. Ask your admin for access.</div>;
     if (activeTab === 'bio-link') return <div className="flex flex-col flex-1 min-h-0">
-      <WorkspaceFrame title="Bio Link" src={import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:3006/admin` : '/bio-link/admin'} className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-5f41adf328b3" />
+      <WorkspaceFrame onBack={() => setActiveTab("viola")} title="Bio Link" src={import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:3006/admin` : '/bio-link/admin'} className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-5f41adf328b3" />
     </div>;
     if (activeTab === 'font-studio') return <Suspense fallback={<DeferredLoading />}><FontStudio onClose={() => setActiveTab('viola')} /></Suspense>;
     if (activeTab === 'monthly-report') return <div className="flex flex-col flex-1 min-h-0">
       {access.admin ? <WorkspaceFrame title="Monthly Report" onBack={() => setActiveTab('viola')} src="/monthly-report/" className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-684da74c4ea0" /> : <ScopedMonthlyReports clientAccount={access.client} canExport={access.can('workspace-reports-export')} onBack={() => setActiveTab('viola')} />}
     </div>;
     if (activeTab === 'branding-presentation') return <div className="branding-presentation-workspace flex flex-col flex-1 min-h-0 bg-[#080b0e]">
-      <WorkspaceFrame title="Branding Presentation" src="/branding-presentation/" className="w-full flex-1 min-h-0 border-0 bg-[#080b0e]" data-ui-title="copy-c1fbc8c2c7e2" />
+      <WorkspaceFrame onBack={() => setActiveTab("viola")} title="Branding Presentation" src="/branding-presentation/" className="w-full flex-1 min-h-0 border-0 bg-[#080b0e]" data-ui-title="copy-c1fbc8c2c7e2" />
     </div>;
     if (activeTab === 'google-maps-review') return <div className="flex flex-col flex-1 min-h-0">
-      <WorkspaceFrame title="Review Google Maps" src="/review-google-maps/index.html" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-613950e400,#f5eabe)]" data-ui-title="copy-2ebd1fd4617f" />
+      <WorkspaceFrame onBack={() => setActiveTab("viola")} title="Review Google Maps" src="/review-google-maps/index.html" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-613950e400,#f5eabe)]" data-ui-title="copy-2ebd1fd4617f" />
     </div>;
     if (activeTab === 'calendar') return <ClientsCalendarIntegration key={sectionResets.calendar} section={calendarView} />;
     if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab('viola')} />;
@@ -521,7 +521,7 @@ export default function App() {
         <ScrollEnhancer />
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      {!(activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'bio-link' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'branding-presentation' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
+      {!(activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
@@ -529,7 +529,7 @@ export default function App() {
 
       {/* Dynamic Viewport */}
       <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className={`flex-1 min-h-0 overflow-hidden relative flex flex-col ${isDark ? 'bg-[var(--ui-color-0345b83006,#0A0A0B)] text-zinc-100' : 'bg-[var(--ui-color-9a527891ad,#fafafa)] text-zinc-900'} transition-colors`}>
-        {['bio-link','branding-presentation','social-brief','logo-brief','google-maps-review'].includes(activeTab) && <ToolHeader title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
+        {['social-brief','logo-brief'].includes(activeTab) && <ToolHeader title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
           <ViolaAgencyView

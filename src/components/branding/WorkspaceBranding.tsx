@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { ChevronDown, Sparkles } from 'lucide-react';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 export const defaults = { app_name: 'Viola Workspace', app_tagline: 'Marketing and Technology Agency', footer_text: '', primary_color: '#f4e8be', secondary_color: '#c2c2c2', background_color: '#0e0e0e', surface_color: '#181818', text_color: '#f5f5f5', border_color: '#373737', dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', header_logo_size: '40', header_text_size: '13', header_gap: '12', header_show_name: '1', logo: null as string | null };
@@ -55,7 +55,7 @@ export function BrandingSettings() {
     finally { setBusy(false); }
   }
   return <details className="settings-panel branding-settings" aria-label="Workspace branding">
-    <summary className="branding-summary"><span className="settings-entry-icon" aria-hidden="true"><Sparkles size={20}/></span><span className="settings-entry-copy"><strong>Workspace branding</strong><small>Logo, name and shared theme</small></span><span className="branding-chevron" aria-hidden="true">⌄</span></summary><div className="branding-settings-content space-y-5">
+    <summary className="branding-summary"><span className="settings-entry-icon" aria-hidden="true"><Sparkles size={20}/></span><span className="settings-entry-copy"><strong>Workspace branding</strong><small>Logo, name and shared theme</small></span><ChevronDown className="branding-chevron" aria-hidden="true" /></summary><div className="branding-settings-content space-y-5">
     <label className="block text-sm">Workspace logo<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} className="block mt-2" onChange={async event => {
       const file = event.target.files?.[0]; if (!file) return;
       setBusy(true); setMessage('');

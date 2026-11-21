@@ -2226,3 +2226,13 @@ main > .workspace-tool-header {position:absolute;top:calc(76px + env(safe-area-i
   color: #f4e8be;
 }
 .profile-view svg.profile-disclosure-chevron { padding: 7px; }
+.profile-view svg.branding-chevron { padding: 7px; }
+.approval-notice-panel header { gap: 12px; padding: 14px 16px; }
+.approval-notice-panel header button { flex-shrink: 0; }
+.approval-notice-panel li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; }
+.approval-notice-status { margin: 0; }
+@media (max-width: 480px) {
+  .approval-notice-panel { width: min(360px, calc(100vw - 24px)); overscroll-behavior: contain; }
+  .approval-notice-panel li { grid-template-columns: 34px minmax(0, 1fr); }
+  .approval-notice-status { grid-column: 2; justify-self: start; }
+}
