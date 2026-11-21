@@ -24,4 +24,14 @@ class WorkspaceFeedbackTest extends TestCase
         $this->actingAs($other)->postJson('/workspace/feedback', $data)->assertCreated();
         $this->assertDatabaseCount('workspace_feedback', 2);
     }
+    public function test_feed_shows_only_latest_rating_without_deleting_history(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $rows = collect([2, 5])->map(fn ($rating) => ['user_id' => $user->id, 'rating' => $rating, 'message' => 'Existing feedback', 'share_publicly' => true, 'created_at' => now(), 'updated_at' => now()])->all();
+        \Illuminate\Support\Facades\DB::table('workspace_feedback')->insert($rows);
+        $this->actingAs($user)->getJson('/workspace/feedback')->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.rating', 5)->assertJsonPath('own_rating.rating', 5);
+        $this->postJson('/workspace/feedback', ['rating' => 4, 'message' => 'Updated feedback', 'share_publicly' => true])->assertCreated();
+        $this->getJson('/workspace/feedback')->assertJsonCount(1, 'items')->assertJsonPath('items.0.rating', 4);
+        $this->assertDatabaseCount('workspace_feedback', 2);
+    }
 }

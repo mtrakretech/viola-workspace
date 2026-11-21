@@ -95,6 +95,9 @@ Route::middleware('auth')->group(function () {
         $items = \Illuminate\Support\Facades\DB::table('workspace_feedback as feedback')
             ->join('users', 'users.id', '=', 'feedback.user_id')
             ->leftJoin('clients', 'clients.id', '=', 'users.client_id')
+            ->whereIn('feedback.id', function ($query) {
+                $query->selectRaw('MAX(id)')->from('workspace_feedback')->groupBy('user_id');
+            })
             ->where('feedback.share_publicly', true)
             ->where('users.is_active', true)
             ->latest('feedback.id')->limit(100)
