@@ -27,3 +27,15 @@
 .meta-ads-date-range {display:flex; flex-wrap:wrap; align-items:end; gap:12px; padding:16px; border:1px solid #8882; border-radius:16px;}
 .meta-ads-date-range label {display:grid; gap:6px; font-size:12px;}
 .meta-ads-date-range input {padding:10px 12px; background:transparent; color:inherit; border:1px solid #8883; border-radius:10px; color-scheme:dark;}
+.meta-ads-key-field {position:relative;min-width:0;width:100%;}
+.meta-ads-key-field input {display:block;box-sizing:border-box;width:100%;min-width:0;padding-right:52px;}
+.meta-ads-key-field .meta-ads-key-toggle {position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border:0;background:transparent;color:#d4d4d8;}
+.meta-ads-panel {color:#f4f4f5;}
+@media(max-width:480px) {
+ .meta-ads-overlay {padding-inline:12px;}
+ .meta-ads-panel > header {padding:16px;gap:12px;}
+ .meta-ads-panel > header h2 {font-size:18px;}
+ .meta-ads-panel > div {padding:16px 16px 48px;}
+ .meta-ads-panel input {font-size:16px;}
+ .meta-ads-panel form > button {margin:4px 8px 4px 0;}
+}
