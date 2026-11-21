@@ -7,15 +7,15 @@ use Illuminate\Http\Client\ConnectionException;
 
 class MetaAdsController extends Controller
 {
-    public static function fetch(string $path, array $query = [], ?array $settings = null): array
+    public static function fetch(string $path, array $query = [], ?array $settings = null, int $timeout = 8, int $attempts = 2): array
     {
         $settings ??= MetaAdsSettingsController::settings();
-        for ($attempt = 0; $attempt < 2; $attempt++) {
+        for ($attempt = 0; $attempt < $attempts; $attempt++) {
             try {
-                $http = Http::acceptJson()->timeout(20)->withoutRedirecting();
+                $http = Http::acceptJson()->connectTimeout(3)->timeout($timeout)->withoutRedirecting();
                 if ($path !== '/api/health') $http = $http->withHeaders(['x-api-key' => $settings['api_key']]);
                 $response = $http->get($settings['base_url'].$path, $query);
-                if ($response->serverError() && $attempt === 0) { usleep(2000000); continue; }
+                if ($response->serverError() && $attempt + 1 < $attempts) { usleep(200000); continue; }
                 $message = match ($response->status()) {
                     401 => 'API key is wrong. Check Meta Ads API Settings.',
                     424 => 'Data not available yet',
@@ -26,7 +26,7 @@ class MetaAdsController extends Controller
                 abort_unless(is_array($data), 502, 'Meta Ads API returned invalid JSON.');
                 return $data;
             } catch (ConnectionException $error) {
-                if ($attempt === 0) { usleep(2000000); continue; }
+                if ($attempt + 1 < $attempts) { usleep(200000); continue; }
                 abort(502, 'Meta Ads API network request failed or timed out.');
             }
         }
@@ -148,7 +148,7 @@ class MetaAdsController extends Controller
         if (collect($data['campaigns'] ?? [])->contains(fn ($campaign) => empty($campaign['budget']))) {
             try {
                 $budgetKey = 'meta-budget:'.hash('sha256', json_encode($settings));
-                $saved = Cache::remember($budgetKey, 600, fn () => self::fetch('/api/snapshot', ['limit' => 1000, 'include_daily' => 0]));
+                $saved = Cache::remember($budgetKey, 600, fn () => self::fetch('/api/snapshot', ['limit' => 1000, 'include_daily' => 0], null, 3, 1));
                 $budgets = collect($saved['campaigns'] ?? [])->keyBy('id');
                 foreach ($data['campaigns'] as &$campaign) {
                     $savedCampaign = $budgets[$campaign['id'] ?? ''] ?? null;
