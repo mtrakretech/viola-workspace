@@ -101,7 +101,7 @@ class MetaAdsController extends Controller
         $campaign = collect($data['campaigns'])->firstWhere('id', $request->input('campaign_id'));
         abort_unless($campaign, 404, 'Campaign not available for your Pages and date range.');
         $key = 'meta-report:'.hash('sha256', json_encode([MetaAdsSettingsController::settings(), $request->only(['since', 'until'])]));
-        $snapshot = Cache::remember($key, 60, fn () => self::fetch('/api/snapshot', ['from' => $request->input('since'), 'to' => $request->input('until'), 'include_daily' => 1]));
+        $snapshot = Cache::remember($key, 600, fn () => self::fetch('/api/snapshot', ['from' => $request->input('since'), 'to' => $request->input('until'), 'include_daily' => 1]));
         $saved = collect($snapshot['campaigns'] ?? [])->firstWhere('id', $campaign['id']);
         return response()->json(['campaign' => $campaign, 'daily' => $saved['daily'] ?? [], 'fetched_at' => $data['fetched_at'], 'stale' => $data['stale'], 'since' => $data['since'], 'until' => $data['until']])->header('Cache-Control', 'no-store');
     }
@@ -125,11 +125,14 @@ class MetaAdsController extends Controller
             $query['page_id'] = implode(',', $ids);
         }
         $settings = MetaAdsSettingsController::settings();
+        $manualRefresh = isset($query['fresh']);
+        unset($query['fresh']);
         $key = 'meta-ads:'.hash('sha256', json_encode([$user->id, $query, $ids, $settings]));
-        if (isset($query['fresh'])) {
-            $data = self::fetch('/api/campaigns', $query);
+        if ($manualRefresh) {
+            $data = self::fetch('/api/campaigns', $query + ['fresh' => 1]);
+            Cache::put($key, $data, 600);
         } else {
-            $data = Cache::remember($key, 60, fn () => self::fetch('/api/campaigns', $query));
+            $data = Cache::remember($key, 600, fn () => self::fetch('/api/campaigns', $query));
         }
         if (!$user->isSuperAdmin()) {
             foreach ($data['campaigns'] ?? [] as $campaign) {

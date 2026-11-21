@@ -19,7 +19,8 @@ if (str_contains($cookie, "\r") || str_contains($cookie, "\n")) { http_response_
 $context = stream_context_create(['http' => ['header' => "Accept: application/json\r\nCookie: $cookie\r\n", 'timeout' => 3, 'follow_location' => 0]]);
 $body = @file_get_contents($sessionUrl, false, $context);
 $session = $body === false ? null : json_decode($body, true);
-if (empty($session['user']['id'])) { http_response_code(401); exit('Workspace sign-in required.'); }
+if ($body === false) { header('Content-Type: application/json'); http_response_code(503); echo json_encode(['error' => 'Workspace authentication temporarily unavailable. Retry saving.']); exit; }
+if (empty($session['user']['id'])) { header('Content-Type: application/json'); http_response_code(401); echo json_encode(['error' => 'Sign in again before saving.']); exit; }
 $isAdmin = ($session['user']['accountType'] ?? null) === 'super-admin';
 if (!$isAdmin && !in_array('workspace-reports-view', $session['user']['permissions'] ?? [], true)) {
     header('Cache-Control: private, no-store');

@@ -114,7 +114,7 @@ Route::middleware('auth')->group(function () {
                     'author_image' => $image,
                 ];
             });
-        return response()->json(['items' => $items, 'has_submitted' => \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->exists()])->header('Cache-Control', 'no-store');
+        return response()->json(['items' => $items, 'own_rating' => \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->latest('id')->first(['rating', 'message']), 'has_submitted' => \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->exists()])->header('Cache-Control', 'no-store');
     });
     Route::post('/workspace/feedback', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
@@ -123,7 +123,11 @@ Route::middleware('auth')->group(function () {
         \Illuminate\Support\Facades\DB::transaction(function () use ($request, $data) {
             // Lock the account so concurrent submissions cannot both pass the existence check.
             \Illuminate\Support\Facades\DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first();
-            abort_if(\Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->exists(), 409, 'You have already submitted your rating. Each user can rate once.');
+            $existing = \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->latest('id')->first();
+            if ($existing) {
+                \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('id', $existing->id)->update(['rating' => $data['rating'], 'message' => trim($data['message']), 'updated_at' => now()]);
+                return;
+            }
             \Illuminate\Support\Facades\DB::table('workspace_feedback')->insert(['user_id' => $request->user()->id, 'rating' => $data['rating'], 'message' => trim($data['message']), 'share_publicly' => $data['share_publicly'], 'created_at' => now(), 'updated_at' => now()]);
         });
         return response()->json(['ok' => true], 201);

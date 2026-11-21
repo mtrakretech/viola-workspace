@@ -16,10 +16,10 @@ class WorkspaceFeedbackTest extends TestCase
         $this->actingAs($user)->getJson('/workspace/feedback')->assertJsonPath('has_submitted', false);
         $this->postJson('/workspace/feedback', array_merge($data, ['rating' => 6]))->assertUnprocessable();
         $this->postJson('/workspace/feedback', $data)->assertCreated();
-        $this->postJson('/workspace/feedback', array_merge($data, ['rating' => 1]))->assertStatus(409);
-        $this->getJson('/workspace/feedback')->assertJsonPath('has_submitted', true)->assertJsonCount(0, 'items');
+        $this->postJson('/workspace/feedback', array_merge($data, ['rating' => 1]))->assertCreated();
+        $this->getJson('/workspace/feedback')->assertJsonPath('has_submitted', true)->assertJsonPath('own_rating.rating', 1)->assertJsonPath('own_rating.message', 'Useful workspace')->assertJsonCount(0, 'items');
         $this->assertDatabaseCount('workspace_feedback', 1);
-        $this->assertDatabaseHas('workspace_feedback', ['user_id' => $user->id, 'rating' => 4]);
+        $this->assertDatabaseHas('workspace_feedback', ['user_id' => $user->id, 'rating' => 1]);
         $other = User::factory()->create(['is_active' => true]);
         $this->actingAs($other)->postJson('/workspace/feedback', $data)->assertCreated();
         $this->assertDatabaseCount('workspace_feedback', 2);
