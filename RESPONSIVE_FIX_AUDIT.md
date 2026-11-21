@@ -17,4 +17,6 @@ Automated checks: TypeScript; nine Laravel cache/authorization/rating tests (62 
 
 Budget limitation: upstream live campaigns omit some budgets. Saved snapshot budgets are labeled. Aggregate budget/remaining estimate is Unavailable when any listed campaign lacks a budget. Campaign names are not treated as financial data.
 
-Remaining verification: remaining tool screens across representative breakpoints; sustained authentication reliability beyond a single concurrent image-load test. Do not treat this audit as proof that every device or external service is fault-free.
+After limiting media to two gateway connections, fresh Smart City loaded 9/9 previews (zero fallbacks), followed by Wellbeing 8/8 in the same browser session. Neither load produced a save-failure banner. Root HTTP 200 in 0.24s; report JavaScript HTTP 200 in 0.65s (single samples, not load-test guarantees).
+
+Remaining verification: remaining tool screens across representative breakpoints; longer-running authentication reliability. Do not treat this audit as proof that every device or external service is fault-free.
