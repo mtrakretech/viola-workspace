@@ -20,7 +20,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           title.style.cssText = 'margin:0;font-size:20px;font-weight:700;';
           heading.append(back, title); doc.body.prepend(heading);
           const style = doc.createElement('style');
-          style.textContent = '@media screen{html{background:linear-gradient(145deg,#151515,#080808 48%,#000) fixed!important;color-scheme:dark}body,#app,#app .main-content{background:transparent!important}body{padding-top:0!important}#app > .main-content > div:first-child{padding-top:0!important}}@media(max-width:480px){.workspace-inline-tool-header{padding:88px 14px 16px!important}}@media print{.workspace-inline-tool-header{display:none!important}}';
+          style.textContent = '@media screen{html{background:linear-gradient(145deg,#151515,#080808 48%,#000) fixed!important;color-scheme:dark}body,#app,#app .main-content,.workspace-embedded-layout,.workspace-embedded-layout > .main-content > main.page-content{background:transparent!important}.workspace-embedded-layout > .main-content > main.page-content{padding-top:0!important}body{padding-top:0!important}#app > .main-content > div:first-child{padding-top:0!important}}@media(max-width:480px){.workspace-inline-tool-header{padding:88px 14px 16px!important}}@media print{.workspace-inline-tool-header{display:none!important}}';
           doc.head.append(style);
           cleanup.current = () => { heading.remove(); style.remove(); };
           props.onLoad?.(event);
