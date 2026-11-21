@@ -181,7 +181,8 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
           ? publicOrigin + value : safeUrl(value);
         if (seo.title) {
           page = page.replace(/<title>[^<]*<[/]title>/i, () => '<title>'+escape(seo.title)+'</title>');
-          page = page.replace(/<meta (?:name="description"|property="og:(?:title|description)")[^>]*>/g, '');
+          page = page.replace(/<meta property="og:title"[^>]*>/g, '');
+          if (seo.description) page = page.replace(/<meta (?:name="description"|property="og:description")[^>]*>/g, '');
           if (assetUrl(seo.favicon)) page = page.replace(/<link rel="icon"[^>]*>/g, '');
         }
         const canonical = safeUrl(seo.canonical) || publicOrigin + '/';
@@ -195,6 +196,7 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
           meta('property','og:description',seo.description),
           meta('property','og:url',canonical),
           meta('property','og:image',image),
+          meta('property','og:image:secure_url',image),
           meta('property','og:image:alt',image && seo.image_alt),
           meta('name','twitter:card',image ? 'summary_large_image' : 'summary'),
           meta('name','twitter:title',seo.title),
