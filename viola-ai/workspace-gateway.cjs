@@ -2,6 +2,8 @@
 
 const { request: httpsRequest, Agent } = require('node:https');
 const upstreamAgent = new Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 2 });
+// Report/media requests authenticate through this gateway; never queue their auth behind themselves.
+const authenticationAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
 const { createReadStream } = require('node:fs');
 const { stat } = require('node:fs/promises');
 const path = require('node:path');
@@ -38,7 +40,8 @@ function relay(req, res, backend, route, publicOrigin, secret) {
     res.writeHead(502, { 'content-type':'text/plain', 'cache-control':'no-store' });
     res.end('Workspace service unavailable');
   };
-  const upstream = httpsRequest(backend, { path: route, method: req.method, headers: outbound, agent: upstreamAgent, timeout: 25_000 }, reply => {
+  const authentication = /^\/clients-calendar\/workspace\/(?:session|report-clients)(?:[?]|$)/.test(route);
+  const upstream = httpsRequest(backend, { path: route, method: req.method, headers: outbound, agent: authentication ? authenticationAgent : upstreamAgent, timeout: 25_000 }, reply => {
     const response = headers(reply.headers);
     // Never send a staff browser directly to a private backend on an upstream redirect.
     if (typeof response.location === 'string' && response.location.startsWith(backend + '/')) {
