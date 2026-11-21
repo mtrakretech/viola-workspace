@@ -37,7 +37,13 @@ export function MetaAdsDashboard({admin, onClose}: {admin: boolean; onClose: () 
   const [order, setOrder] = useState('desc');
   const [refresh, setRefresh] = useState(0);
   const [cacheTick, setCacheTick] = useState(0);
-  useEffect(() => { const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setCacheTick(value => value + 1); }, 600000); return () => window.clearInterval(timer); }, []);
+  useEffect(() => {
+    let lastCheck = Date.now();
+    const check = () => { if (document.visibilityState === 'visible' && Date.now() - lastCheck >= 600000) { lastCheck = Date.now(); setCacheTick(value => value + 1); } };
+    const timer = window.setInterval(check, 600000);
+    document.addEventListener('visibilitychange', check);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', check); };
+  }, []);
   const consumedRefresh = useRef(0);
   const displayedQuery = useRef('');
   const [data, setData] = useState<CampaignData | null>(null);

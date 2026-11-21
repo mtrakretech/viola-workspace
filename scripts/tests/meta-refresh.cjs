@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync('src/components/viola/MetaAdsDashboard.tsx','utf8');
+const start=source.indexOf('    let lastCheck = Date.now();');
+const end=source.indexOf('  }, []);',start);
+let now=0,ticks=0,interval,listener,removed=false;
+const document={visibilityState:'visible',addEventListener:(_,fn)=>listener=fn,removeEventListener:()=>removed=true};
+const window={setInterval:fn=>(interval=fn,1),clearInterval:()=>{}};
+const cleanup=vm.runInNewContext('(function(){'+source.slice(start,end)+'})()', {Date:{now:()=>now},document,window,setCacheTick:fn=>ticks=fn(ticks)});
+now=599999;interval();assert.equal(ticks,0);
+now=600000;interval();assert.equal(ticks,1);
+document.visibilityState='hidden';now=1200000;interval();assert.equal(ticks,1);
+document.visibilityState='visible';listener();assert.equal(ticks,2);
+listener();assert.equal(ticks,2);cleanup();assert.equal(removed,true);
+console.log('meta-refresh: 6 checks passed');
