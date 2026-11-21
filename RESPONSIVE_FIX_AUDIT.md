@@ -1,0 +1,18 @@
+# Responsive/report release audit
+
+Production: https://workspace.violakrd.com/
+
+Verified November 21, 2026 using the authenticated browser:
+
+- Monthly Report: loads; eight selected-client previews loaded; no save-failure banner after gateway connection-pool fix. Retry saving previously recovered a transport failure without a new provider fetch.
+- Client Assets, 320px: no page overflow; Back hides when scrolling, returns at top.
+- Logo Brief, 320px: inner document width equals scroll width (314px).
+- Social Brief, 320px and 768px: inner document has no horizontal overflow; no broken images or captured console errors.
+- Live Sponsor: inline section; campaign report loads at 390px and 768px without page overflow. Sort menu at 320px occupies x=68–308, within viewport.
+- Feedback, 390px: saved rating/comment restored; existing-rating editor uses Edit your rating / Save rating; add-rating absent from rated feed. No public feedback submitted in browser tests.
+
+Automated checks: TypeScript; nine Laravel cache/authorization/rating tests (62 assertions); 61 report security checks; gateway auth pool, header scroll, campaign/report refresh, preview reuse, save error/retry checks pass.
+
+Budget limitation: upstream live campaigns omit some budgets. Saved snapshot budgets are labeled. Aggregate budget/remaining estimate is Unavailable when any listed campaign lacks a budget. Campaign names are not treated as financial data.
+
+Remaining verification: remaining tool screens across representative breakpoints; sustained authentication reliability beyond a single concurrent image-load test. Do not treat this audit as proof that every device or external service is fault-free.
