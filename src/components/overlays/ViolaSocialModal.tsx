@@ -1,3 +1,4 @@
+import { ToolHeader } from '../common/ToolHeader';
 import React from 'react';
 import { X, Sparkles, Globe, ExternalLink, Instagram, Twitter, Youtube, Linkedin, MapPin } from 'lucide-react';
 
@@ -48,26 +49,7 @@ export const ViolaSocialModal: React.FC<ViolaSocialModalProps> = ({ onClose }) =
         <div className="absolute -top-16 -right-16 w-48 h-48 bg-amber-500/10 dark:bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-[var(--workspace-primary,#f4e8be)]/10 dark:bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
 
-        {/* Header */}
-        <div className="flex items-center justify-between relative z-10">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-gradient-to-tr from-[var(--workspace-primary,#f4e8be)] to-amber-500 text-zinc-950 shadow-md font-bold">
-              <Sparkles size={18} />
-            </div>
-            <div>
-              <h3 className="font-display font-black text-lg text-zinc-900 dark:text-white" data-ui-copy="copy-242973982f3d">Viola Social Network</h3>
-              <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-7c8bcbccc8d4">Verified official channels</p>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
+        <ToolHeader title="Viola Social Network" onBack={onClose} />
         {/* Studio Location */}
         <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center gap-3 relative z-10">
           <div className="p-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--workspace-primary,#f4e8be)]/20 text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]">

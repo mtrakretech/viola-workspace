@@ -1,3 +1,4 @@
+import { ToolBackButton } from '../common/ToolHeader';
 import { useEffect, useRef, useState } from 'react';
 import { Clapperboard, Globe, LayoutGrid, PenTool, X } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
@@ -24,7 +25,7 @@ export function PortfolioDialog({ onClose, canOpenClients }: { onClose: () => vo
   return <dialog ref={dialog} onClose={onClose} aria-labelledby="portfolio-title" className="workspace-portfolio-dialog">
     <header className="flex items-start justify-between gap-4 border-b border-white/10 p-5 sm:p-6">
       <div className="flex items-start gap-3"><span className="profile-action-icon"><LayoutGrid size={18} /></span><div><h2 id="portfolio-title" className="text-xl font-bold">Portfolio</h2><p className="mt-1 text-sm text-zinc-400">Creative work and client brands at Viola.</p></div></div>
-      <button type="button" autoFocus onClick={onClose} aria-label="Close portfolio" className="grid size-10 shrink-0 place-items-center rounded-full bg-white/5 hover:bg-white/10"><X size={20} /></button>
+      <ToolBackButton onClick={onClose} />
     </header>
     <div className="space-y-6 p-5 sm:p-6">
       <div className="grid gap-3 sm:grid-cols-3">{disciplines.map(({ title, description, icon: Icon }) => <article key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><Icon size={18} className="mb-3 text-[var(--workspace-primary)]" /><h3 className="text-sm font-semibold">{title}</h3><p className="mt-1 text-xs text-zinc-400">{description}</p></article>)}</div>

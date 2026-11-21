@@ -25,7 +25,7 @@
 
 .embedded-activity-layout > .sidebar, .embedded-activity-layout > .mobile-overlay, .embedded-activity-layout > .main-content > .topbar, .embedded-activity-layout > .main-content > .app-footer { display: none; }
 .embedded-activity-layout > .main-content, .embedded-activity-layout > .main-content.sidebar-collapsed { margin-left: 0; width: 100%; }
-.embedded-activity-layout > .main-content > .page-content { max-width: 1680px; padding: 24px 32px 110px; }
+.embedded-activity-layout > .main-content > .page-content { width: 100%; max-width: none; padding: 24px 32px 110px; }
 .embedded-activity-layout .activity-filter-intro { padding-left: 48px; }
 @media (max-width: 600px) { .embedded-activity-layout > .main-content > .page-content { padding: 24px 16px 110px; } }
 

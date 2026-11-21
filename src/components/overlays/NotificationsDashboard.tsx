@@ -1,3 +1,4 @@
+import { ToolHeader } from '../common/ToolHeader';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Bell, CheckCircle2, Clock3, Send, Users, UserRound, Building2, Volume2, X } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
@@ -93,7 +94,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
   };
 
   return <div className="calendar-notification-dashboard flex-1 min-h-0 overflow-y-auto px-[var(--workspace-gutter)] pt-24 pb-28 space-y-5">
-    <div className="flex justify-end"><button type="button" onClick={onExit} aria-label="Exit notifications" title="Exit notifications" className="grid size-10 place-items-center rounded-xl border border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10"><X size={20} /></button></div>
+    <ToolHeader title="Notifications" onBack={onExit} />
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       {[
         { label: 'Audience groups', value: '3', icon: Users, detail: 'Employees · clients · everyone' },

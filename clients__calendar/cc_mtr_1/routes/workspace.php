@@ -114,13 +114,18 @@ Route::middleware('auth')->group(function () {
                     'author_image' => $image,
                 ];
             });
-        return response()->json(['items' => $items])->header('Cache-Control', 'no-store');
+        return response()->json(['items' => $items, 'has_submitted' => \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->exists()])->header('Cache-Control', 'no-store');
     });
     Route::post('/workspace/feedback', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
         $data = $request->validate(['rating' => ['required', 'integer', 'min:1', 'max:5'], 'message' => ['nullable', 'string', 'max:2000'], 'share_publicly' => ['required', 'boolean']]);
         abort_if(trim($data['message'] ?? '') === '', 422, 'Please add feedback before submitting.');
-        \Illuminate\Support\Facades\DB::table('workspace_feedback')->insert(['user_id' => $request->user()->id, 'rating' => $data['rating'], 'message' => trim($data['message']), 'share_publicly' => $data['share_publicly'], 'created_at' => now(), 'updated_at' => now()]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $data) {
+            // Lock the account so concurrent submissions cannot both pass the existence check.
+            \Illuminate\Support\Facades\DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first();
+            abort_if(\Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->exists(), 409, 'You have already submitted your rating. Each user can rate once.');
+            \Illuminate\Support\Facades\DB::table('workspace_feedback')->insert(['user_id' => $request->user()->id, 'rating' => $data['rating'], 'message' => trim($data['message']), 'share_publicly' => $data['share_publicly'], 'created_at' => now(), 'updated_at' => now()]);
+        });
         return response()->json(['ok' => true], 201);
     })->middleware('throttle:10,1');
     Route::match(['get', 'post'], '/workspace/inspiration', \App\Http\Controllers\WorkspaceInspirationController::class);

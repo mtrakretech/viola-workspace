@@ -1,3 +1,4 @@
+import { ToolHeader } from './components/common/ToolHeader';
 import { WorkspaceFrame } from './components/common/WorkspaceFrame';
 import { ScopedMonthlyReports } from './components/viola/ScopedMonthlyReports';
 import { workspaceAccess, type WorkspaceAccount } from './lib/workspace-access';
@@ -432,11 +433,6 @@ export default function App() {
       <WorkspaceFrame title="Branding Presentation" src="/branding-presentation/" className="w-full flex-1 min-h-0 border-0 bg-[#080b0e]" data-ui-title="copy-c1fbc8c2c7e2" />
     </div>;
     if (activeTab === 'google-maps-review') return <div className="flex flex-col flex-1 min-h-0">
-      <header className="flex items-center gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-transparent">
-        <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to studio tools" className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10" data-ui-aria-label="copy-6a6589082770"><ArrowLeft size={20} /></button>
-        <h1 className="text-base font-bold" data-ui-copy="copy-c0628c0301ea">Review Google Maps</h1>
-        <a href="https://g.page/r/CcstW-vvSOsYEBM/review" target="_blank" rel="noopener noreferrer" className="ml-auto text-sm underline" data-ui-copy="copy-4cfb2d86e488">Open Google Reviews</a>
-      </header>
       <WorkspaceFrame title="Review Google Maps" src="/review-google-maps/index.html" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-613950e400,#f5eabe)]" data-ui-title="copy-2ebd1fd4617f" />
     </div>;
     if (activeTab === 'calendar') return <ClientsCalendarIntegration key={sectionResets.calendar} section={calendarView} />;
@@ -490,7 +486,6 @@ export default function App() {
     if (activeTab === 'activity-log' || activeTab === 'telegram-settings' || activeTab === 'users' || activeTab === 'roles' || activeTab === 'calendar-settings') {
       return (
         <div className="flex flex-col flex-1 min-h-0 h-full relative overflow-hidden">
-          <button type="button" onClick={() => setActiveTab('viola')} aria-label="Back to workspace" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white" data-ui-copy="copy-8dfc1b848ab2" data-ui-aria-label="copy-bb352c8bdc4b">←</button>
           <ClientsCalendarIntegration section={activeTab} />
         </div>
       );
@@ -499,13 +494,6 @@ export default function App() {
     if (activeTab === 'assets') {
       return (
         <div className="flex flex-col flex-1 min-h-0 h-full relative overflow-hidden">
-          <button type="button" onClick={event => {
-            const frame = event.currentTarget.parentElement?.querySelector('iframe')?.contentWindow;
-            const path = frame?.location.pathname;
-            if (frame && path && /^\/clients-calendar\/clients\/\d+/.test(path)) {
-              frame.location.assign(frame.location.search ? path : '/clients-calendar/clients');
-            } else setActiveTab('viola');
-          }} aria-label="Back" className="absolute top-4 left-4 z-10 rounded-xl bg-white/10 px-3 py-2 text-white" data-ui-copy="copy-8dfc1b848ab2">←</button>
           <ClientsCalendarIntegration section="clients" />
         </div>
       );
@@ -541,6 +529,7 @@ export default function App() {
 
       {/* Dynamic Viewport */}
       <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className={`flex-1 min-h-0 overflow-hidden relative flex flex-col ${isDark ? 'bg-[var(--ui-color-0345b83006,#0A0A0B)] text-zinc-100' : 'bg-[var(--ui-color-9a527891ad,#fafafa)] text-zinc-900'} transition-colors`}>
+        {['bio-link','monthly-report','branding-presentation','social-brief','logo-brief','google-maps-review','users','roles','activity-log','telegram-settings','calendar-settings','assets'].includes(activeTab) && <ToolHeader title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
           <ViolaAgencyView

@@ -2235,3 +2235,15 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
  }
  .weather-details .weather-city-glass {align-self:center;}
 }
+
+/* The parent tool header already clears the workspace capsule. */
+html[data-workspace-tool-header] .app-layout.workspace-embedded-layout > .main-content > main.page-content {padding-top:20px;}
+html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .management-page-header {margin-top:0;}
+.app-layout.workspace-embedded-layout > .main-content > main.page-content {width:100%;max-width:none;box-sizing:border-box;}
+@media(max-width:600px) {
+ .workspace-embedded-layout .users-approval-card {display:grid;grid-template-columns:8px minmax(0,1fr);gap:12px;padding:14px;}
+ .workspace-embedded-layout .users-approval-card > div {min-width:0;}
+ .workspace-embedded-layout .users-approval-card .btn {margin:0;grid-column:2;justify-self:start;}
+ .workspace-embedded-layout .users-approval-card .users-delete-button {grid-column:1;grid-row:2;width:36px;height:36px;min-width:36px;min-height:36px;}
+ .workspace-embedded-layout .users-approval-card .users-review-button {grid-row:2;justify-self:end;}
+}

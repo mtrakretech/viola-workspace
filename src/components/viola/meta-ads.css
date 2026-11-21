@@ -39,3 +39,5 @@
  .meta-ads-panel input {font-size:16px;}
  .meta-ads-panel form > button {margin:4px 8px 4px 0;}
 }
+.meta-ads-overlay {padding-top:calc(76px + env(safe-area-inset-top,0px));}
+.meta-ads-overlay > .meta-ads-panel {max-height:100%;}

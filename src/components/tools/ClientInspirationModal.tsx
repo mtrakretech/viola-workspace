@@ -1,3 +1,4 @@
+import { ToolBackButton } from '../common/ToolHeader';
 import React, { useState, useMemo } from 'react';
 import { 
   InspirationItem, 
@@ -211,23 +212,16 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
         {!selectedPlaylistId ? (
           <div className="inspiration-view flex-1 flex flex-col overflow-hidden w-full max-w-7xl mx-auto">
             {/* Minimal Top Header */}
-            <div className="flex items-center justify-between px-6 pt-6 pb-4">
+            <div className="flex items-center gap-3 px-6 pt-6 pb-4"><ToolBackButton onClick={onClose} />
               <div>
                 <h2 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-zinc-900 dark:text-white" data-ui-copy="copy-fbd527d2195f">
                   Inspirations
                 </h2>
               </div>
 
-              <div className="inspiration-header-actions">
+              <div className="inspiration-header-actions ml-auto">
               {onAddCategory && <button type="button" className="inspiration-icon-button" aria-label="Add category" aria-expanded={categoryFormOpen} onClick={() => setCategoryFormOpen(open => !open)}><Plus size={20} /></button>}
-              <button
-                onClick={onClose}
-                aria-label="Close inspirations"
-                className="inspiration-icon-button w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
-                title="Close" data-ui-title="copy-09631b3dcb28"
-              >
-                <X size={20} />
-              </button>
+
               </div>
             </div>
 

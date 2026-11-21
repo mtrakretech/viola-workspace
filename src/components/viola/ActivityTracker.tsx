@@ -1,3 +1,4 @@
+import { ToolBackButton } from '../common/ToolHeader';
 import { useEffect, useRef, useState } from 'react';
 import { Activity, RefreshCw, X } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
@@ -55,7 +56,7 @@ export function ActivityTracker({ onClose }: { onClose: () => void }) {
     <header className="activity-tracker-head">
       <div className="activity-tracker-title-icon"><Activity size={19} aria-hidden="true" /></div>
       <div className="activity-tracker-heading"><h2 id="activity-tracker-title">Activity Tracker</h2><p>Active time in Viola Workspace · visible and recent activity</p></div>
-      <button type="button" className="activity-tracker-close" onClick={onClose} aria-label="Close Activity Tracker"><X size={18} /></button>
+      <ToolBackButton onClick={onClose} />
     </header>
     <div className="activity-tracker-toolbar">
       <div className="activity-tracker-tabs" role="tablist" aria-label="Activity period">

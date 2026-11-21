@@ -1,3 +1,4 @@
+import { ToolHeader, ToolBackButton } from '../common/ToolHeader';
 import { MetaAdsDashboard } from './MetaAdsDashboard';
 import { FeedbackRating } from './FeedbackRating';
 import CardStack from '../animata/card/card-stack';
@@ -21,7 +22,6 @@ import {
   Phone, 
   ChevronRight, 
   Check,
-  X, 
   Send,
   Lightbulb,
   HardDrive,
@@ -194,7 +194,7 @@ function OverTaskModal({ onClose }: { onClose: () => void }) {
   const field = 'w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#1d1d1d] px-3 py-2.5 text-sm text-zinc-950 dark:text-white outline-none focus-visible:border-[var(--workspace-primary,#f4e8be)]';
   return <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
     <form role="dialog" aria-modal="true" aria-labelledby="over-task-title" onSubmit={submit} onClick={e => e.stopPropagation()} className="over-task-dialog">
-      <div className="over-task-header"><h3 id="over-task-title" className="flex items-center gap-2.5 text-lg font-bold text-zinc-950 dark:text-white font-display"><CalendarPlus size={20} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />Over Task</h3><button type="button" aria-label="Close" onClick={onClose} className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500"><X size={16} /></button></div>
+      <div className="over-task-header"><h3 id="over-task-title" className="flex items-center gap-2.5 text-lg font-bold text-zinc-950 dark:text-white font-display"><CalendarPlus size={20} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />Over Task</h3><ToolBackButton onClick={onClose} /></div>
       <p className="over-task-description">Log extra work for a client or someone else.</p><label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Name (if not a client)<input type="text" maxLength={255} value={externalName} onChange={e => { setExternalName(e.target.value); if (e.target.value) setClientId(''); }} placeholder="Enter a name" className={field} /></label><div className="over-task-client-picker"><span id="over-task-client-label">Or select a client</span><details ref={clientPicker}><summary aria-labelledby="over-task-client-label over-task-client-value"><span id="over-task-client-value" className="over-task-client-row">{clients.find(client => client.id === clientId)?.logo && <img src={clients.find(client => client.id === clientId)?.logo || ''} alt="" />}<span>{clients.find(client => client.id === clientId)?.name || 'Select client'}</span></span></summary><div className="over-task-client-list" role="group" aria-labelledby="over-task-client-label">{clients.map(client => <label key={client.id} className="over-task-client-row"><input type="radio" name="over-task-client" value={client.id} checked={clientId === client.id} onChange={() => { setClientId(client.id); setExternalName(''); if (clientPicker.current) clientPicker.current.open = false; }} />{client.logo ? <img src={client.logo} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} /> : <span className="over-task-client-placeholder" aria-hidden="true">{client.name.charAt(0)}</span>}<span>{client.name}</span></label>)}</div></details></div>
       <div className="over-task-details">
       <fieldset className="space-y-1.5"><legend className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Type</legend><div className="over-task-types">{(['post', 'reel'] as const).map(option => <button key={option} type="button" aria-pressed={kind === option} onClick={() => setKind(option)} className={'rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize ' + (kind === option ? 'border-transparent bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300')}>{option}</button>)}</div></fieldset>
@@ -303,6 +303,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackBusy, setFeedbackBusy] = useState(false);
   const [feedbackSent, setFeedbackSent] = useState(false);
+  const [hasRated, setHasRated] = useState(true);
 
   // Packages billing toggle (monthly vs annual)
   const [isAnnual, setIsAnnual] = useState(false);
@@ -450,12 +451,13 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   const handleSendFeedback = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (feedbackBusy || feedbackSent || !feedbackText.trim()) return;
+    if (feedbackBusy || feedbackSent || hasRated || !feedbackText.trim()) return;
     setFeedbackBusy(true);
     setFeedbackError('');
     try {
       await workspaceRequest('feedback', { rating, message: feedbackText.trim(), share_publicly: true });
       setFeedbackSent(true);
+      setHasRated(true);
       setFeedbackText('');
       await openFeedbackFeed();
     } catch (error) {
@@ -467,7 +469,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   const openFeedbackFeed = async () => {
     setFeedbackError('');
-    try { const data = await workspaceRequest('feedback'); setPublicFeedback(data.items || []); setFeedbackFeed(true); }
+    try { const data = await workspaceRequest('feedback'); setPublicFeedback(data.items || []); setHasRated(data.has_submitted !== false); setFeedbackFeed(true); }
     catch (error) { setFeedbackError(error instanceof Error ? error.message : 'Could not load feedback.'); }
   };
 
@@ -511,9 +513,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{selectedStudioTool.description}</p>
                 </div>
               </div>
-              <button type="button" onClick={closeStudioTool} aria-label="Close tool" className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-300 shrink-0" data-ui-aria-label="copy-8ce1e48c6106">
-                <X size={17} />
-              </button>
+              <ToolBackButton onClick={closeStudioTool} />
             </header>
 
             {toolSaved ? (
@@ -595,12 +595,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 </div>
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-54ba1755170a">Services</h3>
               </div>
-              <button
-                onClick={() => setActiveModal(null)}
-                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
-              >
-                <X size={16} />
-              </button>
+              <ToolBackButton onClick={() => setActiveModal(null)} />
             </div>
 
             {/* Content list */}
@@ -651,7 +646,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {newSection === 'Live Sponsor' && <MetaAdsDashboard admin={Boolean(admin)} onClose={() => setNewSection('')} />}
       {newSection && newSection !== 'Live Sponsor' && <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setNewSection('')}>
         <div role="dialog" aria-modal="true" aria-labelledby="new-section-title" className="over-task-dialog" onClick={e => e.stopPropagation()}>
-          <div className="over-task-header"><h3 id="new-section-title" className="text-lg font-bold">{newSection}</h3><button type="button" aria-label="Close" onClick={() => setNewSection('')} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><X size={16} /></button></div>
+          <div className="over-task-header"><h3 id="new-section-title" className="text-lg font-bold">{newSection}</h3><ToolBackButton onClick={() => setNewSection('')} /></div>
           <p className="text-sm text-zinc-400">This section has not been configured yet.</p>
         </div>
       </div>}
@@ -669,12 +664,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 </div>
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-15b15bda6041">Packages</h3>
               </div>
-              <button
-                onClick={() => setActiveModal(null)}
-                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
-              >
-                <X size={16} />
-              </button>
+              <ToolBackButton onClick={() => setActiveModal(null)} />
             </div>
 
             {/* Annual toggle */}
@@ -802,23 +792,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {activeModal === 'feedback' && (
         <div onClick={event => { if (event.target === event.currentTarget && !feedbackFeed) setActiveModal(null); }} className={`calendar-tool-overlay feedback-page-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in ${feedbackFeed ? 'is-community' : 'is-compose'}`}>
           <div className={`feedback-page-shell bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3 ${feedbackFeed ? 'is-community' : 'is-compose'}`}>
-            {!feedbackFeed && <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display">{feedbackFeed ? 'Community feedback' : 'Feedback'}</h3>
-              </div>
-              <div className="flex items-center gap-2">
-                {feedbackFeed && <button type="button" aria-label="Add feedback" title="Add feedback" className="feedback-add-compact flex h-9 w-9 items-center justify-center rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 shadow-md transition-transform hover:scale-105" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={17} /></button>}
-                <button
-                  aria-label="Close feedback"
-                  onClick={() => setActiveModal(null)}
-                  className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            </div>}
+            {!feedbackFeed && <ToolHeader title="Share your rating" onBack={() => setFeedbackFeed(true)} />}
 
-            {feedbackFeed ? <div className="feedback-page-content min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">{feedbackError && <p role="alert" className="mb-4 text-sm text-rose-400">{feedbackError}</p>}{!publicFeedback.length && !feedbackError && <p className="py-12 text-center text-sm text-zinc-400">No shared feedback yet. Be the first to share your experience.</p>}<button type="button" aria-label="Close feedback" onClick={() => setActiveModal(null)} className="feedback-page-close"><X size={19} /></button>{feedbackStackItems.length > 1 && <section className="feedback-spotlight" aria-label="Featured feedback"><CardStack items={feedbackStackItems} depth={3}><CardStack.Viewport className="feedback-stack-viewport"><CardStack.List<typeof feedbackStackItems[number]>>{(item,index,layer) => <CardStack.Card key={item.id} layer={layer} stackIndex={index} className="feedback-stack-card"><header className="flex items-center gap-3 mb-4"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : item.author_name.slice(0,1)}</div><div><p className="font-semibold">{item.author_name}</p><small>{item.author_type === 'client' ? 'Client' : 'Workspace member'}</small></div></header><div className="flex gap-1 mb-3" style={{color:'var(--workspace-primary,#f4e8be)'}}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={15} fill="currentColor" />)}</div><p className="text-sm leading-relaxed">{item.message}</p>{index === 0 && <CardStack.Trigger aria-label="Show next feedback" className="feedback-stack-next">Next feedback <ChevronRight size={16} /></CardStack.Trigger>}</CardStack.Card>}</CardStack.List></CardStack.Viewport></CardStack></section>}<div className="feedback-section-heading feedback-all-heading"><span>Community feedback</span><div className="flex items-center gap-3"><button type="button" aria-label="Add feedback" title="Add feedback" className="feedback-add-compact flex h-9 w-9 items-center justify-center rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 shadow-md transition-transform hover:scale-105" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={17} /></button></div></div><div className="feedback-community-grid">{publicFeedback.map((item,index) => <article key={index} className="feedback-community-card rounded-2xl border border-white/10 bg-white/[.03] p-5 animate-in fade-in slide-in-from-bottom-2"><header className="mb-4 flex items-center gap-3"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : <span>{item.author_name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span>}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-zinc-100">{item.author_name}</p><p className="text-[10px] text-zinc-500">{item.author_type === 'client' ? 'Client' : 'Workspace member'}</p></div><time className="shrink-0 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></header><div className="mb-3 flex gap-1 text-amber-300" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">{item.message}</p></article>)}</div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">
+            {feedbackFeed ? <div className="feedback-page-content min-h-0 flex-1 overflow-y-auto p-5 sm:p-8"><ToolHeader title="Community feedback" onBack={() => setActiveModal(null)} />{hasRated && <p role="status" className="feedback-rated-note">Thank you. Your rating has already been submitted.</p>}{feedbackError && <p role="alert" className="mb-4 text-sm text-rose-400">{feedbackError}</p>}{!publicFeedback.length && !feedbackError && <p className="py-12 text-center text-sm text-zinc-400">No shared feedback yet. Be the first to share your experience.</p>}{feedbackStackItems.length > 1 && <section className="feedback-spotlight" aria-label="Featured feedback"><CardStack items={feedbackStackItems} depth={3}><CardStack.Viewport className="feedback-stack-viewport"><CardStack.List<typeof feedbackStackItems[number]>>{(item,index,layer) => <CardStack.Card key={item.id} layer={layer} stackIndex={index} className="feedback-stack-card"><header className="flex items-center gap-3 mb-4"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : item.author_name.slice(0,1)}</div><div><p className="font-semibold">{item.author_name}</p><small>{item.author_type === 'client' ? 'Client' : 'Workspace member'}</small></div></header><div className="flex gap-1 mb-3" style={{color:'var(--workspace-primary,#f4e8be)'}}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={15} fill="currentColor" />)}</div><p className="text-sm leading-relaxed">{item.message}</p>{index === 0 && <CardStack.Trigger aria-label="Show next feedback" className="feedback-stack-next">Next feedback <ChevronRight size={16} /></CardStack.Trigger>}</CardStack.Card>}</CardStack.List></CardStack.Viewport></CardStack></section>}<div className="feedback-section-heading feedback-all-heading"><span>Community feedback</span><div className="flex items-center gap-3"><button type="button" disabled={hasRated} aria-label={hasRated ? "Rating already submitted" : "Add feedback"} title={hasRated ? "You have already rated" : "Add feedback"} className="feedback-add-compact flex h-9 w-9 items-center justify-center rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 shadow-md transition-transform hover:scale-105" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={17} /></button></div></div><div className="feedback-community-grid">{publicFeedback.map((item,index) => <article key={index} className="feedback-community-card rounded-2xl border border-white/10 bg-white/[.03] p-5 animate-in fade-in slide-in-from-bottom-2"><header className="mb-4 flex items-center gap-3"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : <span>{item.author_name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span>}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-zinc-100">{item.author_name}</p><p className="text-[10px] text-zinc-500">{item.author_type === 'client' ? 'Client' : 'Workspace member'}</p></div><time className="shrink-0 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></header><div className="mb-3 flex gap-1 text-amber-300" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">{item.message}</p></article>)}</div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">
               <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center max-w-xs mx-auto" data-ui-copy="copy-9d4402cf38bb">
                 Your continuous feedback fuels our pursuit of perfection. How would you rate your agency interface today?
               </p>
@@ -844,7 +820,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
               {feedbackError && <p role="alert" className="text-xs text-rose-400">{feedbackError}</p>}{feedbackSent && <p role="status" className="text-xs text-emerald-400">Feedback submitted.</p>}
               <button
                 type="submit"
-                disabled={feedbackSent || feedbackBusy || !feedbackText.trim()}
+                disabled={hasRated || feedbackSent || feedbackBusy || !feedbackText.trim()}
                 className="w-full py-3 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
               >
                 <span>{feedbackBusy ? "Submitting…" : feedbackSent ? <span data-ui-copy="copy-379b4cdea87d">{"Submitted! Thank You"}</span> : <span>Share Feedback</span>}</span>
@@ -866,13 +842,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 </div>
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-c51dc702dee3">Jobs</h3>
               </div>
-              <button
-                aria-label="Close jobs"
-                onClick={() => setActiveModal(null)}
-                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
-              >
-                <X size={16} />
-              </button>
+              <ToolBackButton onClick={() => setActiveModal(null)} />
             </div>
 
             <div className="p-4 overflow-y-auto space-y-4">
@@ -934,13 +904,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 </div>
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-e9f8f868762b">Team</h3>
               </div>
-              <button
-                aria-label="Close team"
-                onClick={() => setActiveModal(null)}
-                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
-              >
-                <X size={16} />
-              </button>
+              <ToolBackButton onClick={() => setActiveModal(null)} />
             </div>
 
             <div className="p-4 overflow-y-auto space-y-3">
@@ -967,13 +931,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 </div>
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-75c3c6395bc9">Contact Us</h3>
               </div>
-              <button
-                aria-label="Close contact"
-                onClick={() => setActiveModal(null)}
-                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors"
-              >
-                <X size={16} />
-              </button>
+              <ToolBackButton onClick={() => setActiveModal(null)} />
             </div>
 
             <form onSubmit={handleSendContact} className="p-5 space-y-4 overflow-y-auto">
