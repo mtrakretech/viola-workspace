@@ -145,7 +145,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         type="button"
         aria-label="Close search"
         onClick={close}
-        className="absolute inset-0 bg-black/20 backdrop-blur-[2px]" data-ui-aria-label="copy-f5f588d83485"
+        className="workspace-overlay-backdrop absolute inset-0" data-ui-aria-label="copy-f5f588d83485"
       />
       <div data-motion-panel className="relative z-10 w-full max-w-[min(92vw,520px)] animate-in fade-in zoom-in-[0.98] duration-200 text-white">
         <div className="relative flex h-12 items-center gap-3 rounded-full border border-white/15 bg-zinc-950/55 px-4 shadow-[0_12px_36px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-150">

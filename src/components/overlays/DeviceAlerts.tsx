@@ -1,4 +1,4 @@
-import { BellRing, ShieldCheck } from 'lucide-react';
+import { BellRing, BellOff, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
@@ -141,16 +141,9 @@ export function useDeviceAlerts(userId: number | undefined) {
   return { ios, needsInstall, secure, supported, httpsAddress, publicKey, registration: loadedUser === userId ? registration : undefined, permission, enabled: loadedUser === userId && enabled, optedOut, busy, message, change };
 }
 
-export function DeviceAlerts({ device }: { device: ReturnType<typeof useDeviceAlerts> }) {
+export function DeviceAlerts({ device, compact = false }: { device: ReturnType<typeof useDeviceAlerts>; compact?: boolean }) {
   const { ios, needsInstall, secure, supported, httpsAddress, publicKey, registration, permission, enabled, busy, message, change } = device;
-  return <section aria-label="Device alerts" className="rounded-2xl border border-white/10 bg-white/[.04] p-4 space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-3"><span className="profile-action-icon"><BellRing size={18} aria-hidden="true" /></span><div><h4 className="text-sm font-semibold">Device alerts</h4><p className="mt-0.5 text-xs text-zinc-400">Get alerts when the workspace is closed.</p></div></div>
-      {supported && !needsInstall && registration && publicKey && (enabled
-        ? <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void change('test')} className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50">Send test alert</button><button type="button" disabled={busy} onClick={() => void change('disable')} className="px-2 py-1.5 text-xs underline disabled:opacity-50">Turn off</button></div>
-        : <button type="button" disabled={busy} onClick={() => void change('enable')} className="rounded-lg bg-[var(--workspace-primary,#f4e8be)] px-2.5 py-1.5 text-xs font-bold text-zinc-950 disabled:opacity-50">Enable device alerts</button>)}
-    </div>
-    {!secure ? <div className="space-y-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+  const status = !secure ? <div className="space-y-2 text-[11px] text-zinc-500 dark:text-zinc-400">
         <p className="flex items-start gap-2"><ShieldCheck size={15} className="shrink-0" aria-hidden="true" /> Lock-screen alerts require trusted HTTPS. Your in-app inbox is already available.</p>
         {httpsAddress && <>
           <a href={httpsAddress} className="inline-block font-semibold underline">Open the HTTPS workspace</a>
@@ -159,6 +152,24 @@ export function DeviceAlerts({ device }: { device: ReturnType<typeof useDeviceAl
       </div>
       : needsInstall ? <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Open this HTTPS address in Safari, choose Add to Home Screen, and open Viola Workspace from its new icon to enable alerts.</p>
       : !supported ? <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{ios ? 'Web Push requires iOS or iPadOS 16.4 or later and a Home Screen web app.' : 'This browser does not support push alerts.'} You can still read announcements in the inbox.</p>
-      : <p role="status" className="text-[11px] text-zinc-500">{message || (enabled ? 'Enabled for this device' : permission === 'denied' ? 'Notifications are blocked in your device settings.' : busy ? 'Checking this device…' : 'Allow alerts on this device to receive them when the workspace is closed.')}</p>}
+      : <p role="status" className="text-[11px] text-zinc-500">{message || (enabled ? 'Enabled for this device' : permission === 'denied' ? 'Notifications are blocked in your device settings.' : busy ? 'Checking this device…' : 'Allow alerts on this device to receive them when the workspace is closed.')}</p>;
+  if (compact) return <section aria-label="Notification preferences" className="notification-options">
+    <div className="notification-option-grid" role="group" aria-label="Device notification status">
+      <button type="button" aria-pressed={enabled} disabled={busy || enabled || !registration || !publicKey || needsInstall || permission === 'denied'} onClick={() => void change('enable')} className="notification-option notification-option-enable"><BellRing size={18} aria-hidden="true" /><span>Enable</span></button>
+      <button type="button" aria-pressed={!enabled} disabled={busy || !enabled} onClick={() => void change('disable')} className="notification-option notification-option-disable"><span className="notification-red-bell"><BellOff size={18} aria-hidden="true" /></span><span>Disable</span></button>
+    </div>
+    {enabled && supported && !needsInstall && registration && publicKey && (
+      <button type="button" disabled={busy} onClick={() => void change('test')} className="mt-2 min-h-11 px-2 text-xs font-semibold underline disabled:opacity-50">Send test alert</button>
+    )}
+    {status}
+  </section>;
+  return <section aria-label="Device alerts" className="rounded-2xl border border-white/10 bg-white/[.04] p-4 space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-3"><span className="profile-action-icon"><BellRing size={18} aria-hidden="true" /></span><div><h4 className="text-sm font-semibold">Device alerts</h4><p className="mt-0.5 text-xs text-zinc-400">Get alerts when the workspace is closed.</p></div></div>
+      {supported && !needsInstall && registration && publicKey && (enabled
+        ? <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void change('test')} className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50">Send test alert</button><button type="button" disabled={busy} onClick={() => void change('disable')} className="px-2 py-1.5 text-xs underline disabled:opacity-50">Turn off</button></div>
+        : <button type="button" disabled={busy} onClick={() => void change('enable')} className="rounded-lg bg-[var(--workspace-primary,#f4e8be)] px-2.5 py-1.5 text-xs font-bold text-zinc-950 disabled:opacity-50">Enable device alerts</button>)}
+    </div>
+    {status}
   </section>;
 }

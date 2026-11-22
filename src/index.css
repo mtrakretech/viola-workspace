@@ -908,14 +908,16 @@ img,video,canvas { max-width: 100%; }
 .workspace-header-glass > div:first-child span { font-size: clamp(11px,4.8cqw,18px) !important; letter-spacing: 0; }
 
 /* Search pill: navigation glass material, unchanged geometry. */
-[data-appearance-shell="search"] div:has(> input[aria-label="Search or Ask"]) {
+[data-appearance-shell="search"] div:has(> input[aria-label="Search or Ask"]),
+.notification-center-panel {
   border: 1px solid rgba(220,230,255,.22);
-  border-radius: 9999px;
   background: linear-gradient(135deg,rgba(255,255,255,.07),rgba(20,22,30,.1) 45%,rgba(255,255,255,.035));
   -webkit-backdrop-filter: blur(7px) saturate(140%);
   backdrop-filter: blur(7px) saturate(140%);
   box-shadow: inset 0 1px 1px rgba(255,255,255,.2),inset 0 -1px 2px rgba(220,230,255,.08),inset 0 0 8px rgba(185,205,255,.07);
 }
+
+[data-appearance-shell="search"] div:has(> input[aria-label="Search or Ask"]) { border-radius:9999px; }
 
 /* Stable AI viewport: header clearance, bounded content, no entrance reflow. */
 #root main[data-appearance-section="ai"] { padding-top: calc(88px + env(safe-area-inset-top,0px)); }
@@ -2291,7 +2293,52 @@ main > .workspace-tool-header {position:absolute;top:calc(76px + env(safe-area-i
 .device-notification-control:disabled { opacity:.6; }
 .device-onboarding-glass > p { padding:16px 24px 0; }
 
-.notification-center-panel { background:linear-gradient(145deg,rgba(30,33,35,.96),rgba(13,16,18,.97)) !important; border-color:rgba(220,230,255,.16) !important; box-shadow:inset 0 1px 1px #ffffff20; }
+.notification-center-panel { border-radius:24px; }
 .notification-center-panel [data-motion-record] > section { background:rgba(244,232,190,.04); border-color:rgba(244,232,190,.15); }
 .notification-center-panel button[data-motion-record] { box-shadow:none; background:rgba(255,255,255,.025); }
 .notification-center-panel button[data-motion-record]:hover { background:rgba(244,232,190,.07); }
+
+/* Notification preferences */
+.profile-view .notification-preferences { background:var(--ui-color-bc254dc297,#101418); border:1px solid #2b3037; border-radius:20px; color:#f3f1e9; }
+.profile-view .notification-preferences > summary { border:0; background:transparent; border-radius:19px; padding:18px; min-height:76px; }
+.profile-view .notification-preferences[open] > summary { border-bottom:1px solid #2b3037; border-radius:19px 19px 0 0; }
+.notification-preferences[open] .profile-disclosure-chevron { transform:rotate(180deg); }
+.notification-preferences-content { padding:12px; display:grid; gap:12px; }
+.notification-preferences-content > p, .notification-options > p { font-size:12px; color:#a5a8b2; line-height:1.65; }
+.notification-options { border-radius:14px; background:#191d21; padding:10px; }
+.notification-options > p { margin-top:12px; }
+.notification-option-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr)); gap:12px; }
+.notification-option { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:8px 10px; font-size:14px; color:#f3f1e9; background:#101418; border:1px solid #3a4046; border-radius:12px; }
+.notification-option-enable:not(:disabled) { background:#efe7bc; border-color:#efe7bc; color:#17191b; }
+.notification-option:disabled { color:#c9cbd0; cursor:default; }
+.notification-option-enable[aria-pressed="true"] { background:#173b30; border-color:#528d72; color:#e5fff0; }
+.notification-option-disable[aria-pressed="true"] { background:#402029; border-color:#a35264; color:#fff0f2; }
+.notification-red-bell { display:grid; place-items:center; width:30px; height:30px; flex-shrink:0; border-radius:50%; color:#ffb0bb; background:radial-gradient(circle at 30% 25%,#a54658,#511b2c); box-shadow:inset 0 1px 2px #ffffff26; }
+.notification-preferences-content button:focus-visible,.notification-preferences > summary:focus-visible { outline:2px solid #efe7bc; outline-offset:3px; }
+
+/* Shared backdrop beneath the search and notification glass surfaces. */
+.workspace-overlay-backdrop {
+  background:rgba(0,0,0,.2);
+  -webkit-backdrop-filter:blur(2px);
+  backdrop-filter:blur(2px);
+}
+
+@media (max-width: 639px) {
+  [data-appearance-shell="notifications"] {
+    padding-inline: 28px;
+  }
+
+  .notification-center-panel {
+    max-width: 360px;
+    max-height: min(80dvh, calc(100dvh - 7rem));
+  }
+
+  .notification-center-panel > .notification-list {
+    padding: 12px;
+  }
+
+  .notification-center-panel button[data-motion-record] {
+    padding: 10px;
+    gap: 8px;
+  }
+}
