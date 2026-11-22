@@ -15,7 +15,8 @@ function localHttpsAddress(location: Location) {
 
 export function useDeviceAlerts(userId: number | undefined) {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const needsInstall = ios && !window.matchMedia('(display-mode: standalone)').matches && !(navigator as Navigator & { standalone?: boolean }).standalone;
+  const nativeApp = /ViolaWorkspaceApp/.test(navigator.userAgent);
+  const needsInstall = ios && !nativeApp && !window.matchMedia('(display-mode: standalone)').matches && !(navigator as Navigator & { standalone?: boolean }).standalone;
   const secure = window.isSecureContext;
   const supported = secure && 'serviceWorker' in navigator && 'Notification' in window;
   const httpsAddress = localHttpsAddress(window.location);
