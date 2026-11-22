@@ -399,7 +399,7 @@ function TaskFormModal({
     return (
         <div className="modal-backdrop" onClick={onClose}>
             <div className="modal task-editor-modal" role="dialog" aria-modal="true" aria-labelledby="task-editor-title" onClick={event => event.stopPropagation()}>
-                <div className="task-editor-heading"><div><h3 id="task-editor-title" className="modal-title">{task ? 'Edit task' : 'New task'}</h3><p>{task ? 'Update the task details.' : 'Add a task to the schedule.'}</p></div><button type="button" className="task-editor-close" onClick={onClose} aria-label="Close">×</button></div>
+                <div className="task-editor-heading"><div><h3 id="task-editor-title" className="modal-title">{task ? 'Edit task' : 'New task'}</h3></div><button type="button" className="task-editor-close" onClick={onClose} aria-label="Close">×</button></div>
 
                 <form onSubmit={onSubmit}>
                     <TaskFormFields
@@ -411,9 +411,13 @@ function TaskFormModal({
                         
                     />
 
+
+                    <div className={task && hasAnyCompletedTaskPhase(task) ? "modal-actions has-revert" : "modal-actions"}>
+                        <button type="button" className="btn btn-secondary" onClick={onClose} data-ui-copy="copy-295f05fe1c37">Cancel</button>
                     {task && hasAnyCompletedTaskPhase(task) && (
-                        <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--color-border)', display: 'grid', gap: '10px' }}>
-                            <div className="form-label" style={{ color: 'var(--color-text-muted)' }} data-ui-copy="copy-b9e06f8fdcc7">Admin Revert Actions</div>
+                        <details className="task-editor-advanced">
+                            <summary aria-label="Revert completed work">Revert</summary>
+                            <div className="task-editor-revert-options">
 
                             {task.prepare_date && task.prepare_status === 'completed' && (
                                 <button type="button" className="btn btn-ghost" style={{ color: 'var(--color-danger)' }} onClick={() => { onClose(); onRevert({ task, phase: 'prepare' }); }} data-ui-copy="copy-a768dfa53e25">
@@ -438,11 +442,10 @@ function TaskFormModal({
                                     Revert CGI
                                 </button>
                             )}
-                        </div>
+                            </div>
+                        </details>
                     )}
 
-                    <div className="modal-actions" style={{ marginTop: '24px' }}>
-                        <button type="button" className="btn btn-secondary" onClick={onClose} data-ui-copy="copy-295f05fe1c37">Cancel</button>
                         <button type="submit" className="btn btn-primary" disabled={form.processing}>
                             {form.processing ? <span data-ui-copy="copy-5fc7b61cb066">{"Saving..."}</span> : task ? <span data-ui-copy="copy-2065dbe137d8">{"Update Task"}</span> : <span data-ui-copy="copy-5a2fa12b6292">{"Create Task"}</span>}
                         </button>

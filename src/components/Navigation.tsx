@@ -4,7 +4,6 @@ import { TabType } from '../types';
 import { 
   Home,
   BarChart3,
-  ListTodo,
   ArrowLeft,
   BriefcaseBusiness,
   HardDrive,
@@ -102,11 +101,11 @@ export const TopHeader: React.FC<{
         <button
           onClick={onOpenNotifications}
           title="Notices & Activity"
-          className="p-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors relative cursor-pointer" data-ui-title="copy-4b68f9daf20f"
+          className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors cursor-pointer" data-ui-title="copy-4b68f9daf20f"
         >
           <Bell size={18} />
           {unreadNotifCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-2 ring-white dark:ring-[var(--ui-color-0345b83006,#0A0A0B)]" />
+            <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-2 ring-white dark:ring-[var(--ui-color-0345b83006,#0A0A0B)]" />
           )}
         </button>
 
@@ -199,7 +198,6 @@ export const BottomTabBar: React.FC<{
               { id: 'calendar', icon: Calendar, label: 'Calendar' },
               { id: 'production', icon: Clapperboard, label: 'Production team' },
               { id: 'spaces', icon: Workflow, label: 'Spaces' },
-              { id: 'management', icon: ListTodo, label: 'Tasks and team' },
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
             ].filter(({ id }) => id === 'back' || !canOpenCalendar || canOpenCalendar(id)).map(({id, icon: Icon, label}) => <button key={id} type="button" onDoubleClick={() => id === 'back' ? onResetSection('feed') : onResetSection('calendar', id)} data-nav-active={calendarSection === id} aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
               onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}

@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Paperclip,
   X,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 interface ChatAreaProps {
@@ -74,6 +75,7 @@ export function ChatArea({
   const [selectedClientId, setSelectedClientId] = useState('');
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [inputFocused, setInputFocused] = useState(false);
+  const [generateImage, setGenerateImage] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -263,6 +265,7 @@ export function ChatArea({
            message: textToSend,
           modelId: selectedModelId,
           attachmentIds: attachments.map((attachment) => attachment.id),
+          generateImage,
           clientId: selectedClientId || undefined,
         }),
         signal: abortController.signal,
@@ -353,6 +356,8 @@ export function ChatArea({
                   },
                 ]);
               }
+            } else if (data.type === 'image') {
+              setMessages([...newMessages, { id: data.messageId, role: 'assistant', content: textToSend, attachments: [data.attachment], modelId: selectedModelId, createdAt: new Date().toISOString() }]);
             } else if (data.type === 'error') {
               assistantText += `\n\n⚠️ **Error**: ${data.error}`;
               setMessages([
@@ -514,6 +519,7 @@ export function ChatArea({
 
              <div className="absolute right-2 bottom-2 flex items-center gap-1.5">
                 {clients.length > 0 && <select aria-label="Client context" value={selectedClientId} onChange={(event) => setSelectedClientId(event.target.value)} className="max-w-32 bg-[var(--ui-color-ff7179d5c2,#0c0b14)] border border-white/15 text-[10px] text-viola-200 p-1" data-ui-aria-label="copy-bb51c1839faf"><option value="" data-ui-copy="copy-aa1fcd456eb2">CLIENT: NONE</option>{clients.map((client) => <option key={client.id} value={client.id}>@{client.slug}</option>)}</select>}
+               <button type="button" aria-label="Generate an image" aria-pressed={generateImage} onClick={() => setGenerateImage(value => !value)} disabled={uploading || isStreaming} className={`relative z-10 p-1.5 border ${generateImage ? 'border-viola-400 text-viola-200' : 'border-white/15 text-muted-foreground'}`} title="Generate an image"><ImageIcon className="h-3.5 w-3.5" /></button>
                <button type="button" disabled={uploading || isStreaming || attachments.length >= 5} onClick={() => fileInputRef.current?.click()} className="relative z-10 p-1.5 border border-white/15 text-muted-foreground hover:text-white disabled:opacity-30" title="Attach image or PDF" data-ui-title="copy-20bfd33e0b57"><Paperclip className="h-3.5 w-3.5" /></button>
               {isStreaming ? (
                 <button

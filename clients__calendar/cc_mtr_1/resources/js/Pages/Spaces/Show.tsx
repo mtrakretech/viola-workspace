@@ -339,7 +339,7 @@ export default function Show({ client, clients, nodes: serverNodes, connections:
     return <AuthenticatedLayout title={`${client.name} Space`}><div className="space-shell">
         <div className="space-header"><div><a href="/clients-calendar/spaces">← Spaces</a><h1>{client.name}</h1><p>Content ideas connected to calendar tasks</p></div></div>
 
-        {pendingWire && <div className="space-connect-hint" role="status">Select another card to connect. <button onClick={() => setPendingWire(null)}>Cancel</button></div>}<div ref={viewport} style={{ '--space-vignette': String(Math.max(.25, Math.min(.8, .28 + view.zoom * .3))), '--space-grid-size': Math.max(8, Math.min(48, 24 * view.zoom)) + 'px' } as React.CSSProperties} className={`space-viewport${panning ? ' is-panning' : ''}${hand ? ' is-hand' : ''}`} onPointerDown={pan} onClickCapture={e => {
+        {pendingWire && <div className="space-connect-hint" role="status">Select another card to connect. <button onClick={() => setPendingWire(null)}>Cancel</button></div>}<div ref={viewport} style={{ '--space-vignette': String(Math.max(.25, Math.min(.8, .28 + view.zoom * .3))), '--space-grid-size': Math.max(18, Math.min(60, 36 * view.zoom)) + 'px' } as React.CSSProperties} className={`space-viewport${panning ? ' is-panning' : ''}${hand ? ' is-hand' : ''}`} onPointerDown={pan} onClickCapture={e => {
             if (!pendingWire || hand) return;
             const element = (e.target as Element).closest<HTMLElement>('[data-space-target]');
             if (!element) return;

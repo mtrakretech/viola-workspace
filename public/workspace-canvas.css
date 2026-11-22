@@ -1,0 +1,15 @@
+/* Shared page canvas for Workspace and its embedded applications. */
+:root { --workspace-canvas:#0c0c0c; }
+@media screen {
+  html, body { background:var(--workspace-canvas) !important; color-scheme:only dark; overscroll-behavior-y:none; }
+  body { --color-bg-primary:var(--workspace-canvas); --dash-bg:var(--workspace-canvas); }
+  #app, #root, #__next, .app-shell, .app-layout, .workspace-embedded-layout,
+  .main-content, .workspace, main.page-content,
+  .main-content > .page-content, .spaces-page, .space-shell, .space-viewport,
+  .embedded-workspace > .app, .embedded-workspace .workspace,
+  .dashboard, .dashboard-main, .dashboard-content,
+  .workspace-embedded, .workspace-embedded > main,
+  body > main, body > #root > div:first-child {
+    background:var(--workspace-canvas) !important;
+  }
+}

@@ -29,6 +29,13 @@ class CalendarRedesignTest extends TestCase
         Task::create(['user_id' => $user->id, 'client_id' => $client->id, 'work_type_id' => $type->id, 'scheduled_date' => '2026-03-12', 'prepare_date' => '2026-03-11', 'created_by' => $user->id]);
         $response = $this->actingAs($user)->get('/reports?start_date=2026-03-11&end_date=2026-03-13');
         $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('designSummary.scheduled', 1)
+            ->where('designSummary.completed', 0)
+            ->where('designSummary.pending', 1)
+            ->where('stats.employees.0.design', 1)
+            ->where('stats.employees.0.video', 0));
+
         $timeline = data_get($response->viewData('page'), 'props.stats.timeline');
         $this->assertSame([0, 1, 0], array_column($timeline, 'posts'));
         $this->assertSame([1, 0, 0], array_column($timeline, 'prepares'));

@@ -56,7 +56,11 @@ export default function ProductionTeamIndex() {
         <div className="production-clients-grid">
                 {filtered.map(client => <Link key={client.id} className={`card production-client-card ${client.row_count > 0 && client.posted_count === client.row_count ? 'production-client-complete' : ''}`} style={{ '--client-hover-color': /^#[0-9a-f]{6}$/i.test(client.primary_color ?? '') ? client.primary_color : '#a6a6a6' } as CSSProperties} href={`/clients-calendar/production-team/${client.id}?month=${startDate.slice(0, 7)}`}>
                 {client.logo_url ? <img className="production-client-logo" src={client.logo_url} alt={`${client.name} logo`} decoding="async" /> : <div className="production-client-logo production-logo-fallback"><Icon name="film" size={36} /></div>}
-                <div><h2>{client.name}</h2><p>{client.reel_target} {client.reel_target === 1 ? <span data-ui-copy="copy-47193aaeb234">{"reel"}</span> : <span data-ui-copy="copy-fd8c2a70b337">{"reels"}</span>} · {client.saved_count} <span data-ui-copy="copy-9e68bf5eb5cd">recorded</span></p><p className="production-client-progress">{client.recordings.length} <span data-ui-copy="copy-0c0a5dbdf8a6">XAM · </span>{client.posted_count} <span data-ui-copy="copy-cf8cf7249992">posted</span></p>{client.row_count > 0 && client.posted_count >= client.row_count && <span className="badge badge-success" data-ui-copy="copy-88b054358c73">All posted</span>}{client.needs_editing.length > 0 && <span className="production-client-pending">{client.needs_editing.length}<span data-ui-copy="copy-8f7930d7eec6"> to edit</span></span>}</div>
+                <div><h2>{client.name}</h2><dl className="production-client-summary">
+                    <div><dt>Client Package</dt><dd>{client.reel_target}</dd></div>
+                    <div><dt>Video Edited</dt><dd>{client.recordings.filter(recording => recording.editing && !recording.archived && !recording.cancelled).length}</dd></div>
+                    <div><dt>Video Posted</dt><dd>{client.posted_count}</dd></div>
+                </dl>{client.row_count > 0 && client.posted_count >= client.row_count && <span className="badge badge-success" data-ui-copy="copy-88b054358c73">All posted</span>}{client.needs_editing.length > 0 && <span className="production-client-pending">{client.needs_editing.length}<span data-ui-copy="copy-8f7930d7eec6"> to edit</span></span>}</div>
                 {!client.is_active && <span className="badge badge-danger" data-ui-copy="copy-0863504d92b7">Inactive</span>}
             </Link>)}
         </div>

@@ -3,7 +3,7 @@ import { ARTIFACT_TOOLS, executeArtifactTool } from '@/lib/artifact-tools';
 import { compactChatHistory } from '@/lib/chat-context';
 import { getDefaultModel } from '@/lib/model-defaults';
 import { NextRequest } from 'next/server';
-import { readFile } from 'fs/promises';
+import { readFile, unlink } from 'fs/promises';
 import { getAuthenticatedUser, getWorkspaceClientDirectory, isWorkspaceClient, hasScopedWorkspaceAI } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import {
@@ -18,6 +18,7 @@ import {
 import { buildMemoryContext } from '@/lib/memory/injector';
 import { countTokens, estimateCost } from '@/lib/tokens';
 import { ensureClientSchema } from '@/lib/ensure-client-schema';
+import { getUploadSettings, storeUpload } from '@/lib/uploads';
 import { CLIENT_CREATE_TOOL, createClient, permitsClientCreate } from '@/lib/client-create';
 
 const MAX_MESSAGE_CHARS = 20_000;
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { conversationId: rawConversationId, message, modelId, attachmentIds = [], clientId, workspaceContext, editMessageId } = body;
+    const { conversationId: rawConversationId, message, modelId, attachmentIds = [], clientId, workspaceContext, editMessageId, generateImage = false } = body;
 
     if (!message || typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_CHARS) {
       return new Response(JSON.stringify({ error: 'Message content cannot be empty' }), {
@@ -47,6 +48,8 @@ export async function POST(req: NextRequest) {
         headers: { 'Content-Type': 'application/json' },
       });
     }
+
+    if (typeof generateImage !== 'boolean') return Response.json({ error: 'Invalid image generation option.' }, { status: 400 });
 
     if (!modelId) {
       return new Response(JSON.stringify({ error: 'modelId is required' }), {
@@ -223,6 +226,59 @@ Always be accurate, direct, and maintain user context. The following JSON is the
     const encoder = new TextEncoder();
     const abortController = new AbortController();
     req.signal.addEventListener('abort', () => abortController.abort(), { once: true });
+    if (generateImage) {
+      const stream = new ReadableStream({
+        async start(controller) {
+          const sendEvent = (data: any) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+          sendEvent({ type: 'init', conversationId, userMessageId: userMessage.id });
+          let storedPath: string | undefined;
+          try {
+            const endpoints = await import('@/lib/providers/ninerouter').then(module => module.getNineRouterConfigs());
+            let lastError = 'No configured image generation endpoint is available.';
+            let imageData: string | undefined;
+            let imageMime = 'image/png';
+            for (const endpoint of endpoints) {
+              if (!endpoint.apiKey) continue;
+              const response = await fetch(`${endpoint.baseUrl}/images/generations`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${endpoint.apiKey}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model: process.env.VIOLA_IMAGE_MODEL || 'openai/dall-e-3', prompt: message.trim(), n: 1, size: '1024x1024', response_format: 'b64_json' }),
+                signal: abortController.signal,
+              });
+              const result = await response.json().catch(() => ({}));
+              if (!response.ok) { lastError = result.error?.message || `Image provider returned HTTP ${response.status}.`; continue; }
+              const item = result.data?.[0];
+              if (typeof item?.b64_json === 'string') imageData = item.b64_json;
+              else if (typeof item?.url === 'string') {
+                const imageResponse = await fetch(item.url, { signal: abortController.signal });
+                if (!imageResponse.ok) throw new Error('Could not retrieve the generated image.');
+                imageMime = imageResponse.headers.get('content-type')?.split(';')[0] || 'image/png';
+                if (!['image/png','image/jpeg','image/webp'].includes(imageMime)) throw new Error('Image provider returned an unsupported image format.');
+                imageData = Buffer.from(await imageResponse.arrayBuffer()).toString('base64');
+              }
+              if (imageData) break;
+              lastError = 'Image provider returned no image data.';
+            }
+            if (!imageData) throw new Error(lastError);
+            const extension = imageMime === 'image/jpeg' ? 'jpg' : imageMime === 'image/webp' ? 'webp' : 'png';
+            const file = new File([Buffer.from(imageData, 'base64')], `generated-image.${extension}`, { type: imageMime });
+            const saved = await storeUpload(user.id, file, { ...await getUploadSettings(prisma), allowedMimeTypes: ['image/png','image/jpeg','image/webp'] }, true);
+            storedPath = saved.relativePath;
+            const assistant = await prisma.message.create({ data: { conversationId, role: 'assistant', content: message.trim(), tokenCount: countTokens(message.trim()) } });
+            const attachment = await prisma.attachment.create({ data: { conversationId, userId: user.id, messageId: assistant.id, originalName: file.name, storagePath: saved.relativePath, mimeType: saved.mimeType, sizeBytes: file.size, width: saved.width, height: saved.height, extractedText: null }, select: { id: true, originalName: true, mimeType: true, sizeBytes: true, width: true, height: true } });
+            await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date(), modelId } });
+            sendEvent({ type: 'image', messageId: assistant.id, attachment });
+            sendEvent({ type: 'done', messageId: assistant.id, conversationId, tokens: { prompt: countTokens(message.trim()), completion: 0, total: countTokens(message.trim()), cost: 0 } });
+          } catch (error) {
+            if (storedPath) await unlink(attachmentPath(storedPath)).catch(() => {});
+            sendEvent({ type: 'error', error: error instanceof Error ? error.message : 'Image generation failed.' });
+            sendEvent({ type: 'done', conversationId });
+          } finally { controller.close(); }
+        },
+      });
+      return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive' } });
+    }
+
     const stream = new ReadableStream({
       async start(controller) {
         const sendEvent = (data: any) => {

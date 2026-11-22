@@ -27,6 +27,11 @@ class ProductionReportTest extends TestCase
         return $user;
     }
 
+    public function test_removed_tasks_page_redirects_to_calendar(): void
+    {
+        $this->actingAs($this->admin())->get('/tasks')->assertRedirect(route('calendar.index'));
+    }
+
     private function plan(User $editor): ProductionPlan
     {
         $client = Client::create(['name' => 'Report client', 'monthly_reels' => 10]);
@@ -40,9 +45,16 @@ class ProductionReportTest extends TestCase
     public function test_dashboard_recordings_respect_dates_and_active_rows(): void
     {
         $admin = $this->admin();
-        $this->plan($admin);
+        $plan = $this->plan($admin);
+        $plan->entries()->create(['position' => 3, 'recorded_at' => '2026-11-02', 'recording_name' => '', 'editing' => false, 'posted' => false, 'updated_by' => $admin->id]);
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-23'));
+        $this->actingAs($admin)->get('/reports')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('productionReport.totals.saved', 2)
+                ->has('stats.recordings', 1)->where('stats.recordings.0.total', 2));
         $this->actingAs($admin)->get('/reports?start_date=2026-11-01&end_date=2026-11-30')
             ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Reports/Index')
+                ->where('productionReport.totals.saved', 2)->where('productionReport.totals.editing', 2)->where('productionReport.totals.posted', 1)
                 ->has('stats.recordings', 1)->where('stats.recordings.0.total', 2)
                 ->where('stats.recordings.0.edited', 2)->where('stats.recordings.0.posted', 1));
         $this->get('/reports?start_date=2026-10-01&end_date=2026-10-31')

@@ -120,7 +120,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/reports/production-team/export', [ProductionReportController::class, 'export'])->name('reports.production-team.export');
 
         // Tasks
-        Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
+        Route::get('/tasks', fn () => redirect()->route('calendar.index'))->name('tasks.index');
         Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
         Route::post('/tasks/batch', [TaskController::class, 'storeBatch'])->name('tasks.batch');
         Route::get('/tasks/{task}/references/{reference}', [TaskController::class, 'reference'])->name('tasks.reference');

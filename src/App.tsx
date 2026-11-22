@@ -63,7 +63,7 @@ function DeferredLoading({ label = "Loading Font Studio…" }: { label?: string 
     const timer = window.setTimeout(() => setVisible(true), 1000);
     return () => window.clearTimeout(timer);
   }, []);
-  return visible ? <div role="status" className="flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div> : null;
+  return visible ? <div role="status" className="workspace-page-canvas flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div> : null;
 }
 
 function SocialBriefWorkspace() {
@@ -110,7 +110,7 @@ export default function App() {
     return [];
   });
   useEffect(() => { try { localStorage.setItem('viola_calendar_events', JSON.stringify(calendarEvents)); } catch { console.warn('Calendar changes could not be saved to browser storage.'); } }, [calendarEvents]);
-  const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'spaces', 'production', 'management', 'reports']);
+  const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'spaces', 'production', 'reports']);
   const [clientBrief, setClientBrief] = useState<ClientBriefData>(INITIAL_CLIENT_BRIEF);
   const [account, setAccount] = useState<WorkspaceAccount | null>(null);
   const access = workspaceAccess(account);
@@ -273,7 +273,7 @@ export default function App() {
     if (activeTab === 'calendar' && frame) {
       try {
         const pathname = frame.contentWindow?.location.pathname.replace(/\/$/, '');
-        const root = '/clients-calendar/' + ({ production: 'production-team', management: 'tasks' }[calendarView] || calendarView);
+        const root = '/clients-calendar/' + ({ production: 'production-team' }[calendarView] || calendarView);
         if (pathname?.startsWith(root + '/')) { resetSection('calendar', calendarView); return; }
       } catch { /* Return through the workspace for external frames. */ }
     }
@@ -525,7 +525,7 @@ export default function App() {
     <>
       <AppearanceRuntime section={({feed:'dashboard',viola:'workspace','logo-brief':'logo-brief','social-brief':'social-brief','google-maps-review':'reviews','branding-presentation':'branding','monthly-report':'monthly-report','bio-link':'bio-link','font-studio':'font-studio',ai:'ai',assets:'assets',profile:'profile',inspiration:'inspiration',calendar:'calendar',production:'production','activity-log':'activity','telegram-settings':'telegram',users:'users',roles:'roles','calendar-settings':'calendar'} as Record<string,Section>)[activeTab] || 'workspace'} />
     <WorkspaceAuth><WorkspaceActivityHeartbeat account={account} />
-      <div className={`h-[100dvh] w-full flex flex-col overflow-hidden ${isDark ? 'dark bg-[var(--ui-color-0345b83006,#0A0A0B)]' : 'bg-[var(--ui-color-bd97df11e6,#f8f8f8)]'}`}>
+      <div className="workspace-app-canvas dark h-[100dvh] w-full flex flex-col overflow-hidden">
         <ScrollEnhancer />
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
@@ -536,7 +536,7 @@ export default function App() {
       />}
 
       {/* Dynamic Viewport */}
-      <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className={`flex-1 min-h-0 overflow-hidden relative flex flex-col ${isDark ? 'bg-[var(--ui-color-0345b83006,#0A0A0B)] text-zinc-100' : 'bg-[var(--ui-color-9a527891ad,#fafafa)] text-zinc-900'} transition-colors`}>
+      <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className="workspace-page-canvas flex-1 min-h-0 overflow-hidden relative flex flex-col text-zinc-100">
         {['social-brief','logo-brief'].includes(activeTab) && <ToolHeader title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
@@ -639,12 +639,10 @@ export default function App() {
       {showNotificationCenter && (
         <NotificationCenterModal
           footer={<ApprovalNotice onReview={() => { setShowNotificationCenter(false); setActiveTab('users'); }} />}
-          deviceAlerts={deviceAlerts}
           notifications={notifications.filter((n) => n.kind !== 'message').sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())}
           unreadCount={totalUnreadNotifs}
           error={notificationError}
           onClose={() => setShowNotificationCenter(false)}
-          onMarkAllRead={handleMarkAllNotificationsRead}
           onSelectNotification={handleSelectNotification}
         />
       )}

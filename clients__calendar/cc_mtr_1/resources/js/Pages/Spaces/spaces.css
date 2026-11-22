@@ -1,4 +1,4 @@
-.spaces-page,.space-shell{color:#f4f4f5;background:#101012;border-radius:18px;padding:28px;min-height:75vh}.spaces-page a,.space-shell a{color:#d4d4d4}.spaces-page h1,.space-shell h1{font-size:32px;margin:12px 0}.spaces-page p,.space-header p,.space-hint{color:#a1a1aa}.spaces-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:30px}.spaces-client{display:flex;flex-direction:column;gap:14px;padding:24px;background:#1c1c20;border:1px solid #303036;border-radius:16px;text-decoration:none}.spaces-client span{font-size:13px;color:#a1a1aa}.spaces-client-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:15px;background:#3b3b3b;color:#d4d4d4;font-size:24px}.space-header{display:flex;justify-content:space-between;gap:20px;align-items:center}.space-shell button,.space-shell select,.space-shell input{background:#252529;border:1px solid #45454c;border-radius:8px;color:#fff;padding:9px}.space-shell button{cursor:pointer}.space-tools,.space-task-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}.space-tools form{display:flex;gap:8px}.space-viewport{height:70vh;min-height:500px;overflow:auto;border:1px solid #303036;border-radius:16px;background:#101012}.space-canvas{position:relative;width:1600px;height:1600px;background-image:radial-gradient(#3b3b40 1px,transparent 1px);background-size:24px 24px}.space-empty{position:absolute;left:360px;top:280px;text-align:center;color:#a1a1aa}.space-empty h2{color:#fff}.space-lines{position:absolute;width:100%;height:100%;pointer-events:none}.space-lines path{fill:none;stroke:#c2c2c2;stroke-width:2}.space-node,.space-task-node{position:absolute;width:260px;background:#1b1b1f;border:1px solid #4a4a50;border-radius:12px;box-shadow:0 8px 30px #0005}.space-node-heading{display:flex;justify-content:space-between;align-items:center;padding:12px;cursor:move;border-bottom:1px solid #39393f;touch-action:none}.space-node-heading button{padding:0 6px;border:0}.space-node-body{padding:12px;display:grid;gap:12px;overflow-wrap:anywhere}.space-node-body textarea{width:100%;min-height:100px;resize:vertical;color:#fff;background:#111114;border:1px solid #37373d;border-radius:8px;padding:8px}.space-node-body label{font-size:12px;color:#aaa;display:grid;gap:5px}.space-node-body select{width:100%}.space-task-node{padding:14px;display:grid;gap:8px;border-color:#969696}.space-task-node span{color:#d4d4d4;font-size:12px}.space-task-node p{margin:0;color:#aaa;font-size:13px}.space-hint{font-size:12px;margin-top:12px}
+.spaces-page,.space-shell{color:#f4f4f5;background:var(--workspace-canvas,#0c0c0c);border-radius:18px;padding:28px;min-height:75vh}.spaces-page a,.space-shell a{color:#d4d4d4}.spaces-page h1,.space-shell h1{font-size:32px;margin:12px 0}.spaces-page p,.space-header p,.space-hint{color:#a1a1aa}.spaces-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:30px}.spaces-client{display:flex;flex-direction:column;gap:14px;padding:24px;background:#1c1c20;border:1px solid #303036;border-radius:16px;text-decoration:none}.spaces-client span{font-size:13px;color:#a1a1aa}.spaces-client-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:15px;background:#3b3b3b;color:#d4d4d4;font-size:24px}.space-header{display:flex;justify-content:space-between;gap:20px;align-items:center}.space-shell button,.space-shell select,.space-shell input{background:#252529;border:1px solid #45454c;border-radius:8px;color:#fff;padding:9px}.space-shell button{cursor:pointer}.space-tools,.space-task-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}.space-tools form{display:flex;gap:8px}.space-viewport{height:70vh;min-height:500px;overflow:auto;border:1px solid #303036;border-radius:16px;background:#101012}.space-canvas{position:relative;width:1600px;height:1600px;background-image:radial-gradient(#3b3b40 1px,transparent 1px);background-size:24px 24px}.space-empty{position:absolute;left:360px;top:280px;text-align:center;color:#a1a1aa}.space-empty h2{color:#fff}.space-lines{position:absolute;width:100%;height:100%;pointer-events:none}.space-lines path{fill:none;stroke:#c2c2c2;stroke-width:2}.space-node,.space-task-node{position:absolute;width:260px;background:#1b1b1f;border:1px solid #4a4a50;border-radius:12px;box-shadow:0 8px 30px #0005}.space-node-heading{display:flex;justify-content:space-between;align-items:center;padding:12px;cursor:move;border-bottom:1px solid #39393f;touch-action:none}.space-node-heading button{padding:0 6px;border:0}.space-node-body{padding:12px;display:grid;gap:12px;overflow-wrap:anywhere}.space-node-body textarea{width:100%;min-height:100px;resize:vertical;color:#fff;background:#111114;border:1px solid #37373d;border-radius:8px;padding:8px}.space-node-body label{font-size:12px;color:#aaa;display:grid;gap:5px}.space-node-body select{width:100%}.space-task-node{padding:14px;display:grid;gap:8px;border-color:#969696}.space-task-node span{color:#d4d4d4;font-size:12px}.space-task-node p{margin:0;color:#aaa;font-size:13px}.space-hint{font-size:12px;margin-top:12px}
 
 
 /* Canvas occupies the whole embedded calendar surface. */
@@ -215,7 +215,7 @@ body:has(.space-shell) .space-viewport { background:#202022 !important; }
 
 /* One continuous vignette on the board background; cards remain unaffected. */
 body:has(.space-shell) .space-viewport { background:#141416 !important; }
-body:has(.space-shell) .space-viewport::before { mask-image:none; opacity:.55; }
+body:has(.space-shell) .space-viewport::before { mask-image:none; opacity:.35; }
 body:has(.space-shell) .space-viewport::after { background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 15%,rgba(0,0,0,calc(var(--space-vignette,.5) * .3)) 55%,rgba(0,0,0,var(--space-vignette,.5)) 120%); }
 .space-task-draft .calendar-person-options { touch-action:pan-y; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; cursor:auto; }
 /* Dialog is portalled outside .space-shell. */
@@ -249,4 +249,33 @@ body:has(.space-shell) .space-viewport::before { content:''; }
  .spaces-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%, 160px),1fr)); gap: 12px; }
  .spaces-client { min-width: 0; padding: 16px; }
  .space-create { max-width: 100%; }
+}
+
+/* Spaces landing page shares the Workspace canvas through client navigation. */
+html body .workspace-embedded-layout main.page-content:has(> .spaces-page),
+html body .workspace-embedded-layout main.page-content > .spaces-page {
+  background:var(--workspace-canvas,#0c0c0c) !important;
+}
+
+/* Merge the Spaces landing canvas with the surrounding Workspace. */
+@media screen {
+  html:has(.spaces-page),
+  html body:has(.spaces-page),
+  html body .app-layout.workspace-embedded-layout:has(.spaces-page),
+  html body .app-layout.workspace-embedded-layout:has(.spaces-page) > .main-content,
+  html body .app-layout.workspace-embedded-layout > .main-content > main.page-content:has(> .spaces-page) {
+    background:#0c0c0c !important;
+    background-image:none !important;
+  }
+  html body .app-layout.workspace-embedded-layout > .main-content > main.page-content > .spaces-page {
+    background:transparent !important;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    min-height:100%;
+  }
+  html body .app-layout.workspace-embedded-layout > .main-content > main.page-content:has(> .spaces-page) {
+    border-radius:0;
+    box-shadow:none;
+  }
 }

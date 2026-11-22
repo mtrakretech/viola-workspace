@@ -276,11 +276,11 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             <button
               onClick={onOpenNotifications}
               title="Notices & Alerts"
-              className="p-2 rounded-xl text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors relative cursor-pointer" data-ui-title="copy-9d15ee7fd0d7"
+              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer" data-ui-title="copy-9d15ee7fd0d7"
             >
               <Bell size={16} />
               {unreadNotifCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-1 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0d0d0d)]" />
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-1 ring-white dark:ring-[var(--ui-color-3666b5f0c6,#0d0d0d)]" />
               )}
             </button>
 

@@ -19,6 +19,9 @@ class ReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $request->merge(['status' => 'all']);
+        $request->validate(['client_id' => 'nullable|integer|exists:clients,id', 'status' => 'sometimes|in:all,pending,editing,posted,archived', 'start_date' => 'nullable|date', 'end_date' => 'nullable|date|after_or_equal:start_date']);
+
         // Get date ranges from query or default to current month
         $startDateStr = $request->get('start_date');
         $endDateStr = $request->get('end_date');
@@ -47,13 +50,21 @@ class ReportController extends Controller
             'cgi_status',
             'status'
         )
-            ->with(['user:id,name,avatar', 'client:id,name', 'workType:id,name,color'])
+            ->with(['user:id,name,avatar', 'client:id,name', 'workType:id,name,slug,color'])
+            ->when($request->filled('client_id'), fn ($q) => $q->where('client_id', $request->integer('client_id')))
             ->where(function ($q) use ($startDate, $endDate) {
                 $q->whereBetween('scheduled_date', [$startDate, $endDate])
                   ->orWhereBetween('prepare_date', [$startDate, $endDate])
-                  ->orWhereBetween('production_date', [$startDate, $endDate]);
+                  ->orWhereBetween('production_date', [$startDate, $endDate])
+                  ->orWhereBetween('cgi_date', [$startDate, $endDate]);
             })
             ->get();
+
+        if (in_array($request->input('status'), ['editing', 'posted'], true)) {
+            $tasks = $tasks->filter->isEffectivelyCompleted();
+        } elseif ($request->input('status') === 'pending') {
+            $tasks = $tasks->reject->isEffectivelyCompleted();
+        }
 
         // 1. Tasks per Employee (Bar Chart)
         $employeeStats = [];
@@ -61,7 +72,9 @@ class ReportController extends Controller
             $employeeStats[] = [
                 'name' => $group->first()->user->name ?? 'Unassigned',
                 'avatar_url' => $group->first()->user?->avatar_url,
-                'count' => $group->count()
+                'count' => $group->count(),
+                'design' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['post', 'over-post', 'story', 'stories'], true))->count(),
+                'video' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['reel', 'over-reel', 'production', 'cgi'], true))->count(),
             ];
         }
 
@@ -70,7 +83,9 @@ class ReportController extends Controller
         foreach ($tasks->groupBy(fn ($task) => $task->client_id ? 'client:'.$task->client_id : 'external:'.$task->external_name) as $group) {
             $clientStats[] = [
                 'name' => $group->first()->client->name ?? $group->first()->external_name ?? 'Unknown',
-                'count' => $group->count()
+                'count' => $group->count(),
+                'design' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['post', 'over-post', 'story', 'stories'], true))->count(),
+                'video' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['reel', 'over-reel', 'production', 'cgi'], true))->count(),
             ];
         }
 
@@ -81,7 +96,9 @@ class ReportController extends Controller
             $workTypeStats[] = [
                 'name' => $wt->name ?? 'Unknown',
                 'color' => $wt->color ?? '#D4A017',
-                'count' => $group->count()
+                'count' => $group->count(),
+                'design' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['post', 'over-post', 'story', 'stories'], true))->count(),
+                'video' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['reel', 'over-reel', 'production', 'cgi'], true))->count(),
             ];
         }
 
@@ -115,7 +132,7 @@ class ReportController extends Controller
         // We will generate an array of dates between start and end date
         // Aggregate once rather than scanning all tasks for each calendar day.
         $phaseCounts = [];
-        foreach (['scheduled_date', 'prepare_date', 'production_date'] as $field) {
+        foreach (['scheduled_date', 'prepare_date', 'production_date', 'cgi_date'] as $field) {
             $phaseCounts[$field] = $tasks->countBy(fn ($task) => $task->$field?->toDateString() ?? '');
         }
         $timeline = [];
@@ -125,7 +142,7 @@ class ReportController extends Controller
 
             $postCount = $phaseCounts['scheduled_date']->get($dateString, 0);
             $prepareCount = $phaseCounts['prepare_date']->get($dateString, 0);
-            $productionCount = $phaseCounts['production_date']->get($dateString, 0);
+            $productionCount = $phaseCounts['production_date']->get($dateString, 0) + $phaseCounts['cgi_date']->get($dateString, 0);
 
             $timeline[] = [
                 'date' => $currentDate->format('M d'),
@@ -139,15 +156,18 @@ class ReportController extends Controller
             $currentDate->addDay();
         }
 
-        $packageMonth = Carbon::now('Asia/Baghdad')->startOfMonth();
-        $packageTasks = Task::with('workType:id,slug')->whereBetween('scheduled_date', [$packageMonth, $packageMonth->copy()->endOfMonth()])->get()->groupBy('client_id');
-        $targets = \App\Models\ClientMonthlyTarget::where('month', $packageMonth->format('Y-m'))->get()->keyBy('client_id');
-        $packageProgress = Client::where('is_active', true)->orderBy('name')->get()->map(function ($client) use ($packageTasks, $targets) {
-            $target = $targets->get($client->id);
+        $packageMonths = [];
+        for ($cursor = $startDate->copy()->startOfMonth(); $cursor->lte($endDate); $cursor->addMonth()) {
+            $packageMonths[] = $cursor->format('Y-m');
+        }
+        $packageTasks = Task::with('workType:id,slug')->whereBetween('scheduled_date', [$startDate, $endDate])->get()->groupBy('client_id');
+        $targets = \App\Models\ClientMonthlyTarget::whereIn('month', $packageMonths)->get()->groupBy('client_id');
+        $packageProgress = Client::where('is_active', true)->when($request->filled('client_id'), fn ($q) => $q->where('id', $request->integer('client_id')))->orderBy('name')->get()->map(function ($client) use ($packageTasks, $targets, $packageMonths) {
+            $clientTargets = $targets->get($client->id, collect())->keyBy('month');
             $tasks = $packageTasks->get($client->id, collect());
             $counts = [];
             foreach (['posts' => 'post', 'reels' => 'reel', 'stories' => 'story'] as $key => $slug) {
-                $quota = max(0, (int) ($target?->{$key} ?? $client->{'monthly_'.$key}));
+                $quota = collect($packageMonths)->sum(fn ($month) => max(0, (int) ($clientTargets->get($month)?->{$key} ?? $client->{'monthly_'.$key})));
                 $scheduled = $tasks->filter(fn ($task) => in_array($task->workType?->slug, [$slug, $key], true))->count();
                 $counts[$key] = ['quota' => $quota, 'scheduled' => $scheduled];
             }
@@ -155,16 +175,19 @@ class ReportController extends Controller
             $covered = collect($counts)->sum(fn ($count) => min($count['quota'], $count['scheduled']));
             return ['id' => $client->id, 'name' => $client->name, 'logo' => $client->main_logo_url, 'counts' => $counts, 'progress' => $total > 0 ? (int) floor(100 * $covered / $total) : 0, 'hasPackage' => $total > 0];
         });
+        $designTasks = $tasks->filter(fn ($task) => in_array($task->workType?->slug, ['post', 'over-post'], true));
+        $designCompleted = $designTasks->filter->isEffectivelyCompleted()->count();
+        $request->merge(['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')]);
+        $productionReport = app(ProductionReportController::class)->data($request);
         return Inertia::render('Reports/Index', [
+            'designSummary' => ['scheduled' => $designTasks->count(), 'completed' => $designCompleted, 'pending' => $designTasks->count() - $designCompleted],
+            'productionReport' => $productionReport,
             'packageProgress' => $packageProgress,
-            'packageMonth' => $packageMonth->format('F Y'),
-            'topClients' => Client::where('is_active', true)
-                ->orderByRaw('(COALESCE(monthly_posts, 0) + COALESCE(monthly_reels, 0) + COALESCE(monthly_stories, 0)) DESC')
-                ->orderBy('id')->limit(5)->get()->map(fn ($client) => [
-                    'id' => $client->id, 'name' => $client->name, 'logo' => $client->main_logo_url,
-                    'posts' => (int) $client->monthly_posts, 'reels' => (int) $client->monthly_reels,
-                    'stories' => (int) $client->monthly_stories,
-                ]),
+            'packageMonth' => $startDate->format('d M Y').' – '.$endDate->format('d M Y'),
+            'topClients' => $packageProgress->sortByDesc(fn ($client) => collect($client['counts'])->sum('quota'))->take(5)->map(fn ($client) => [
+                'id' => $client['id'], 'name' => $client['name'], 'logo' => $client['logo'],
+                'posts' => $client['counts']['posts']['quota'], 'reels' => $client['counts']['reels']['quota'], 'stories' => $client['counts']['stories']['quota'],
+            ])->values(),
             'startDate' => $startDate->format('Y-m-d'),
             'endDate' => $endDate->format('Y-m-d'),
             'stats' => [
@@ -174,14 +197,9 @@ class ReportController extends Controller
                 'phases' => $phaseStats,
                 'completion' => $completionStats,
                 'timeline' => $timeline,
-                'recordings' => \App\Models\ProductionEntry::query()
-                    ->join('production_plans', 'production_plans.id', '=', 'production_entries.production_plan_id')
-                    ->join('clients', 'clients.id', '=', 'production_plans.client_id')
-                    ->whereBetween('production_entries.recorded_at', [$startDate, $endDate])
-                    ->where('production_entries.cancelled', false)
-                    ->whereRaw('production_entries.position <= COALESCE(production_plans.override_count, production_plans.source_count)')
-                    ->selectRaw('clients.name, COUNT(*) as total, SUM(CASE WHEN production_entries.editing = 1 THEN 1 ELSE 0 END) as edited, SUM(CASE WHEN production_entries.posted = 1 THEN 1 ELSE 0 END) as posted')
-                    ->groupBy('clients.id', 'clients.name')->toBase()->get(),
+                'recordings' => $productionReport['summary']->filter(fn ($client) => $client['saved'] > 0)->map(fn ($client) => [
+                    'name' => $client['name'], 'total' => $client['saved'], 'edited' => $client['editing'], 'posted' => $client['posted'],
+                ])->values(),
             ],
             'totalTasks' => $tasks->count(),
             'completedTasks' => $tasks->filter->isEffectivelyCompleted()->count(),

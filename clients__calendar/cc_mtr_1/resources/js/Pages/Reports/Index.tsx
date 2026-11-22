@@ -1,5 +1,6 @@
 import CountUp from '@/Components/CountUp';
-import ReportNavigation from './ReportNavigation';
+import AvatarSelect from '@/Components/AvatarSelect';
+import Icon from '@/Components/Icon';
 import { chartArrival } from './chartArrival';
 import React, { useState, useEffect } from 'react';
 import { Head, Link, usePage, router } from '@inertiajs/react';
@@ -40,6 +41,8 @@ ChartJS.defaults.color = '#a6a6a6'; // var(--color-text-muted)
 ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 interface ReportProps extends PageProps {
+    productionReport: { clients:{id:number;name:string;logo_url:string|null}[]; filters:{client_id:string|number;status:string}; totals: Record<'planned' | 'saved' | 'unsaved' | 'editing' | 'posted' | 'pending', number> };
+    designSummary: { scheduled:number; completed:number; pending:number };
     packageMonth: string;
     packageProgress: {id:number;name:string;logo:string|null;progress:number;hasPackage:boolean;counts:Record<string,{quota:number;scheduled:number}>}[];
 
@@ -50,7 +53,7 @@ interface ReportProps extends PageProps {
     completedTasks: number;
     stats: {
         recordings: { name: string; total: number; edited: number; posted: number }[];
-        employees: { name: string; count: number; avatar_url?: string }[];
+        employees: { name: string; count: number; design:number; video:number; avatar_url?: string }[];
         clients: { name: string; count: number }[];
         workTypes: { name: string; color: string; count: number }[];
         phases: { name: string; count: number }[];
@@ -92,14 +95,15 @@ export default function ReportsIndex() {
         return () => {window.removeEventListener('workspace-theme', update);document.removeEventListener('workspace-appearance-copy', update);};
     }, []);
 
-    const { packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
+    const { designSummary, productionReport, packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
 
     const [filterStart, setFilterStart] = useState(startDate);
     const [filterEnd, setFilterEnd] = useState(endDate);
+    const [filterClient, setFilterClient] = useState(String(productionReport.filters.client_id || ''));
 
     const handleFilter = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get('/clients-calendar/reports', { start_date: filterStart, end_date: filterEnd }, { preserveState: true });
+        router.get('/clients-calendar/reports', { ...Object.fromEntries(new URLSearchParams(window.location.search)), start_date: filterStart, end_date: filterEnd, month: filterStart.slice(0, 7), client_id:filterClient, status:'all', page: 1 }, { preserveState: true });
     };
 
     const chartColor = (token:string, fallback:string) => { void themeVersion; return getComputedStyle(document.body).getPropertyValue(token).trim() || fallback; };
@@ -111,12 +115,10 @@ export default function ReportsIndex() {
     // 1. Bar Chart (Tasks per Employee)
     const employeeData = {
         labels: stats.employees.map(e => e.name),
-        datasets: [{
-            label: chartText('copy-77ebe2519bef', 'Total Tasks'),
-            data: stats.employees.map(e => e.count),
-            backgroundColor: primary, // var(--gold-500)
-            borderRadius: 6,
-        }]
+        datasets: [
+            { label:'Design tasks', data:stats.employees.map(employee=>employee.design), backgroundColor:primary, borderRadius:4 },
+            { label:'Video tasks', data:stats.employees.map(employee=>employee.video), backgroundColor:'#818cf8', borderRadius:4 },
+        ]
     };
 
     // 2. Pie Chart (Tasks per Client)
@@ -251,45 +253,48 @@ export default function ReportsIndex() {
     return (
         <AuthenticatedLayout title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a">
             <Head title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a" />
-            <ReportNavigation current="calendar" />
+
 
 
             {/* Header & Filters */}
             <div className="card reports-hero">
-                <div className="reports-hero-copy">
-                    <h1 className="reports-hero-title">Reports &amp; Analytics</h1>
-                    <p className="reports-hero-subtitle">Your performance at a glance.</p>
+                <div className="reports-heading-row">
+                    <div className="reports-hero-copy"><h1 className="reports-hero-title"><Icon name="clipboard" size={21} /> Design &amp; Video Reports</h1></div>
+
                 </div>
 
                 <div className="reports-toolbar">
 
                     <form onSubmit={handleFilter} className="reports-filter-form">
-                        <label className="reports-date-field"><span data-ui-copy="copy-c74a17910ad7">From</span><input type="date" aria-label="Report start date" className="form-input reports-filter-input" value={filterStart} onChange={e => setFilterStart(e.target.value)} required data-ui-aria-label="copy-19b6a19954eb" /></label>
+                        <label className="reports-date-field"><span data-ui-copy="copy-c74a17910ad7"><Icon name="calendar" size={13} /> From</span><input type="date" aria-label="Report start date" className="form-input reports-filter-input" value={filterStart} onChange={e => setFilterStart(e.target.value)} required data-ui-aria-label="copy-19b6a19954eb" /></label>
                         <span className="reports-filter-separator" data-ui-copy="copy-0f1ab04516d2">to</span>
-                        <label className="reports-date-field"><span data-ui-copy="copy-2af57c925907">Through</span><input type="date" aria-label="Report end date" className="form-input reports-filter-input" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} required data-ui-aria-label="copy-f9c983a9606b" /></label>
-                        <button type="submit" className="btn btn-primary btn-sm" data-ui-copy="copy-7d7a8e5e43b1">Filter</button>
+                        <label className="reports-date-field"><span data-ui-copy="copy-2af57c925907"><Icon name="calendar" size={13} /> Through</span><input type="date" aria-label="Report end date" className="form-input reports-filter-input" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} required data-ui-aria-label="copy-f9c983a9606b" /></label>
+                        <div className="reports-date-field"><span><Icon name="building" size={13} /> Client</span><AvatarSelect logo label="All clients" value={filterClient} items={[{id:0,name:'All clients'},...productionReport.clients.map(client=>({...client,image:client.logo_url}))]} onChange={value=>setFilterClient(value === '0' ? '' : value)} /></div>
+
+                        <button type="submit" className="btn btn-primary btn-sm" data-ui-copy="copy-7d7a8e5e43b1"><Icon name="check" size={15} /> Apply</button>
                     </form>
 
                 </div>
             </div>
 
-            {/* Stat Cards */}
-            <div className="reports-stat-grid">
-                <div className="card reports-stat-card" style={{ background: 'linear-gradient(135deg, rgba(212,160,23,0.1), transparent)' }}>
-                    <div className="reports-stat-label" data-ui-copy="copy-1a102c439016">Total Tasks Scheduled</div>
-                    <div className="reports-stat-value" style={{ color: 'var(--gold-500)' }}><CountUp value={totalTasks} replayOnView /></div>
+            <section className="report-summary-group" aria-label="Design posts">
+                <h2>Design posts</h2>
+                <div className="reports-stat-grid">
+                    {([['scheduled', 'Scheduled designs'], ['completed', 'Completed designs'], ['pending', 'Pending designs']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
+                        <div className="reports-stat-label">{label}</div>
+                        <div className="reports-stat-value"><CountUp value={designSummary[key]} replayOnView /></div>
+                    </div>)}
                 </div>
-                <div className="card reports-stat-card" style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.1), transparent)' }}>
-                    <div className="reports-stat-label" data-ui-copy="copy-adfc59d8f570">Completed Tasks</div>
-                    <div className="reports-stat-value" style={{ color: "var(--ui-color-115e018f61,#10B981)" }}><CountUp value={completedTasks} replayOnView /></div>
+            </section>
+            <section className="report-summary-group" aria-label="Video production">
+                <h2>Video production</h2>
+                <div className="reports-stat-grid">
+                    {([['planned', 'Planned videos'], ['saved', 'Recorded XAMs'], ['unsaved', 'Videos not recorded'], ['editing', 'Edited videos'], ['pending', 'Unedited XAMs'], ['posted', 'Published videos']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-production-metric={key} data-summary-tone={key === 'posted' ? 'success' : key === 'pending' || key === 'unsaved' ? 'pending' : 'video'}>
+                        <div className="reports-stat-label">{label}</div>
+                        <div className="reports-stat-value"><CountUp value={productionReport.totals[key]} replayOnView /></div>
+                    </div>)}
                 </div>
-                <div className="card reports-stat-card">
-                    <div className="reports-stat-label" data-ui-copy="copy-59321e424ae7">Completion Rate</div>
-                    <div className="reports-stat-value" style={{ color: 'var(--color-text-primary)' }}>
-                        <CountUp value={totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0} replayOnView />%
-                    </div>
-                </div>
-            </div>
+            </section>
 
             <section className="card reports-top-clients" aria-label="Top clients">
                 <h2>Top Clients</h2>
@@ -310,7 +315,7 @@ export default function ReportsIndex() {
             <div className="reports-chart-grid">
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title">Video / XAM by client</h3>
-                    <p className="text-sm text-muted">Recordings within the selected dates</p>
+                    <p className="text-sm text-muted">Saved, named recordings within the selected dates</p>
                     <div className="reports-chart-canvas"><Bar plugins={[chartArrival]} options={commonOptions} data={{labels:stats.recordings.map(row=>row.name),datasets:[
                         {label:'Recorded',data:stats.recordings.map(row=>Number(row.total)),backgroundColor:primary},
                         {label:'Edited',data:stats.recordings.map(row=>Number(row.edited)),backgroundColor:'#6b7280'},
@@ -320,7 +325,7 @@ export default function ReportsIndex() {
 
                 {/* 1. Bar Chart */}
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title" data-ui-copy="copy-18ea90731c72">Tasks per Employee</h3>
+                    <h3 className="reports-chart-title" data-ui-copy="copy-18ea90731c72">Design &amp; video tasks by employee</h3>
                     <div className="reports-chart-canvas">
                         <Bar plugins={[chartArrival]} options={commonOptions} data={employeeData} /></div><div className="report-employee-people">{stats.employees.map(employee => <span key={employee.name} className="calendar-task-employee"><img src={employee.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{employee.name}</span></span>)}</div>
                 </div>
@@ -351,7 +356,7 @@ export default function ReportsIndex() {
 
                 {/* 2. Pie Chart */}
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title" data-ui-copy="copy-dad8169c124d">Tasks per Client</h3>
+                    <h3 className="reports-chart-title" data-ui-copy="copy-dad8169c124d">Calendar tasks by client</h3>
                     <div className="reports-chart-canvas">
                         <Pie plugins={[chartArrival]} options={circularOptions} data={clientData} />
                     </div>

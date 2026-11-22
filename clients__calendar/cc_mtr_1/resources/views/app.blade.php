@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head><meta name="color-scheme" content="dark"><style>html,body{margin:0;background:#0c0c0c;color:#f4f4f5;color-scheme:dark}</style>
+    <head><meta name="color-scheme" content="dark"><style>html,body{margin:0;background:#0c0c0c!important;color:#f4f4f5;color-scheme:only dark;overscroll-behavior-y:none}</style>
         <meta charset="utf-8">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <link rel="stylesheet" href="/viola-fonts.css">
@@ -10,7 +10,7 @@
 
         <!-- Browser Branding -->
         <link rel="icon" type="image/png" href="/clients-calendar/logo.png">
-        <meta name="theme-color" content="#D4A017">
+        <meta name="theme-color" content="#0c0c0c">
         
         <!-- Open Graph / Link Preview -->
         <meta property="og:type" content="website">
@@ -31,6 +31,7 @@
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/Pages/{$page['component']}.tsx"])
         @inertiaHead
+        <link rel="stylesheet" href="/workspace-canvas.css">
     </head>
     <body>
         @inertia

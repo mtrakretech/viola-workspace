@@ -36,7 +36,7 @@ const services = [
   { name: 'AI', port: 3001, script: 'start:ai', check: () => checkHttp('http://127.0.0.1:3001/api/health', async (r) => (await r.json()).status === 'ok') },
   { name: 'Logo', port: 3003, script: 'dev:logo', check: () => checkHttp('http://127.0.0.1:3003/api/health', async (r) => (await r.json()).database === true) },
   { name: 'Branding', port: 3004, script: 'dev:branding', check: async () => { try { const r = await fetch('http://127.0.0.1:3004/', { signal: AbortSignal.timeout(2000) }); return r.status === 403 && (await r.text()).includes('Viola Workspace super administrators'); } catch { return false; } } },
-  { name: 'Report', port: 3005, script: 'dev:report', check: async () => { try { const r = await fetch('http://127.0.0.1:3005/', { signal: AbortSignal.timeout(2000) }); return r.status === 401 && (await r.text()).includes('Workspace sign-in required'); } catch { return false; } } },
+  { name: 'Report', port: 3005, script: 'dev:report', check: async () => { try { const r = await fetch('http://127.0.0.1:3005/', { signal: AbortSignal.timeout(2000) }); return r.status === 401 && (await r.json()).error === 'Sign in again before saving.'; } catch { return false; } } },
   { name: 'Bio Link', port: 3006, script: 'start:bio', check: () => checkHttp('http://127.0.0.1:3006/admin', async (r) => (await r.text()).includes('Workspace super administrator access required')) },
   { name: 'Workspace', port: 3000, script: 'dev:web', check: () => checkHttp('http://127.0.0.1:3000/', async (r) => (await r.text()).includes('Viola Workspace')) },
 ];

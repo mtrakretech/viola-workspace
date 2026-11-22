@@ -2342,3 +2342,40 @@ main > .workspace-tool-header {position:absolute;top:calc(76px + env(safe-area-i
     gap: 8px;
   }
 }
+
+/* A single canvas also covers browser bounce, loading and embedded page gaps. */
+:root { --workspace-canvas:#0c0c0c; }
+html, body, #root { background:var(--workspace-canvas) !important; overscroll-behavior-y:none; }
+#root > div:has(> main),
+#root main[data-appearance-section],
+#root main[data-appearance-section] > div:first-child,
+#root main[data-appearance-section] .ai-studio-shell,
+#root .meta-ads-section,
+#root .feedback-page-content,
+#root .social-brief-workspace,
+#root .branding-presentation-workspace,
+#root .workspace-login,
+#root [data-appearance-shell="authentication"],
+#root main[data-appearance-section="workspace"] .workspace-password-manager { background:var(--workspace-canvas) !important; }
+#root main[data-appearance-section="workspace"]::before { background:var(--workspace-canvas) !important; }
+#root iframe { background:var(--workspace-canvas); }
+
+/* Page canvases share the dashboard color, including nested scroll containers. */
+#root main[data-appearance-section] :is(.ai-studio-shell > aside,.ai-studio-shell > div:last-child,.ai-studio-shell nav[aria-label="AI menu"],.tool-directory,.profile-view),
+#root main[data-appearance-section] > div > div:has(> iframe),
+#root main[data-appearance-section] > div > div:has(> .tool-directory),
+#root main[data-appearance-section] > div > div:has(> .profile-view) {
+  background:var(--workspace-canvas) !important;
+}
+#root main[data-appearance-section] :is(.ai-studio-shell,.tool-directory,.profile-view) {
+  overscroll-behavior-y:none;
+}
+
+/* Always paint the app shell before any route or loading content arrives. */
+#root .workspace-app-canvas,
+#root .workspace-page-canvas {
+  background:#0c0c0c !important;
+  color-scheme:only dark;
+  isolation:isolate;
+}
+html { color-scheme:only dark; }

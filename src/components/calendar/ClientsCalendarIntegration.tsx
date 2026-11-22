@@ -3,7 +3,7 @@ import React, { useRef } from 'react';
 
 const sections: Record<string, string> = {
   calendar: 'calendar', spaces: 'spaces', dashboard: 'dashboard', production: 'production-team',
-  management: 'tasks', reports: 'reports', clients: 'clients', 'activity-log': 'activity-logs', 'telegram-settings': 'settings/telegram', users: 'users', roles: 'roles', 'calendar-settings': 'settings',
+  reports: 'reports', clients: 'clients', 'activity-log': 'activity-logs', 'telegram-settings': 'settings/telegram', users: 'users', roles: 'roles', 'calendar-settings': 'settings',
 };
 
 export function ClientsCalendarIntegration({ section = 'calendar', toolTitle, onBack }: { section?: string; toolTitle?: string; onBack?: () => void }) {

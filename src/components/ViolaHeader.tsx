@@ -72,12 +72,12 @@ export const ViolaHeader: React.FC<ViolaHeaderProps> = ({
           onClick={onOpenNotifications}
           aria-label="Notifications"
           title="Activity & Notifications"
-          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-a2907adfd5,#1c1c1c)] flex items-center justify-center text-zinc-900 dark:text-white shadow-sm hover:scale-105 active:scale-95 hover:border-[var(--workspace-primary,#f4e8be)] dark:hover:border-[var(--workspace-primary,#f4e8be)]/60 transition-all relative cursor-pointer" data-ui-title="copy-2c634a57f5d8" data-ui-aria-label="copy-95e275177007"
+          className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-zinc-200 dark:border-white/10 bg-white dark:bg-[var(--ui-color-a2907adfd5,#1c1c1c)] text-zinc-900 dark:text-white shadow-sm hover:scale-105 active:scale-95 hover:border-[var(--workspace-primary,#f4e8be)] dark:hover:border-[var(--workspace-primary,#f4e8be)]/60 transition-all cursor-pointer" data-ui-title="copy-2c634a57f5d8" data-ui-aria-label="copy-95e275177007"
         >
           <Bell size={19} strokeWidth={2} />
           {unreadNotifCount > 0 && (
             <span
-              className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-2 ring-white dark:ring-[var(--ui-color-a2907adfd5,#1c1c1c)] shadow-[0_0_8px_rgba(244,232,190,0.8)]"
+              className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] ring-2 ring-white dark:ring-[var(--ui-color-a2907adfd5,#1c1c1c)] shadow-[0_0_8px_rgba(244,232,190,0.8)]"
               aria-label={`${unreadNotifCount} unread notifications`}
             />
           )}
