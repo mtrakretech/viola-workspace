@@ -139,7 +139,7 @@ export default function PrintLayout({ month, year, clients, calendarOccurrencesB
 
             <footer className="print-footer print-footer-client">
                 <div className="print-footer-totals">
-                    <span>{data.totalPosts} Post</span>
+                    <span>{data.totalPosts} Design</span>
                     <span>{data.totalReels} Reel</span>
                 </div>
                 <div className="print-footer-handle">@violakrd</div>

@@ -199,7 +199,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
       startDate: taskData.startDate || new Date().toISOString().split('T')[0],
       deadline: taskData.deadline || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
       status: taskData.status || 'In Production',
-      contentType: taskData.contentType || 'Post',
+      contentType: taskData.contentType || 'Design',
       captionDraft: taskData.captionDraft || '',
       hashtags: taskData.hashtags || [],
       versions: [],

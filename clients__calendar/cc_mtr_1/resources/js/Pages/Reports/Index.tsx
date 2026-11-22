@@ -277,8 +277,8 @@ export default function ReportsIndex() {
                 </div>
             </div>
 
-            <section className="report-summary-group" aria-label="Design posts">
-                <h2>Design posts</h2>
+            <section className="report-summary-group" aria-label="Designs">
+                <h2>Designs</h2>
                 <div className="reports-stat-grid">
                     {([['scheduled', 'Scheduled designs'], ['completed', 'Completed designs'], ['pending', 'Pending designs']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
                         <div className="reports-stat-label">{label}</div>
@@ -298,13 +298,13 @@ export default function ReportsIndex() {
 
             <section className="card reports-top-clients" aria-label="Top clients">
                 <h2>Top Clients</h2>
-                <p>Ranked by total posts, reels and stories</p>
+                <p>Ranked by total designs, reels and stories</p>
                 <div className="reports-podium">{topClients.map((client, index) => <article key={client.id} className={`reports-podium-place place-${index + 1}`} aria-label={`Rank ${index + 1}: ${client.name}`}>
                     <div className="reports-podium-identity">
                         <div className="reports-podium-avatar">{client.logo ? <img src={client.logo} alt="" width={80} height={80} /> : <span>{client.name.slice(0,2).toUpperCase()}</span>}
                         </div>
                         <h3>{client.name}</h3>
-                        <dl>{[['Posts',client.posts],['Reels',client.reels],['Stories',client.stories]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd><CountUp value={Number(value)} /></dd></div>)}</dl>
+                        <dl>{[['Designs',client.posts],['Reels',client.reels],['Stories',client.stories]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd><CountUp value={Number(value)} /></dd></div>)}</dl>
                     </div>
                     <div className="reports-podium-step"><span>{index + 1}</span></div>
                 </article>)}</div>
@@ -377,7 +377,7 @@ export default function ReportsIndex() {
                 <div className="reports-package-grid">{[...packageProgress].sort((a,b) => Number(b.hasPackage && b.progress === 100) - Number(a.hasPackage && a.progress === 100) || b.progress - a.progress || a.name.localeCompare(b.name)).map(client => <article key={client.id} className={client.hasPackage && client.progress === 100 ? 'is-covered' : ''}>
                     <PackageProgressRing client={client} />
                     <h3>{client.name}</h3><p>{!client.hasPackage ? 'No package set' : client.progress === 100 ? 'Package covered' : client.progress + '% of the way'}</p>
-                    <dl>{Object.entries(client.counts).map(([type,count]) => <div key={type}><dt>{type}</dt><dd>{count.scheduled} / {count.quota}</dd></div>)}</dl>
+                    <dl>{Object.entries(client.counts).map(([type,count]) => <div key={type}><dt>{type === 'posts' ? 'Designs' : type === 'reels' ? 'Reels' : 'Stories'}</dt><dd>{count.scheduled} / {count.quota}</dd></div>)}</dl>
                 </article>)}</div>
             </section>
         </AuthenticatedLayout>

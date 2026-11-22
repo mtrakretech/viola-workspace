@@ -79,14 +79,14 @@ class CalendarScheduleImportController extends Controller
         $postWorkType = WorkType::query()->where('slug', 'post')->where('is_active', true)->first();
         if (! $postWorkType) {
             throw ValidationException::withMessages([
-                'tasks' => 'The active Post work type could not be found.',
+                'tasks' => 'The active Design work type could not be found.',
             ]);
         }
 
         foreach ($validated['tasks'] as $index => $task) {
             if ((int) $task['work_type_id'] !== $postWorkType->id) {
                 throw ValidationException::withMessages([
-                    "tasks.{$index}.work_type_id" => 'Schedule PDF imports can only create Post tasks.',
+                    "tasks.{$index}.work_type_id" => 'Schedule PDF imports can only create Design tasks.',
                 ]);
             }
         }

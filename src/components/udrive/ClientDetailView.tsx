@@ -199,7 +199,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
                 </span>
               </div>
               <h4 className="font-display font-black text-sm text-zinc-950 dark:text-white">
-                {client.package?.summary || <span data-ui-copy="copy-841d7b23f03f">{"4 Posts · 2 Reels"}</span>}
+                {client.package?.summary || <span data-ui-copy="copy-841d7b23f03f">{"4 Designs · 2 Reels"}</span>}
               </h4>
 
               {/* Progress bar */}

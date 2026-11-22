@@ -32,7 +32,7 @@ export const ClientFolderCard: React.FC<ClientFolderCardProps> = ({
   };
 
   // Determine post & reel text
-  const postReelText = client.package?.summary || '4 Posts · 2 Reels';
+  const postReelText = client.package?.summary || '4 Designs · 2 Reels';
   const displayAssetsCount = fileCount ?? client.metrics?.assetsCount ?? 4;
   const packageMonth = client.package?.month || 'September Package';
 

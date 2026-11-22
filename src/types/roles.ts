@@ -193,7 +193,7 @@ export interface TaskItem {
     | 'Deployed'
     | 'Completed';
   // Specific role metadata
-  contentType?: 'Post' | 'Reel' | 'Story' | 'Carousel' | 'Campaign' | 'Shoot' | 'Dev' | '3D_Render';
+  contentType?: 'Post' | 'Design' | 'Reel' | 'Story' | 'Carousel' | 'Campaign' | 'Shoot' | 'Dev' | '3D_Render';
   captionDraft?: string;
   hashtags?: string[];
   dimensions?: string;

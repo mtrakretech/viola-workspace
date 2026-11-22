@@ -904,7 +904,7 @@ export const INITIAL_TASKS: TaskItem[] = [
     startDate: '2026-10-27',
     deadline: '2026-11-05',
     status: 'Client Review',
-    contentType: 'Post',
+    contentType: 'Design',
     versions: [
       {
         id: 'ver_zc_final_1',

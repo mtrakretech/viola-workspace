@@ -256,7 +256,7 @@ export default function ClientsIndex() {
                                         <div className="client-target-inputs">
                                             {[
                                                 { field: 'monthly_reels' as const, label: 'Reels' },
-                                                { field: 'monthly_posts' as const, label: 'Posts' },
+                                                { field: 'monthly_posts' as const, label: 'Designs' },
                                                 { field: 'monthly_stories' as const, label: 'Stories' },
                                             ].map(({ field, label }) => <label key={field}>
                                                 <span className="form-label">{label}</span>

@@ -43,7 +43,7 @@ export default function ClientFilters({ value, onChange, count, total, month }: 
         <div className="client-filters-primary">
             <label className="client-filter-search"><span data-ui-copy="copy-8a67a5ef01de">Search clients</span><input type="search" className="form-input" placeholder="Name or description…" value={value.search} onChange={e => update('search', e.target.value)} data-ui-placeholder="copy-58664a4ca503" /></label>
             {select('status', 'Status', [['active', 'Active'], ['inactive', 'Inactive']])}
-            <label className="client-filter-field"><span data-ui-copy="copy-f477a77fd542">Sort by</span><select className="form-select" value={value.sort} onChange={e => update('sort', e.target.value)}>{[['name', 'Name A–Z'], ['name-desc', 'Name Z–A'], ['tasks', 'Most tasks'], ['reels', 'Most reels'], ['posts', 'Most posts'], ['stories', 'Most stories']].map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
+            <label className="client-filter-field"><span data-ui-copy="copy-f477a77fd542">Sort by</span><select className="form-select" value={value.sort} onChange={e => update('sort', e.target.value)}>{[['name', 'Name A–Z'], ['name-desc', 'Name Z–A'], ['tasks', 'Most tasks'], ['reels', 'Most reels'], ['posts', 'Most designs'], ['stories', 'Most stories']].map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
         </div>
         <details className="client-filters-advanced">
             <summary><span data-ui-copy="copy-80532d9ad17c">Advanced filters </span><span>{active ? `${active} active` : <span data-ui-copy="copy-d927b5847b84">{"Tasks, quantities & branding"}</span>}</span></summary>
@@ -54,7 +54,7 @@ export default function ClientFilters({ value, onChange, count, total, month }: 
                 {select('override', `Monthly override · ${month}`, [['with', 'Has override'], ['without', 'Uses defaults']])}
             </div>
             <p className="client-filters-help" data-ui-copy="copy-c318876008b1">Quantity ranges use long-term defaults. Leave either limit empty for no limit.</p>
-            <div className="client-filters-ranges">{(['tasks', 'reels', 'posts', 'stories'] as const).map(field => <fieldset key={field}><legend>{field[0].toUpperCase() + field.slice(1)}</legend><div>{(['Min', 'Max'] as const).map(bound => {
+            <div className="client-filters-ranges">{(['tasks', 'reels', 'posts', 'stories'] as const).map(field => <fieldset key={field}><legend>{field === 'posts' ? 'Designs' : field[0].toUpperCase() + field.slice(1)}</legend><div>{(['Min', 'Max'] as const).map(bound => {
                 const key = `${field}${bound}` as keyof ClientFiltersState;
                 return <label key={bound}><span>{bound}</span><input className="form-input" type="number" min="0" step="1" placeholder={bound === 'Min' ? '0' : 'No limit'} aria-label={`${field} ${bound.toLowerCase()}`} value={value[key]} onChange={e => update(key, e.target.value)} /></label>;
             })}</div></fieldset>)}</div>

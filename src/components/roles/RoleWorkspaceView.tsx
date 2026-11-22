@@ -97,7 +97,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
   const [newTaskAssignee, setNewTaskAssignee] = useState(currentEmployee.id);
   const [newTaskPriority, setNewTaskPriority] = useState<'low' | 'medium' | 'high' | 'urgent'>('medium');
   const [newTaskDeadline, setNewTaskDeadline] = useState('2026-11-10');
-  const [newTaskType, setNewTaskType] = useState<'Post' | 'Reel' | 'Story' | 'Carousel' | 'Campaign'>('Post');
+  const [newTaskType, setNewTaskType] = useState<'Design' | 'Reel' | 'Story' | 'Carousel' | 'Campaign'>('Design');
 
   // Content Writer state
   const [captionInput, setCaptionInput] = useState(

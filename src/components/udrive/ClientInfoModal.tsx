@@ -120,7 +120,7 @@ export const ClientInfoModal: React.FC<ClientInfoModalProps> = ({
                   </span>
                 </div>
                 <h4 className="text-base font-bold text-zinc-950 dark:text-white">
-                  {client.package?.summary || <span data-ui-copy="copy-6376f8be2f92">{"4 Posts · 2 Reels"}</span>}
+                  {client.package?.summary || <span data-ui-copy="copy-6376f8be2f92">{"4 Designs · 2 Reels"}</span>}
                 </h4>
                 <div className="mt-3 space-y-1.5">
                   <div className="flex justify-between text-xs text-zinc-600 dark:text-zinc-400">

@@ -11,7 +11,7 @@ class WorkTypeSeeder extends Seeder
     {
         $types = [
             [
-                'name' => 'Post',
+                'name' => 'Design',
                 'slug' => 'post',
                 'color' => '#FACC15',
                 'prepare_bg_color' => '#7C3AED',
@@ -38,7 +38,7 @@ class WorkTypeSeeder extends Seeder
                 'is_active' => false,
             ],
             [
-                'name' => 'Over Post',
+                'name' => 'Extra Design',
                 'slug' => 'over-post',
                 'color' => '#F97316',
                 'prepare_bg_color' => '#C2410C',
@@ -47,7 +47,7 @@ class WorkTypeSeeder extends Seeder
                 'is_active' => true,
             ],
             [
-                'name' => 'Over Reel',
+                'name' => 'Extra Reel',
                 'slug' => 'over-reel',
                 'color' => '#FB7185',
                 'prepare_bg_color' => '#BE123C',

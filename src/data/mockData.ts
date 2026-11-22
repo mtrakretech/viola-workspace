@@ -64,7 +64,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
       { name: 'Elena Rostova', role: 'Editorial Stills', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&h=120&q=80' },
     ],
     package: {
-      summary: '4 Posts · 2 Reels',
+      summary: '4 Designs · 2 Reels',
       month: 'September Package',
       progressPercent: 75,
     },
@@ -104,7 +104,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: '100M Ring Road, Erbil',
     package: {
-      summary: '8 Posts · 4 Reels · 12 Stories',
+      summary: '8 Designs · 4 Reels · 12 Stories',
       month: 'September Package',
       progressPercent: 60,
     },
@@ -133,7 +133,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: 'London & Erbil',
     package: {
-      summary: '6 Posts · 3 Reels',
+      summary: '6 Designs · 3 Reels',
       month: 'September Package',
       progressPercent: 80,
     },
@@ -162,7 +162,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: 'Dream City, Erbil',
     package: {
-      summary: '4 Posts · 2 Reels',
+      summary: '4 Designs · 2 Reels',
       month: 'September Package',
       progressPercent: 90,
     },
@@ -191,7 +191,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: 'Family Mall, Erbil',
     package: {
-      summary: '8 Posts · 4 Reels',
+      summary: '8 Designs · 4 Reels',
       month: 'September Package',
       progressPercent: 50,
     },
@@ -220,7 +220,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: 'Erbil Commercial District',
     package: {
-      summary: '4 Posts · 2 Reels',
+      summary: '4 Designs · 2 Reels',
       month: 'September Package',
       progressPercent: 70,
     },
@@ -249,7 +249,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: 'Empire World, Erbil',
     package: {
-      summary: '6 Posts · 3 Reels',
+      summary: '6 Designs · 3 Reels',
       month: 'September Package',
       progressPercent: 65,
     },
@@ -278,7 +278,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: 'Gulan Street, Erbil',
     package: {
-      summary: '10 Posts · 5 Reels',
+      summary: '10 Designs · 5 Reels',
       month: 'September Package',
       progressPercent: 85,
     },
@@ -307,7 +307,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: 'Italian City 2, Erbil',
     package: {
-      summary: '4 Posts · 2 Reels',
+      summary: '4 Designs · 2 Reels',
       month: 'September Package',
       progressPercent: 40,
     },
@@ -336,7 +336,7 @@ export const VIOLA_CLIENTS: ViolaClient[] = [
     tier: 'Retainer',
     location: 'Bakhtiyari, Erbil',
     package: {
-      summary: '6 Posts · 3 Reels',
+      summary: '6 Designs · 3 Reels',
       month: 'September Package',
       progressPercent: 95,
     },

@@ -48,7 +48,7 @@ const TEAM_MEMBERS = [
 ];
 
 const CONTENT_TYPES: CalendarContentType[] = [
-  'Post',
+
   'Reel',
   'Story',
   'Carousel',
@@ -102,7 +102,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
 
   // Add Task Form Fields
   const [newClientName, setNewClientName] = useState<string>(VIOLA_CLIENTS[0].name);
-  const [newContentType, setNewContentType] = useState<CalendarContentType>('Post');
+  const [newContentType, setNewContentType] = useState<CalendarContentType>('Design');
   const [newTaskTitle, setNewTaskTitle] = useState<string>('');
   const [newTaskDate, setNewTaskDate] = useState<string>(selectedDateStr);
   const [newTaskTime, setNewTaskTime] = useState<string>('10:00 AM');
