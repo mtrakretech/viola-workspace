@@ -20,6 +20,9 @@ class WorkspaceWebPush
         if (!filter_var($endpoint, FILTER_VALIDATE_URL)) {
             return false;
         }
+        if (WorkspaceApnsPush::isApnsEndpoint($endpoint)) {
+            return true; // native iOS app (APNs)
+        }
         $url = parse_url($endpoint);
         $host = strtolower($url['host'] ?? '');
         if (($url['scheme'] ?? '') !== 'https' || ($url['port'] ?? 443) !== 443 ||
@@ -39,6 +42,9 @@ class WorkspaceWebPush
             throw new \RuntimeException('Workspace push keys are not configured.');
         }
         $subscription = json_decode(Crypt::decryptString($device->subscription), true, flags: JSON_THROW_ON_ERROR);
+        if (WorkspaceApnsPush::isApnsEndpoint($subscription['endpoint'])) {
+            return app(WorkspaceApnsPush::class)->send($subscription['endpoint'], $payload);
+        }
         if (!self::supportsEndpoint($subscription['endpoint'])) {
             throw new \UnexpectedValueException('Unsupported browser push service.');
         }

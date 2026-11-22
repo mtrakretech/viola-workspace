@@ -36,6 +36,15 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Native iOS app (Viola Workspace) push via Apple Push Notification service.
+    'apns' => [
+        'key_id' => env('APNS_KEY_ID'),
+        'team_id' => env('APNS_TEAM_ID', 'JPWTHSKGZQ'),
+        'topic' => env('APNS_TOPIC', 'com.violakrd.workspace'),
+        'key_path' => env('APNS_KEY_PATH', storage_path('app/apns/AuthKey.p8')),
+        'production' => env('APNS_PRODUCTION', true),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
