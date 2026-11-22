@@ -1,5 +1,5 @@
 import { BellRing, ShieldCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
 function applicationKey(key: string) {
@@ -13,7 +13,7 @@ function localHttpsAddress(location: Location) {
   return privateAddress.test(location.hostname) ? `https://${location.hostname}:3443/` : null;
 }
 
-export function DeviceAlerts() {
+export function useDeviceAlerts(userId: number | undefined) {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const needsInstall = ios && !window.matchMedia('(display-mode: standalone)').matches && !(navigator as Navigator & { standalone?: boolean }).standalone;
   const secure = window.isSecureContext;
@@ -26,11 +26,16 @@ export function DeviceAlerts() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
+  const [loadedUser, setLoadedUser] = useState<number>();
+  const changing = useRef(false);
+  const optOutKey = `viola_device_alerts_off_${userId}`;
+  const optedOut = localStorage.getItem(optOutKey) === '1';
 
   useEffect(() => {
-    if (!supported || needsInstall) { setBusy(false); return; }
+    if (userId === undefined || !supported || needsInstall) { setBusy(false); return; }
     let active = true;
     const load = async () => {
+      if (changing.current) return;
       try {
         const [config] = await Promise.all([
           workspaceRequest('notifications/push'),
@@ -39,10 +44,26 @@ export function DeviceAlerts() {
         const worker = await navigator.serviceWorker.ready;
         if (!worker.pushManager) throw new Error('This browser does not support push alerts. You can still read announcements in the inbox.');
         const current = await worker.pushManager.getSubscription();
-        const status = current && Notification.permission === 'granted'
+        let status = current && Notification.permission === 'granted'
           ? await workspaceRequest('notifications/push/status', { endpoint: current.endpoint })
           : null;
-        if (!active) return;
+        if (!active || changing.current) return;
+        // Restore a browser subscription that already has permission but is missing on the server.
+        if (current && status && !status.subscribed && config.publicKey && !optedOut) {
+          const oldKey = current.options.applicationServerKey;
+          const key = applicationKey(config.publicKey);
+          if (oldKey && oldKey.byteLength === key.length && new Uint8Array(oldKey).every((byte, index) => byte === key[index])) {
+            const { endpoint, keys } = current.toJSON();
+            try {
+              status = await workspaceRequest('notifications/push/subscribe', { endpoint, keys });
+              status = { subscribed: status.ok };
+            } catch {
+              // A subscription for another account must be repaired by an explicit tap.
+            }
+          }
+        }
+        if (!active || changing.current) return;
+        setLoadedUser(userId);
         setPublicKey(config.publicKey || '');
         setRegistration(worker);
         setCurrentSubscription(current);
@@ -58,10 +79,11 @@ export function DeviceAlerts() {
     void load();
     window.addEventListener('focus', load);
     return () => { active = false; window.removeEventListener('focus', load); };
-  }, [supported, needsInstall]);
+  }, [supported, needsInstall, userId, optedOut]);
 
   async function change(action: 'enable' | 'disable' | 'test') {
-    if (!registration || busy) return;
+    if (!registration || busy || loadedUser !== userId || changing.current) return;
+    changing.current = true;
     setBusy(true);
     setMessage('');
     try {
@@ -88,6 +110,7 @@ export function DeviceAlerts() {
           const { endpoint, keys } = subscription.toJSON();
           await workspaceRequest('notifications/push/subscribe', { endpoint, keys });
         }
+        localStorage.removeItem(optOutKey);
         setCurrentSubscription(subscription);
         setEnabled(true);
         setMessage('This device can now receive new workspace announcements.');
@@ -96,6 +119,7 @@ export function DeviceAlerts() {
           await workspaceRequest('notifications/push/unsubscribe', { endpoint: currentSubscription.endpoint });
           await currentSubscription.unsubscribe();
         }
+        localStorage.setItem(optOutKey, '1');
         setCurrentSubscription(null);
         setEnabled(false);
         setMessage('Device alerts are off. Your workspace inbox is still available.');
@@ -107,11 +131,17 @@ export function DeviceAlerts() {
     } catch (error) {
       setMessage(Notification.permission === 'denied' ? 'Allow Viola Workspace notifications in your device settings, then try again.' : error instanceof Error ? error.message : 'Could not update device alerts.');
     } finally {
+      changing.current = false;
       setPermission(Notification.permission);
       setBusy(false);
     }
   }
 
+  return { ios, needsInstall, secure, supported, httpsAddress, publicKey, registration: loadedUser === userId ? registration : undefined, permission, enabled: loadedUser === userId && enabled, optedOut, busy, message, change };
+}
+
+export function DeviceAlerts({ device }: { device: ReturnType<typeof useDeviceAlerts> }) {
+  const { ios, needsInstall, secure, supported, httpsAddress, publicKey, registration, permission, enabled, busy, message, change } = device;
   return <section aria-label="Device alerts" className="rounded-2xl border border-white/10 bg-white/[.04] p-4 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-3"><span className="profile-action-icon"><BellRing size={18} aria-hidden="true" /></span><div><h4 className="text-sm font-semibold">Device alerts</h4><p className="mt-0.5 text-xs text-zinc-400">Get alerts when the workspace is closed.</p></div></div>

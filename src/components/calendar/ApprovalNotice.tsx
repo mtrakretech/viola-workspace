@@ -1,11 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, UserRound, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowUpRight, UserRound } from 'lucide-react';
 import { workspaceRequest } from './WorkspaceAuth';
-export default function ApprovalNotice({ onReview }: { onReview:()=>void }) {
- const [users,setUsers]=useState<{id:number;name:string;avatar_url?:string|null}[]>([]),[open,setOpen]=useState(false);
- const root=useRef<HTMLDivElement>(null), trigger=useRef<HTMLButtonElement>(null);
- useEffect(()=>{let live=true; const check=()=>workspaceRequest('approval-requests').then(r=>{if(live)setUsers(r.users);}).catch(()=>{});void check();const timer=setInterval(check,30000);return()=>{live=false;clearInterval(timer);};},[]);
- useEffect(()=>{if(!open)return;const outside=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}};document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};},[open]);
- if(!users.length)return null;
- return <div ref={root} className="approval-notice"><button ref={trigger} type="button" onClick={()=>setOpen(!open)} aria-expanded={open} aria-controls="approval-notice-panel" className="approval-notice-trigger"><span className="approval-notice-dot"/>{users.length} awaiting approval<ChevronDown size={13}/></button>{open&&<section id="approval-notice-panel" aria-label="Approval requests" className="approval-notice-panel"><header><div><h2>Approval requests</h2><p>{users.length} verified accounts</p></div><button type="button" aria-label="Close approval requests" onClick={()=>{setOpen(false);trigger.current?.focus();}}><X size={16}/></button></header><ul>{users.slice(0,5).map(u=><li key={u.id}><span className="approval-notice-avatar">{u.avatar_url ? <img src={u.avatar_url} alt="" onError={e => { e.currentTarget.hidden = true; e.currentTarget.nextElementSibling?.removeAttribute('hidden'); }}/>:null}<span hidden={Boolean(u.avatar_url)}><UserRound size={17}/></span></span><span>{u.name}</span><span className="approval-notice-status">Pending</span></li>)}</ul>{users.length>5&&<p className="approval-notice-more">+{users.length-5} more requests</p>}<button type="button" onClick={()=>{setOpen(false);onReview();}} className="approval-notice-review">Review accounts<ArrowUpRight size={16}/></button></section>}</div>;
+
+export default function ApprovalNotice({ onReview }: { onReview: () => void }) {
+  const [users, setUsers] = useState<{ id: number; name: string; avatar_url?: string | null }[]>([]);
+  useEffect(() => {
+    let live = true;
+    const check = () => workspaceRequest('approval-requests').then(result => { if (live) setUsers(result.users); }).catch(() => {});
+    void check();
+    const timer = window.setInterval(check, 30000);
+    return () => { live = false; window.clearInterval(timer); };
+  }, []);
+  return <>{users.map(user => <button key={user.id} type="button" onClick={onReview}
+    className="flex w-full items-start gap-3 rounded-2xl border border-rose-400/30 bg-gradient-to-br from-rose-950/70 via-red-950/40 to-zinc-900 p-3.5 text-left text-white transition-colors hover:border-rose-300/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300">
+    <span className="approval-notice-avatar overflow-hidden bg-rose-950/60">
+      {user.avatar_url && <img src={user.avatar_url} alt="" onError={event => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute('hidden'); }} />}
+      <span hidden={Boolean(user.avatar_url)}><UserRound size={17} /></span>
+    </span>
+    <span className="min-w-0 flex-1"><strong className="block break-words text-xs">{user.name}</strong><span className="mt-1 block text-xs text-rose-100/80">Awaiting approval</span></span>
+    <ArrowUpRight size={16} className="shrink-0 text-rose-200" aria-hidden="true" />
+  </button>)}</>;
 }

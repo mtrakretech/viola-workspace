@@ -327,11 +327,13 @@ export default function FolderFloat({
       data-live={live ? '' : undefined}
       data-physics={physics ? '' : undefined}
       data-trigger={trigger}
-      onPointerEnter={hover ? () => set(true) : undefined}
+      onPointerEnter={hover ? e => {
+        if (e.pointerType === 'mouse') set(true);
+      } : undefined}
       onPointerLeave={
         hover
-          ? () => {
-              if (!world.current.drag) set(false);
+          ? e => {
+              if (e.pointerType === 'mouse' && !world.current.drag) set(false);
             }
           : undefined
       }

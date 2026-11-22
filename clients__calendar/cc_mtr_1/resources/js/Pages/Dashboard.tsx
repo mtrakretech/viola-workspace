@@ -116,11 +116,11 @@ export default function Dashboard() {
                     <h1 className="dashboard-greeting" style={{color:welcome.dashboard_use_primary === '1' ? welcome.primary_color : welcome.dashboard_title_color}}>{welcome.dashboard_title.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</h1>
                     <p className="dashboard-subtitle" style={{color:welcome.dashboard_subtitle_color}}>{welcome.dashboard_subtitle.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</p>
                 </div>
-                {!auth.isClient && <button type="button" className={'dashboard-reminder-jump' + (calendarReminders.length ? ' is-active' : '')} disabled={!calendarReminders.length} aria-label={calendarReminders.length ? `${calendarReminders.length} active reminders. Show reminders` : 'No active reminders'} title={calendarReminders.length ? 'Show reminders' : 'No active reminders'} onClick={() => {
+                <button type="button" className={'dashboard-reminder-jump' + (calendarReminders.length ? ' is-active' : '')} disabled={!calendarReminders.length} aria-label={calendarReminders.length ? `${calendarReminders.length} active reminders. Show reminders` : 'No active reminders'} title={calendarReminders.length ? 'Show reminders' : 'No active reminders'} onClick={() => {
                     const section = document.querySelector<HTMLElement>('.workspace-dashboard .calendar-reminders');
                     section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
                     section?.focus({ preventScroll: true });
-                }}><AlarmClock size={21} aria-hidden="true" />{calendarReminders.length > 0 && <span>{calendarReminders.length}</span>}</button>}
+                }}><AlarmClock size={21} aria-hidden="true" />{calendarReminders.length > 0 && <span>{calendarReminders.length}</span>}</button>
             </div>
 
             <DashboardWeather />

@@ -8,6 +8,7 @@ self.addEventListener('push', event => {
     self.registration.showNotification(notice.title || 'Viola Workspace', {
       body: notice.body || 'Open Viola Workspace to view your notifications.',
       icon: '/viola-app-192-v2.png',
+      silent: notice.silent === true,
       tag: notice.id ? 'announcement-' + notice.id : 'workspace-device-test',
       data: { url: notice.url },
     }),

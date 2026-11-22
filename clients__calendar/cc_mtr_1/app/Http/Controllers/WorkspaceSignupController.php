@@ -58,6 +58,25 @@ class WorkspaceSignupController extends Controller
             $settings = \App\Services\WorkspaceMail::settings();
             $role = \App\Models\Role::firstOrCreate(['slug' => 'client'], ['name' => 'Client', 'description' => 'Business owner']);
             $user->roles()->sync([$role->id]);
+            $admins = User::where('is_active', true)->whereHas('roles', fn ($query) => $query->where('slug', 'super-admin'))->pluck('id');
+            if ($admins->isNotEmpty()) {
+                $now = now();
+                $notice = \Illuminate\Support\Facades\DB::table('workspace_announcements')->insertGetId([
+                    'created_by' => $user->id, 'title' => 'Account awaiting approval',
+                    'body' => $user->name.' verified their email. Review their account in Workspace Users.',
+                    'action_url' => '/?approvals=1', 'audience' => 'task-update', 'sound' => 'chime',
+                    'recipient_count' => $admins->count(), 'created_at' => $now, 'updated_at' => $now,
+                ]);
+                foreach ($admins as $adminId) {
+                    \Illuminate\Support\Facades\DB::table('workspace_announcement_recipients')->insert([
+                        'announcement_id' => $notice, 'user_id' => $adminId, 'delivered_at' => $now,
+                        'created_at' => $now, 'updated_at' => $now,
+                    ]);
+                }
+                foreach (\Illuminate\Support\Facades\DB::table('workspace_push_subscriptions')->whereIn('user_id', $admins)->get(['id', 'user_id']) as $device) {
+                    \App\Jobs\DeliverWorkspaceWebPush::dispatch($device->id, $device->user_id, $notice)->afterCommit();
+                }
+            }
             $recipients = array_filter(array_map('trim', explode(',', $settings['notify'] ?? '')));
             if (!$recipients) $recipients = User::where('is_active', true)->whereHas('roles', fn($q) => $q->where('slug', 'super-admin'))->pluck('email')->all();
             foreach ($recipients as $recipient) {

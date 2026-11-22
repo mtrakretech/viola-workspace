@@ -6,6 +6,11 @@ use Illuminate\Support\Facades\{Cache,Hash};
 use App\Models\User;
 class WorkspaceSignupSecurityTest extends TestCase {
  use RefreshDatabase;
+ public function test_approved_session_preserves_identity(): void {
+  $user=User::factory()->create(['is_active'=>true,'email_verified_at'=>now(),'avatar'=>'avatars/test.jpg']);
+  $this->actingAs($user)->getJson('/workspace/session')->assertOk()->assertHeader('Cache-Control','no-store, private')->assertJsonPath('pendingUser.name',$user->name)->assertJsonPath('pendingUser.avatar_url',$user->avatar_url)->assertJsonPath('user.id',$user->id);
+ }
+
  public function test_mail_admin_requires_authentication(): void { $this->getJson('/workspace/mail-settings')->assertUnauthorized(); }
  public function test_mail_settings_cannot_change_the_signup_role(): void {
   $role=\App\Models\Role::firstOrCreate(['slug'=>'super-admin'],['name'=>'Super Admin']);
@@ -26,7 +31,7 @@ class WorkspaceSignupSecurityTest extends TestCase {
   $settings=\App\Services\WorkspaceMail::settings();
   $settings['from']='workspace@example.com'; $settings['password']='test';
   \Illuminate\Support\Facades\DB::table('workspace_mail_settings')->insert(['encrypted_data'=>\Illuminate\Support\Facades\Crypt::encryptString(json_encode($settings))]);
-  $mailer=\Mockery::mock(); $mailer->shouldReceive('raw')->once();
+  $mailer=\Mockery::mock(); $mailer->shouldReceive('send')->once()->with(\Mockery::on(fn($views) => str_contains((string)$views['html'], 'VIOLA WORKSPACE') && str_contains((string)$views['html'], 'New user') && str_contains((string)$views['text'], 'your code')), [], \Mockery::type('Closure'));
   \Illuminate\Support\Facades\Mail::shouldReceive('build')->once()->andReturn($mailer);
   $this->postJson('/workspace/signup',['name'=>'New user','email'=>'new@example.com','password'=>'hello','password_confirmation'=>'hello'])->assertOk();
  }

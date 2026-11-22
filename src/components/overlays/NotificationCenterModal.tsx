@@ -1,17 +1,17 @@
 import { useOverlayArrival } from './useOverlayArrival';
-import React from 'react';
-import { DeviceAlerts } from './DeviceAlerts';
+import React, { useEffect, useState } from 'react';
+import { DeviceAlerts, type useDeviceAlerts } from './DeviceAlerts';
 import { ViolaNotification } from '../../types';
 import { 
-  X, 
   Bell, 
   MessageSquare, 
   CalendarDays, 
-  Megaphone, 
   CheckCheck,
 } from 'lucide-react';
 
 interface NotificationCenterModalProps {
+  footer?: React.ReactNode;
+  deviceAlerts: ReturnType<typeof useDeviceAlerts>;
   notifications: ViolaNotification[];
   unreadCount: number;
   error?: string;
@@ -21,6 +21,8 @@ interface NotificationCenterModalProps {
 }
 
 export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = ({
+  footer,
+  deviceAlerts,
   notifications,
   unreadCount,
   error,
@@ -29,64 +31,42 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   onSelectNotification,
 }) => {
   const { root, close } = useOverlayArrival(onClose);
+  const [visibleCount, setVisibleCount] = useState(10);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [onClose]);
+  const [permissionIntro, setPermissionIntro] = useState(() => !deviceAlerts.enabled && !deviceAlerts.optedOut && deviceAlerts.permission === 'default' && sessionStorage.getItem('viola_alerts_intro') !== '1');
+  const dismissIntro = () => { sessionStorage.setItem('viola_alerts_intro', '1'); setPermissionIntro(false); };
   const getIcon = (kind: ViolaNotification['kind']) => {
     switch (kind) {
       case 'message':
-        return <MessageSquare size={16} className="text-indigo-400" />;
+        return <MessageSquare size={16} className="text-sky-300" />;
       case 'calendar':
-        return <CalendarDays size={16} className="text-amber-400" />;
+        return <CalendarDays size={16} className="text-[#f4e8be]" />;
       case 'approval':
-        return <CheckCheck size={16} className="text-emerald-400" />;
+        return <CheckCheck size={16} className="text-rose-300" />;
       default:
-        return <Megaphone size={16} className="text-rose-400" />;
+        return <Bell size={16} className="text-[#f4e8be]" />;
     }
   };
 
   return (
-    <div ref={root} data-appearance-shell="notifications" role="dialog" aria-modal="true" aria-label="Agency notices" className="fixed inset-0 bg-black/80 backdrop-blur-md z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-4">
-      <div data-motion-panel className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[min(80dvh,calc(100dvh-4rem))] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
-        {/* Header */}
-        <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50/50 dark:bg-transparent">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--workspace-primary,#f4e8be)]/20 text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]">
-              <Bell size={18} />
-            </div>
-            <div>
-              <h3 className="font-display font-black text-base text-zinc-900 dark:text-white" data-ui-copy="copy-e060d8bee774">Agency Notices</h3>
-              <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">
-                {unreadCount > 0 ? `${unreadCount} UNREAD ALERTS` : <span data-ui-copy="copy-70deb4213938">{"ALL CLEAR"}</span>}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {unreadCount > 0 && (
-              <button
-                onClick={onMarkAllRead}
-                className="px-2.5 py-1 rounded-lg bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 text-xs font-bold transition-colors cursor-pointer shadow-xs"
-               data-ui-copy="copy-a67e58c59313">
-                Mark all
-              </button>
-            )}
-            <button
-              type="button" aria-label="Close notifications" data-workspace-back onClick={close}
-              className="min-w-11 min-h-11 flex items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#efe7bc] cursor-pointer"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-
+    <div ref={root} onClick={event => { if (event.target === event.currentTarget) close(); }} data-appearance-shell="notifications" role="dialog" aria-modal="true" aria-label="Agency notices" className="fixed inset-0 bg-black/80 backdrop-blur-md z-[1200] flex items-start justify-center pt-12 sm:pt-20 px-4">
+      <div data-motion-panel className="notification-center-panel relative bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[min(80dvh,calc(100dvh-4rem))] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-zinc-900 dark:text-white transition-colors">
+        {unreadCount > 0 && <button type="button" onClick={onMarkAllRead} className="self-end mr-4 mt-3 text-xs text-[#f4e8be]">Mark all read</button>}
         {/* Notices List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-          <div data-motion-record><DeviceAlerts /></div>
+          {!deviceAlerts.busy && !deviceAlerts.enabled && <div data-motion-record><DeviceAlerts device={deviceAlerts} /></div>}
+          {footer}
           {error && <p role="alert" className="text-xs text-rose-600 dark:text-rose-300">{error}</p>}
           {notifications.length === 0 ? (
-            <div className="py-16 text-center text-zinc-400 dark:text-zinc-500 text-xs" data-ui-copy="copy-a46dff6471cf">
-              No recent notifications.
+            <div className="py-12 text-center text-zinc-400 dark:text-zinc-500 text-xs" data-ui-copy="copy-a46dff6471cf">
+              You’re all caught up.
             </div>
           ) : (
-            notifications.map((n) => {
+            notifications.slice(0, visibleCount).map((n) => {
               const isRead = !!n.readAt;
 
               return (
@@ -119,7 +99,16 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               );
             })
           )}
+          {visibleCount < notifications.length && <button type="button" onClick={() => setVisibleCount(count => count + 10)} className="block mx-auto rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-white/10">Show more</button>}
         </div>
+        {permissionIntro && !deviceAlerts.enabled && !deviceAlerts.busy && <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Enable notifications">
+          <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-zinc-900 p-6 text-white shadow-2xl">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f4e8be]/15 text-[#f4e8be]"><Bell size={22} /></span>
+            <h3 className="mt-4 text-lg font-bold">Stay in the loop</h3>
+            <p className="mt-2 text-sm text-zinc-300">Enable device alerts to receive Workspace notifications even when you’re away.</p>
+            <div className="mt-5 flex flex-wrap gap-2"><button type="button" onClick={() => { if (!deviceAlerts.needsInstall && deviceAlerts.registration && deviceAlerts.publicKey && deviceAlerts.permission !== 'denied') void deviceAlerts.change('enable'); dismissIntro(); }} className="rounded-xl bg-[#f4e8be] px-4 py-2.5 text-sm font-bold text-zinc-950">{deviceAlerts.needsInstall ? 'Show setup steps' : 'Enable notifications'}</button><button type="button" onClick={dismissIntro} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm">Not now</button></div>
+          </div>
+        </div>}
       </div>
     </div>
   );

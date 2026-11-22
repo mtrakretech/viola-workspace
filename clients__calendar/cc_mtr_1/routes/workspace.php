@@ -17,7 +17,7 @@ Route::get('/workspace/session', function (Request $request) {
             $request->session()->forget('workspace_pending_user');
             $request->session()->regenerate();
             $user = $pending;
-        } elseif ($pending && $pending->signup_pending) {
+        } elseif ($pending && $pending->email_verified_at) {
             $administrator = \App\Models\User::where('is_active', true)->whereHas('roles', fn ($query) => $query->where('slug', 'super-admin'))->orderBy('id')->first();
             return response()->json([
                 'user' => null,
@@ -28,12 +28,16 @@ Route::get('/workspace/session', function (Request $request) {
         }
     }
     if (!$user?->is_active) {
-        return response()->json(['user' => null]);
+        return response()->json(['user' => null])->header('Cache-Control', 'no-store');
     }
-    return response()->json(['user' => [
+    $administrator = \App\Models\User::where('is_active', true)->whereHas('roles', fn ($query) => $query->where('slug', 'super-admin'))->orderBy('id')->first();
+    return response()->json([
+        'pendingUser' => ['name' => $user->name, 'avatar_url' => $user->avatar_url],
+        'administrator' => $administrator ? ['name' => $administrator->name, 'avatar_url' => $administrator->avatar_url] : null,
+        'user' => [
         'id' => $user->id, 'email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url, 'username' => $user->username, 'phone' => $user->phone, 'jobTitle' => $user->job_title,
         'roles' => $user->roles->pluck('slug')->values(), 'permissions' => $user->getAllPermissions(), 'accountType' => $user->accountType(),
-    ]]);
+    ]])->header('Cache-Control', 'no-store');
 })->middleware('throttle:120,1');
 
 Route::post('/workspace/login', function (LoginRequest $request) {

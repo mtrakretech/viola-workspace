@@ -43,6 +43,7 @@ import { CalendarReports } from './components/tools/CalendarReports';
 import { RoleWorkspaceView } from './components/roles/RoleWorkspaceView';
 import { CalendarModal } from './components/tools/CalendarModal';
 import { UniversalSearchModal } from './components/overlays/UniversalSearchModal';
+import { useDeviceAlerts } from './components/overlays/DeviceAlerts';
 import { NotificationCenterModal } from './components/overlays/NotificationCenterModal';
 import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
@@ -127,6 +128,13 @@ export default function App() {
   };
 
   const [notificationUser, setNotificationUser] = useState<number>();
+  const deviceAlerts = useDeviceAlerts(notificationUser);
+  const [dismissedDeviceSetup, setDismissedDeviceSetup] = useState<number>();
+  const devicePromptKey = 'viola_device_prompt_' + notificationUser;
+  const showDeviceSetup = notificationUser !== undefined && dismissedDeviceSetup !== notificationUser
+    && !deviceAlerts.busy && !deviceAlerts.enabled && !deviceAlerts.optedOut && !localStorage.getItem(devicePromptKey) && (
+      deviceAlerts.needsInstall || (deviceAlerts.registration && deviceAlerts.publicKey && deviceAlerts.permission !== 'denied')
+    );
   const [notifications, setNotifications] = useState<ViolaNotification[]>([]);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const [notificationError, setNotificationError] = useState('');
@@ -502,7 +510,7 @@ export default function App() {
     if (activeTab === 'profile') {
       return (
         <ProfileView
-          key={sectionResets.profile}
+          key={sectionResets.profile} deviceAlerts={deviceAlerts}
           onLogout={() => window.postMessage({ type: 'viola:signout' }, window.location.origin)}
           onOpenAIAdmin={() => { sessionStorage.setItem('viola_ai_section', 'admin'); setActiveTab('ai'); window.dispatchEvent(new Event('viola:ai-admin')); }}
           onOpenWorkspaceAdmin={section => setActiveTab(section)}
@@ -516,7 +524,7 @@ export default function App() {
   return (
     <>
       <AppearanceRuntime section={({feed:'dashboard',viola:'workspace','logo-brief':'logo-brief','social-brief':'social-brief','google-maps-review':'reviews','branding-presentation':'branding','monthly-report':'monthly-report','bio-link':'bio-link','font-studio':'font-studio',ai:'ai',assets:'assets',profile:'profile',inspiration:'inspiration',calendar:'calendar',production:'production','activity-log':'activity','telegram-settings':'telegram',users:'users',roles:'roles','calendar-settings':'calendar'} as Record<string,Section>)[activeTab] || 'workspace'} />
-    <WorkspaceAuth><WorkspaceActivityHeartbeat account={account} /><ApprovalNotice onReview={() => setActiveTab('users')} />
+    <WorkspaceAuth><WorkspaceActivityHeartbeat account={account} />
       <div className={`h-[100dvh] w-full flex flex-col overflow-hidden ${isDark ? 'dark bg-[var(--ui-color-0345b83006,#0A0A0B)]' : 'bg-[var(--ui-color-bd97df11e6,#f8f8f8)]'}`}>
         <ScrollEnhancer />
 
@@ -612,15 +620,26 @@ export default function App() {
         />
       )}
 
-      {noticeBanner && !showNotificationCenter && (
-        <aside role="status" className="fixed top-20 right-3 sm:right-6 z-[1100] w-[min(24rem,calc(100%-1.5rem))] rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-white/15 dark:bg-zinc-900 dark:text-white">
-          <div className="flex items-start justify-between gap-3"><strong className="min-w-0 break-words text-sm">{noticeBanner.title}</strong><button type="button" aria-label="Dismiss announcement" onClick={() => setNoticeBanner(undefined)} className="shrink-0 text-zinc-500">×</button></div>
-          <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-xs text-zinc-600 dark:text-zinc-300">{noticeBanner.body}</p>
-          <button type="button" className="mt-3 text-xs font-bold underline" onClick={() => { setNoticeBanner(undefined); setShowNotificationCenter(true); }}>Open notifications</button>
-        </aside>
+      {showDeviceSetup && !showNotificationCenter && (
+        <div className="device-onboarding-backdrop"><aside role="dialog" aria-modal="true" aria-label="Set up device alerts" className="device-onboarding-glass">
+          {deviceAlerts.needsInstall && <p className="mb-3 text-sm text-zinc-300">Add Viola Workspace to your Home Screen first.</p>}
+          {deviceAlerts.message && <p role="status" className="mb-3 text-sm text-zinc-300">{deviceAlerts.message}</p>}
+          <button type="button" disabled={deviceAlerts.busy} onClick={() => {
+            sessionStorage.setItem('viola_alerts_intro', '1');
+            localStorage.setItem(devicePromptKey, '1');
+            setDismissedDeviceSetup(notificationUser);
+            if (deviceAlerts.needsInstall) setShowNotificationCenter(true);
+            else void deviceAlerts.change('enable');
+          }} className="device-notification-control">
+            <div className="device-onboarding-bell" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><g className="device-bell-body"><path d="M14 45c5-6 5-11 5-20a13 13 0 0 1 26 0c0 9 0 14 5 20H14Z"/><path d="M29 10V7h6v3"/></g><path className="device-bell-clapper" d="M26 50a6 6 0 0 0 12 0"/><path className="device-bell-rings" d="M9 21c-3 5-3 11-1 16M55 21c3 5 3 11 1 16"/></svg></div>
+            <span>{deviceAlerts.busy ? 'Enabling…' : 'Enable Notification'}</span>
+          </button>
+        </aside></div>
       )}
       {showNotificationCenter && (
         <NotificationCenterModal
+          footer={<ApprovalNotice onReview={() => { setShowNotificationCenter(false); setActiveTab('users'); }} />}
+          deviceAlerts={deviceAlerts}
           notifications={notifications.filter((n) => n.kind !== 'message').sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())}
           unreadCount={totalUnreadNotifs}
           error={notificationError}

@@ -8,11 +8,15 @@ class WorkspaceMail {
  }
  public static function code(string $email,string $name,string $code): void {
   $s=self::settings(); $t=$s['templates'][$s['selected']];
-  self::send($email,$t['subject'],str_replace(['{{name}}','{{code}}'],[$name,$code],$t['body']));
+  $body = str_replace(['{{name}}','{{code}}'],[$name,$code],$t['body']);
+  self::send($email,$t['subject'],$body,view('emails.workspace-code', ['name'=>$name,'code'=>$code,'body'=>$body])->render());
  }
- public static function send(string $email,string $subject,string $body): void {
+ public static function send(string $email,string $subject,string $body, ?string $html = null): void {
   $s=self::settings();
   if(empty($s['password']) || empty($s['from'])) throw new \RuntimeException('SMTP is not configured.');
-  Mail::build(['transport'=>'smtp','scheme'=>$s['port']==465?'smtps':'smtp','host'=>$s['host'],'port'=>$s['port'],'username'=>$s['username'],'password'=>$s['password'],'timeout'=>15,'require_tls'=>true])->raw($body,fn($m)=>$m->from($s['from'],'Viola Agency')->to($email)->subject($subject));
+  $mailer = Mail::build(['transport'=>'smtp','scheme'=>$s['port']==465?'smtps':'smtp','host'=>$s['host'],'port'=>$s['port'],'username'=>$s['username'],'password'=>$s['password'],'timeout'=>15,'require_tls'=>true]);
+  $configure = fn($m) => $m->from($s['from'],'Viola Agency')->to($email)->subject($subject);
+  if ($html === null) $mailer->raw($body, $configure);
+  else $mailer->send(['html'=>new \Illuminate\Support\HtmlString($html),'text'=>new \Illuminate\Support\HtmlString($body)], [], $configure);
  }
 }

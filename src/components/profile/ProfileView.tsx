@@ -1,4 +1,5 @@
 import { WorkspaceSeo } from "./WorkspaceSeo";
+import { DeviceAlerts, type useDeviceAlerts } from '../overlays/DeviceAlerts';
 
 import { useProfileContentMotion } from './useProfileContentMotion';
 import './profile-motion.css';
@@ -18,6 +19,7 @@ import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
 import { Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRoundPen, ArrowLeft, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
 
 interface ProfileViewProps {
+  deviceAlerts: ReturnType<typeof useDeviceAlerts>;
   onOpenAIAdmin: () => void;
   onOpenWorkspaceAdmin: (section: 'users' | 'roles' | 'telegram-settings' | 'calendar-settings' | 'activity-log') => void;
   onLogout?: () => void;
@@ -35,6 +37,7 @@ type SubScreenType = 'security' | 'change-password' | null;
 const defaultBanner = 'linear-gradient(120deg, #303030 0%, #191919 54%, #4c3518 100%)';
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
+  deviceAlerts,
   onOpenAIAdmin,
   onOpenWorkspaceAdmin,
   onLogout,
@@ -369,6 +372,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="profile-card-grid">
                 <div className="profile-action profile-action-card profile-action-static"><span className="profile-action-icon"><Globe size={18} /></span><span className="profile-action-copy"><strong>Language</strong><small>English</small></span></div>
                 <ProfileAction icon={Lock} title="Security" description="Account password" onClick={() => setActiveSubScreen('security')} />
+                <details className="profile-disclosure"><summary className="profile-action profile-action-card"><span className="profile-action-icon"><Bell size={18} /></span><span className="profile-action-copy"><strong>Notifications</strong><small>{deviceAlerts.enabled ? 'Enabled on this device' : 'Device alerts & permissions'}</small></span><ChevronDown size={16} aria-hidden="true" /></summary><div className="p-4 space-y-3"><DeviceAlerts device={deviceAlerts} /><p className="text-xs text-zinc-400">Applies to this device. Browser permission required. Turning off preserves your inbox. Blocked permissions require browser settings. iPhone requires the Home Screen app. Sound follows device settings.</p></div></details>
+
               </div>
             </section>
 

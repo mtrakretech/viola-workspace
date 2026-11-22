@@ -13,7 +13,7 @@ class CalendarReminderTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_reminder_is_private_and_notified_once(): void
+    public function test_dashboard_reminder_is_shared_but_only_assignee_is_notified(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-16 12:00:00', 'Asia/Baghdad'));
         $admin = User::factory()->create(['is_active' => true]);
@@ -28,12 +28,22 @@ class CalendarReminderTest extends TestCase
         $this->assertSame('2026-11-17 15:00:00', $reminder->remind_at);
         $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($employee, now()->addDay(), now()->addDay()));
         $this->assertCount(0, \App\Http\Controllers\CalendarReminderController::visible($other, now()->addDay(), now()->addDay()));
+        $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($other, now()->addDay(), now()->addDay(), sharedDashboard: true));
+        $this->actingAs($other)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertForbidden();
+        $clientRole = Role::firstOrCreate(['slug' => 'client'], ['name' => 'Client']);
+        $linkedClient = User::factory()->create(['is_active' => true, 'client_id' => $client->id]);
+        $linkedClient->roles()->attach($clientRole);
+        $unlinkedClient = User::factory()->create(['is_active' => true]);
+        $unlinkedClient->roles()->attach($clientRole);
+        $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($linkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
+        $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($unlinkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 0);
         $this->travelTo(\Carbon\Carbon::parse('2026-11-17 15:00:00', 'Asia/Baghdad'));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 1);
+        $this->assertDatabaseCount('workspace_announcement_recipients', 1);
         $this->assertDatabaseHas('workspace_announcement_recipients', ['user_id' => $employee->id]);
         $this->assertNotNull(DB::table('calendar_reminders')->first()->delivered_at);
         $this->actingAs($admin)->postJson('/calendar/reminders', $payload)->assertUnprocessable();

@@ -55,14 +55,14 @@ class CalendarReminderController extends Controller
         return back();
     }
 
-    public static function visible(User $user, Carbon $start, Carbon $end)
+    public static function visible(User $user, Carbon $start, Carbon $end, bool $sharedDashboard = false)
     {
-        if (!$user->is_active || $user->isClient()) return collect();
+        if (!$user->is_active || ($user->isClient() && !$sharedDashboard)) return collect();
         $reminders = DB::table('calendar_reminders as reminders')
             ->join('users', 'users.id', '=', 'reminders.user_id')
             ->join('clients', 'clients.id', '=', 'reminders.client_id')
             ->whereBetween('reminders.remind_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
-            ->where('reminders.user_id', $user->id)
+            ->when(!$sharedDashboard, fn ($query) => $query->where('reminders.user_id', $user->id))
             ->orderBy('reminders.remind_at')
             ->get(['reminders.id', 'reminders.note', 'reminders.remind_at', 'reminders.user_id', 'reminders.client_id', 'users.name as employee', 'clients.name as client']);
 
