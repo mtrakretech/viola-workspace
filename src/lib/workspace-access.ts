@@ -8,7 +8,7 @@ export function workspaceAccess(account: WorkspaceAccount | null) {
   const production = account?.accountType === 'production';
   const designer = account?.roles?.includes('designer');
   const restricted = Boolean(client || production || designer);
-  const can = (permission: string) => Boolean(admin || account?.permissions?.includes(permission));
+  const can = (permission: string) => Boolean(admin || (!['workspace-memory', 'workspace-developer'].includes(permission) && (permission !== 'workspace-ai' || client || account?.roles.includes('viola-staff')) && account?.permissions?.includes(permission)));
   const toolPermissions: Partial<Record<TabType, string>> = {
     inspiration: 'workspace-inspiration',
     'font-studio': 'workspace-fonts',
@@ -23,15 +23,16 @@ export function workspaceAccess(account: WorkspaceAccount | null) {
     if (['branding-presentation', 'font-studio', 'bio-link'].includes(tab)) return false;
     const permission = toolPermissions[tab];
     if (permission) return can(permission);
-    if (tab === 'production') return Boolean(production || (!restricted && account?.permissions?.includes('view-production-team')));
+    if (tab === 'production') return !client && can('view-production-team');
     if (['activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard', 'bio-link'].includes(tab)) return false;
-    if (restricted && ['logo-brief', 'social-brief', 'branding-presentation'].includes(tab)) return false;
+    if (tab === 'logo-brief' || tab === 'social-brief') return Boolean(account);
     return Boolean(account);
   };
   const canOpenCalendar = (section: string) => {
     if (admin || section === 'calendar') return true;
-    if (section === 'spaces') return can('workspace-spaces');
+    if (section === 'spaces') return !client && Boolean(account?.roles.some(role => ['manager', 'content-writer'].includes(role))) && can('workspace-spaces');
     if (section === 'production') return canOpenTab('production');
+    if (section === 'reports') return Boolean(account);
     return false;
   };
   return { admin, client, restricted, can, canOpenTab, canOpenCalendar };

@@ -13,6 +13,7 @@ import { baghdadDateTime } from '../time';
 interface DashboardProps {
   submissions: SubmittedBrief[];
   onSelect: (submission: SubmittedBrief) => void;
+  readOnly?: boolean;
   onDelete: (id: string) => Promise<void>;
 }
 
@@ -20,6 +21,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   submissions,
   onSelect,
   onDelete,
+  readOnly = false,
 }) => {
   const [deleteTarget, setDeleteTarget] = useState<SubmittedBrief | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -199,7 +201,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       </span><ExternalLink className="w-3.5 h-3.5" />
                     </button>
 
-                    <button
+                    {!readOnly && <button
                       type="button"
                       onClick={async (e) => {
                         e.stopPropagation();
@@ -209,7 +211,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       title="Delete brief" data-ui-title="copy-efef43fbf280"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </button>}
                   </div>
                 </div>
               </div>

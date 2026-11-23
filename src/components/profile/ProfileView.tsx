@@ -377,12 +377,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </section>
 
-            {account?.accountType === 'super-admin' && <section id="super-admin-tools" aria-labelledby="profile-super-admin-title" className="space-y-3">
-              <h3 id="profile-super-admin-title" className="profile-group-title">Super Admin</h3>
+            {account && <section id="super-admin-tools" aria-labelledby="profile-super-admin-title" className="space-y-3">
+              <h3 id="profile-super-admin-title" className="profile-group-title">Advanced Features</h3>
               <div className="profile-card-grid">
                 <ProfileAction icon={Activity} title="Tracker" description="Team website activity" onClick={() => setShowTracker(true)} />
-                <ProfileAction icon={Megaphone} title="Announcements" description="Manage workspace announcements" onClick={() => onOpenWorkspaceAdmin('notifications-dashboard')} />
-                <ProfileAction icon={Send} title="Telegram" description="Manage production alerts" onClick={() => onOpenWorkspaceAdmin('telegram-settings')} />
+                {account?.accountType === 'super-admin' && <><ProfileAction icon={Megaphone} title="Announcements" description="Manage workspace announcements" onClick={() => onOpenWorkspaceAdmin('notifications-dashboard')} />
+                <ProfileAction icon={Send} title="Telegram" description="Manage production alerts" onClick={() => onOpenWorkspaceAdmin('telegram-settings')} /></>}
               </div>
             </section>}
             {account?.accountType === 'super-admin' && <section aria-labelledby="profile-admin-title" className="space-y-3">
@@ -858,7 +858,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
       </ToolMotionLayer>)}</AnimatePresence>
-    {showTracker && account?.accountType === 'super-admin' && <ActivityTracker onClose={() => setShowTracker(false)} />}
+    {showTracker && account && <ActivityTracker onClose={() => setShowTracker(false)} />}
     </div></MotionConfig>
   );
 };

@@ -14,11 +14,9 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        // Require Super Admin permission
-        if (!auth()->user()->isSuperAdmin()) {
-            abort(403, 'Unauthorized action.');
-        }
-
+        $user = $request->user();
+        if ($user->isClient()) abort_unless($user->is_active && $user->workspaceClients()->exists(), 403);
+        $visibleClients = $user->isClient() ? $user->workspaceClients()->pluck('id') : Client::query()->pluck('id');
         $request->merge(['status' => 'all']);
         $request->validate(['client_id' => 'nullable|integer|exists:clients,id', 'status' => 'sometimes|in:all,pending,editing,posted,archived', 'start_date' => 'nullable|date', 'end_date' => 'nullable|date|after_or_equal:start_date']);
 
@@ -35,7 +33,7 @@ class ReportController extends Controller
             : Carbon::now()->endOfMonth();
 
         // Base Query - Tasks that fall within the range based on any tracked phase date.
-        $tasks = Task::select(
+        $tasks = Task::whereIn('client_id', $visibleClients)->select(
             'id',
             'user_id',
             'client_id',
@@ -160,9 +158,9 @@ class ReportController extends Controller
         for ($cursor = $startDate->copy()->startOfMonth(); $cursor->lte($endDate); $cursor->addMonth()) {
             $packageMonths[] = $cursor->format('Y-m');
         }
-        $packageTasks = Task::with('workType:id,slug')->whereBetween('scheduled_date', [$startDate, $endDate])->get()->groupBy('client_id');
+        $packageTasks = Task::whereIn('client_id', $visibleClients)->with('workType:id,slug')->whereBetween('scheduled_date', [$startDate, $endDate])->get()->groupBy('client_id');
         $targets = \App\Models\ClientMonthlyTarget::whereIn('month', $packageMonths)->get()->groupBy('client_id');
-        $packageProgress = Client::where('is_active', true)->when($request->filled('client_id'), fn ($q) => $q->where('id', $request->integer('client_id')))->orderBy('name')->get()->map(function ($client) use ($packageTasks, $targets, $packageMonths) {
+        $packageProgress = Client::whereIn('id', $visibleClients)->where('is_active', true)->when($request->filled('client_id'), fn ($q) => $q->where('id', $request->integer('client_id')))->orderBy('name')->get()->map(function ($client) use ($packageTasks, $targets, $packageMonths) {
             $clientTargets = $targets->get($client->id, collect())->keyBy('month');
             $tasks = $packageTasks->get($client->id, collect());
             $counts = [];
@@ -194,7 +192,7 @@ class ReportController extends Controller
             'startDate' => $startDate->format('Y-m-d'),
             'endDate' => $endDate->format('Y-m-d'),
             'stats' => [
-                'employees' => $employeeStats,
+                'employees' => $user->isClient() ? [] : $employeeStats,
                 'clients' => $clientStats,
                 'workTypes' => $workTypeStats,
                 'phases' => $phaseStats,

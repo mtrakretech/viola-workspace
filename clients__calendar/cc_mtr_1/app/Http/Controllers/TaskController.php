@@ -96,7 +96,7 @@ class TaskController extends Controller
 
     public function store(Request $request)
     {
-        abort_unless($request->user()->isSuperAdmin() || ($request->user()->hasRole('content-writer') && ! $request->user()->isClient()), 403);
+        abort_unless($request->user()->canCreateCalendarTasks(), 403);
         $validated = $this->validateTaskPayload($request);
         if (! $request->user()->isSuperAdmin()) abort_unless($request->user()->workspaceClients()->whereKey($validated['client_id'])->exists(), 403);
         $payload = $this->normalizeTaskPayload($validated);
@@ -118,7 +118,7 @@ class TaskController extends Controller
 
     public function storeBatch(Request $request)
     {
-        abort_unless($request->user()->isSuperAdmin() || ($request->user()->hasRole('content-writer') && ! $request->user()->isClient()), 403);
+        abort_unless($request->user()->canCreateCalendarTasks(), 403);
         if (! $request->user()->isSuperAdmin()) abort_unless($request->user()->workspaceClients()->whereKey($request->input('client_id'))->exists(), 403);
         $validator = Validator::make($request->all(), [
             'user_id' => ['required', 'exists:users,id'],
@@ -191,7 +191,11 @@ class TaskController extends Controller
 
     public function update(Request $request, Task $task)
     {
+        abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && $task->user_id === $request->user()->id), 403);
         $validated = $this->validateTaskPayload($request);
+        if (!$request->user()->isSuperAdmin()) {
+            abort_unless((int) $validated['user_id'] === $task->user_id && (int) $validated['client_id'] === $task->client_id, 403, 'Task ownership and business cannot be reassigned.');
+        }
         $payload = $this->normalizeTaskPayload($validated, $task);
         $spaceNotes = $request->validate([
             'space_notes' => ['sometimes', 'array', 'max:100'],
@@ -259,6 +263,7 @@ class TaskController extends Controller
 
     public function destroy(Task $task)
     {
+        abort_unless(auth()->user()->isSuperAdmin() || (!auth()->user()->isClient() && $task->user_id === auth()->id()), 403);
         $files = $task->references()->where('kind', 'file')->pluck('value')->all();
         $task->delete();
         Storage::disk('local')->delete($files);

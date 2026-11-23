@@ -14,7 +14,8 @@ class CalendarReminderController extends Controller
     public function store(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->is_active && !$user->isClient() && ($user->isSuperAdmin() || $user->hasRole('content-writer')), 403);
+        abort_unless($user->is_active, 403);
+        if (!$user->canCreateCalendarTasks()) $request->merge(['user_id' => $user->id]);
         $data = $request->validate([
             'client_id' => ['required', 'integer', Rule::in($user->workspaceClients()->pluck('id')->all())],
             'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
@@ -24,7 +25,7 @@ class CalendarReminderController extends Controller
         ]);
         if (trim($data['note']) === '') throw \Illuminate\Validation\ValidationException::withMessages(['note' => 'Enter a reminder note.']);
         $recipient = User::findOrFail($data['user_id']);
-        abort_if($recipient->isClient(), 422, 'Choose a staff member.');
+        abort_if($recipient->isClient() && $recipient->id !== $user->id, 422, 'Choose a staff member.');
         $when = Carbon::createFromFormat('!Y-m-d H:i', $data['date'].' '.$data['time'], 'Asia/Baghdad');
         if (!$when || !$when->isFuture()) throw \Illuminate\Validation\ValidationException::withMessages(['time' => 'Choose a future date and time.']);
         DB::table('calendar_reminders')->insert(['created_by' => $user->id, 'user_id' => $recipient->id, 'client_id' => $data['client_id'], 'note' => trim($data['note']), 'remind_at' => $when, 'created_at' => now(), 'updated_at' => now()]);
@@ -37,7 +38,7 @@ class CalendarReminderController extends Controller
             $row = DB::table('calendar_reminders')->where('id', $reminder)->lockForUpdate()->first();
             abort_unless($row, 404);
             $user = $request->user();
-            abort_unless($user->is_active && !$user->isClient() && ($user->isSuperAdmin() || $row->created_by == $user->id || $row->user_id == $user->id), 403);
+            abort_unless($user->is_active && ($user->isSuperAdmin() || $row->created_by == $user->id || $row->user_id == $user->id), 403);
             DB::table('calendar_reminders')->where('id', $reminder)->delete();
         });
         return back();
@@ -49,7 +50,7 @@ class CalendarReminderController extends Controller
             $row = DB::table('calendar_reminders')->where('id', $reminder)->lockForUpdate()->first();
             abort_unless($row, 404);
             $user = $request->user();
-            abort_unless($user->is_active && !$user->isClient() && $row->user_id == $user->id, 403);
+            abort_unless($user->is_active && $row->user_id == $user->id, 403);
             DB::table('calendar_reminders')->where('id', $reminder)->delete();
         });
         return back();
@@ -57,7 +58,8 @@ class CalendarReminderController extends Controller
 
     public static function visible(User $user, Carbon $start, Carbon $end, bool $sharedDashboard = false)
     {
-        if (!$user->is_active || ($user->isClient() && !$sharedDashboard)) return collect();
+        if (!$user->is_active) return collect();
+        if ($user->isClient()) $sharedDashboard = false;
         $reminders = DB::table('calendar_reminders as reminders')
             ->join('users', 'users.id', '=', 'reminders.user_id')
             ->join('clients', 'clients.id', '=', 'reminders.client_id')

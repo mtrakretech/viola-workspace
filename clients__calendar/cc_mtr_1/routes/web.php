@@ -41,6 +41,8 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('position')->middleware(['permission:fill-production-team', 'throttle:30,1']);
     });
 
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+
     // Dashboard
     Route::get('/weather/{city}', \App\Http\Controllers\DashboardWeatherController::class)->middleware('throttle:30,1');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -114,8 +116,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/settings/telegram/destinations/{destination}', [\App\Http\Controllers\TelegramSettingsController::class, 'destroy']);
         Route::post('/settings/telegram/destinations/{destination}/test', [\App\Http\Controllers\TelegramSettingsController::class, 'test'])->middleware('throttle:10,1');
         Route::post('/settings/telegram/deliveries/{delivery}/retry', [\App\Http\Controllers\TelegramSettingsController::class, 'retry'])->middleware('throttle:10,1');
-        // Reports (Super Admin only - checked in controller)
-        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+
         Route::get('/reports/production-team', [ProductionReportController::class, 'index'])->name('reports.production-team');
         Route::get('/reports/production-team/export', [ProductionReportController::class, 'export'])->name('reports.production-team.export');
 

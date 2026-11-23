@@ -49,7 +49,7 @@ export default function Dashboard() {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
     const firstName = auth.user.name.split(' ')[0];
-    const canManageTaskPhases = !auth.isClient && !auth.postOnly;
+    const canManageTaskPhases = !auth.isClient;
     const canShowPrivateTaskDetails = !auth.isClient;
 
     const [showNotesModal, setShowNotesModal] = useState(false);
@@ -364,7 +364,7 @@ function renderActionButtons(task: Task, mode: ReturnType<typeof getTaskMode>, o
 
     const buttons: React.ReactNode[] = [];
 
-    if ((mode === 'prepare' || mode === 'both') && getTaskPhaseStatus(task, 'prepare') === 'pending') {
+    if ((mode === 'prepare' || mode === 'both') && getTaskPhaseStatus(task, 'prepare') === 'pending' && (task.can_complete_phases?.includes('prepare') ?? false)) {
         buttons.push(
             <button key="prepare" className="btn btn-ghost btn-icon" title="Complete Prepare" onClick={event => { event.stopPropagation(); onAction(task, 'prepare'); }} data-ui-title="copy-ca7f26b6a32e">
                 <Icon name="edit" />
@@ -372,7 +372,7 @@ function renderActionButtons(task: Task, mode: ReturnType<typeof getTaskMode>, o
         );
     }
 
-    if ((mode === 'post' || mode === 'both') && getTaskPhaseStatus(task, 'post') === 'pending') {
+    if ((mode === 'post' || mode === 'both') && getTaskPhaseStatus(task, 'post') === 'pending' && (task.can_complete_phases?.includes('post') ?? false)) {
         buttons.push(
             <button key="post" className="btn btn-ghost btn-icon" title="Complete Post" onClick={event => { event.stopPropagation(); onAction(task, 'post'); }} data-ui-title="copy-c559473b2b83">
                 <Icon name="check" />
@@ -380,7 +380,7 @@ function renderActionButtons(task: Task, mode: ReturnType<typeof getTaskMode>, o
         );
     }
 
-    if (mode === 'production' && getTaskPhaseStatus(task, 'production') === 'pending') {
+    if (mode === 'production' && getTaskPhaseStatus(task, 'production') === 'pending' && (task.can_complete_phases?.includes('production') ?? false)) {
         buttons.push(
             <button key="production" className="btn btn-ghost btn-icon" title="Complete Production" onClick={event => { event.stopPropagation(); onAction(task, 'production'); }} data-ui-title="copy-89d8cc2afdbf">
                 <Icon name="film" />
@@ -388,7 +388,7 @@ function renderActionButtons(task: Task, mode: ReturnType<typeof getTaskMode>, o
         );
     }
 
-    if (mode === 'cgi' && getTaskPhaseStatus(task, 'cgi') === 'pending') {
+    if (mode === 'cgi' && getTaskPhaseStatus(task, 'cgi') === 'pending' && (task.can_complete_phases?.includes('cgi') ?? false)) {
         buttons.push(
             <button key="cgi" className="btn btn-ghost btn-icon" title="Complete CGI" onClick={event => { event.stopPropagation(); onAction(task, 'cgi'); }} style={{ color: "var(--ui-color-367909d8ce,#F97316)" }} data-ui-copy="copy-7cd1e49d82a8" data-ui-title="copy-73f01652063c">
                 ◈

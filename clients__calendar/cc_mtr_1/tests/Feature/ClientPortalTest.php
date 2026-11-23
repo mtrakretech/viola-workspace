@@ -284,7 +284,7 @@ class ClientPortalTest extends TestCase
             'created_by' => $assignedEmployee->id,
         ]);
 
-        foreach (['/tasks', '/reports', '/users', '/roles', '/settings', '/spaces'] as $path) {
+        foreach (['/tasks', '/users', '/roles', '/settings', '/spaces'] as $path) {
             $this->actingAs($portalUser)->get($path)->assertForbidden();
         }
 

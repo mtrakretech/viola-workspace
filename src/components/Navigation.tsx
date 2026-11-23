@@ -132,7 +132,8 @@ export const BottomTabBar: React.FC<{
   isDark?: boolean;
   onAiAction?: (action: string) => void;
   canOpenCalendar?: (section: string) => boolean;
-}> = ({ activeTab, onTabChange, onResetSection, onAiAction, calendarSection, onCalendarSectionChange, canOpenCalendar }) => {
+  canOpenTab?: (tab: TabType) => boolean;
+}> = ({ activeTab, onTabChange, onResetSection, onAiAction, calendarSection, onCalendarSectionChange, canOpenCalendar, canOpenTab }) => {
   const capsule = useRef<HTMLDivElement>(null);
   const highlight = useRef<HTMLSpanElement>(null);
   const previous = useRef<{ left: number; width: number } | null>(null);
@@ -201,7 +202,7 @@ export const BottomTabBar: React.FC<{
               { id: 'reports', icon: BarChart3, label: 'Reports and analytics' },
             ].filter(({ id }) => id === 'back' || !canOpenCalendar || canOpenCalendar(id)).map(({id, icon: Icon, label}) => <button key={id} type="button" onDoubleClick={() => id === 'back' ? onResetSection('feed') : onResetSection('calendar', id)} data-nav-active={calendarSection === id} aria-label={label} aria-pressed={id !== 'back' ? calendarSection === id : undefined}
               onClick={() => id === 'back' ? onTabChange('feed') : onCalendarSectionChange?.(id)}
-              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>) : tabs.map((tab) => {
+              className={`relative group shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 ${calendarSection === id ? 'text-zinc-950' : 'text-zinc-500 dark:text-zinc-300 hover:bg-white/10'}`}><Icon size={18}/><span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-3 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span></button>) : tabs.filter(tab => !canOpenTab || canOpenTab(tab.id)).map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id || (['logo-brief', 'social-brief', 'notes', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'assets', 'inspiration', 'notifications-dashboard'].includes(activeTab) && tab.id === 'viola') || (['users', 'roles', 'telegram-settings', 'calendar-settings', 'activity-log'].includes(activeTab) && tab.id === 'profile');
 

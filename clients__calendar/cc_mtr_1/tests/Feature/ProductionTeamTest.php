@@ -261,10 +261,10 @@ class ProductionTeamTest extends TestCase
         $this->assertDatabaseHas('production_entries', ['position' => 1, 'editing' => true, 'posted' => false, 'notes' => 'First cut']);
         $this->assertDatabaseCount('tasks', 0);
         $this->put('/production-team/'.$client->id.'/plan', ['month' => '2026-10', 'override_count' => 10])->assertForbidden();
-        foreach (['/tasks', '/users', '/roles', '/reports', '/settings'] as $url) {
+        foreach (['/tasks', '/users', '/roles', '/settings', '/spaces'] as $url) {
             $this->get($url)->assertForbidden();
         }
-        foreach (['/dashboard', '/calendar', '/clients', '/spaces', '/profile'] as $url) {
+        foreach (['/dashboard', '/calendar', '/clients', '/reports', '/profile'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->post('/tasks/batch', [])->assertForbidden();

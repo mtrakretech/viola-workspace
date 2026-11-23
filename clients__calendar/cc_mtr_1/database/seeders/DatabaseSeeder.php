@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             RoleSeeder::class,
             WorkspacePermissionSeeder::class,
+            WorkspaceReleaseRoleSeeder::class,
             WorkTypeSeeder::class,
             SettingSeeder::class,
             SuperAdminSeeder::class,

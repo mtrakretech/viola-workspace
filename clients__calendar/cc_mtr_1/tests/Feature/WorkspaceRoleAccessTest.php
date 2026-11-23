@@ -79,8 +79,8 @@ class WorkspaceRoleAccessTest extends TestCase
 
     public function test_password_management_grant_keeps_accounts_private_and_revokes_immediately(): void
     {
-        $user = $this->account('designer');
-        $other = $this->account('production-team');
+        $user = $this->account('viola-staff');
+        $other = $this->account('manager');
         $this->actingAs($other)->postJson('/workspace/passwords', ['name' => 'Other account'])->assertOk();
         $otherId = $this->getJson('/workspace/passwords')->json('items.0.id');
         $this->actingAs($user)->postJson('/workspace/passwords', ['name' => 'Own account'])->assertOk();
@@ -136,9 +136,10 @@ class WorkspaceRoleAccessTest extends TestCase
 
     public function test_spaces_role_permission_can_be_granted_and_revoked(): void
     {
-        $user = $this->account('client');
+        $user = $this->account('content-writer');
         $permission = Permission::firstOrCreate(['slug' => 'workspace-spaces'], ['name' => 'Access Spaces']);
         $role = $user->roles()->first();
+        $role->permissions()->detach($permission);
         $this->actingAs($user)->get('/spaces')->assertForbidden();
         $role->permissions()->attach($permission);
         $this->get('/spaces')->assertOk();
@@ -186,8 +187,7 @@ class WorkspaceRoleAccessTest extends TestCase
             $role = $owner->roles()->first();
             $this->actingAs($owner)->getJson($url)->assertForbidden();
             $role->permissions()->attach($permission);
-            if ($slug === 'workspace-fonts') $this->getJson($url)->assertForbidden();
-            else $this->getJson($url)->assertOk();
+            $this->getJson($url)->assertForbidden();
             $role->permissions()->detach($permission);
             $this->getJson($url)->assertForbidden();
         }
@@ -402,29 +402,15 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->assertDatabaseMissing('workspace_announcement_recipients', ['announcement_id' => $id, 'user_id' => $outsider->id]);
     }
 
-    public function test_spaces_calendar_picker_does_not_expose_unassigned_businesses_or_tasks(): void
+    public function test_spaces_denies_designers_and_production_even_with_permission(): void
     {
-        $one = Client::create(['name' => 'Picker Alpha', 'is_active' => true]);
-        $two = Client::create(['name' => 'Picker Beta', 'is_active' => true]);
-        $designer = $this->account('designer');
-        $production = $this->account('production-team');
-        $first = $this->task($designer, $one);
-        $second = $this->task($production, $two);
-        $space = \App\Models\Space::create(['name' => 'Shared canvas']);
-        foreach ([[$designer, $one, $first], [$production, $two, $second]] as [$user, $client, $task]) {
-            $props = $this->actingAs($user)->get('/spaces/'.$space->id)->assertOk()->viewData('page')['props'];
-            $this->assertSame([$client->id], array_column($props['clients'], 'id'));
-            $this->assertSame([$task->id], array_column($props['tasks'], 'id'));
-            $this->assertTrue($props['canEdit']);
-            $this->assertFalse($props['canCreateTask']);
-            $otherTask = $task->id === $first->id ? $second : $first;
-            $path = '/spaces/'.$space->id.'/nodes';
-            $this->postJson($path, ['kind' => 'note', 'content' => 'Canvas note', 'x' => 10, 'y' => 10, 'task_id' => $otherTask->id])->assertUnprocessable()->assertJsonValidationErrors('task_id');
-            $this->postJson($path, ['kind' => 'note', 'content' => 'Canvas note', 'x' => 10, 'y' => 10, 'task_id' => $task->id])->assertRedirect();
-            $node = \App\Models\SpaceNode::where('space_id', $space->id)->latest('id')->firstOrFail();
-            $this->putJson($path.'/'.$node->id, ['task_id' => $otherTask->id])->assertUnprocessable()->assertJsonValidationErrors('task_id');
-            $this->putJson($path.'/'.$node->id.'/history-task', ['expected' => $task->id, 'task_id' => $otherTask->id])->assertUnprocessable()->assertJsonValidationErrors('task_id');
-            $this->assertSame($task->id, $node->fresh()->task_id);
+        $space = \App\Models\Space::create(['name' => 'Restricted canvas']);
+        foreach (['designer', 'production-team', 'viola-staff', 'client'] as $slug) {
+            $user = $this->account($slug);
+            $permission = Permission::firstOrCreate(['slug' => 'workspace-spaces'], ['name' => 'Spaces']);
+            $user->permissions()->syncWithoutDetaching([$permission->id]);
+            $this->actingAs($user)->get('/spaces/'.$space->id)->assertForbidden();
+            $this->post('/spaces', ['name' => 'Denied'])->assertForbidden();
         }
     }
 
@@ -469,7 +455,7 @@ class WorkspaceRoleAccessTest extends TestCase
 
     public function test_staff_password_accounts_are_personal_and_add_only(): void
     {
-        foreach (['designer', 'production-team'] as $slug) {
+        foreach (['viola-staff', 'manager'] as $slug) {
             $user = $this->account($slug);
             $this->actingAs($user)->postJson('/workspace/passwords', ['name' => 'Fixture account', 'password' => 'fixture-secret'])->assertOk();
             $item = $this->getJson('/workspace/passwords')->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.password', 'fixture-secret')->json('items.0');
@@ -525,6 +511,10 @@ class WorkspaceRoleAccessTest extends TestCase
         $user->roles()->first()->permissions()->syncWithoutDetaching([$search->id]);
         $notes = Permission::firstOrCreate(['slug' => 'workspace-notes'], ['name' => 'Manage own notes']);
         $user->roles()->first()->permissions()->syncWithoutDetaching([$notes->id]);
+        if (in_array($slug, ['viola-staff', 'manager'], true)) {
+            $permission = Permission::firstOrCreate(['slug' => 'workspace-passwords-add'], ['name' => 'Passwords']);
+            $user->roles()->first()->permissions()->syncWithoutDetaching([$permission->id]);
+        }
         if (in_array($slug, ['designer', 'production-team'], true)) {
             foreach (['workspace-fonts', 'workspace-passwords-add', 'workspace-spaces', 'workspace-post-complete'] as $capability) {
                 $permission = Permission::firstOrCreate(['slug' => $capability], ['name' => $capability]);
@@ -572,7 +562,7 @@ class WorkspaceRoleAccessTest extends TestCase
             $this->put('/tasks/'.$ownTask->id.'/complete', ['notes' => 'Changed'])->assertSessionHasNoErrors();
             $this->assertSame('completed', $ownTask->fresh()->status);
             $this->assertSame('Private task notes', $ownTask->fresh()->notes);
-            $this->get('/spaces')->assertOk();
+            $this->get('/spaces')->assertForbidden();
             $this->delete('/profile')->assertForbidden();
         }
         $this->actingAs($production);

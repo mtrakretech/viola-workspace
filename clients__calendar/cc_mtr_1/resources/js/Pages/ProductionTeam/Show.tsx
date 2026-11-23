@@ -137,7 +137,7 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
     const notify = useForm({ month, version: row.version });
     const [confirmNotify, setConfirmNotify] = useState(false);
     const [confirmReset, setConfirmReset] = useState(false);
-    const disabled = !canFill || row.archived;
+    const disabled = !canFill || row.can_edit === false || row.archived;
     const [nameWarning, setNameWarning] = useState(false);
     const [shake, setShake] = useState(0);
     const nameRef = useRef<HTMLInputElement>(null);

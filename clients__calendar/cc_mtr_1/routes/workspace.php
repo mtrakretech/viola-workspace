@@ -36,6 +36,7 @@ Route::get('/workspace/session', function (Request $request) {
         'administrator' => $administrator ? ['name' => $administrator->name, 'avatar_url' => $administrator->avatar_url] : null,
         'user' => [
         'id' => $user->id, 'email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url, 'username' => $user->username, 'phone' => $user->phone, 'jobTitle' => $user->job_title,
+        'businessIds' => $user->workspaceClients()->pluck('id')->values(),
         'roles' => $user->roles->pluck('slug')->values(), 'permissions' => $user->getAllPermissions(), 'accountType' => $user->accountType(),
     ]])->header('Cache-Control', 'no-store');
 })->middleware('throttle:120,1');
@@ -227,13 +228,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/workspace/activity/heartbeat', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'heartbeat'])->middleware('throttle:120,1');
     Route::get('/workspace/activity/tracker', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'snapshot'])->middleware('throttle:30,1');
     Route::get('/workspace/passwords', function (Request $request) {
-        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-passwords-add')), 403);
+        abort_unless($request->user()->is_active && $request->user()->canUsePasswordManager(), 403);
         $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id)->orderByDesc('id')->get();
         return response()->json(['items' => $items->map(fn ($item) => ['id' => $item->id] + json_decode(\Illuminate\Support\Facades\Crypt::decryptString($item->encrypted_data), true, 512, JSON_THROW_ON_ERROR))])->header('Cache-Control', 'no-store');
     });
 
     Route::post('/workspace/passwords', function (Request $request) {
-        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-passwords-add')), 403);
+        abort_unless($request->user()->is_active && $request->user()->canUsePasswordManager(), 403);
         $data = $request->validate([
             'id' => ['nullable', 'integer'], 'delete' => ['sometimes', 'boolean'],
             'name' => ['required_unless:delete,true', 'nullable', 'string', 'max:200'],
@@ -321,7 +322,8 @@ Route::middleware('auth')->group(function () {
     });
     Route::post('/workspace/over-tasks', function (Request $request) {
         $user = $request->user();
-        abort_unless($user->is_active && ! $user->isClient(), 403);
+        abort_unless($user->is_active, 403);
+        if ($user->isClient()) abort_unless($request->filled('client_id') && !$request->filled('external_name'), 403);
         $data = $request->validate([
             'client_id' => ['nullable', 'required_without:external_name', 'integer'],
             'external_name' => ['nullable', 'required_without:client_id', 'string', 'max:255'],

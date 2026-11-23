@@ -115,6 +115,7 @@ class MetaAdsController extends Controller
     public function campaigns(Request $request)
     {
         $this->authorizeUser($request);
+        abort_unless($request->user()->isSuperAdmin() || $request->user()->isClient() || $request->user()->hasRole('manager'), 403);
         $query = $request->validate([
             'campaign_id' => 'nullable|string|regex:/^[0-9]+$/|max:100',
             'status' => 'nullable|in:running,error,in_review,not_delivering,paused,finished',
@@ -126,7 +127,7 @@ class MetaAdsController extends Controller
         $query['limit'] = 1000;
         $user = $request->user();
         $ids = DB::table('meta_ads_user_pages')->where('user_id', $user->id)->pluck('page_id')->all();
-        if (!$user->isSuperAdmin()) {
+        if (!$user->isSuperAdmin() && !$user->hasRole('manager')) {
             abort_if(empty($ids), 403, 'No Pages assigned. Ask an administrator to assign your Meta Ads Pages.');
             $query['page_id'] = implode(',', $ids);
         }
@@ -140,7 +141,7 @@ class MetaAdsController extends Controller
         } else {
             $data = Cache::remember($key, 600, fn () => self::fetch('/api/campaigns', $query));
         }
-        if (!$user->isSuperAdmin()) {
+        if (!$user->isSuperAdmin() && !$user->hasRole('manager')) {
             foreach ($data['campaigns'] ?? [] as $campaign) {
                 abort_unless(in_array((string) ($campaign['page_id'] ?? ''), array_map('strval', $ids), true), 502, 'Meta Ads API returned a campaign outside your assigned Pages.');
             }

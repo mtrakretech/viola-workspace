@@ -6,6 +6,7 @@ export type ProductionClient = {
 };
 
 export type ProductionRow = {
+    can_edit?: boolean;
     activity?: { actor_id: number | null; actor: string; avatar: string | null; changes: Record<string, { before: unknown; after: unknown }> }[];
     position: number;
     recording_name: string;

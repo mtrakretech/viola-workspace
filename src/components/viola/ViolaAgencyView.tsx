@@ -393,14 +393,15 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   ];
   const adminToolIds = ['Bio Link', 'tool:font-name', 'tool:brand-presentation'];
   const protectedCards = allCards.filter(card => {
-    if (adminToolIds.includes(card.id)) return true;
+    if (adminToolIds.includes(card.id)) return admin;
+    if (account?.accountType === 'client' && ['Work Timer', 'Inspiration', 'tool:password-manager'].includes(card.id)) return false;
+    if (card.id === 'shortcut:sponsor' && !admin && !account?.roles.includes('manager') && account?.accountType !== 'client') return false;
     const locked = (!admin && card.id === 'Bio Link') ||
       (card.id === 'Notes' && !can('workspace-notes')) ||
       (card.id === 'Client Assets' && !can('workspace-assets-download')) ||
       (card.id === 'Inspiration' && !can('workspace-inspiration')) ||
-      (card.id === 'tool:password-manager' && !can('workspace-passwords-add')) ||
-      (card.id === 'tool:monthly-report' && !can('workspace-reports-view')) ||
-      (restricted && ['tool:brand-presentation', 'tool:logo-branding-brief', 'tool:social-media-brief'].includes(card.id));
+      (card.id === 'tool:password-manager' && (!can('workspace-passwords-add') || (!admin && !account?.roles.some(role => ['viola-staff', 'manager'].includes(role))))) ||
+      (card.id === 'tool:monthly-report' && !can('workspace-reports-view'));
     return !locked;
   }).map(card => ({ ...card, title: card.id === 'Bio Link' ? 'Create Bio Link' : card.id === 'tool:font-name' ? 'Font' : card.title, adminOnly: adminToolIds.includes(card.id), accessLocked: adminToolIds.includes(card.id) && !admin, onClick: adminToolIds.includes(card.id) && !admin ? undefined : card.onClick }));
   const positions = new Map(cardOrder.map((id, index) => [id, index]));

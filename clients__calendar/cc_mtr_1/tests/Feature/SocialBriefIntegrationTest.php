@@ -19,6 +19,8 @@ class SocialBriefIntegrationTest extends TestCase
         $user = User::factory()->create(['is_active' => true]);
         $this->actingAs($user)->get($url)->assertForbidden();
         $user->permissions()->attach(\App\Models\Permission::where('slug', 'manage-social-briefs')->firstOrFail());
+        $this->actingAs($user->fresh())->get($url)->assertForbidden();
+        $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
         $this->actingAs($user->fresh())->get($url)->assertOk()->assertSee('Client Briefs');
     }
 
@@ -29,10 +31,11 @@ class SocialBriefIntegrationTest extends TestCase
         $this->get($link->shareUrl())->assertOk()->assertSee('Client Creative Brief');
     }
 
-    public function test_staff_can_create_a_protected_link_and_client_can_submit(): void
+    public function test_super_admin_can_create_a_protected_link_and_client_can_submit(): void
     {
         $user = User::factory()->create(['is_active' => true]);
         $user->permissions()->attach(\App\Models\Permission::where('slug', 'manage-social-briefs')->firstOrFail());
+        $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
         $expiry = now('Asia/Baghdad')->addDays(7)->startOfMinute();
         $this->actingAs($user)->post(route('admin.brief-links.store'), [
             'label' => 'Campaign', 'access_mode' => 'pin', 'access_code' => '123456', 'expires_at' => $expiry->format('Y-m-d\TH:i'),

@@ -50,8 +50,8 @@ export function DaySheet({
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
     const [addingReminder, setAddingReminder] = useState(false);
-    const [reminderClient, setReminderClient] = useState('');
-    const [reminderUser, setReminderUser] = useState('');
+    const [reminderClient, setReminderClient] = useState(clients.length === 1 ? String(clients[0].id) : '');
+    const [reminderUser, setReminderUser] = useState(employees.length === 1 ? String(employees[0].id) : '');
     const [reminderNote, setReminderNote] = useState('');
     const [reminderDate, setReminderDate] = useState(dateKey);
     const [reminderTime, setReminderTime] = useState('');
@@ -80,8 +80,8 @@ export function DaySheet({
                     </div>
 
                     <div className="calendar-day-sheet-header-actions">
-                        {canCreateTasks && <button type="button" className="btn calendar-add-button calendar-add-button-mobile day-action-icon" aria-label="Extra Task" title="Extra Task" onClick={() => window.parent.postMessage({type:'viola:extra-task',date:dateKey},window.location.origin)}><CalendarPlus size={19} aria-hidden="true" /></button>}
-                        {canCreateTasks && <button type="button" className="btn calendar-add-button calendar-add-button-mobile reminder-add-button day-action-icon" aria-label="Add Reminder" title="Add Reminder" aria-expanded={addingReminder} onClick={() => setAddingReminder(!addingReminder)}><AlarmClock size={15} aria-hidden="true" /></button>}
+                        {<button type="button" className="btn calendar-add-button calendar-add-button-mobile day-action-icon" aria-label="Extra Task" title="Extra Task" onClick={() => window.parent.postMessage({type:'viola:extra-task',date:dateKey},window.location.origin)}><CalendarPlus size={19} aria-hidden="true" /></button>}
+                        {<button type="button" className="btn calendar-add-button calendar-add-button-mobile reminder-add-button day-action-icon" aria-label="Add Reminder" title="Add Reminder" aria-expanded={addingReminder} onClick={() => setAddingReminder(!addingReminder)}><AlarmClock size={15} aria-hidden="true" /></button>}
                         <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close day sheet" data-ui-copy="copy-75f13c390b7b" data-ui-aria-label="copy-5dbb40c2e99c">
                             ×
                         </button>
@@ -101,7 +101,7 @@ export function DaySheet({
                     }}>
                         <div className="calendar-action-heading"><strong>Add Reminder</strong><button type="button" aria-label="Close reminder" onClick={() => setAddingReminder(false)}>×</button></div>
                         <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />
-                        <CalendarPersonPicker label="Employee" value={reminderUser} onChange={setReminderUser} options={[{ id: '', name: 'Select employee' }, ...employees.map(e => ({ id: String(e.id), name: e.name, image: e.avatar_url }))]} />
+                        {canCreateTasks && <CalendarPersonPicker label="Employee" value={reminderUser} onChange={setReminderUser} options={[{ id: '', name: 'Select employee' }, ...employees.map(e => ({ id: String(e.id), name: e.name, image: e.avatar_url }))]} />}
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
                         <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
                         <label>Time<input type="time" required value={reminderTime} onChange={event => setReminderTime(event.target.value)} /></label>
@@ -261,7 +261,7 @@ function DayTaskCard({
             {!!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references" data-ui-aria-label="copy-ff8a644dbe70">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
 
             <div className="calendar-task-card-actions">
-                {canManageTaskPhases && (!postOnly || phase === 'post') && !phaseDone && (
+                {canManageTaskPhases && (task.can_complete_phases?.includes(phase) ?? isSuperAdmin) && !phaseDone && (
                     <button
                         type="button"
                         className="btn btn-sm calendar-phase-action-button"
@@ -291,10 +291,10 @@ function DayTaskCard({
                     {!!task.references?.length && <div className="calendar-task-references"><strong data-ui-copy="copy-eab583cc9262">References</strong>{task.references.map(reference => <a key={reference.id} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.kind === 'file' ? '↓' : '↗'} {reference.name}</a>)}</div>}
                     {!!(task as Task & { space_nodes?: { id: number; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; kind: string; name: string; url: string }[] }[] }).space_nodes?.length && <div className="calendar-task-references"><strong>Space ideas</strong>{(task as Task & { space_nodes: { id: number; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; kind: string; name: string; url: string }[] }[] }).space_nodes.map(node => <div key={node.id}>{node.kind === 'text' ? <p style={{ whiteSpace: 'pre-wrap' }}>{node.content}</p> : <>{node.url && (node.kind === 'file' && isImageFile(node.file_name) ? <a className="calendar-space-image" href={node.url} target="_blank" rel="noopener noreferrer" aria-label="Open uploaded image"><img src={node.url} alt="Uploaded reference" loading="lazy" /></a> : <a href={node.url} target="_blank" rel="noopener noreferrer">↗ {node.file_name || node.content}</a>)}{node.assets?.map(asset => asset.kind === 'file' && isImageFile(asset.name) ? <a key={asset.id} className="calendar-space-image" href={asset.url} target="_blank" rel="noopener noreferrer" aria-label="Open uploaded image"><img src={asset.url} alt="Uploaded reference" loading="lazy" /></a> : <a key={asset.id} href={asset.url} target="_blank" rel="noopener noreferrer">↗ {asset.name}</a>)}{node.kind === 'reference' && node.content && <a href={node.content} target="_blank" rel="noopener noreferrer">↗ {node.content}</a>}</>}</div>)}</div>}
 
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || task.can_edit) && (
                         <div className="calendar-task-card-admin">
                             <button type="button" className="btn btn-secondary btn-sm calendar-task-edit" onClick={() => onEdit(task)}><Icon name="edit" size={14} /><span data-ui-copy="copy-10e4eb038c9d">Edit</span></button>
-                            <button type="button" className="btn btn-secondary btn-sm calendar-task-delete" onClick={() => onDelete(task)}><Icon name="trash" size={14} /><span data-ui-copy="copy-a256d0def79e">Delete</span></button>
+                            {isSuperAdmin && <button type="button" className="btn btn-secondary btn-sm calendar-task-delete" onClick={() => onDelete(task)}><Icon name="trash" size={14} /><span data-ui-copy="copy-a256d0def79e">Delete</span></button>}
                         </div>
                     )}
                 </div>

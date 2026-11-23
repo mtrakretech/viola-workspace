@@ -2,8 +2,8 @@ import TaskFormFields, {
     buildTaskFormData,
     TaskFormData,
 } from '@/Components/TaskFormFields';
-import { Client, Task, WorkType } from '@/types';
-import { useForm } from '@inertiajs/react';
+import { Client, PageProps, Task, WorkType } from '@/types';
+import { useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 import { CalendarSettings } from './calendarConfig';
 import BatchTaskForm from './BatchTaskForm';
@@ -28,6 +28,7 @@ export default function TaskFormModal({
 }) {
     const form = useForm<TaskFormData & { space_notes: { id: number; content: string }[] }>({ ...buildTaskFormData(task, defaultDate), space_notes: (task?.space_nodes || []).filter(node => ['text', 'note', 'comment', 'list'].includes(node.kind)).map(node => ({ id: node.id, content: node.content || '' })) });
 
+    const { auth } = usePage<PageProps>().props;
     const [files, setFiles] = useState<File[]>([]);
     const [links, setLinks] = useState<string[]>(['']);
     const [removed, setRemoved] = useState<number[]>([]);
@@ -68,6 +69,8 @@ export default function TaskFormModal({
                     <div className="calendar-edit-fields"><TaskFormFields
                         form={form}
                         showNotes={false}
+                        showUserSelector={auth.isSuperAdmin}
+                        showClientSelector={auth.isSuperAdmin}
                         clients={clients}
                         workTypes={workTypes}
                         users={users}

@@ -196,6 +196,7 @@ class ProductionTeamController extends Controller
         foreach ($positions as $position) {
             $entry = $saved->get($position);
             $rows[] = [
+                'can_edit' => $request->user()->isSuperAdmin() || !$entry || $entry->updated_by === $request->user()->id,
                 'position' => $position, 'recording_name' => $entry?->recording_name ?? '',
                 'recorded_at' => $entry?->recorded_at?->format('Y-m-d') ?? '',
                 'editing' => $entry?->editing ?? false, 'posted' => $entry?->posted ?? false, 'cancelled' => $entry?->cancelled ?? false,
@@ -221,7 +222,7 @@ class ProductionTeamController extends Controller
             'month' => $month, 'rowCount' => $count, 'overrideCount' => $plan?->override_count,
             'sourceCount' => $plan?->source_count ?? $client->monthly_reels,
             'rows' => $rows, 'allXams' => $allXams, 'page' => $page, 'pageCount' => $pageCount,
-            'canFill' => $request->user()->isSuperAdmin() || $request->user()->hasPermission('fill-production-team'),
+            'canFill' => $request->user()->isSuperAdmin() || (!$request->user()->isClient() && ($request->user()->hasRole('production-team') || $request->user()->hasRole('manager')) && $request->user()->hasPermission('fill-production-team')),
         ]);
     }
 
@@ -248,6 +249,7 @@ class ProductionTeamController extends Controller
 
     public function updateEntry(Request $request, Client $client, ?int $position = null)
     {
+        abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && ($request->user()->hasRole('production-team') || $request->user()->hasRole('manager'))), 403);
         $month = $this->month($request);
         $validated = $request->validate([
             'recording_name' => $position === null ? 'required|string|max:255' : 'nullable|required_with:recorded_at|string|max:255',
@@ -275,6 +277,7 @@ class ProductionTeamController extends Controller
             }
             abort_if($position < 1 || $position > $plan->rowCount(), 403, 'This row is outside the active monthly plan.');
             $entry = $plan->entries()->where('position', $position)->first();
+            abort_unless($request->user()->isSuperAdmin() || !$entry || $entry->updated_by === $request->user()->id, 403);
             if (($entry?->version ?? 0) !== $validated['version']) {
                 throw ValidationException::withMessages(['version' => 'Someone else updated this row. Refresh the page before saving.']);
             }
@@ -335,6 +338,7 @@ class ProductionTeamController extends Controller
             $plan = ProductionPlan::where('client_id', $client->id)->where('month', $data['month'])->lockForUpdate()->firstOrFail();
             abort_if($position < 1 || $position > $plan->rowCount(), 403);
             $entry = $plan->entries()->where('position', $position)->firstOrFail();
+            abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && ($request->user()->hasRole('production-team') || $request->user()->hasRole('manager')) && $entry->updated_by === $request->user()->id), 403);
             if ($entry->version !== $data['version']) throw ValidationException::withMessages(['version' => 'Save your changes before sending a notification.']);
             abort_if(!trim((string) $entry->recording_name), 422, 'Add a content idea before notifying.');
             $changes = DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->orderByDesc('id')->get();

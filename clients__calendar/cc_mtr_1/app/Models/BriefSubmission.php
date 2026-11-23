@@ -16,6 +16,7 @@ class BriefSubmission extends Model
     public const STATUS_SUBMITTED = 'submitted';
 
     protected $fillable = [
+        'client_id',
         'status',
         'draft_token',
         'current_section',

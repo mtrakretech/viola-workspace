@@ -8,12 +8,12 @@ assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: ['client'], work
 assert.equal(canUseWorkspaceAI({ role: 'SUPER_ADMIN', workspacePermissions: [] }), true);
 
 assert.equal(canUseWorkspaceDeveloper({ role: 'STAFF', workspaceRoles: ['designer'], workspacePermissions: [] }), false);
-assert.equal(canUseWorkspaceDeveloper({ role: 'STAFF', workspaceRoles: ['client'], workspacePermissions: ['workspace-developer'] }), true);
+assert.equal(canUseWorkspaceDeveloper({ role: 'STAFF', workspaceRoles: ['client'], workspacePermissions: ['workspace-developer'] }), false);
 assert.equal(canUseWorkspaceDeveloper({ role: 'SUPER_ADMIN', workspacePermissions: [] }), true);
 
 assert.equal(canUseWorkspaceMemory({ role: 'SUPER_ADMIN', workspacePermissions: [] }), true);
 assert.equal(canUseWorkspaceMemory({ role: 'STAFF', workspaceRoles: ['designer'], workspacePermissions: [] }), false);
-assert.equal(canUseWorkspaceMemory({ role: 'STAFF', workspaceRoles: ['client'], workspacePermissions: ['workspace-memory'] }), true);
+assert.equal(canUseWorkspaceMemory({ role: 'STAFF', workspaceRoles: ['client'], workspacePermissions: ['workspace-memory'] }), false);
 assert.equal(canUseWorkspaceMemory({ role: 'STAFF', workspaceRoles: ['designer'] }), false);
 assert.equal(canUseWorkspaceMemory({ role: 'STAFF' }), true);
 
@@ -25,3 +25,7 @@ assert.equal(takeRateLimit('security-test', 1, 60_000).allowed, true);
 assert.equal(takeRateLimit('security-test', 1, 60_000).allowed, false);
 
 console.log('security utility checks passed');
+for (const role of ['designer', 'production-team', 'manager', 'content-writer']) {
+  assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: [role], workspacePermissions: ['workspace-ai'] }), false);
+}
+assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: ['viola-staff'], workspacePermissions: ['workspace-ai'] }), true);

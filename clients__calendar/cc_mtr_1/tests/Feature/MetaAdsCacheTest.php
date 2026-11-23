@@ -9,6 +9,7 @@ class MetaAdsCacheTest extends TestCase {
  public function test_cache_is_scoped_and_manual_refresh_replaces_it_for_ten_minutes(): void {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
+  $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug'=>'client'],['name'=>'Client']));
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
   Http::fake(['*'=>Http::response(['campaigns'=>[['page_id'=>'123','budget'=>['type'=>'lifetime','amount'=>100,'planned_total'=>100]]], 'totals'=>['spend'=>12]],200)]);
   $url='/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21';
@@ -24,6 +25,7 @@ class MetaAdsCacheTest extends TestCase {
  public function test_report_refresh_replaces_daily_snapshot_cache(): void {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
+  $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug'=>'client'],['name'=>'Client']));
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
   Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>['type'=>'lifetime','amount'=>100,'planned_total'=>100],'daily'=>[]]],'fetched_at'=>'now','stale'=>false,'since'=>'2026-11-01','until'=>'2026-11-21'],200)]);
   $url='/workspace/meta-ads/report?campaign_id=456&since=2026-11-01&until=2026-11-21';
@@ -36,6 +38,7 @@ class MetaAdsCacheTest extends TestCase {
  public function test_cached_campaigns_cannot_survive_assignment_revocation_or_scope_mismatch(): void {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
+  $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug'=>'client'],['name'=>'Client']));
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
   Http::fake(['*'=>Http::response(['campaigns'=>[['id'=>'456','page_id'=>'123','budget'=>['type'=>'lifetime','amount'=>100,'planned_total'=>100]]]],200)]);
   $url='/workspace/meta-ads/campaigns?since=2026-11-01&until=2026-11-21';
@@ -50,6 +53,7 @@ class MetaAdsCacheTest extends TestCase {
  public function test_missing_live_budget_uses_labeled_cached_snapshot(): void {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
+  $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug'=>'client'],['name'=>'Client']));
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
   Http::fake(fn ($request) => Http::response(str_contains($request->url(),'/api/snapshot')
    ? ['fetched_at'=>'2026-11-20T18:00:00Z','campaigns'=>[['id'=>'456','budget'=>['type'=>'lifetime','amount'=>50,'planned_total'=>50,'source'=>'live']]]]
@@ -61,6 +65,7 @@ class MetaAdsCacheTest extends TestCase {
  public function test_optional_budget_failure_does_not_hide_live_campaigns(): void {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
+  $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug'=>'client'],['name'=>'Client']));
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
   Http::fake(fn ($request) => str_contains($request->url(),'/api/snapshot')
    ? Http::response(['error'=>'Snapshot unavailable'],424)
@@ -70,6 +75,7 @@ class MetaAdsCacheTest extends TestCase {
  public function test_saved_budget_with_conflicting_page_is_not_merged(): void {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
+  $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug'=>'client'],['name'=>'Client']));
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
   Http::fake(fn ($request) => Http::response(str_contains($request->url(),'/api/snapshot')
    ? ['campaigns'=>[['id'=>'456','page_id'=>'789','budget'=>['planned_total'=>999]]]]
@@ -79,6 +85,7 @@ class MetaAdsCacheTest extends TestCase {
  public function test_invalid_saved_budget_is_not_presented_as_money(): void {
   Cache::flush();
   $user=User::factory()->create(['is_active'=>true]);
+  $user->roles()->attach(\App\Models\Role::firstOrCreate(['slug'=>'client'],['name'=>'Client']));
   DB::table('meta_ads_user_pages')->insert(['user_id'=>$user->id,'page_id'=>'123']);
   Http::fake(fn ($request) => Http::response(str_contains($request->url(),'/api/snapshot')
    ? ['campaigns'=>[['id'=>'456','budget'=>['type'=>'lifetime','amount'=>-10,'planned_total'=>'unknown']]]]

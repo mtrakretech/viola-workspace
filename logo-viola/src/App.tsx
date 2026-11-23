@@ -72,7 +72,7 @@ function AppShell() {
     fetch(appPath(`/api/form-access/${formToken}/status`), { credentials: 'same-origin' }).then((response) => response.json()).then((result) => setFormUnlocked(Boolean(result.unlocked)));
   }, [formToken]);
   if (!formToken && !loginPath) return <main className="min-h-screen flex items-center justify-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)] px-4"><div className="max-w-md bg-white rounded-2xl shadow-xl p-8 text-center border border-viola-gold/30"><img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-24 h-24 object-contain mx-auto rounded-2xl" /><h1 className="text-3xl font-serif font-bold mt-4" data-ui-copy="copy-ad186b704643">Private questionnaire</h1><p className="mt-3 text-stone-500" data-ui-copy="copy-ef39e26c4c60">This form is available only through a private Viola link and 6-digit PIN.</p><button onClick={() => { window.history.pushState({}, '', appPath('/login')); window.location.reload(); }} className="mt-6 text-sm underline" data-ui-copy="copy-b997c922bb8f">Designer Portal</button></div></main>;
-  const [admin, setAdmin] = useState<{ email: string; role: string; workspace?: boolean } | null>(null);
+  const [admin, setAdmin] = useState<{ email: string; role: string; workspace?: boolean; readOnly?: boolean } | null>(null);
   const [workspaceAuth, setWorkspaceAuth] = useState(false);
   const [checkingAdmin, setCheckingAdmin] = useState(loginPath);
   const [loginEmail, setLoginEmail] = useState('admin');
@@ -102,6 +102,12 @@ function AppShell() {
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [viewMode]);
+  const [businesses, setBusinesses] = useState<{ id: string; name: string }[]>([]);
+  const [businessLinkError, setBusinessLinkError] = useState('');
+  useEffect(() => {
+    if (!admin?.workspace || admin.readOnly) return;
+    fetch(appPath('/api/admin/businesses'), { credentials: 'same-origin' }).then(async response => { if (!response.ok) throw new Error('Business directory unavailable'); return response.json(); }).then(data => setBusinesses(data.clients || [])).catch(error => setBusinessLinkError(error.message));
+  }, [admin]);
   const [noteText, setNoteText] = useState('');
   const [sharePassword, setSharePassword] = useState('');
   const [shareUrl, setShareUrl] = useState('');
@@ -109,7 +115,7 @@ function AppShell() {
     if (!loginPath) return;
     fetch(appPath('/api/auth/session'), { credentials: 'same-origin', cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
-      .then((result) => { setWorkspaceAuth(Boolean(result?.workspace)); if (result?.admin) setAdmin(result.admin); })
+      .then((result) => { setWorkspaceAuth(Boolean(result?.workspace)); if (result?.admin) { setAdmin(result.admin); if (result.admin.readOnly) setViewMode('dashboard'); } })
       .catch(() => {})
       .finally(() => setCheckingAdmin(false));
   }, [loginPath]);
@@ -381,7 +387,7 @@ function AppShell() {
       </header>
       {formLogoutError && <p role="alert" className="max-w-5xl mx-auto mb-4 text-sm text-red-700 relative z-10">{formLogoutError}</p>}
 
-      {inWorkspace && workspaceAuth && admin?.workspace && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
+      {inWorkspace && workspaceAuth && admin?.workspace && !admin.readOnly && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
 
       {/* Main Content Stage */}
       <main className="relative z-10 max-w-5xl mx-auto">
@@ -402,8 +408,9 @@ function AppShell() {
                   setViewMode('view-brief');
                 }}
                 onDelete={handleDeleteSubmission}
+                readOnly={admin?.readOnly}
               />
-              <FormLinkManager />
+              {!admin?.readOnly && <FormLinkManager />}
             </motion.div>
           )}
 
@@ -417,7 +424,18 @@ function AppShell() {
               transition={{ duration: 0.3 }}
             >
               <>
-                <div className="brief-detail-toolbar max-w-4xl mx-auto mb-4 bg-white rounded-xl border border-viola-gold/30 p-4 flex flex-wrap gap-2 items-center print:hidden">
+                {!admin?.readOnly && <div className="brief-detail-toolbar max-w-4xl mx-auto mb-4 bg-white rounded-xl border border-viola-gold/30 p-4 flex flex-wrap gap-2 items-center print:hidden">
+                  <label>Client business<select aria-label="Client business" value={activeBrief.workspaceClientId ?? ''} onChange={async event => {
+                    const id = event.target.value ? Number(event.target.value) : null;
+                    setBusinessLinkError('');
+                    try {
+                      const response = await fetch(appPath('/api/admin/submissions/' + activeBrief.id + '/business'), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: id }) });
+                      if (!response.ok) throw new Error('Business link could not be saved');
+                      setActiveBrief({ ...activeBrief, workspaceClientId: id });
+                      setSubmissions(items => items.map(item => item.id === activeBrief.id ? { ...item, workspaceClientId: id } : item));
+                    } catch (error) { setBusinessLinkError(error instanceof Error ? error.message : 'Save failed'); }
+                  }}><option value="">Unlinked — hidden from Clients</option>{businesses.map(business => <option key={business.id} value={business.id}>{business.name}</option>)}</select></label>
+                  {businessLinkError && <p role="alert">{businessLinkError}</p>}
                   <select value={activeBrief.status || 'new'} onChange={(event) => fetch(appPath(`/api/admin/submissions/${activeBrief.id}/status`), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: event.target.value }) }).then((response) => response.json()).then((result) => { if (result.submission) { setActiveBrief(result.submission); setSubmissions((items) => items.map((item) => item.id === result.submission.id ? result.submission : item)); } })} className="rounded-lg border p-2 text-sm">
                     {['new', 'reviewing', 'contacted', 'in_progress', 'awaiting_client', 'approved', 'completed', 'archived', 'rejected'].map((status) => <option key={status}>{status}</option>)}
                   </select>
@@ -426,7 +444,7 @@ function AppShell() {
                   <input type="password" value={sharePassword} onChange={(event) => setSharePassword(event.target.value)} placeholder="Customer link password" className="rounded-lg border p-2 text-sm" data-ui-placeholder="copy-95a2fa2730e8" />
                   <button onClick={() => fetch(appPath(`/api/admin/submissions/${activeBrief.id}/share-link`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: sharePassword }) }).then((response) => response.json()).then((result) => result.url && setShareUrl(result.url))} className="rounded-lg bg-viola-gold px-3 py-2 text-sm" data-ui-copy="copy-220b7c1b1d3a">Create link</button>
                   {shareUrl && <input readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} className="basis-full rounded-lg border p-2 text-xs" />}
-                </div>
+                </div>}
                 <SubmissionDetail submission={activeBrief} onBack={() => setViewMode('dashboard')} />
               </>
             </motion.div>
@@ -454,7 +472,7 @@ function AppShell() {
           )}
 
           {/* VIEW: Fill Questionnaire Multi-step Form */}
-          {viewMode === 'fill-form' && (
+          {viewMode === 'fill-form' && !admin?.readOnly && (
             <AnimatePresence mode="wait">
                 <motion.div
                   key="brief-form-active"

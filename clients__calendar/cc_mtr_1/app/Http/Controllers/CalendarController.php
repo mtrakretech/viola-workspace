@@ -28,7 +28,9 @@ class CalendarController extends Controller
 
         $month = max(1, min(12, (int) $request->input('month', Carbon::now()->month)));
         $year = max(2000, min(2100, (int) $request->input('year', Carbon::now()->year)));
-        $userId = $user->isSuperAdmin() && !$isClient ? $request->input('user_id') : null;
+        $canFilterOverview = !$isClient && $user->hasWorkspaceOverview();
+        $overviewClientId = $canFilterOverview && !$user->isSuperAdmin() ? max(0, (int) $request->input('client_id', 0)) ?: null : null;
+        $userId = $canFilterOverview ? $request->input('user_id') : null;
         $clientPreviewId = null;
 
         if (! $isClient && $user->isSuperAdmin()) {
@@ -109,11 +111,13 @@ class CalendarController extends Controller
             $user->scopeWorkspaceTasks($query);
         } elseif ($previewClient) {
             $query->where('client_id', $previewClient->id);
-        } elseif (! $user->isSuperAdmin()) {
+        } elseif (! $user->hasWorkspaceOverview()) {
             $query->where('user_id', $user->id);
         } elseif ($userId) {
             $query->where('user_id', $userId);
         }
+
+        if ($overviewClientId) $query->where('client_id', $overviewClientId);
 
         $tasks = $query
             ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) ASC')
@@ -150,15 +154,15 @@ class CalendarController extends Controller
             }
         }
 
-        $canCreateTasks = ! $isClient && ($user->isSuperAdmin() || $user->hasRole('content-writer'));
-        $employees = $canCreateTasks
+        $canCreateTasks = $user->canCreateCalendarTasks();
+        $employees = $canFilterOverview || $canCreateTasks
             ? User::query()
                 ->where('is_active', true)
                 ->whereDoesntHave('roles', fn ($builder) => $builder->where('slug', 'client'))
                 ->select('id', 'name', 'avatar')
                 ->orderBy('name')
                 ->get()
-            : collect();
+            : collect([['id' => $user->id, 'name' => $user->name, 'avatar_url' => $user->avatar_url]]);
 
         $scheduleImportEmployees = $employees;
         $calendarClientSummary = null;
@@ -180,20 +184,20 @@ class CalendarController extends Controller
             ];
         }
 
-        $clientPreviewClients = $user->isSuperAdmin()
+        $clientPreviewClients = $canFilterOverview
             ? Client::query()
                 ->where('is_active', true)
-                ->whereHas('users', function ($builder) {
+                ->when($user->isSuperAdmin(), fn ($query) => $query->whereHas('users', function ($builder) {
                     $builder->where('is_active', true)
                         ->whereHas('roles', fn ($roleQuery) => $roleQuery->where('slug', 'client'));
-                })
+                }))
                 ->select('id', 'name', 'main_logo_path')
                 ->orderBy('name')
                 ->get()
             : collect();
 
         if (! $isClient && ! $previewClient) {
-            if ($user->isSuperAdmin() && $userId) {
+            if ($canFilterOverview && $userId) {
                 $selectedEmployeeModel = User::query()
                     ->where('is_active', true)
                     ->whereDoesntHave('roles', fn ($builder) => $builder->where('slug', 'client'))
@@ -206,7 +210,7 @@ class CalendarController extends Controller
                         'name' => $selectedEmployeeModel->name,
                     ];
                 }
-            } elseif (! $user->isSuperAdmin()) {
+            } elseif (! $canFilterOverview) {
                 $selectedEmployee = [
                     'id' => $user->id,
                     'name' => $user->name,
@@ -217,11 +221,11 @@ class CalendarController extends Controller
         return Inertia::render('Calendar/Index', [
             'calendarOccurrencesByDate' => $calendarOccurrencesByDate,
             'dayTasksByDate' => $dayTasksByDate,
-            'calendarReminders' => $hidePrivateFields ? [] : CalendarReminderController::visible($user, $monthStart, $monthEnd),
+            'calendarReminders' => $previewClient ? [] : CalendarReminderController::visible($user, $monthStart, $monthEnd),
             'month' => $month,
             'year' => $year,
             'selectedUserId' => $userId ? (int) $userId : null,
-            'selectedClientId' => $previewClient?->id,
+            'selectedClientId' => $previewClient?->id ?? $overviewClientId,
             'selectedEmployee' => $selectedEmployee,
             'previewClient' => $previewClient ? [
                 'id' => $previewClient->id,
@@ -239,15 +243,14 @@ class CalendarController extends Controller
             'scheduleImportEmployees' => $scheduleImportEmployees,
             'clientPreviewClients' => $clientPreviewClients,
             'calendarClientSummary' => $calendarClientSummary,
-            'clients' => fn () => $isClient
-                ? collect()
-                : $user->workspaceClients()->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
+            'clients' => fn () => $user->workspaceClients()->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
             'workTypes' => fn () => $isClient
                 ? collect()
                 // Over tasks are logged from Workspace Tools, not the calendar form.
                 : WorkType::where('is_active', true)->where('slug', 'not like', 'over-%')->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->orderBy('name')->get(),
             'users' => $employees,
             'canCreateTasks' => $canCreateTasks,
+            'canFilterOverview' => $canFilterOverview,
             'recentScheduleImports' => $user->isSuperAdmin()
                 ? DB::table('calendar_schedule_imports')
                     ->where('created_by', $user->id)
@@ -329,6 +332,8 @@ class CalendarController extends Controller
     private function serializeTask(Task $task, bool $hidePrivateFields, $allNodes, $connections, $assets): array
     {
         $payload = $task->toArray();
+        $payload['can_edit'] = auth()->user()->isSuperAdmin() || (!auth()->user()->isClient() && $task->user_id === auth()->id() && auth()->user()->hasPermission('edit-tasks'));
+        $payload['can_complete_phases'] = collect(['post', 'prepare', 'production', 'cgi'])->filter(fn ($phase) => auth()->user()->canCompleteWorkspaceTask($task, $phase))->values()->all();
         if (! $task->client && $task->external_name) $payload['client'] = ['id' => null, 'name' => $task->external_name];
         foreach (['scheduled_date', 'prepare_date', 'production_date', 'cgi_date'] as $field) {
             $payload[$field] = $task->$field?->format('Y-m-d');

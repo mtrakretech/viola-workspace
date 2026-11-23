@@ -23,7 +23,7 @@ intended roles and enforce the production origin on writes. For Reports, set
 `/clients-calendar/workspace/session`. For AI, set `VIOLA_AI_UPLOAD_DIR` to an
 absolute private path outside the release tree.
 
-Use fresh target databases and a private release data directory. Before cutover,
+For an initial installation, use fresh target databases and a private release data directory. Before cutover,
 reconcile each local dataset with its live counterpart where one exists; the
 local snapshots contain current checkout data, and live sites may have received
 additional edits. Restore to an isolated environment, apply migrations there,
@@ -61,3 +61,15 @@ The Node packages read private JSON from `~/.viola-workspace/config` during
 build and startup. Hostinger Passenger uses the site's domain directory as
 its home, so install the private runtime copy under that directory as well.
 The JSON values are never placed in a deploy archive.
+
+
+## November 24 role release on an existing live installation
+
+1. Back up the live Calendar database, Logo SQLite database, uploads, AI database/attachments and matching private encryption/config keys. Keep the previous application release for rollback. Do not copy local databases or fixture data over live data.
+2. Build Web, Calendar, AI and Logo from the same reviewed commit. Generate the Hostinger inputs with node scripts/package-hostinger.mjs. The package includes release migrations and seeders, including newly created nonignored source files; review git status before packaging.
+3. Install Laravel dependencies, then run php artisan migrate --force in the Calendar application. This applies the nullable Social Brief business link and additive standard-role defaults to existing server data. Do not run migrate:fresh or reset live roles. DatabaseSeeder is for bootstrap, not a required release step.
+4. Restart Logo against its existing persistent SQLite path. Startup adds the nullable workspace_client_id column/index without replacing submissions. Restart the AI/Web production entry and Laravel workers; refresh application caches using the existing server configuration.
+5. As Super Admin, link existing Logo/Social Brief submissions to their correct Client businesses. Unlinked submissions remain invisible to Clients. No automatic name/email inference is performed.
+6. Smoke-test Super Admin, Viola Staff, Manager, Content Writer, Designer, Production and two separate Client accounts. Verify cross-business denial, AI Client scoping, own-task mutation restrictions, brief revocation, Sponsor assigned Pages and mobile navigation before declaring the live rollout complete.
+
+Local verification does not change live role assignments or publish this release. Role grants are additive; rolling code back does not automatically revoke grants. Restore backups only with an explicit data-loss/reconciliation plan.

@@ -1,4 +1,16 @@
 <x-layouts.app>
+    <form method="POST" action="{{ route('admin.submissions.business', $submission) }}" class="rounded-xl border p-4 mb-4">
+        @csrf @method('PUT')
+        <label for="brief-business">Client business</label>
+        <select id="brief-business" name="client_id" class="max-w-full border rounded p-2">
+            <option value="">Unlinked — hidden from Clients</option>
+            @foreach(\App\Models\Client::orderBy('name')->get(['id','name']) as $business)
+                <option value="{{ $business->id }}" @selected($submission->client_id === $business->id)>{{ $business->name }}</option>
+            @endforeach
+        </select>
+        <button type="submit" class="border rounded p-2">Save business link</button>
+        @error('client_id')<p role="alert">{{ $message }}</p>@enderror
+    </form>
     @php
         $editLink = $submission->preferredShareLink();
         $displayResumeLink = $submission->displayResumeLink();

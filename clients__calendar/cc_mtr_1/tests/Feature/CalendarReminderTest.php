@@ -22,7 +22,7 @@ class CalendarReminderTest extends TestCase
         $other = User::factory()->create(['is_active' => true]);
         $client = Client::create(['name' => 'Test client', 'is_active' => true]);
         $payload = ['client_id' => $client->id, 'user_id' => $employee->id, 'note' => 'Photoshoot', 'date' => '2026-11-17', 'time' => '15:00'];
-        $this->actingAs($other)->postJson('/calendar/reminders', $payload)->assertForbidden();
+        $this->actingAs($other)->postJson('/calendar/reminders', $payload)->assertUnprocessable();
         $this->actingAs($admin)->postJson('/calendar/reminders', $payload)->assertRedirect();
         $reminder = DB::table('calendar_reminders')->first();
         $this->assertSame('2026-11-17 15:00:00', $reminder->remind_at);
@@ -35,8 +35,8 @@ class CalendarReminderTest extends TestCase
         $linkedClient->roles()->attach($clientRole);
         $unlinkedClient = User::factory()->create(['is_active' => true]);
         $unlinkedClient->roles()->attach($clientRole);
-        $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($linkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
-        $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($unlinkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
+        $this->assertCount(0, \App\Http\Controllers\CalendarReminderController::visible($linkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
+        $this->assertCount(0, \App\Http\Controllers\CalendarReminderController::visible($unlinkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 0);
         $this->travelTo(\Carbon\Carbon::parse('2026-11-17 15:00:00', 'Asia/Baghdad'));

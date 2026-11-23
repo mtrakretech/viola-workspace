@@ -139,10 +139,25 @@ class User extends Authenticatable
         return $this->isDesigner() || $this->isProductionOnly();
     }
 
+    public function canUsePasswordManager(): bool
+    {
+        return $this->isSuperAdmin() || (!$this->isClient() && ($this->hasRole('viola-staff') || $this->hasRole('manager')) && $this->hasPermission('workspace-passwords-add'));
+    }
+
+    public function hasWorkspaceOverview(): bool
+    {
+        return !$this->isClient() && ($this->isSuperAdmin() || $this->hasRole('viola-staff') || $this->hasRole('manager'));
+    }
+
+    public function canCreateCalendarTasks(): bool
+    {
+        return !$this->isClient() && ($this->isSuperAdmin() || $this->hasRole('manager') || $this->hasRole('content-writer'));
+    }
+
     public function workspaceClients(): \Illuminate\Database\Eloquent\Builder
     {
         $query = Client::query()->where('is_active', true);
-        if ($this->isSuperAdmin()) return $query;
+        if ($this->hasWorkspaceOverview()) return $query;
         return $query->where(function ($clients) {
             $clients->whereIn('id', $this->workspaceClientAssignments()->select('clients.id'));
             if ($this->isClient()) {
@@ -160,14 +175,14 @@ class User extends Authenticatable
 
     public function scopeWorkspaceTasks(\Illuminate\Database\Eloquent\Builder $query, bool $includeProductionOverview = false): \Illuminate\Database\Eloquent\Builder
     {
-        if ($this->isSuperAdmin() || ($includeProductionOverview && $this->isProductionOnly())) return $query;
+        if ($this->hasWorkspaceOverview() || ($includeProductionOverview && $this->isProductionOnly())) return $query;
         if ($this->isClient()) return $query->whereIn('client_id', $this->workspaceClients()->select('id'));
         return $query->where('user_id', $this->id);
     }
 
     public function canCompleteWorkspaceTask(Task $task, string $phase): bool
     {
-        return $this->isSuperAdmin() || ($task->user_id === $this->id && (
+        return $this->isSuperAdmin() || (!$this->isClient() && $task->user_id === $this->id && (
             ($this->hasPermission('workspace-post-complete') && $phase === 'post' && $task->scheduled_date !== null)
             || (!$this->isClient() && !$this->hasPostOnlyAccess() && $this->hasPermission('complete-tasks'))
         ));

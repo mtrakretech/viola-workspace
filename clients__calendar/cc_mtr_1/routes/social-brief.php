@@ -18,7 +18,26 @@ Route::prefix('social-brief')->group(function () {
     Route::post('b/{slug}/unlock', [BriefDraftController::class, 'unlockSlug'])->middleware('throttle:6,1')->name('brief.slug.unlock');
     Route::get('b/{slug}', [BriefDraftController::class, 'resumeSlug'])->name('brief.slug');
 
-    Route::middleware(['auth', 'staff', 'permission:manage-social-briefs'])->group(function () {
+    Route::middleware('auth')->group(function () {
+        Route::get('workspace/submissions', function (\Illuminate\Http\Request $request) {
+            abort_unless($request->user()->is_active, 403);
+            $submissions = \App\Models\BriefSubmission::query()
+                ->when($request->user()->isClient(), fn ($query) => $query->whereIn('client_id', $request->user()->workspaceClients()->select('id')))
+                ->latest()->paginate(20);
+            return response()->view('brief.workspace-readonly', compact('submissions'))->header('Cache-Control', 'private, no-store');
+        });
+        Route::get('workspace/submissions/{submission}', function (\Illuminate\Http\Request $request, \App\Models\BriefSubmission $submission) {
+            abort_unless($request->user()->is_active && (!$request->user()->isClient() || $request->user()->workspaceClients()->whereKey($submission->client_id)->exists()), 404);
+            return response()->view('admin.submissions.print', ['submission' => $submission, 'sections' => config('brief.sections')])->header('Cache-Control', 'private, no-store');
+        });
+    });
+
+    Route::middleware(['auth', 'staff', \App\Http\Middleware\EnsureSuperAdmin::class])->group(function () {
+        Route::put('admin/submissions/{submission}/business', function (\Illuminate\Http\Request $request, \App\Models\BriefSubmission $submission) {
+            $data = $request->validate(['client_id' => ['present', 'nullable', 'integer', 'exists:clients,id']]);
+            $submission->update($data);
+            return back()->with('success', 'Brief business association saved.');
+        })->name('admin.submissions.business');
         Route::get('admin/questionnaire', [BriefDraftController::class, 'workspaceQuestionnaire'])->name('admin.brief.questionnaire');
         Route::post('drafts', [BriefDraftController::class, 'create'])->middleware('throttle:brief-drafts')->name('admin.brief.drafts.create');
         Route::get('admin/brief-links/create', [AdminBriefLinkController::class, 'createInvitation'])->name('admin.brief-links.create');

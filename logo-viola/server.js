@@ -26,6 +26,9 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS form_drafts (id TEXT PRIMARY KEY, form_token TEXT NOT NULL, payload TEXT NOT NULL, updated_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS form_sessions (token_hash TEXT PRIMARY KEY, form_token TEXT NOT NULL, expires_at TEXT NOT NULL);
 `);
+const submissionColumns = new Set(db.prepare('PRAGMA table_info(submissions)').all().map(column => column.name));
+if (!submissionColumns.has('workspace_client_id')) db.exec('ALTER TABLE submissions ADD COLUMN workspace_client_id INTEGER');
+db.exec('CREATE INDEX IF NOT EXISTS submissions_workspace_client ON submissions(workspace_client_id)');
 const linkColumns = new Set(db.prepare('PRAGMA table_info(form_links)').all().map((column) => column.name));
 if (!linkColumns.has('slug')) db.exec('ALTER TABLE form_links ADD COLUMN slug TEXT');
 if (!linkColumns.has('pin_expires_at')) db.exec('ALTER TABLE form_links ADD COLUMN pin_expires_at TEXT');
@@ -65,7 +68,7 @@ const arrayFields = ['languages', 'personalityTraits', 'logoStyle', 'symbolsIncl
 const publicSubmission = (row) => {
   const data = JSON.parse(row.payload);
   for (const field of arrayFields) if (!Array.isArray(data[field])) data[field] = [];
-  return { id: row.id, status: row.status, submittedAt: row.created_at, data };
+  return { id: row.id, status: row.status, submittedAt: row.created_at, workspaceClientId: row.workspace_client_id ?? null, data };
 };
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: false, limit: '25mb' }));
@@ -84,14 +87,14 @@ async function adminFromRequest(request) {
       const response = await fetch(workspaceSessionUrl, { headers: { cookie: request.headers.cookie || '', accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(5000) });
       if (!response.ok) return null;
       const { user } = await response.json();
-      if (user?.accountType !== 'super-admin' || !user.email) return null;
+      if (!user?.email) return null;
       const email = String(user.email).trim().toLowerCase();
       let admin = db.prepare('SELECT * FROM admins WHERE email=?').get(email);
       if (!admin) {
         db.prepare('INSERT INTO admins (email,password_hash,role,created_at) VALUES (?, ?, ?, ?)').run(email, bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 12), 'workspace', now());
         admin = db.prepare('SELECT * FROM admins WHERE email=?').get(email);
       }
-      return { ...admin, workspace: true };
+      return { ...admin, workspace: true, readOnly: user.accountType !== 'super-admin', clientAccount: user.accountType === 'client', businessIds: Array.isArray(user.businessIds) ? user.businessIds.filter(id => Number.isSafeInteger(id) && id > 0) : [] };
     } catch { return null; }
   }
   const token = request.headers.cookie?.match(/viola_session=([^;]+)/)?.[1];
@@ -123,6 +126,7 @@ async function requireAdmin(request, response, next) {
   }
   const admin = await adminFromRequest(request);
   if (!admin) return response.status(401).json({ error: 'Authentication required' });
+  if (admin.readOnly && (!['GET', 'HEAD'].includes(request.method) || !/^\/api\/admin\/submissions(?:\/[^/]+)?$/.test(request.path))) return response.status(403).json({ error: 'Read-only brief access' });
   request.admin = admin;
   next();
 }
@@ -154,7 +158,7 @@ app.get('/api/auth/me', async (request, response) => {
 app.get('/api/auth/session', async (request, response) => {
   const admin = await adminFromRequest(request);
   response.setHeader('Cache-Control', 'no-store');
-  response.json({ admin: admin ? { id: admin.id, email: admin.email, role: admin.role, workspace: Boolean(admin.workspace) } : null, workspace: Boolean(workspaceSessionUrl) });
+  response.json({ admin: admin ? { id: admin.id, email: admin.email, role: admin.role, workspace: Boolean(admin.workspace), readOnly: Boolean(admin.readOnly) } : null, workspace: Boolean(workspaceSessionUrl) });
 });
 app.get('/api/form-access/:token', (request, response) => {
   const link = findFormLink(request.params.token);
@@ -272,13 +276,31 @@ app.post('/api/admin/submissions', requireAdmin, createSubmission);
 app.get('/api/admin/submissions', requireAdmin, (request, response) => {
   const search = `%${String(request.query.search || '').toLowerCase()}%`;
   const rows = db.prepare("SELECT * FROM submissions WHERE deleted_at IS NULL AND lower(payload) LIKE ? ORDER BY created_at DESC").all(search);
-  response.json({ submissions: rows.map(publicSubmission), total: rows.length });
+  const visible = request.admin.clientAccount ? rows.filter(row => request.admin.businessIds.includes(row.workspace_client_id)) : rows;
+  response.json({ submissions: visible.map(row => ({ ...publicSubmission(row), workspaceClientId: row.workspace_client_id })), total: visible.length });
 });
 app.get('/api/admin/submissions/:id', requireAdmin, (request, response) => {
   const row = db.prepare('SELECT * FROM submissions WHERE id=? AND deleted_at IS NULL').get(request.params.id);
-  if (!row) return response.status(404).json({ error: 'Submission not found' });
+  if (!row || (request.admin.clientAccount && !request.admin.businessIds.includes(row.workspace_client_id))) return response.status(404).json({ error: 'Submission not found' });
   const notes = db.prepare('SELECT notes.*, admins.email FROM notes JOIN admins ON admins.id=notes.admin_id WHERE submission_id=? ORDER BY notes.created_at DESC').all(row.id);
-  response.json({ submission: publicSubmission(row), notes });
+  response.json({ submission: { ...publicSubmission(row), workspaceClientId: row.workspace_client_id }, notes: request.admin.clientAccount ? [] : notes });
+});
+app.put('/api/admin/submissions/:id/business', requireAdmin, async (request, response) => {
+  const id = request.body?.client_id;
+  if (id !== null && (!Number.isSafeInteger(id) || id < 1)) return response.status(422).json({ error: 'Select a valid business' });
+  if (id !== null && !request.admin.businessIds?.includes(id)) return response.status(422).json({ error: 'Unknown or inactive business' });
+  const result = db.prepare('UPDATE submissions SET workspace_client_id=?, updated_at=? WHERE id=? AND deleted_at IS NULL').run(id, now(), request.params.id);
+  if (!result.changes) return response.status(404).json({ error: 'Submission not found' });
+  response.json({ ok: true });
+});
+app.get('/api/admin/businesses', requireAdmin, async (request, response) => {
+  if (!workspaceSessionUrl) return response.json({ clients: [] });
+  try {
+    const upstream = await fetch(new URL('./clients', workspaceSessionUrl), { headers: { cookie: request.headers.cookie || '', accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(5000) });
+    if (!upstream.ok) return response.status(502).json({ error: 'Business directory unavailable' });
+    const data = await upstream.json();
+    response.json({ clients: data.clients || [] });
+  } catch { response.status(502).json({ error: 'Business directory unavailable' }); }
 });
 app.patch('/api/admin/submissions/:id/status', requireAdmin, (request, response) => {
   const allowed = ['new', 'reviewing', 'contacted', 'in_progress', 'awaiting_client', 'approved', 'completed', 'archived', 'rejected'];

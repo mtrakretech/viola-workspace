@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const stage = mkdtempSync(path.join(tmpdir(), 'viola-hostinger-'));
-const tracked = (repo) => execFileSync('git', ['-C', repo, 'ls-files', '-z']).toString().split('\0').filter(Boolean);
+const tracked = (repo) => execFileSync('git', ['-C', repo, 'ls-files', '--cached', '--others', '--exclude-standard', '-z']).toString().split('\0').filter(Boolean);
 
 function copyTracked(repo, destination, include = () => true) {
   for (const name of tracked(repo)) {
@@ -56,7 +56,7 @@ copyBuild('logo-viola/dist', 'node/logo-viola/dist');
 
 const calendar = 'clients__calendar/cc_mtr_1/';
 copyTracked(root, path.join(stage,'php/code'), name => name.startsWith(calendar)
-  && /^(?:app\/|bootstrap\/|config\/|database\/migrations\/|public\/|resources\/views\/|routes\/|artisan$|composer\.(?:json|lock)$)/.test(name.slice(calendar.length))
+  && /^(?:app\/|bootstrap\/|config\/|database\/(?:migrations|seeders)\/|public\/|resources\/views\/|routes\/|artisan$|composer\.(?:json|lock)$)/.test(name.slice(calendar.length))
   && !/(?:^|\/)(?:\.env[^/]*|[^/]+\.(?:key|pem|sqlite|db|sql|zip))$/i.test(name));
 copyBuild(calendar + 'public/build', 'php/code/' + calendar + 'public/build');
 copyTracked(path.join(root,'branding-viola'), path.join(stage,'php/code/branding-viola'), name => /^(?:app|public)\//.test(name));

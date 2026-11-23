@@ -12,7 +12,7 @@ class ProductionReportController extends Controller
 {
     private function filters(Request $request): array
     {
-        abort_unless($request->user()->isSuperAdmin(), 403);
+        abort_unless($request->user()->isSuperAdmin() || $request->user()->is_active, 403);
         $validated = $request->validate([
             'month' => 'sometimes|required|date_format:Y-m',
             'client_id' => 'nullable|integer|exists:clients,id',
@@ -28,6 +28,7 @@ class ProductionReportController extends Controller
             ->join('production_plans as plans', 'plans.id', '=', 'entries.production_plan_id')
             ->join('clients', 'clients.id', '=', 'plans.client_id')
             ->leftJoin('users as editors', 'editors.id', '=', 'entries.updated_by')
+            ->when(request()->user()->isClient(), fn ($q) => $q->whereIn('clients.id', request()->user()->workspaceClients()->select('id')))
             ->where('plans.month', $filters['month'])
             ->when($filters['client_id'] !== '', fn ($q) => $q->where('clients.id', $filters['client_id']))
             ->select('entries.id', 'clients.id as client_id', 'clients.name as client_name', 'plans.month', 'entries.position',
@@ -47,14 +48,14 @@ class ProductionReportController extends Controller
 
     public function index(Request $request)
     {
-        abort_unless($request->user()->isSuperAdmin(), 403);
+        abort_unless($request->user()->isSuperAdmin() || $request->user()->is_active, 403);
         return redirect()->route('reports.index', $request->query());
     }
 
     public function data(Request $request): array
     {
         $filters = $this->filters($request);
-        $clients = Client::orderBy('name')->get(['id', 'name', 'monthly_reels', 'main_logo_path']);
+        $clients = Client::query()->when($request->user()->isClient(), fn ($q) => $q->whereIn('id', $request->user()->workspaceClients()->select('id')))->orderBy('name')->get(['id', 'name', 'monthly_reels', 'main_logo_path']);
         $firstMonth = $request->filled('start_date') ? \Carbon\Carbon::parse($request->input('start_date'))->startOfMonth() : \Carbon\Carbon::parse($filters['month'].'-01');
         $lastMonth = $request->filled('end_date') ? \Carbon\Carbon::parse($request->input('end_date'))->startOfMonth() : $firstMonth->copy();
         $months = [];

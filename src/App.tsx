@@ -67,12 +67,12 @@ function DeferredLoading({ label = "Loading Font Studio…" }: { label?: string 
 }
 
 function SocialBriefWorkspace({ superAdmin }: { superAdmin: boolean }) {
-  const [view, setView] = useState<'questionnaire' | 'dashboard'>('questionnaire');
-  const [dashboardOpened, setDashboardOpened] = useState(false);
+  const [view, setView] = useState<'questionnaire' | 'dashboard'>(superAdmin ? 'questionnaire' : 'dashboard');
+  const [dashboardOpened, setDashboardOpened] = useState(!superAdmin);
   return <div className="social-brief-workspace flex flex-col flex-1 min-h-0 bg-[#080b0e]">
     {superAdmin && <nav aria-label="Social brief views" className="social-brief-switch"><button type="button" aria-pressed={view === 'questionnaire'} onClick={() => setView('questionnaire')}>Questionnaire</button><button type="button" aria-pressed={view === 'dashboard'} onClick={() => { setDashboardOpened(true); setView('dashboard'); }}>Designer dashboard</button></nav>}
-    <WorkspaceFrame title="Social media questionnaire" src="/clients-calendar/social-brief/admin/questionnaire" className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />
-    {dashboardOpened && <WorkspaceFrame title="Social brief designer dashboard" src="/clients-calendar/social-brief/admin/submissions" className={view === 'dashboard' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
+    {superAdmin && <WorkspaceFrame title="Social media questionnaire" src="/clients-calendar/social-brief/admin/questionnaire" className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
+    {dashboardOpened && <WorkspaceFrame title="Social brief designer dashboard" src={superAdmin ? '/clients-calendar/social-brief/admin/submissions' : '/clients-calendar/social-brief/workspace/submissions'} className={view === 'dashboard' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
   </div>;
 }
 
@@ -584,7 +584,7 @@ export default function App() {
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}
-      {activeTab !== 'notes' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={setCalendarSection} canOpenCalendar={access.canOpenCalendar}
+      {activeTab !== 'notes' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={setCalendarSection} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
           activeTab={activeTab}
           onTabChange={(tab) => {
             if (tab === 'calendar') setCalendarSection('calendar');

@@ -70,6 +70,10 @@ class DashboardController extends Controller
 
         $hidePrivateFields = $user->isClient();
 
+        $dayTasks->each(function ($task) use ($user) {
+            $task->setAttribute('can_complete_phases', collect(['post', 'prepare', 'production', 'cgi'])->filter(fn ($phase) => $user->canCompleteWorkspaceTask($task, $phase))->values()->all());
+        });
+
         return Inertia::render('Dashboard', [
             'todayTasks' => $this->serializeTasks($todayTasks, $hidePrivateFields),
             'yesterdayTasks' => $this->serializeTasks($yesterdayTasks, $hidePrivateFields),

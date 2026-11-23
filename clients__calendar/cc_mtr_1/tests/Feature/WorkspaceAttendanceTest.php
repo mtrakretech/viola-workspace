@@ -203,7 +203,7 @@ class WorkspaceAttendanceTest extends TestCase
         $this->assertTrue($pending->is_active);
         $this->assertFalse((bool) $pending->signup_pending);
         $this->assertSame('00000001', $pending->attendance_employee_id);
-        $this->assertFalse($pending->hasPermission('workspace-attendance'));
+        $this->assertTrue($pending->hasPermission('workspace-attendance'));
 
         $other = User::factory()->create(['is_active' => false]);
         $other->signup_pending = true;

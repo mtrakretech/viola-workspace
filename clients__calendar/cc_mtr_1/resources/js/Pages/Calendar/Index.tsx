@@ -61,6 +61,7 @@ interface CalendarProps extends PageProps {
     workTypes: WorkType[];
     users: { id: number; name: string }[];
     canCreateTasks: boolean;
+    canFilterOverview: boolean;
     settings: CalendarSettings;
 }
 
@@ -92,8 +93,8 @@ export default function CalendarIndex() {
     const canShowPrivateTaskDetails = !auth.isClient && !isClientPreview;
     const canCreateTasks = props.canCreateTasks && (!isClientPreview || auth.isSuperAdmin);
     const canImport = auth.isSuperAdmin;
-    const canShowEmployeeFilter = auth.isSuperAdmin && employees.length > 0 && !isClientPreview;
-    const canShowMobileFiltersButton = auth.isSuperAdmin && (employees.length > 0 || clientPreviewClients.length > 0);
+    const canShowEmployeeFilter = props.canFilterOverview && employees.length > 0 && !isClientPreview;
+    const canShowMobileFiltersButton = props.canFilterOverview && (employees.length > 0 || clientPreviewClients.length > 0);
     const shouldUseRightAlignedPrintButton = !auth.isSuperAdmin;
     const hasDesktopToolbarActions = canShowEmployeeFilter || canCreateTasks || !shouldUseRightAlignedPrintButton;
     const singlePrintClient = auth.client || previewClient || null;
@@ -116,7 +117,6 @@ export default function CalendarIndex() {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [taskDate, setTaskDate] = useState<string>();
     const [showMobileFilters, setShowMobileFilters] = useState(false);
-    const [showPrintOptions, setShowPrintOptions] = useState(false);
     const [showScheduleImport, setShowScheduleImport] = useState(false);
     const [printMode, setPrintMode] = useState<PrintMode>('legacy');
     const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
@@ -247,8 +247,7 @@ export default function CalendarIndex() {
     const runPrint = async (mode: PrintMode) => {
         flushSync(() => {
             setPrintMode(mode);
-            setShowPrintOptions(false);
-        });
+            });
 
         await nextFrame();
         await nextFrame();
@@ -269,7 +268,7 @@ export default function CalendarIndex() {
     };
 
     const handlePrint = () => {
-        setShowPrintOptions(true);
+        void runPrint('legacy');
     };
 
     const submitPhaseAction = (event: FormEvent) => {
@@ -307,8 +306,8 @@ export default function CalendarIndex() {
 
             <div className="calendar-redesign-page" style={calendarThemeStyle}>
                 <div className="calendar-three-column">
-                {auth.isSuperAdmin && <aside className="calendar-client-panel no-print" aria-label="Client preview">
-                    <div className="calendar-sidebar-tabs" role="group" aria-label="Calendar filter type"><button type="button" aria-pressed={sidebarTab === 'clients'} onClick={() => setSidebarTab('clients')}>Clients</button><button type="button" aria-pressed={sidebarTab === 'employees'} onClick={() => setSidebarTab('employees')}>Employees</button></div>
+                {props.canFilterOverview && <aside className="calendar-client-panel no-print" aria-label="Client preview">
+                    <div className="calendar-sidebar-tabs" role="group" aria-label="Calendar filter type"><button type="button" aria-pressed={sidebarTab === 'clients'} onClick={() => setSidebarTab('clients')}>Clients</button>{!auth.isClient && <button type="button" aria-pressed={sidebarTab === 'employees'} onClick={() => setSidebarTab('employees')}>Employees</button>}</div>
                     <div className={sidebarTab === 'clients' ? 'calendar-sidebar-list active' : 'calendar-sidebar-list'}><h2>Clients</h2>
                     <button type="button" className={!filterClientId ? 'selected' : ''} aria-pressed={!filterClientId} onClick={() => handleClientFilter('')}>All clients</button>
                     {clientPreviewClients.map(client => <button type="button" key={client.id} className={String(client.id) === filterClientId ? 'selected' : ''} aria-pressed={String(client.id) === filterClientId} onClick={() => handleClientFilter(String(client.id))}>{client.main_logo_url ? <img className="calendar-client-logo" src={client.main_logo_url} alt="" loading="lazy" /> : <span className="calendar-client-avatar">{client.name.charAt(0)}</span>}<span>{client.name}</span></button>)}
@@ -343,7 +342,7 @@ export default function CalendarIndex() {
                                 </label>
                             )}
                             </div>
-                            {auth.isSuperAdmin && <div className="calendar-mobile-pickers">
+                            {props.canFilterOverview && <div className="calendar-mobile-pickers">
                                 <CalendarPersonPicker label="Clients" value={String(filterClientId || '')} onChange={handleClientFilter} options={[{ id:'', name:'Clients' }, ...clientPreviewClients.map(client => ({ id:String(client.id), name:client.name, image:client.main_logo_url }))]} />
                                 <CalendarPersonPicker label="Employee" value={String(filterUserId || '')} onChange={handleUserFilter} options={[{ id:'', name:'Employees' }, ...employees.map(employee => ({ id:String(employee.id), name:employee.name, image:employee.avatar_url }))]} />
                             </div>}
@@ -453,7 +452,7 @@ export default function CalendarIndex() {
                 )}
             </div>
 
-            {showCreateModal && canCreateTasks && (
+            {showCreateModal && (canCreateTasks || taskToEdit?.can_edit) && (
                 <TaskFormModal
                     key={taskToEdit?.id || 'new'}
                     clients={clients}
@@ -493,29 +492,6 @@ export default function CalendarIndex() {
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
-
-            {showPrintOptions && (
-                <div className="modal-backdrop" onClick={() => closeOverlay('.modal-backdrop:has(.print-choice-modal)', () => setShowPrintOptions(false))}>
-                    <div className="modal print-choice-modal" onClick={event => event.stopPropagation()}>
-                        <div className="print-choice-header"><h3 className="modal-title" data-ui-copy="copy-111a0e3364a3">Choose Print Layout</h3><button type="button" className="print-choice-close" aria-label="Close print layouts" onClick={() => closeOverlay('.modal-backdrop:has(.print-choice-modal)', () => setShowPrintOptions(false))}><X size={18} /></button></div>
-                        <p className="print-choice-copy">{singlePrintClient ? `Print ${singlePrintClient.name} using either layout.` : 'Print the current calendar in landscape, or select a client for the portrait layout.'}</p>
-
-                        <div className="print-choice-grid">
-                            <button type="button" className="print-choice-card" onClick={() => runPrint('legacy')}>
-                                <span className="print-choice-icon" aria-hidden="true"><Printer size={19} /></span>
-                                <span className="print-choice-title" data-ui-copy="copy-da373f22fc11">Minimalist Layout</span>
-                                <span className="print-choice-text" data-ui-copy="copy-d388b2e290ca">Minimalist landscape calendar.</span>
-                            </button>
-                            <button type="button" className="print-choice-card print-choice-card-accent" disabled={!singlePrintClient} onClick={() => runPrint('portrait')}>
-                                <span className="print-choice-icon" aria-hidden="true"><Printer size={19} /></span>
-                                <span className="print-choice-title" data-ui-copy="copy-acf9c9105f90">Advanced Layout</span>
-                                <span className="print-choice-text">{singlePrintClient ? 'Advanced portrait calendar.' : 'Select a client to use portrait layout.'}</span>
-                            </button>
-                        </div>
-
                     </div>
                 </div>
             )}

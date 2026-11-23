@@ -44,7 +44,7 @@ class ClientController extends Controller
 
     public function updateMonthlyTarget(Request $request, Client $client)
     {
-        abort_if(!$request->user()->isSuperAdmin() && ($request->user()->isClient() || $request->user()->hasPostOnlyAccess()), 403);
+        abort_unless($request->user()->isSuperAdmin(), 403);
         $validated = $request->validate([
             'month' => 'required|date_format:Y-m',
             'reels' => 'required|integer|min:0|max:10000',
@@ -86,7 +86,7 @@ class ClientController extends Controller
 
     public function store(Request $request)
     {
-        abort_if(!$request->user()->isSuperAdmin() && ($request->user()->isClient() || $request->user()->hasPostOnlyAccess()), 403);
+        abort_unless($request->user()->isSuperAdmin(), 403);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'monthly_reels' => 'sometimes|required|integer|min:0|max:10000',
@@ -113,7 +113,7 @@ class ClientController extends Controller
 
     public function update(Request $request, Client $client)
     {
-        abort_if(!$request->user()->isSuperAdmin() && ($request->user()->isClient() || $request->user()->hasPostOnlyAccess()), 403);
+        abort_unless($request->user()->isSuperAdmin(), 403);
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
             'monthly_reels' => 'sometimes|required|integer|min:0|max:10000',
@@ -140,7 +140,7 @@ class ClientController extends Controller
 
     public function destroy(Request $request, Client $client)
     {
-        abort_if(!$request->user()->isSuperAdmin() && ($request->user()->isClient() || $request->user()->hasPostOnlyAccess()), 403);
+        abort_unless($request->user()->isSuperAdmin(), 403);
         if ($client->users()->exists()) {
             return back()->withErrors([
                 'error' => 'Cannot delete a client while client login accounts are still linked to it.',

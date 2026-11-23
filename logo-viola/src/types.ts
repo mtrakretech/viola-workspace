@@ -80,6 +80,7 @@ export interface LogoQuestionnaire {
 }
 
 export interface SubmittedBrief {
+  workspaceClientId?: number | null;
   id: string;
   status?: string;
   submittedAt: string;
