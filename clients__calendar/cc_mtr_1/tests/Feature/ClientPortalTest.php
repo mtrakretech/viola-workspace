@@ -351,7 +351,7 @@ class ClientPortalTest extends TestCase
         ]);
     }
 
-    public function test_tasks_index_includes_each_client_main_logo_for_task_cards(): void
+    public function test_calendar_includes_each_client_main_logo_for_task_cards(): void
     {
         Storage::fake('public');
         $adminRole = $this->createRole('super-admin', 'Super Admin');
@@ -369,9 +369,9 @@ class ClientPortalTest extends TestCase
             'notes' => '',
         ]);
 
-        $this->actingAs($admin)->get('/tasks')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('tasks.data.0.client.name', 'Logo Client')
-            ->where('tasks.data.0.client.main_logo_url', Storage::disk('public')->url($logoPath)));
+        $this->actingAs($admin)->get('/calendar?month=4&year=2026')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('dayTasksByDate.2026-04-02.post.0.client.name', 'Logo Client')
+            ->where('dayTasksByDate.2026-04-02.post.0.client.main_logo_url', Storage::disk('public')->url($logoPath)));
     }
 
     public function test_super_admin_can_upload_and_replace_user_profile_pictures(): void

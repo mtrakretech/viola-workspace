@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 
 import { LogoQuestionnaire, SubmittedBrief } from './types';
-import { INITIAL_FORM_DATA, SECTIONS, LANGUAGE_OPTIONS, PERSONALITY_OPTIONS, LOGO_TYPE_OPTIONS, LOGO_STYLE_OPTIONS, LOGO_INCLUSION_OPTIONS, SYMBOL_OPTIONS, COLOR_FEELING_OPTIONS, LOGO_LIKE_OPTIONS, USAGE_OPTIONS, CONTACT_METHOD_OPTIONS } from './data';
+import { INITIAL_FORM_DATA, SECTIONS, LANGUAGE_OPTIONS, PERSONALITY_OPTIONS, LOGO_TYPE_OPTIONS, LOGO_STYLE_OPTIONS, SYMBOL_OPTIONS, COLOR_FEELING_OPTIONS, LOGO_LIKE_OPTIONS, USAGE_OPTIONS, CONTACT_METHOD_OPTIONS } from './data';
 import { GlassCard } from './components/GlassCard';
 import { FileUploader } from './components/FileUploader';
 import { SubmissionDetail } from './components/SubmissionDetail';
@@ -92,7 +92,6 @@ function AppShell() {
   });
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [hasStartedBrief, setHasStartedBrief] = useState(inWorkspace);
   const [activeBrief, setActiveBrief] = useState<SubmittedBrief | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [draftStatus, setDraftStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -133,7 +132,6 @@ function AppShell() {
         const gender = result.draft.audienceGender;
         const audienceGender = gender === 'Male' || gender === 'Female' || gender === 'Both' ? gender : /female/i.test(gender || '') ? 'Female' : /male|men/i.test(gender || '') ? 'Male' : /all|both/i.test(gender || '') ? 'Both' : '';
         setFormData({ ...INITIAL_FORM_DATA, ...result.draft, audienceGender });
-        setHasStartedBrief(true);
       }
       setDraftReady(true);
     }).catch(() => { setFormUnlocked(false); });
@@ -167,7 +165,6 @@ function AppShell() {
       setFormUnlocked(false);
       setDraftReady(false);
       setFormData(INITIAL_FORM_DATA);
-      setHasStartedBrief(false);
       setCurrentStep(1);
       setActiveBrief(null);
       setValidationErrors({});
@@ -241,7 +238,6 @@ function AppShell() {
       setFormData(INITIAL_FORM_DATA);
       setCurrentStep(1);
       setValidationErrors({});
-      setHasStartedBrief(false);
     }
   };
 
@@ -385,7 +381,7 @@ function AppShell() {
       </header>
       {formLogoutError && <p role="alert" className="max-w-5xl mx-auto mb-4 text-sm text-red-700 relative z-10">{formLogoutError}</p>}
 
-      {inWorkspace && workspaceAuth && admin?.workspace && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); setHasStartedBrief(true); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
+      {inWorkspace && workspaceAuth && admin?.workspace && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
 
       {/* Main Content Stage */}
       <main className="relative z-10 max-w-5xl mx-auto">
@@ -460,78 +456,6 @@ function AppShell() {
           {/* VIEW: Fill Questionnaire Multi-step Form */}
           {viewMode === 'fill-form' && (
             <AnimatePresence mode="wait">
-              {!hasStartedBrief ? (
-                <motion.div
-                  key="brief-welcome-screen"
-                  initial={{ opacity: 0, scale: 0.98, y: 15 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.98, y: -15 }}
-                  transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                  className="max-w-4xl mx-auto space-y-6"
-                >
-                  {/* Grand Intro Banner */}
-                  <div className="bg-gradient-to-br from-white/60 to-white/30 backdrop-blur-xl border border-white/80 rounded-[36px] p-8 md:p-14 shadow-2xl shadow-stone-900/5 relative overflow-hidden text-center">
-                    {/* Decorative Top Line */}
-                    <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-slate-900 via-[var(--ui-color-8eaa6a33ab,#d5c38c)] to-slate-900" />
-
-                    {/* Floating subtle radial glare */}
-                    <div className="absolute -top-12 -right-12 w-48 h-48 bg-[var(--ui-color-24afd39ef2,#f4e8be)]/15 rounded-full blur-2xl pointer-events-none" />
-
-                     <img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-12 h-12 object-contain rounded-2xl shadow-md mx-auto mb-6" />
-
-                    <span className="text-[10px] tracking-[0.3em] uppercase font-extrabold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] block mb-3" data-ui-copy="copy-af452dff349d">
-                      Viola Studio Protocol
-                    </span>
-                    <h2 className="text-3xl md:text-5xl font-serif font-bold text-slate-950 tracking-tight leading-tight max-w-2xl mx-auto" data-ui-copy="copy-96272ebc0b97">
-                      Let's Construct Your Brand Legacy.
-                    </h2>
-
-                    <div className="w-12 h-0.5 bg-slate-950/10 mx-auto my-6" />
-
-                    <p className="text-slate-600 text-xs md:text-sm max-w-xl mx-auto leading-relaxed font-medium" data-ui-copy="copy-2796673a1906">
-                      Welcome to the Viola Corporate Identity Blueprint. This guided exploration operates at the intersection of strategic intent, high-fashion typography, and architectural geometry.
-                    </p>
-
-                    {/* Quick Guide Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-10 text-left">
-                      {[
-                        { step: "01", title: "Discovery", desc: "Brand name, languages & markets" },
-                        { step: "02", title: "Personality", desc: "Aesthetic tone & voice indicators" },
-                        { step: "03", title: "Structure", desc: "Logotype mechanics & concepts" },
-                        { step: "04", title: "Chroma", desc: "Inspiration boards & palettes" },
-                        { step: "05", title: "Dossier", desc: "Contact details & final review" }
-                      ].map((item, idx) => (
-                        <div key={idx} className="bg-white/40 border border-white/60 backdrop-blur-sm p-4 rounded-2xl shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors duration-250">
-                          <span className="text-[10px] font-mono font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] mb-3">{item.step}</span>
-                          <div>
-                            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-900 leading-tight mb-1">{item.title}</h4>
-                            <p className="text-[9px] text-slate-500 font-medium leading-tight">{item.desc}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Creative Manifesto Block */}
-                    <div className="mt-10 bg-[var(--ui-color-b09f2430b8,#fdfaf0)]/70 border border-[var(--ui-color-24afd39ef2,#f4e8be)]/35 rounded-2xl p-5 md:p-7 max-w-2xl mx-auto relative shadow-inner">
-                      <p className="text-xs md:text-sm font-sans text-slate-700 leading-relaxed font-normal" data-ui-copy="copy-d4d2b1fbc529">
-                        "We believe brand design is the visual anchor of human connection. This questionnaire isn't just a form; it's an immersive discovery session to define your narrative."
-                      </p>
-                      <span className="text-[8px] tracking-widest uppercase font-bold text-[var(--ui-color-8eaa6a33ab,#d5c38c)] block mt-3" data-ui-copy="copy-9d7c0e1bfea8">— Viola Design Directorate</span>
-                    </div>
-
-                    {/* Launch Action */}
-                    <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center items-center">
-                      <button
-                        type="button"
-                        onClick={() => setHasStartedBrief(true)}
-                        className="w-full sm:w-auto px-10 py-4 bg-slate-950 hover:bg-slate-900 text-[var(--ui-color-24afd39ef2,#f4e8be)] rounded-2xl text-[11px] font-bold tracking-[0.15em] uppercase shadow-lg shadow-slate-950/10 transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
-                       data-ui-copy="copy-c574857b7e75">
-                        Initiate Creative Protocol ✦
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              ) : (
                 <motion.div
                   key="brief-form-active"
                   initial={{ opacity: 0, scale: 0.99 }}
@@ -1078,40 +1002,6 @@ function AppShell() {
                           </div>
                         </div>
 
-                        {/* Should the logo include... (Radio) */}
-                        <div className="space-y-2">
-                          <label className="text-xs font-semibold uppercase tracking-wider text-stone-600 block" data-ui-copy="copy-11e533158389">
-                            Should the logo include:
-                          </label>
-                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                            {LOGO_INCLUSION_OPTIONS.map((inc) => {
-                              const isSelected = formData.logoInclusion === inc;
-                              return (
-                                <button
-                                  type="button"
-                                  key={inc}
-                                  onClick={() => setFormData({ ...formData, logoInclusion: inc })}
-                                  className={`p-3 rounded-xl border text-[11px] font-semibold text-center transition-all duration-200 flex flex-col gap-1.5 justify-between items-center ${
-                                    isSelected
-                                      ? 'bg-viola-gold/15 border-viola-gold-dark text-stone-900 shadow-inner'
-                                      : 'bg-white/40 border-viola-gold/20 text-stone-600 hover:bg-viola-gold/5'
-                                  }`}
-                                >
-                                  <span className="text-center w-full leading-tight">{inc}</span>
-                                  <span
-                                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-all ${
-                                      isSelected
-                                        ? 'bg-viola-charcoal border-viola-charcoal text-white'
-                                        : 'border-stone-300 bg-white'
-                                    }`}
-                                  >
-                                    {isSelected && <div className="w-1.5 h-1.5 bg-viola-gold rounded-full" />}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
                       </GlassCard>
 
                       {/* Logo Concept card */}
@@ -1572,7 +1462,6 @@ function AppShell() {
                 </div>
               </form>
             </motion.div>
-              )}
             </AnimatePresence>
           )}
         </AnimatePresence>

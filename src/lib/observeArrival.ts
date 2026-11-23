@@ -10,7 +10,6 @@ export function observeArrival(root: HTMLElement, selector: string, viewport: HT
     const reveal = async (element: HTMLElement, delay: number) => {
         const version = (versions.get(element) || 0) + 1;
         versions.set(element, version);
-        await Promise.all(Array.from(element.querySelectorAll('img'), image => image.decode().catch(() => {})));
         if (!active || versions.get(element) !== version) return;
         element.style.removeProperty('opacity');
         const soften = element.matches('.workspace-client-folder');
@@ -31,7 +30,6 @@ export function observeArrival(root: HTMLElement, selector: string, viewport: HT
                 visible.delete(element);
                 running.get(element)?.cancel();
                 versions.set(element, (versions.get(element) || 0) + 1);
-                element.style.opacity = '0';
                 continue;
             }
             if (visible.has(element)) continue;
@@ -43,7 +41,6 @@ export function observeArrival(root: HTMLElement, selector: string, viewport: HT
     const watch = () => root.querySelectorAll<HTMLElement>(selector).forEach(element => {
         if (seen.has(element)) return;
         seen.add(element);
-        element.style.opacity = '0';
         observer.observe(element);
     });
     const finish = () => {

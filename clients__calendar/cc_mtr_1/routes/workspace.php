@@ -123,6 +123,14 @@ Route::middleware('auth')->group(function () {
             });
         return response()->json(['items' => $items, 'own_rating' => \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->latest('id')->first(['rating', 'message']), 'has_submitted' => \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->exists()])->header('Cache-Control', 'no-store');
     });
+    Route::post('/workspace/feedback/delete', function (Request $request) {
+        abort_unless($request->user()->is_active, 403);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            \Illuminate\Support\Facades\DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first();
+            \Illuminate\Support\Facades\DB::table('workspace_feedback')->where('user_id', $request->user()->id)->delete();
+        });
+        return response()->json(['ok' => true]);
+    })->middleware('throttle:10,1');
     Route::post('/workspace/feedback', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
         $data = $request->validate(['rating' => ['required', 'integer', 'min:1', 'max:5'], 'message' => ['nullable', 'string', 'max:2000'], 'share_publicly' => ['required', 'boolean']]);
@@ -255,7 +263,7 @@ Route::middleware('auth')->group(function () {
     })->middleware('throttle:60,1');
 
     Route::get('/workspace/fonts', function (Request $request) {
-        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-fonts')), 403);
+        abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(), 403);
         $disk = \Illuminate\Support\Facades\Storage::disk('local');
         return response()->json(['files' => collect($disk->files('workspace-fonts'))->filter(fn ($p) => str_ends_with($p, '.json'))->map(function ($p) use ($disk) {
             $item = json_decode($disk->get($p), true);
@@ -263,7 +271,7 @@ Route::middleware('auth')->group(function () {
         })->filter()->values()]);
     });
     Route::post('/workspace/fonts', function (Request $request) {
-        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-fonts')), 403);
+        abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(), 403);
         $data = $request->validate(['original' => ['required', 'file', 'max:20480'], 'edited' => ['required', 'file', 'max:20480'], 'name' => ['required', 'string', 'max:200']]);
         $id = (string) \Illuminate\Support\Str::uuid();
         $disk = \Illuminate\Support\Facades\Storage::disk('local');
@@ -276,7 +284,7 @@ Route::middleware('auth')->group(function () {
         return response()->json(['id' => $id], 201);
     });
     Route::get('/workspace/fonts/{id}/{version}', function (Request $request, string $id, string $version) {
-        abort_unless($request->user()->is_active && ($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-fonts')), 403);
+        abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(), 403);
         abort_unless(in_array($version, ['original', 'edited'], true), 404);
         $disk = \Illuminate\Support\Facades\Storage::disk('local');
         $path = 'workspace-fonts/'.$id.'.'.$version;

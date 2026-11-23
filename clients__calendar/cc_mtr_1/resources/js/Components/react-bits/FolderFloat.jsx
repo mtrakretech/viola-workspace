@@ -53,6 +53,7 @@ export default function FolderFloat({
   sublabel = '',
   trigger = 'hover',
   defaultOpen = false,
+  controlledOpen,
   closeOnSelect = true,
   physics = true,
   drift = 0.5,
@@ -77,7 +78,8 @@ export default function FolderFloat({
   bounce = 0.3,
   className = ''
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [internalOpen, setOpen] = useState(defaultOpen);
+  const open = controlledOpen === undefined ? internalOpen : controlledOpen;
   const [popped, setPopped] = useState(-1);
   const [live, setLive] = useState(false);
   const [sizes, setSizes] = useState([]);
@@ -219,13 +221,17 @@ export default function FolderFloat({
   const set = useCallback(
     next => {
       if (!next) stopPhysics();
+      if (controlledOpen !== undefined) {
+        if (controlledOpen !== next) latest.current.onOpenChange?.(next);
+        return;
+      }
       setOpen(prev => {
         if (prev === next) return prev;
         latest.current.onOpenChange?.(next);
         return next;
       });
     },
-    [stopPhysics]
+    [stopPhysics, controlledOpen]
   );
 
   useEffect(() => {

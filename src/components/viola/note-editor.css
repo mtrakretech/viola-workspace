@@ -20,3 +20,152 @@ input[aria-label="Search notes"]:focus, input[aria-label="Search notes"]:focus-v
 @media (prefers-reduced-motion:reduce) {
  .notes-motion *, .notes-motion *::before, .notes-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+.notes-motion > header :is(.notes-header-back,.notes-header-new) {display:grid!important;place-items:center!important;width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;padding:0!important;box-sizing:border-box;line-height:1;}
+.notes-motion > header :is(.notes-header-back,.notes-header-new) svg{display:block;flex:none;width:19px;height:19px;}
+.notes-motion .notes-sidebar {padding-bottom:0!important;}
+.notes-list-scroll {overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:24px;}
+
+.iphone-note-editor{position:relative;padding-bottom:78px;gap:12px;}
+.notes-old-date{display:none!important;}
+.iphone-note-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 14px;flex:none;}
+.iphone-note-top-actions{display:flex;align-items:center;gap:9px;}
+.iphone-note-navigation button,.iphone-note-compose{display:grid;place-items:center;width:42px;height:42px;flex:none;padding:0;border-radius:50%;color:#f5f5f5;border:1px solid #ffffff1f;background:linear-gradient(135deg,#ffffff12,#16171999);box-shadow:inset 0 1px 1px #fff2;}
+.iphone-note-capsule{display:flex;border-radius:999px;background:#ffffff08;border:1px solid #ffffff1a;}
+.iphone-note-capsule button{background:transparent;border:0;box-shadow:none;}
+.iphone-note-navigation .iphone-note-done{background:var(--workspace-primary,#f4e8be);color:#191919;}
+.iphone-note-date{text-align:center;color:#85858d;font-size:12px;margin-bottom:4px;}
+.iphone-note-editor>input[aria-label="Note title"]{font-size:30px!important;line-height:1.25!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+.iphone-note-editor .viola-note-editor{font-size:17px;line-height:1.6;}
+.iphone-note-toolbar{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:0;z-index:20;margin:0!important;max-width:calc(100% - 60px)!important;border-radius:999px;background:linear-gradient(135deg,#303033dd,#1d1d20ee)!important;backdrop-filter:blur(18px);box-shadow:inset 0 1px 1px #fff2;padding:5px 8px!important;}
+.iphone-note-toolbar[data-expanded="true"]{width:100%!important;max-width:100%!important;}
+.iphone-note-toolbar button{min-width:38px;height:38px;flex:none;display:grid;place-items:center;}
+.iphone-note-compose{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));right:0;z-index:20;}
+.iphone-note-more{position:absolute;right:0;top:64px;z-index:30;display:grid;padding:6px;background:#242427;border:1px solid #ffffff20;border-radius:14px;}
+.iphone-note-more button{padding:10px 18px;text-align:left;}
+@media(max-width:767px){.notes-motion:has(.iphone-note-editor) {height:var(--notes-visual-height,100%);max-height:var(--notes-visual-height,100%);}.iphone-note-editor{padding-inline:6px;}.iphone-note-editor .iphone-note-toolbar{left:6px;}.iphone-note-editor .iphone-note-compose{right:6px;}}
+
+.iphone-note-navigation{align-items:center;padding-top:6px;padding-bottom:10px;}
+.iphone-note-navigation button{width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;padding:0!important;box-sizing:border-box;}
+.iphone-note-navigation button svg{width:19px;height:19px;}
+.iphone-note-top-actions{align-items:center;gap:8px;}
+.iphone-note-editor .viola-note-editor{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;}
+.note-image-preview{display:block;width:auto;max-width:100%;max-height:340px;object-fit:contain;border-radius:10px;}
+.note-attachment-preview:has(.note-image-preview){position:relative;width:100%;background:transparent!important;}
+.note-attachment-preview:has(.note-image-preview)>a{padding:0;max-width:100%;}
+.note-attachment-preview:has(.note-image-preview)>button{position:absolute;top:6px;right:6px;background:#161719cc;border-radius:50%;}
+
+/* Keep the note controls aligned and remove unused toolbar space. */
+.iphone-note-navigation button{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;}
+.iphone-note-navigation button svg{width:22px;height:22px;}
+.iphone-note-toolbar[hidden]{display:none!important;}
+.iphone-note-editor .iphone-note-toolbar[data-expanded="true"]{width:fit-content!important;max-width:calc(100% - 12px)!important;justify-content:center!important;}
+.iphone-note-editor .iphone-note-toolbar button{width:38px!important;min-width:38px!important;}
+@media(max-width:360px){.iphone-note-editor .iphone-note-toolbar button{width:34px!important;min-width:34px!important;}}
+
+/* Center formatting controls in the keyboard-aware editor viewport. */
+.iphone-note-editor .iphone-note-toolbar,
+.iphone-note-editor .iphone-note-toolbar[data-expanded="true"] {
+ left:50%!important;right:auto!important;transform:translateX(-50%);
+ width:fit-content!important;max-width:calc(100% - 12px)!important;margin:0!important;
+ background:linear-gradient(135deg,#ffffff12,#16171999)!important;
+ border:1px solid #ffffff1f!important;box-shadow:inset 0 1px 1px #fff2!important;
+ backdrop-filter:blur(7px) saturate(140%);-webkit-backdrop-filter:blur(7px) saturate(140%);
+ justify-content:center!important;
+}
+
+/* Reading a note has no formatting capsule. */
+.iphone-note-editor[data-editing="false"] .iphone-note-toolbar[hidden] {
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+
+.iphone-note-editor[data-editing="false"] .iphone-note-toolbar{display:none!important;}
+.iphone-note-editor .iphone-note-compose{z-index:50;pointer-events:auto;touch-action:manipulation;}
+
+.iphone-note-editor .iphone-note-toolbar button[aria-pressed="true"]{background:var(--workspace-primary,#f4e8be)!important;color:#191919!important;box-shadow:inset 0 1px 1px #ffffff30;}
+
+/* Formatting highlights must stay circular on Safari and desktop. */
+.iphone-note-editor .iphone-note-toolbar button {
+ box-sizing:border-box!important;width:38px!important;min-width:38px!important;max-width:38px!important;
+ height:38px!important;min-height:38px!important;max-height:38px!important;
+ flex:0 0 38px!important;aspect-ratio:1!important;padding:0!important;border-radius:50%!important;align-self:center!important;
+}
+@media(max-width:360px){.iphone-note-editor .iphone-note-toolbar button{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;flex-basis:34px!important;}}
+
+.notes-desktop-search{display:none;}
+/* Desktop and large tablets use a two-pane Notes layout. */
+@media(min-width:768px){
+ .notes-motion{position:relative;background:#202020!important;}
+ .notes-motion>header{height:64px;min-height:64px;padding:10px 18px;border-bottom:1px solid #ffffff10;background:#202020;}
+ .notes-motion>header>div>p{display:none;}
+ .notes-motion>header>div>h1{font-size:16px;}
+ .notes-motion>header .notes-header-new{margin-left:12px;}
+ .notes-motion>header .notes-desktop-search{display:flex;align-items:center;gap:8px;margin-left:auto;width:clamp(140px,22vw,320px);border:1px solid #ffffff20;border-radius:999px;padding:7px 12px;background:#ffffff08;color:#aaa;}
+ .notes-desktop-search input{width:100%;min-width:0;background:transparent!important;border:0;outline:none;color:#eee;font-size:13px;}
+ .notes-motion .notes-sidebar{width:clamp(230px,23vw,300px)!important;max-width:300px;padding:16px 12px!important;background:#202020!important;border-right:1px solid #ffffff18;}
+ .notes-motion .notes-sidebar>div:first-child{display:none;}
+ .notes-motion .notes-sidebar>label{display:none;}
+ .notes-motion .notes-list-scroll{margin-top:0;}
+ .notes-motion .notes-list-scroll h3{font-size:13px;padding:0 8px 10px;border-bottom:1px solid #ffffff14;}
+ .notes-motion .notes-list-scroll .rounded-2xl{background:transparent;border-radius:0;}
+ .notes-motion .notes-list-row>button:first-child{border-radius:10px;margin:2px 0;padding:15px 36px 15px 14px;border-bottom:1px solid #ffffff0a;}
+ .notes-motion .notes-list-row>button[aria-pressed=true]{background:#ffffff29;}
+ .notes-motion .notes-list-row>button[aria-label^=Delete]{opacity:0;}
+ .notes-motion .notes-list-row:hover>button[aria-label^=Delete],.notes-motion .notes-list-row:focus-within>button[aria-label^=Delete]{opacity:1;}
+ .notes-motion .iphone-note-editor{position:static;padding:30px clamp(16px,4vw,64px) 16px;gap:14px;background:#202020;}
+ .notes-motion .iphone-note-navigation{position:absolute;right:clamp(175px,28vw,380px);top:10px;padding:0;z-index:25;}
+ .notes-motion .iphone-note-navigation>button{display:none;}
+ .notes-motion .iphone-note-navigation .iphone-note-top-actions>button{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;}
+ .notes-motion .iphone-note-editor .iphone-note-toolbar,
+ .notes-motion .iphone-note-editor[data-editing=false] .iphone-note-toolbar{display:flex!important;visibility:visible!important;pointer-events:auto!important;position:absolute;top:8px;bottom:auto;left:50%!important;max-width:300px!important;padding:3px 5px!important;z-index:24;}
+ .notes-motion .iphone-note-editor .iphone-note-toolbar button{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;flex-basis:34px!important;}
+ .notes-motion .iphone-note-compose{display:none;}
+ .notes-motion .iphone-note-date{font-size:12px;}
+}
+@media(min-width:768px) and (max-width:1100px){
+ .notes-motion .iphone-note-editor .iphone-note-toolbar{left:54%!important;max-width:230px!important;}
+ .notes-motion .iphone-note-navigation{right:14px;top:78px;}
+ .notes-motion>header .notes-desktop-search{width:150px;}
+}
+
+/* Desktop toolbar belongs to the application header, outside editor wrappers. */
+@media(min-width:768px){
+ #root .notes-motion,#root .notes-motion>header,#root .notes-motion .notes-sidebar,#root .notes-motion .iphone-note-editor,
+ #root .notes-motion>div,#root .notes-motion>div>section,#root .notes-motion>div>section>div {
+  background:var(--workspace-canvas,#0c0c0c)!important;background-image:none!important;
+ }
+ #root .notes-motion .iphone-note-editor .iphone-note-toolbar,
+ #root .notes-motion .iphone-note-editor[data-editing=false] .iphone-note-toolbar {
+  position:fixed!important;top:10px!important;bottom:auto!important;left:47%!important;transform:translateX(-50%);z-index:40;
+  width:fit-content!important;max-width:280px!important;
+ }
+ #root .notes-motion .iphone-note-navigation {
+  position:fixed!important;top:14px!important;right:calc(clamp(140px,22vw,320px) + 82px)!important;left:auto!important;z-index:41;
+ }
+ #root .notes-motion>header .notes-desktop-search {margin-left:auto;margin-right:0;}
+}
+@media(min-width:768px) and (max-width:1100px){
+ #root .notes-motion>header {height:112px;min-height:112px;align-items:flex-start;padding-top:14px;}
+ #root .notes-motion .iphone-note-editor .iphone-note-toolbar,
+ #root .notes-motion .iphone-note-editor[data-editing=false] .iphone-note-toolbar {top:64px!important;left:50%!important;}
+ #root .notes-motion .iphone-note-navigation {top:14px!important;right:244px!important;}
+}
+
+/* One desktop header baseline and consistent control spacing. */
+@media(min-width:768px){
+ #root .notes-motion>header{gap:10px;align-items:center;}
+ #root .notes-motion>header .notes-header-new{margin-left:0;}
+ #root .notes-motion>header .notes-desktop-search{box-sizing:border-box;height:35px;min-height:35px;padding-block:0;}
+ #root .notes-motion .iphone-note-navigation{top:14.5px!important;right:calc(clamp(140px,22vw,320px) + 73px)!important;}
+ #root .notes-motion .iphone-note-top-actions{gap:10px!important;align-items:center;}
+ #root .notes-motion .iphone-note-navigation .iphone-note-top-actions>button{width:35px!important;min-width:35px!important;max-width:35px!important;height:35px!important;min-height:35px!important;max-height:35px!important;box-sizing:border-box;}
+ #root .notes-motion .iphone-note-editor .iphone-note-toolbar,
+ #root .notes-motion .iphone-note-editor[data-editing=false] .iphone-note-toolbar{top:14.5px!important;height:35px!important;min-height:35px!important;max-height:35px!important;box-sizing:border-box!important;padding:2px 5px!important;align-items:center;}
+ #root .notes-motion .iphone-note-editor .iphone-note-toolbar button{width:29px!important;min-width:29px!important;max-width:29px!important;height:29px!important;min-height:29px!important;max-height:29px!important;flex-basis:29px!important;}
+}
+@media(min-width:768px) and (max-width:1100px){
+ #root .notes-motion>header{align-items:flex-start;}
+ #root .notes-motion .iphone-note-editor .iphone-note-toolbar,
+ #root .notes-motion .iphone-note-editor[data-editing=false] .iphone-note-toolbar{top:68px!important;}
+ #root .notes-motion .iphone-note-navigation{right:223px!important;}
+}

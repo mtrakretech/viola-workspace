@@ -639,6 +639,7 @@ if (app) {
     function render() {
         state.currentIndex = Math.min(Math.max(0, state.currentIndex), sections.length - 1);
         const sectionChanged = lastRenderedSectionIndex !== state.currentIndex;
+        if (sectionChanged) hideError();
         lastRenderedSectionIndex = state.currentIndex;
         applyLanguage();
 
@@ -669,6 +670,7 @@ if (app) {
         }
         els.nav.innerHTML = sections.slice(0, state.maxVisitedIndex + 1).map((item, index) => renderNavItem(item, index)).join('');
         els.fields.innerHTML = section.fields.map(renderField).join('');
+        if (sectionChanged) requestAnimationFrame(() => { const active = els.nav.querySelector('button.is-active'); if (active) { const box = active.getBoundingClientRect(), rail = els.nav.getBoundingClientRect(); els.nav.scrollBy({left:box.left - rail.left - (rail.width-box.width)/2, behavior:'instant'}); } });
         if (sectionChanged) {
             // Commit the cleared class before re-adding it so consecutive section changes
             // reliably restart the entrance motion.
@@ -709,7 +711,7 @@ if (app) {
     function renderField(field) {
         const label = fieldLabel(field);
         const required = field.required ? '<span class="brief-required">*</span>' : '';
-        const help = field.type === 'upload' ? `<p class="brief-help" style="${VF}">${escapeHtml(t('uploadHelp'))}</p>` : '';
+        const help = false ? `<p class="brief-help" style="${VF}">${escapeHtml(t('uploadHelp'))}</p>` : '';
         const filled = fieldProgress(field) > 0 ? 'is-filled' : '';
         const visibleLabel = field.type === 'confirmation'
             ? ''
@@ -754,7 +756,7 @@ if (app) {
                 <div class="brief-repeatable">
                     ${values.map((item, index) => `
                         <div class="brief-input-shell">
-                            <span class="brief-input-icon">${icon('spark')}</span>
+
                             <input class="brief-input" style="${VF}" data-array-field="${field.key}" data-array-index="${index}" placeholder="${escapeAttribute(`${t('priority')} ${index + 1}`)}" value="${escapeAttribute(item || '')}" ${state.submitted ? 'disabled' : ''}>
                         </div>
                     `).join('')}
@@ -840,7 +842,7 @@ if (app) {
                                 <span class="brief-upload-name" style="${VF}">${escapeHtml(attachment.original_name || 'Attachment')}</span>
                                 <button type="button" class="brief-icon-button" style="${VF}" data-remove-attachment="${attachment.id}" ${state.submitted ? 'disabled' : ''} aria-label="${escapeAttribute(t('remove'))}">${icon('trash')}</button>
                             </div>
-                        `).join('') : `<p class="brief-help" style="${VF}">${escapeHtml(t('noFiles'))}</p>`}
+                        `).join('') : ''}
                     </div>
                 </div>
             `;
@@ -956,6 +958,8 @@ if (app) {
             state.data[key][target.dataset.rankingOption] = target.value;
         } else if (target.matches('[data-confirmation-field]')) {
             state.data[target.dataset.confirmationField] = target.checked;
+            target.closest('.brief-confirmation')?.classList.remove('is-invalid');
+            target.removeAttribute('aria-invalid');
         } else if (target.matches('[data-upload-field]')) {
             uploadFiles(target.dataset.uploadField, Array.from(target.files || []));
             target.value = '';
@@ -1095,6 +1099,13 @@ if (app) {
                 return;
             }
 
+            if (error.payload?.errors) {
+                for (const [key, messages] of Object.entries(error.payload.errors)) {
+                    const name = key.replace(/^data\./, '');
+                    const field = els.fields.querySelector('[data-field-wrap="' + name + '"]');
+                    if (field) { field.classList.add('has-error'); const hint = document.createElement('p'); hint.className='brief-field-error'; hint.setAttribute('role','alert'); hint.textContent=String([messages].flat()[0]).replace(/data\./g,'').replace(/_/g,' '); field.append(hint); }
+                }
+            }
             if (error.payload?.clear_token) {
                 state.token = null;
                 saveLocal();
@@ -1127,7 +1138,14 @@ if (app) {
                 saveLocal();
                 setStatus(t('uploadSaved'), 'saved');
             } catch (error) {
-                if (error.payload?.clear_token) {
+                if (error.payload?.errors) {
+                for (const [key, messages] of Object.entries(error.payload.errors)) {
+                    const name = key.replace(/^data\./, '');
+                    const field = els.fields.querySelector('[data-field-wrap="' + name + '"]');
+                    if (field) { field.classList.add('has-error'); const hint = document.createElement('p'); hint.className='brief-field-error'; hint.setAttribute('role','alert'); hint.textContent=String([messages].flat()[0]).replace(/data\./g,'').replace(/_/g,' '); field.append(hint); }
+                }
+            }
+            if (error.payload?.clear_token) {
                     state.token = null;
                     saveLocal();
                     await ensureDraft();
@@ -1177,6 +1195,11 @@ if (app) {
 
     async function submitBrief() {
         clearTimeout(autosaveTimer);
+        if (!state.data.final_review_confirmed) {
+            const confirmation = els.fields.querySelector('.brief-confirmation');
+            if (confirmation) { confirmation.classList.remove('is-invalid'); void confirmation.offsetWidth; confirmation.classList.add('is-invalid'); const input = confirmation.querySelector('input'); input?.setAttribute('aria-invalid','true'); input?.focus({preventScroll:true}); confirmation.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant':'smooth'}); }
+            return;
+        }
 
         if (!state.token) {
             await ensureDraft();
@@ -1201,6 +1224,13 @@ if (app) {
             setStatus(t('submitted'), 'saved');
             window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
         } catch (error) {
+            if (error.payload?.errors) {
+                for (const [key, messages] of Object.entries(error.payload.errors)) {
+                    const name = key.replace(/^data\./, '');
+                    const field = els.fields.querySelector('[data-field-wrap="' + name + '"]');
+                    if (field) { field.classList.add('has-error'); const hint = document.createElement('p'); hint.className='brief-field-error'; hint.setAttribute('role','alert'); hint.textContent=String([messages].flat()[0]).replace(/data\./g,'').replace(/_/g,' '); field.append(hint); }
+                }
+            }
             if (error.payload?.clear_token) {
                 state.token = null;
                 saveLocal();
@@ -1350,8 +1380,8 @@ if (app) {
     }
 
     function showError(message) {
-        els.formError.hidden = false;
-        els.formError.textContent = message;
+        els.formError.hidden = message === t('needsAttention');
+        els.formError.textContent = message === t('needsAttention') ? '' : message;
     }
 
     function hideError() {
@@ -1595,7 +1625,7 @@ function escapeAttribute(value) {
 
 function formatError(payload, status) {
     if (payload?.errors) {
-        return Object.values(payload.errors).flat().join(' ');
+        return t('needsAttention');
     }
 
     return payload?.message || `Request failed with status ${status}.`;

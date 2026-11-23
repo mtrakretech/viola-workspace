@@ -32,7 +32,8 @@
         @vite(['resources/js/app.tsx', "resources/js/Pages/{$page['component']}.tsx"])
         @inertiaHead
         <link rel="stylesheet" href="/workspace-canvas.css">
-    </head>
+    <link rel="stylesheet" href="/calendar-actions.css?v=2">
+</head>
     <body>
         @inertia
     </body>

@@ -29,7 +29,7 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
-import { ViolaAgencyView } from './components/viola/ViolaAgencyView';
+import { ViolaAgencyView, OverTaskModal } from './components/viola/ViolaAgencyView';
 import { WorkspaceActivityHeartbeat } from './components/viola/WorkspaceActivityHeartbeat';
 import { ViolaAIAuthWrapper } from './components/ai/ViolaAIAuthWrapper';
 import { ProductionTeamView } from './components/production/ProductionTeamView';
@@ -66,17 +66,31 @@ function DeferredLoading({ label = "Loading Font Studio…" }: { label?: string 
   return visible ? <div role="status" className="workspace-page-canvas flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div> : null;
 }
 
-function SocialBriefWorkspace() {
+function SocialBriefWorkspace({ superAdmin }: { superAdmin: boolean }) {
   const [view, setView] = useState<'questionnaire' | 'dashboard'>('questionnaire');
   const [dashboardOpened, setDashboardOpened] = useState(false);
   return <div className="social-brief-workspace flex flex-col flex-1 min-h-0 bg-[#080b0e]">
-    <nav aria-label="Social brief views" className="social-brief-switch"><button type="button" aria-pressed={view === 'questionnaire'} onClick={() => setView('questionnaire')}>Questionnaire</button><button type="button" aria-pressed={view === 'dashboard'} onClick={() => { setDashboardOpened(true); setView('dashboard'); }}>Designer dashboard</button></nav>
+    {superAdmin && <nav aria-label="Social brief views" className="social-brief-switch"><button type="button" aria-pressed={view === 'questionnaire'} onClick={() => setView('questionnaire')}>Questionnaire</button><button type="button" aria-pressed={view === 'dashboard'} onClick={() => { setDashboardOpened(true); setView('dashboard'); }}>Designer dashboard</button></nav>}
     <WorkspaceFrame title="Social media questionnaire" src="/clients-calendar/social-brief/admin/questionnaire" className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />
     {dashboardOpened && <WorkspaceFrame title="Social brief designer dashboard" src="/clients-calendar/social-brief/admin/submissions" className={view === 'dashboard' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
   </div>;
 }
 
 export default function App() {
+  const [taskEditorOpen, setTaskEditorOpen] = useState(false);
+  const [daySheetOpen, setDaySheetOpen] = useState(false);
+  const [extraTaskOpen, setExtraTaskOpen] = useState(false);
+  const [extraTaskDate, setExtraTaskDate] = useState<string>();
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || !Array.from(document.querySelectorAll('iframe')).some(frame => frame.contentWindow === event.source)) return;
+      if (event.data?.type === 'viola:task-editor') setTaskEditorOpen(Boolean(event.data.open));
+      if (event.data?.type === 'viola:day-sheet') setDaySheetOpen(Boolean(event.data.open));
+      if (event.data?.type === 'viola:extra-task') { setExtraTaskDate(event.data.date); setExtraTaskOpen(true); }
+    };
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, []);
   const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['notes', 'feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard']);
   const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
   useEffect(() => { if (activeTab === 'ai') setAiVisited(true); }, [activeTab]);
@@ -447,7 +461,7 @@ export default function App() {
     if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab('viola')} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
     if (activeTab === 'social-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <SocialBriefWorkspace />
+      <SocialBriefWorkspace superAdmin={access.admin} />
     </div>;
     if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
       <WorkspaceFrame title="Logo Branding Brief" src="/logo-brief/login?workspace=1" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-0e3005ddfa,#f8f7f4)]" data-ui-title="copy-fe7df88886ec" />
@@ -527,9 +541,10 @@ export default function App() {
     <WorkspaceAuth><WorkspaceActivityHeartbeat account={account} />
       <div className="workspace-app-canvas dark h-[100dvh] w-full flex flex-col overflow-hidden">
         <ScrollEnhancer />
+        {extraTaskOpen && <OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} />}
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      {!(activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
+      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && !(activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
@@ -537,7 +552,7 @@ export default function App() {
 
       {/* Dynamic Viewport */}
       <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className="workspace-page-canvas flex-1 min-h-0 overflow-hidden relative flex flex-col text-zinc-100">
-        {['social-brief','logo-brief'].includes(activeTab) && <ToolHeader title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
+        {['social-brief','logo-brief'].includes(activeTab) && <ToolHeader iconOnly={['logo-brief','social-brief'].includes(activeTab)} title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
           <ViolaAgencyView

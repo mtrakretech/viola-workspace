@@ -1,3 +1,4 @@
+import { ActivityTracker } from '../viola/ActivityTracker';
 import { WorkspaceSeo } from "./WorkspaceSeo";
 import { DeviceAlerts, type useDeviceAlerts } from '../overlays/DeviceAlerts';
 
@@ -10,24 +11,22 @@ import { AIInstructions } from './AIInstructions';
 import { observeArrival } from '../../lib/observeArrival';
 import { lazy, Suspense } from 'react';
 const AIProviderSettings = lazy(() => import('../ai/admin/Settings'));
-const SectionAppearanceEditor = lazy(() => import('../branding/SectionAppearanceEditor').then(module => ({default:module.SectionAppearanceEditor})));
 import { BannerCrop } from './BannerCrop';
-import { BrandingSettings } from '../branding/WorkspaceBranding';
 import React, { useState, useRef, useEffect } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
-import { Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRoundPen, ArrowLeft, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
+import { Activity, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRoundPen, ArrowLeft, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, Send, ChevronDown, type LucideIcon } from 'lucide-react';
 
 interface ProfileViewProps {
   deviceAlerts: ReturnType<typeof useDeviceAlerts>;
   onOpenAIAdmin: () => void;
-  onOpenWorkspaceAdmin: (section: 'users' | 'roles' | 'telegram-settings' | 'calendar-settings' | 'activity-log') => void;
+  onOpenWorkspaceAdmin: (section: 'users' | 'roles' | 'telegram-settings' | 'calendar-settings' | 'activity-log' | 'notifications-dashboard') => void;
   onLogout?: () => void;
 }
 
-function ProfileAction({ icon: Icon, title, description, onClick }: { icon: LucideIcon; title: string; description: string; onClick: () => void }) {
+function ProfileAction({ icon: Icon, title, description, onClick, iconTone }: { icon: LucideIcon; title: string; description: string; onClick: () => void; iconTone?: 'telegram' }) {
   return <button type="button" className="profile-action profile-action-card" onClick={onClick}>
-    <span className="profile-action-icon"><Icon size={18} /></span>
+    <span className={`profile-action-icon${iconTone ? ` profile-action-icon--${iconTone}` : ''}`}><Icon size={18} /></span>
     <span className="profile-action-copy"><strong>{title}</strong><small>{description}</small></span>
     <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-zinc-400" />
   </button>;
@@ -42,6 +41,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenWorkspaceAdmin,
   onLogout,
 }) => {
+  const [showTracker, setShowTracker] = useState(false);
   const reduced = useReducedMotion();
   // Navigation
   const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['security', 'change-password']);
@@ -372,34 +372,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="profile-card-grid">
                 <div className="profile-action profile-action-card profile-action-static"><span className="profile-action-icon"><Globe size={18} /></span><span className="profile-action-copy"><strong>Language</strong><small>English</small></span></div>
                 <ProfileAction icon={Lock} title="Security" description="Account password" onClick={() => setActiveSubScreen('security')} />
-                <details className="profile-disclosure notification-preferences"><summary className="profile-action profile-action-card"><span className="profile-action-icon"><Bell size={18} /></span><span className="profile-action-copy"><strong>Notifications</strong><small>{deviceAlerts.enabled ? 'Enabled on this device' : 'Device alerts & permissions'}</small></span><ChevronDown size={16} className="profile-disclosure-chevron" aria-hidden="true" /></summary><div className="notification-preferences-content"><DeviceAlerts device={deviceAlerts} compact /><p>Applies to this device. Browser permission required. Turning off preserves your inbox. Blocked permissions require browser settings. iPhone requires the Home Screen app. Sound follows device settings.</p></div></details>
+                <details className="profile-disclosure notification-preferences"><summary className="profile-action profile-action-card"><span className="profile-action-icon profile-action-icon--notifications"><Bell size={18} /></span><span className="profile-action-copy"><strong>Notifications</strong><small>{deviceAlerts.enabled ? 'Enabled on this device' : 'Device alerts & permissions'}</small></span><ChevronDown size={16} className="profile-disclosure-chevron" aria-hidden="true" /></summary><div className="notification-preferences-content"><DeviceAlerts device={deviceAlerts} compact /></div></details>
 
               </div>
             </section>
 
+            {account?.accountType === 'super-admin' && <section id="super-admin-tools" aria-labelledby="profile-super-admin-title" className="space-y-3">
+              <h3 id="profile-super-admin-title" className="profile-group-title">Super Admin</h3>
+              <div className="profile-card-grid">
+                <ProfileAction icon={Activity} title="Tracker" description="Team website activity" onClick={() => setShowTracker(true)} />
+                <ProfileAction icon={Megaphone} title="Announcements" description="Manage workspace announcements" onClick={() => onOpenWorkspaceAdmin('notifications-dashboard')} />
+                <ProfileAction icon={Send} title="Telegram" description="Manage production alerts" onClick={() => onOpenWorkspaceAdmin('telegram-settings')} />
+              </div>
+            </section>}
             {account?.accountType === 'super-admin' && <section aria-labelledby="profile-admin-title" className="space-y-3">
               <h3 id="profile-admin-title" className="profile-group-title">Workspace administration</h3>
               <div className="profile-card-grid">
                 <ProfileAction icon={UsersRound} title="Users" description="Manage workspace accounts" onClick={() => onOpenWorkspaceAdmin('users')} />
                 <ProfileAction icon={Shield} title="Roles" description="Manage roles and permissions" onClick={() => onOpenWorkspaceAdmin('roles')} />
-                <ProfileAction icon={Bell} title="Telegram" description="Manage production alerts" onClick={() => onOpenWorkspaceAdmin('telegram-settings')} />
-                <ProfileAction icon={Calendar} title="Calendar settings" description="Manage calendar appearance and text" onClick={() => onOpenWorkspaceAdmin('calendar-settings')} />
                 <ProfileAction icon={Clock} title="Activity log" description="Review sign-ins and workspace activity" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
               </div>
               <WorkspaceSeo />
 
-              <Suspense fallback={<p role="status">Loading appearance controls…</p>}><SectionAppearanceEditor /></Suspense>
-              <BrandingSettings />
-            </section>}
-
-            {account && (account.accountType === 'super-admin' || account.permissions.includes('workspace-ai')) && <section aria-labelledby="profile-ai-title" className="space-y-3">
-              <h3 id="profile-ai-title" className="profile-group-title">Viola AI</h3>
-              {account.accountType === 'super-admin' && <details className="profile-ai-settings profile-disclosure" onToggle={event => { if (event.currentTarget.open) setShowProvider(true); }}>
-                <summary className="profile-action"><span className="profile-action-icon"><Sliders size={18} /></span><span className="profile-action-copy"><strong>AI provider &amp; models</strong><small>Connection, API key and model defaults</small></span><ChevronDown size={16} className="profile-disclosure-chevron" /></summary>
-                {showProvider && <Suspense fallback={<p className="p-4 text-sm" role="status">Loading provider settings…</p>}><AIProviderSettings /></Suspense>}
-                <button type="button" onClick={onOpenAIAdmin} className="m-4 rounded-xl border border-white/15 px-4 py-2 text-sm">Manage aliases &amp; user access</button>
-              </details>}
-              <AIInstructions />
             </section>}
 
             <button type="button" onClick={() => setShowLogoutModal(true)} className="w-full p-4 rounded-2xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 text-rose-400 font-bold text-xs flex items-center justify-center gap-2">
@@ -658,6 +652,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <span className="sr-only">Current profile background preview</span>
               </div>
               <p className="text-[11px] text-zinc-500">Upload an image to crop and position it before applying.</p>
+              <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs">Solid color<input aria-label="Profile background color" type="color" value={/^#[0-9a-f]{6}$/i.test(profileBanner) ? profileBanner : '#303030'} onChange={event => handleBannerChange(event.target.value)} className="h-9 w-12 cursor-pointer rounded-lg" /></label>{['#141819','#303030','#453b2a','#233d34','#30334a'].map(color => <button type="button" key={color} aria-label={`Use ${color} background`} onClick={() => handleBannerChange(color)} className="h-8 w-8 rounded-full border border-white/20" style={{background:color}} />)}</div>
 
 
             </div>
@@ -863,6 +858,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
       </ToolMotionLayer>)}</AnimatePresence>
+    {showTracker && account?.accountType === 'super-admin' && <ActivityTracker onClose={() => setShowTracker(false)} />}
     </div></MotionConfig>
   );
 };

@@ -16,6 +16,7 @@ export default function ClientsIndex() {
     const { clients, auth, folderAssets, canDownloadFolderAssets } = usePage<ClientsProps>().props;
     const [showModal, setShowModal] = useState(false);
     const [openMenu, setOpenMenu] = useState<number | null>(null);
+    const [openFolderId, setOpenFolderId] = useState<number | null>(null);
     useEffect(() => {
         if (openMenu === null) return;
         const outside = (event: PointerEvent) => {
@@ -185,7 +186,7 @@ export default function ClientsIndex() {
                                     setOpenMenu(client.id);
                                 }
                             } : undefined} style={{ '--client-folder-color': active && /^#[0-9a-f]{6}$/i.test(client.print_primary_color || '') ? client.print_primary_color : '#303036' } as CSSProperties}>
-                                <FolderFloat client={client} assets={folderAssets[String(client.id)] ?? []} canDownload={canDownloadFolderAssets} />
+                                <FolderFloat client={client} assets={folderAssets[String(client.id)] ?? []} canDownload={canDownloadFolderAssets} open={openFolderId === client.id} onOpenChange={open => setOpenFolderId(open ? client.id : null)} />
                                 {auth.isSuperAdmin && openMenu === client.id && <div className="workspace-client-menu client-admin-context" data-open={openMenu === client.id} onKeyDown={event => {
                                     if (event.key !== 'Escape' || openMenu !== client.id) return;
                                     event.stopPropagation();

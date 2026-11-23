@@ -14,6 +14,9 @@ import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, closestCenter, us
 import { SortableContext, useSortable, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { 
+  PanelsTopLeft,
+  Radio,
+  Trash2,
   Sparkles, 
   Crown, 
   Star, 
@@ -42,7 +45,7 @@ import {
   History,
   ShieldCheck,
   Settings,
-  Bell,
+  Megaphone,
   NotebookPen,
   LayoutGrid,
   CalendarPlus,
@@ -52,7 +55,6 @@ import {
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
-import { PortfolioDialog } from './PortfolioDialog';
 import { elapsedWorkSeconds, formatWorkTimer, workTimerProgress } from './workTimer';
 
 const PasswordManager = lazy(() => import('./PasswordManager').then(module => ({ default: module.PasswordManager })));
@@ -146,7 +148,7 @@ const STUDIO_TOOLS: StudioTool[] = [
 ];
 
 type AttendanceToday = { state: 'ready'; seconds: number; estimated: boolean; date: string; receivedAt: number } | { state: 'unlinked'; date: string } | { state: 'missing'; date: string };
-type WorkspaceCard = { id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void; timerSeconds?: number; timerRunning?: boolean; timerUpdatedAt?: number };
+type WorkspaceCard = { adminOnly?: boolean; accessLocked?: boolean; comingSoon?: boolean; id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void; timerSeconds?: number; timerRunning?: boolean; timerUpdatedAt?: number };
 
 function WorkTimerTile({ card }: { card: WorkspaceCard }) {
   const [now, setNow] = useState(Date.now());
@@ -171,13 +173,13 @@ function WorkTimerTile({ card }: { card: WorkspaceCard }) {
   </div>;
 }
 
-function OverTaskModal({ onClose }: { onClose: () => void }) {
+export function OverTaskModal({ onClose, initialDate }: { onClose: () => void; initialDate?: string }) {
   const [clients, setClients] = useState<{ id: string; name: string; logo?: string | null }[]>([]);
   const [clientId, setClientId] = useState('');
   const [externalName, setExternalName] = useState('');
   const clientPicker = useRef<HTMLDetailsElement>(null);
   const [kind, setKind] = useState<'post' | 'reel'>('post');
-  const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const [date, setDate] = useState(() => initialDate || new Date().toLocaleDateString('en-CA'));
   const [notes, setNotes] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -192,18 +194,18 @@ function OverTaskModal({ onClose }: { onClose: () => void }) {
     finally { setBusy(false); }
   };
   const field = 'w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#1d1d1d] px-3 py-2.5 text-sm text-zinc-950 dark:text-white outline-none focus-visible:border-[var(--workspace-primary,#f4e8be)]';
-  return <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
-    <form role="dialog" aria-modal="true" aria-labelledby="over-task-title" onSubmit={submit} onClick={e => e.stopPropagation()} className="over-task-dialog">
-      <div className="over-task-header"><h3 id="over-task-title" className="flex items-center gap-2.5 text-lg font-bold text-zinc-950 dark:text-white font-display"><CalendarPlus size={20} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />Over Task</h3><ToolBackButton onClick={onClose} /></div>
+  return <div className="extra-task-sheet-backdrop fixed inset-0 z-50" onClick={onClose}>
+    <form role="dialog" aria-modal="true" aria-labelledby="over-task-title" onSubmit={submit} onClick={e => e.stopPropagation()} className="over-task-dialog calendar-action-sheet">
+      <div className="calendar-action-heading"><h3 id="over-task-title">Extra Task</h3><button type="button" aria-label="Close extra task" onClick={onClose}>×</button></div>
       <p className="over-task-description">Log extra work for a client or someone else.</p><label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Name (if not a client)<input type="text" maxLength={255} value={externalName} onChange={e => { setExternalName(e.target.value); if (e.target.value) setClientId(''); }} placeholder="Enter a name" className={field} /></label><div className="over-task-client-picker"><span id="over-task-client-label">Or select a client</span><details ref={clientPicker}><summary aria-labelledby="over-task-client-label over-task-client-value"><span id="over-task-client-value" className="over-task-client-row">{clients.find(client => client.id === clientId)?.logo && <img src={clients.find(client => client.id === clientId)?.logo || ''} alt="" />}<span>{clients.find(client => client.id === clientId)?.name || 'Select client'}</span></span></summary><div className="over-task-client-list" role="group" aria-labelledby="over-task-client-label">{clients.map(client => <label key={client.id} className="over-task-client-row"><input type="radio" name="over-task-client" value={client.id} checked={clientId === client.id} onChange={() => { setClientId(client.id); setExternalName(''); if (clientPicker.current) clientPicker.current.open = false; }} />{client.logo ? <img src={client.logo} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} /> : <span className="over-task-client-placeholder" aria-hidden="true">{client.name.charAt(0)}</span>}<span>{client.name}</span></label>)}</div></details></div>
       <div className="over-task-details">
-      <fieldset className="space-y-1.5"><legend className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Type</legend><div className="over-task-types">{(['post', 'reel'] as const).map(option => <button key={option} type="button" aria-pressed={kind === option} onClick={() => setKind(option)} className={'rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize ' + (kind === option ? 'border-transparent bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300')}>{option}</button>)}</div></fieldset>
+      <fieldset className="space-y-1.5"><legend className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Type</legend><div className="over-task-types">{(['post', 'reel'] as const).map(option => <button key={option} type="button" aria-pressed={kind === option} onClick={() => setKind(option)} className={'rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize ' + (kind === option ? 'border-transparent bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300')}>{option === 'post' ? 'Extra Design' : 'Extra Reel'}</button>)}</div></fieldset>
       <label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} className={field} /></label>
       </div>
       <label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Notes<textarea rows={3} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} placeholder="What extra work was requested?" className={field + ' resize-none'} /></label>
-      <fieldset className="over-task-images"><legend>Over task images</legend><label className="over-task-upload">Add images<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const selected = Array.from(e.target.files || []); if (images.length + selected.length > 10 || selected.some(file => file.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) { setStatus({ ok: false, text: 'Choose up to 10 JPEG, PNG or WebP images, each under 10 MB.' }); } else { setImages([...images, ...selected]); setStatus(null); } e.target.value = ''; }} /></label><div className="over-task-image-grid"><AnimatePresence>{images.map((file, index) => <OverTaskImage key={imageKey(file)} file={file} onRemove={() => setImages(images.filter((_, i) => i !== index))} />)}</AnimatePresence></div></fieldset>
+      <fieldset className="over-task-images"><legend>Images</legend><label className="over-task-upload">Add images<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const selected = Array.from(e.target.files || []); if (images.length + selected.length > 10 || selected.some(file => file.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) { setStatus({ ok: false, text: 'Choose up to 10 JPEG, PNG or WebP images, each under 10 MB.' }); } else { setImages([...images, ...selected]); setStatus(null); } e.target.value = ''; }} /></label><div className="over-task-image-grid"><AnimatePresence>{images.map((file, index) => <OverTaskImage key={imageKey(file)} file={file} onRemove={() => setImages(images.filter((_, i) => i !== index))} />)}</AnimatePresence></div></fieldset>
       {status && <p role={status.ok ? 'status' : 'alert'} className={'text-xs ' + (status.ok ? 'text-emerald-500' : 'text-rose-400')}>{status.text}</p>}
-      <button type="submit" disabled={busy || (!clientId && !externalName.trim())} className="over-task-submit">{busy ? 'Saving…' : 'Add over task'}</button>
+      <button type="submit" disabled={busy || (!clientId && !externalName.trim())} className="over-task-submit">{busy ? 'Saving…' : 'Save Extra Task'}</button>
     </form>
   </div>;
 }
@@ -225,19 +227,21 @@ function toolCategory(id: string): ToolCategory {
   return 'daily';
 }
 function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, transition: { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' } });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, disabled: card.comingSoon || card.adminOnly || card.accessLocked, transition: { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' } });
   const reduced = useReducedMotion();
   const Icon = card.icon;
-  const CardElement = card.onClick ? 'button' : 'div';
+  const CardElement = card.onClick || card.comingSoon || card.accessLocked ? 'button' : 'div';
   const category = toolCategory(card.id);
-  return <div ref={setNodeRef} data-category={category} data-tool={card.id} data-locked={card.count === 'Locked'} style={{ transform: CSS.Transform.toString(transform), transition: reduced ? 'none' : transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card tool-directory-card ${isDragging ? 'is-dragging' : ''}`}>
-    <CardElement {...(card.onClick ? { type: 'button' as const, onClick: card.onClick, 'aria-label': card.id === 'Work Timer' ? 'Work Timer, view team work time' : card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })} className="tool-directory-open">
+  return <div ref={setNodeRef} data-category={category} data-admin-only={card.adminOnly || undefined} data-tool={card.id} data-locked={card.count === 'Locked'} style={{ transform: CSS.Transform.toString(transform), transition: reduced ? 'none' : transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card tool-directory-card ${isDragging ? 'is-dragging' : ''} ${card.comingSoon ? 'is-coming-soon' : ''}`}>
+    <CardElement {...(card.onClick || card.comingSoon || card.accessLocked ? { disabled: card.comingSoon || card.accessLocked, type: 'button' as const, onClick: card.onClick, 'aria-label': card.id === 'Work Timer' ? 'Work Timer, view team work time' : card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })} className="tool-directory-open">
       {card.id === 'Work Timer' ? <WorkTimerTile card={card} /> : <>
         <span className="tool-directory-icon"><Icon size={26} aria-hidden="true" /></span>
         <h3 className="tool-directory-name" data-ui-label={card.title}>{card.title}</h3>
+        {card.adminOnly && <small className="tool-admin-label">Super Admin only</small>}
+        {card.comingSoon && <small className="tool-coming-soon-label">Coming soon</small>}
       </>}
     </CardElement>
-    <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" className="tool-directory-drag" aria-label={`Reorder ${card.title}`} title="Drag to reorder"><GripVertical size={15} /></button>
+    {!card.comingSoon && !card.adminOnly && <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" className="tool-directory-drag" aria-label={`Reorder ${card.title}`} title="Drag to reorder"><GripVertical size={15} /></button>}
   </div>;
 }
 
@@ -269,11 +273,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [feedbackFeed, setFeedbackFeed] = useState(false);
   const [publicFeedback, setPublicFeedback] = useState<{ rating: number; message: string; created_at: string; author_name: string; author_type: 'client' | 'user'; author_image: string | null }[]>([]);
   const [feedbackError, setFeedbackError] = useState('');
-  const feedbackStackItems = React.useMemo(() => publicFeedback.map((item,index) => ({ ...item, id: String(index) })), [publicFeedback]);
-  const [canViewActivityLog, setCanViewActivityLog] = useState(false);
-  const [canViewUsers, setCanViewUsers] = useState(false);
-  const [canViewRoles, setCanViewRoles] = useState(false);
-  const [canViewSettings, setCanViewSettings] = useState(false);
+  const [feedbackLoaded, setFeedbackLoaded] = useState(false);
+  const [confirmFeedbackDelete, setConfirmFeedbackDelete] = useState(false);
+  const orderedFeedback = React.useMemo(() => [...publicFeedback].sort((a,b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)), [publicFeedback]);
+  const feedbackStackItems = React.useMemo(() => orderedFeedback.map((item,index) => ({ ...item, id: String(index) })), [orderedFeedback]);
+  const canViewActivityLog = admin;
+  const canViewUsers = can('view-users');
+  const canViewRoles = can('view-roles');
+  const canViewSettings = can('view-settings');
 
   // Modal states
   const [activeModal, setActiveModal] = useState<
@@ -303,7 +310,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackBusy, setFeedbackBusy] = useState(false);
   const [feedbackSent, setFeedbackSent] = useState(false);
-  const [hasRated, setHasRated] = useState(true);
+  const [hasRated, setHasRated] = useState(false);
 
   // Packages billing toggle (monthly vs annual)
   const [isAnnual, setIsAnnual] = useState(false);
@@ -348,8 +355,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   // Job application toast
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
-    ...(account?.accountType === 'super-admin' ? [{ title: 'Tracker', description: 'Team website activity', count: 'Day · Week · Month', icon: ActivityIcon, onClick: () => setShowActivityTracker(true) }] : []),
-    ...(canViewActivityLog ? [{ title: 'Notifications', description: 'Workspace announcements', count: 'Delivery dashboard', icon: Bell, onClick: onOpenNotificationsDashboard }] : []),
     { title: 'Notes', description: 'Capture your ideas and thoughts', icon: NotebookPen, onClick: onOpenNotes },
     { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
@@ -363,36 +368,32 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 8 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   useEffect(() => {
     let active = true;
-    Promise.all([workspaceRequest('session'), workspaceRequest('card-order')]).then(([session, data]) => {
+    if (!account) return;
+    try { const cached = JSON.parse(sessionStorage.getItem('viola-tool-order:' + account.id) || 'null'); if (Array.isArray(cached)) { setCardOrder(cached); setOrderReady(true); } else setOrderReady(false); } catch { setOrderReady(false); }
+    setOrderError('');
+    workspaceRequest('card-order').then(data => {
       if (!active) return;
-      const user = session.user;
-      if (!user) throw new Error('Workspace session is unavailable.');
-      const isAdmin = user.accountType === 'super-admin';
-      const can = (permission: string) => isAdmin || (user.accountType === 'employee' && Array.isArray(user.permissions) && user.permissions.includes(permission));
-      setCanViewActivityLog(isAdmin);
-      setCanViewUsers(can('view-users'));
-      setCanViewRoles(can('view-roles'));
-      setCanViewSettings(can('view-settings'));
-      setCardOrder(Array.isArray(data.order) ? data.order : []);
+      const order = Array.isArray(data.order) ? data.order : [];
+      setCardOrder(order);
+      try { sessionStorage.setItem('viola-tool-order:' + account.id, JSON.stringify(order)); } catch {}
       setOrderReady(true);
-    }).catch(() => { if (active) setOrderError('Could not load your workspace tools. Reload to try again.'); });
+    }).catch(() => { if (active) { setOrderReady(true); setOrderError('Your saved arrangement could not load. Refresh to retry.'); } });
     return () => { active = false; };
-  }, []);
+  }, [account?.id]);
   const allCards: WorkspaceCard[] = [
-    ...workspaceCards.filter(card => (card.title !== 'Work Timer' || canViewTeamTime || can('workspace-attendance')) && (!client || card.title !== 'Bio Link')).map(card => ({ ...card, id: card.title })),
-    ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis' && (tool.id !== 'font-name' || can('workspace-fonts'))).map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
-    { id: 'shortcut:portfolio', title: 'Portfolio', description: 'Explore Viola’s work and client brands', icon: LayoutGrid, onClick: () => setActiveModal('portfolio') },
-    { id: 'shortcut:services', title: 'Our Services', description: 'Services for your brand', icon: Sparkles, onClick: () => setActiveModal('services') },
-    { id: 'shortcut:packages', title: 'Packages', description: 'Choose your package', icon: Crown, onClick: () => setActiveModal('packages') },
-    { id: 'shortcut:jobs', title: 'Jobs', description: 'Career opportunities', icon: Briefcase, onClick: () => setActiveModal('jobs') },
-    { id: 'shortcut:contact', title: 'Contact Us', description: 'Get in touch with Viola', icon: Phone, onClick: () => setActiveModal('contact') },
+    ...workspaceCards.map(card => ({ ...card, id: card.title })),
+    ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis' && tool.id !== 'google-maps-review').map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
+    { id: 'shortcut:portfolio', title: 'Portfolio', description: 'Explore Viola’s work and client brands', icon: LayoutGrid, comingSoon: true },
+    { id: 'shortcut:services', title: 'Viola Service', description: 'Services for your brand', icon: PanelsTopLeft, onClick: () => setActiveModal('services') },
+    { id: 'shortcut:packages', title: 'Viola Packages', description: 'Choose your package', icon: Crown, onClick: () => setActiveModal('packages') },
+    { id: 'shortcut:jobs', title: 'Jobs', description: 'Career opportunities', icon: Briefcase, comingSoon: true },
     { id: 'shortcut:feedback', title: 'Feedback', description: 'Browse community feedback and share your own', icon: Star, onClick: () => { setFeedbackFeed(true); setFeedbackSent(false); setFeedbackError(''); setActiveModal('feedback'); void openFeedbackFeed(); } },
-    { id: 'shortcut:social', title: 'Viola Social Media', description: 'Find Viola on social media', icon: Globe, onClick: onOpenSocial },
-    { id: 'shortcut:team', title: 'Meet the Team', description: 'Meet the people behind Viola', icon: Users, onClick: () => setActiveModal('team') },
-    { id: 'shortcut:sponsor', title: 'Live Sponsor', description: 'Sponsorship information', icon: HeartHandshake, onClick: () => setNewSection('Live Sponsor') },
-    ...(client ? [] : [{ id: 'shortcut:over-task', title: 'Over Task', description: 'Log extra posts and reels', icon: CalendarPlus, onClick: () => setActiveModal('over-task') }]),
+    { id: 'shortcut:team', title: 'Meet the Team', description: 'Meet the people behind Viola', icon: Users, comingSoon: true },
+    { id: 'shortcut:sponsor', title: 'Live Sponsor', description: 'Sponsorship information', icon: Radio, onClick: () => setNewSection('Live Sponsor') },
   ];
+  const adminToolIds = ['Bio Link', 'tool:font-name', 'tool:brand-presentation'];
   const protectedCards = allCards.filter(card => {
+    if (adminToolIds.includes(card.id)) return true;
     const locked = (!admin && card.id === 'Bio Link') ||
       (card.id === 'Notes' && !can('workspace-notes')) ||
       (card.id === 'Client Assets' && !can('workspace-assets-download')) ||
@@ -401,17 +402,26 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       (card.id === 'tool:monthly-report' && !can('workspace-reports-view')) ||
       (restricted && ['tool:brand-presentation', 'tool:logo-branding-brief', 'tool:social-media-brief'].includes(card.id));
     return !locked;
-  });
+  }).map(card => ({ ...card, title: card.id === 'Bio Link' ? 'Create Bio Link' : card.id === 'tool:font-name' ? 'Font' : card.title, adminOnly: adminToolIds.includes(card.id), accessLocked: adminToolIds.includes(card.id) && !admin, onClick: adminToolIds.includes(card.id) && !admin ? undefined : card.onClick }));
   const positions = new Map(cardOrder.map((id, index) => [id, index]));
-  const sortedCards = [...protectedCards].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+  const fixedAdminOrder = ['tool:brand-presentation', 'tool:font-name', 'Bio Link'];
+  const comingSoonOrder = ['shortcut:portfolio', 'shortcut:team', 'shortcut:jobs'];
+  const cardGroup = (card: WorkspaceCard) => card.comingSoon ? 2 : card.adminOnly ? 1 : 0;
+  const sortedCards = [...protectedCards].sort((a,b) => cardGroup(a) - cardGroup(b) ||
+    (a.comingSoon && b.comingSoon ? comingSoonOrder.indexOf(a.id) - comingSoonOrder.indexOf(b.id) :
+      a.adminOnly && b.adminOnly ? fixedAdminOrder.indexOf(a.id) - fixedAdminOrder.indexOf(b.id) :
+      (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity)));
+
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id || !orderReady) return;
+    if ([active.id, over.id].some(id => sortedCards.some(card => card.id === id && (card.adminOnly || card.comingSoon)))) return;
     // Keep inaccessible cards in the saved list, so changing permissions doesn't erase their positions.
     const fullOrder = [...cardOrder, ...sortedCards.map(card => card.id).filter(id => !cardOrder.includes(id))];
     const from = fullOrder.indexOf(String(active.id));
     const to = fullOrder.indexOf(String(over.id));
     fullOrder.splice(to, 0, fullOrder.splice(from, 1)[0]);
     setCardOrder(fullOrder);
+    try { sessionStorage.setItem('viola-tool-order:' + account?.id, JSON.stringify(fullOrder)); } catch {}
     setOrderError('');
     saveQueue.current = saveQueue.current.catch(() => {}).then(async () => {
       try { await workspaceRequest('card-order', { order: fullOrder }); }
@@ -457,6 +467,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     try {
       await workspaceRequest('feedback', { rating, message: feedbackText.trim(), share_publicly: true });
       setFeedbackSent(true);
+      setFeedbackFeed(true);
       setHasRated(true);
       setFeedbackText('');
       await openFeedbackFeed();
@@ -467,10 +478,21 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     }
   };
 
+  const deleteOwnFeedback = async () => {
+    if (feedbackBusy) return;
+    setFeedbackBusy(true);
+    try { await workspaceRequest('feedback/delete', {}); setHasRated(false); setRating(5); setFeedbackText(''); setConfirmFeedbackDelete(false); setFeedbackFeed(true); await openFeedbackFeed(); }
+    catch (error) { setFeedbackError(error instanceof Error ? error.message : 'Could not delete feedback.'); }
+    finally { setFeedbackBusy(false); }
+  };
+  const feedbackRequestPending = useRef(false);
   const openFeedbackFeed = async () => {
+    if (feedbackRequestPending.current) return;
+    feedbackRequestPending.current = true;
     setFeedbackError('');
-    try { const data = await workspaceRequest('feedback'); setPublicFeedback(data.items || []); setHasRated(data.has_submitted !== false); if (data.own_rating) {setRating(data.own_rating.rating); setFeedbackText(data.own_rating.message || '');} setFeedbackFeed(true); }
+    try { const data = await workspaceRequest('feedback'); setPublicFeedback(data.items || []); setHasRated(data.has_submitted === true); setFeedbackLoaded(true); if (data.own_rating) {setRating(data.own_rating.rating); setFeedbackText(data.own_rating.message || '');} }
     catch (error) { setFeedbackError(error instanceof Error ? error.message : 'Could not load feedback.'); }
+    finally { feedbackRequestPending.current = false; }
   };
 
   const handleApplyJob = (title: string) => {
@@ -485,9 +507,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
+          {!orderReady && <div aria-label="Loading tool arrangement" role="status" className="workspace-tools-grid grid grid-cols-3 gap-4">{Array.from({length:12},(_,i)=><div key={i} className="tool-loading-placeholder" />)}</div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
-          {!orderReady && !orderError && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-c056f89f0a61">Loading workspace tools…</p>}
-          {orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          {account && orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={sortedCards.map(card => card.id)} strategy={rectSortingStrategy}>
               <div className="workspace-tools-grid grid grid-cols-3 gap-4">
                 {sortedCards.map(card => <SortableWorkspaceCard key={card.id} card={card} />)}
@@ -650,7 +672,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
           <p className="text-sm text-zinc-400">This section has not been configured yet.</p>
         </div>
       </div>}
-      {activeModal === 'portfolio' && <PortfolioDialog onClose={() => setActiveModal(null)} canOpenClients={admin || client || can('view-clients')} />}
       {activeModal === 'over-task' && <OverTaskModal onClose={() => setActiveModal(null)} />}
       {/* MODAL 2: PACKAGES */}
       {activeModal === 'packages' && (
@@ -792,9 +813,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {activeModal === 'feedback' && (
         <div onClick={event => { if (event.target === event.currentTarget && !feedbackFeed) setActiveModal(null); }} className={`calendar-tool-overlay feedback-page-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in ${feedbackFeed ? 'is-community' : 'is-compose'}`}>
           <div className={`feedback-page-shell bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3 ${feedbackFeed ? 'is-community' : 'is-compose'}`}>
-            {!feedbackFeed && <ToolHeader title={hasRated ? "Edit your rating" : "Share your rating"} onBack={() => setFeedbackFeed(true)} />}
+            {!feedbackFeed && <ToolHeader title={hasRated ? "Edit your rating" : "Share your rating"} onBack={() => {setFeedbackFeed(true);setConfirmFeedbackDelete(false);}}>{hasRated && <button type="button" className="feedback-delete-icon" aria-label="Delete your feedback" onClick={() => setConfirmFeedbackDelete(true)}><Trash2 size={18}/></button>}</ToolHeader>}
 
-            {feedbackFeed ? <div className="feedback-page-content min-h-0 flex-1 overflow-y-auto p-5 sm:p-8"><ToolHeader title="Community feedback" onBack={() => setActiveModal(null)} />{hasRated && <p role="status" className="feedback-rated-note">Thank you. Your rating has already been submitted. <button type="button" className="underline ml-2" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);}}>Edit your rating</button></p>}{feedbackError && <p role="alert" className="mb-4 text-sm text-rose-400">{feedbackError}</p>}{!publicFeedback.length && !feedbackError && <p className="py-12 text-center text-sm text-zinc-400">No shared feedback yet. Be the first to share your experience.</p>}{feedbackStackItems.length > 1 && <section className="feedback-spotlight" aria-label="Featured feedback"><CardStack items={feedbackStackItems} depth={3}><CardStack.Viewport className="feedback-stack-viewport"><CardStack.List<typeof feedbackStackItems[number]>>{(item,index,layer) => <CardStack.Card key={item.id} layer={layer} stackIndex={index} className="feedback-stack-card"><header className="flex items-center gap-3 mb-4"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : item.author_name.slice(0,1)}</div><div><p className="font-semibold">{item.author_name}</p><small>{item.author_type === 'client' ? 'Client' : 'Workspace member'}</small></div></header><div className="flex gap-1 mb-3" style={{color:'var(--workspace-primary,#f4e8be)'}}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={15} fill="currentColor" />)}</div><p className="text-sm leading-relaxed">{item.message}</p>{index === 0 && <CardStack.Trigger aria-label="Show next feedback" className="feedback-stack-next">Next feedback <ChevronRight size={16} /></CardStack.Trigger>}</CardStack.Card>}</CardStack.List></CardStack.Viewport></CardStack></section>}<div className="feedback-section-heading feedback-all-heading"><span>Community feedback</span><div className="flex items-center gap-3"><button hidden={hasRated} type="button" disabled={hasRated} aria-label={hasRated ? "Rating already submitted" : "Add feedback"} title={hasRated ? "You have already rated" : "Add feedback"} className="feedback-add-compact flex h-9 w-9 items-center justify-center rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 shadow-md transition-transform hover:scale-105" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={17} /></button></div></div><div className="feedback-community-grid">{publicFeedback.map((item,index) => <article key={index} className="feedback-community-card rounded-2xl border border-white/10 bg-white/[.03] p-5 animate-in fade-in slide-in-from-bottom-2"><header className="mb-4 flex items-center gap-3"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : <span>{item.author_name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span>}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-zinc-100">{item.author_name}</p><p className="text-[10px] text-zinc-500">{item.author_type === 'client' ? 'Client' : 'Workspace member'}</p></div><time className="shrink-0 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></header><div className="mb-3 flex gap-1 text-amber-300" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">{item.message}</p></article>)}</div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">
+            {feedbackFeed ? <div className="feedback-page-content min-h-0 flex-1 overflow-y-auto p-5 sm:p-8"><ToolHeader title="Community feedback" onBack={() => setActiveModal(null)} />{!feedbackLoaded && !feedbackError && <div role="status" className="feedback-loading-state">Loading community feedback…</div>}{feedbackError && <p role="alert" className="mb-4 text-sm text-rose-400">{feedbackError} <button type="button" className="underline" onClick={() => void openFeedbackFeed()}>Retry</button></p>}{feedbackLoaded && !publicFeedback.length && !feedbackError && <p className="py-12 text-center text-sm text-zinc-400">No shared feedback yet. Be the first to share your experience.</p>}{feedbackStackItems.length > 1 && <section className="feedback-spotlight" aria-label="Featured feedback"><CardStack items={feedbackStackItems} depth={3}><CardStack.Viewport className="feedback-stack-viewport"><CardStack.List<typeof feedbackStackItems[number]>>{(item,index,layer) => <CardStack.Card key={item.id} layer={layer} stackIndex={index} className="feedback-stack-card"><header className="flex items-center gap-3 mb-4"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : item.author_name.slice(0,1)}</div><div><p className="font-semibold">{item.author_name}</p><small>{item.author_type === 'client' ? 'Client' : 'Workspace member'}</small></div></header><div className="flex gap-1 mb-3" style={{color:'var(--workspace-primary,#f4e8be)'}}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={15} fill="currentColor" />)}</div><p className="text-sm leading-relaxed">{item.message}</p>{index === 0 && <CardStack.Trigger aria-label="Show next feedback" className="feedback-stack-next">Next feedback <ChevronRight size={16} /></CardStack.Trigger>}</CardStack.Card>}</CardStack.List></CardStack.Viewport></CardStack></section>}<div className="feedback-section-heading feedback-all-heading"><span>Community feedback</span><div className="feedback-heading-actions"><a href="https://g.page/r/CcstW-vvSOsYEBM/review" target="_blank" rel="noopener noreferrer" aria-label="Review Google Maps" title="Review Google Maps" className="feedback-heading-action feedback-maps-action"><MapPin size={18} aria-hidden="true" /></a>{feedbackLoaded && <button type="button" aria-label={hasRated ? "Edit feedback" : "Add feedback"} title={hasRated ? "Edit feedback" : "Add feedback"} className="feedback-heading-action" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={18} aria-hidden="true" /></button>}</div></div><div className="feedback-community-grid">{orderedFeedback.map((item,index) => <article key={index} className="feedback-community-card rounded-2xl border border-white/10 bg-white/[.03] p-5 animate-in fade-in slide-in-from-bottom-2"><header className="mb-4 flex items-center gap-3"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : <span>{item.author_name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span>}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-zinc-100">{item.author_name}</p><p className="text-[10px] text-zinc-500">{item.author_type === 'client' ? 'Client' : 'Workspace member'}</p></div><time className="shrink-0 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></header><div className="mb-3 flex gap-1 text-amber-300" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">{item.message}</p></article>)}</div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">{confirmFeedbackDelete && <div role="alert" className="feedback-delete-confirm"><p>Delete your feedback? This cannot be undone.</p><button type="button" disabled={feedbackBusy} onClick={() => setConfirmFeedbackDelete(false)}>Cancel</button><button type="button" disabled={feedbackBusy} onClick={() => void deleteOwnFeedback()}>{feedbackBusy ? "Deleting…" : "Delete feedback"}</button></div>}
               <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center max-w-xs mx-auto" data-ui-copy="copy-9d4402cf38bb">
                 Your continuous feedback fuels our pursuit of perfection. How would you rate your agency interface today?
               </p>
@@ -826,95 +847,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
                 <span>{feedbackBusy ? "Submitting…" : feedbackSent ? <span data-ui-copy="copy-379b4cdea87d">{"Submitted! Thank You"}</span> : <span>{hasRated ? "Save rating" : "Share Feedback"}</span>}</span>
               </button>
             </form>}
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 4: JOBS */}
-      {activeModal === 'jobs' && (
-        <div className="calendar-tool-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
-            {/* Header */}
-            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
-                  <Briefcase size={20} />
-                </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-c51dc702dee3">Jobs</h3>
-              </div>
-              <ToolBackButton onClick={() => setActiveModal(null)} />
-            </div>
-
-            <div className="p-4 overflow-y-auto space-y-4">
-              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center px-2" data-ui-copy="copy-26682e0a067e">
-                We are always scanning the horizon for extraordinary minds to shape the future of visual engineering.
-              </p>
-
-              {/* Job 1 */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-ea5adb5d28c4">
-                    PRODUCTION
-                  </span>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-262ae061f41d">Senior Motion Designer</h4>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-66821e4670b7">Full-time / Remote</p>
-                </div>
-                <button
-                  onClick={() => handleApplyJob('Senior Motion Designer')}
-                  className="px-4 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
-                >
-                  {appliedJob === 'Senior Motion Designer' ? <span data-ui-copy="copy-3299b6c842dd">{"APPLIED"}</span> : <span data-ui-copy="copy-8b8811d1bce9">{"APPLY"}</span>}
-                </button>
-              </div>
-
-              {/* Job 2 */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-654671e92f21">
-                    CREATIVE
-                  </span>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-f962c70dd29c">Creative UI/UX Designer</h4>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-cb9dfad223ab">Full-time / Hybrid</p>
-                </div>
-                <button
-                  onClick={() => handleApplyJob('Creative UI/UX Designer')}
-                  className="px-4 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
-                >
-                  {appliedJob === 'Creative UI/UX Designer' ? <span data-ui-copy="copy-3299b6c842dd">{"APPLIED"}</span> : <span data-ui-copy="copy-8b8811d1bce9">{"APPLY"}</span>}
-                </button>
-              </div>
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
-                <div><span className="text-[10px] font-mono font-bold tracking-widest text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)] uppercase">DEVELOPMENT</span><h4 className="text-sm font-bold text-zinc-950 dark:text-white">Full-Stack React Engineer</h4><p className="text-[11px] text-zinc-500 dark:text-zinc-400">Contract / Remote</p></div>
-                <button onClick={() => handleApplyJob('Full-Stack React Engineer')} className="px-4 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 font-bold text-xs shrink-0">{appliedJob === 'Full-Stack React Engineer' ? 'APPLIED' : 'APPLY'}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 5: MEET THE TEAM */}
-      {activeModal === 'team' && (
-        <div className="calendar-tool-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
-            {/* Header */}
-            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
-                  <Users size={20} />
-                </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-e9f8f868762b">Team</h3>
-              </div>
-              <ToolBackButton onClick={() => setActiveModal(null)} />
-            </div>
-
-            <div className="p-4 overflow-y-auto space-y-3">
-              {[
-                ['Marcus Vance','Founder & CEO','Former lead strategist at luxury media houses, steering Viola design directions.','photo-1500648767791-00dcc994a43e'],
-                ['Sarah Jenkins','Head of Production','Bespoke cinematic specialist, translating blueprints into pixel-perfect audio/video feeds.','photo-1534528741775-53994a69daeb'],
-                ['Michael Torres','Lead Brand Architect','Minimalist designer who believes white space is the ultimate luxury asset.','photo-1506794778202-cad84cf45f1d'],
-                ['Alex River','Director of Technology','React & WebGL performance optimizer. Crafting portals with zero-latency storage hydration.','photo-1507003211169-0a1dd7228f2d'],
-              ].map(([name,role,bio,photo]) => <article key={name} className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 flex items-center gap-4"><img src={'https://images.unsplash.com/' + photo + '?auto=format&fit=crop&w=160&h=160&q=80'} alt="" className="w-16 h-16 rounded-full object-cover border border-[var(--workspace-primary,#f4e8be)]/60 shrink-0"/><div className="min-w-0"><div className="flex items-start gap-2 flex-wrap"><h4 className="text-sm font-bold text-zinc-950 dark:text-white">{name}</h4><span className="text-[10px] font-mono font-bold text-amber-800 dark:text-[var(--workspace-primary,#f4e8be)]">{role}</span></div><p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300 leading-snug">{bio}</p></div></article>)}
-            </div>
           </div>
         </div>
       )}

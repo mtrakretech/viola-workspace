@@ -5,7 +5,7 @@ export function ToolBackButton({ onClick, label = 'Back to tools' }: { onClick: 
   return <button type="button" onClick={onClick} aria-label={label} title={label} className="workspace-tool-back"><ArrowLeft size={20} /></button>;
 }
 
-export function ToolHeader({ title, onBack, children }: { title: string; onBack: () => void; children?: ReactNode }) {
+export function ToolHeader({ title, onBack, children, iconOnly = false }: { iconOnly?: boolean; title: string; onBack: () => void; children?: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const header = ref.current;
@@ -19,5 +19,5 @@ export function ToolHeader({ title, onBack, children }: { title: string; onBack:
     main.addEventListener('scroll', scroll, true);
     return () => main.removeEventListener('scroll', scroll, true);
   }, [title]);
-  return <header ref={ref} className="workspace-tool-header"><ToolBackButton onClick={onBack} /><h1>{title}</h1>{children}</header>;
+  return <header ref={ref} className={`workspace-tool-header${iconOnly ? " workspace-tool-header-icon-only" : ""}`}><ToolBackButton onClick={onBack} />{!iconOnly && <h1>{title}</h1>}{children}</header>;
 }

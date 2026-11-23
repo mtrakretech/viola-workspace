@@ -48,13 +48,15 @@ class ReminderDeliveryTest extends TestCase
         $recipient = $this->user();
         $other = $this->user();
         $id = $this->reminder($creator, $recipient);
-        foreach ([$creator, $recipient, $this->user('super-admin')] as $user) {
+        foreach ([$recipient] as $user) {
             $this->assertCount(1, CalendarReminderController::visible($user, now(), now()));
         }
         foreach ([$other, $this->user('client')] as $user) {
             $this->assertCount(0, CalendarReminderController::visible($user, now(), now()));
             $this->actingAs($user)->deleteJson("/calendar/reminders/$id")->assertForbidden();
         }
+        $this->assertCount(0, CalendarReminderController::visible($creator, now(), now()));
+        $this->assertCount(1, CalendarReminderController::visible($creator, now(), now(), true));
         $recipient->update(['is_active' => false]);
         $this->assertCount(0, CalendarReminderController::visible($recipient, now(), now()));
         $this->actingAs($recipient)->deleteJson("/calendar/reminders/$id")->assertUnauthorized();
@@ -209,7 +211,7 @@ class ReminderDeliveryTest extends TestCase
         DB::enableQueryLog();
         DB::flushQueryLog();
         try {
-            $rows = CalendarReminderController::visible($admin, now(), now());
+            $rows = CalendarReminderController::visible($admin, now(), now(), true);
             $this->assertCount(3, DB::getQueryLog());
         } finally {
             DB::disableQueryLog();

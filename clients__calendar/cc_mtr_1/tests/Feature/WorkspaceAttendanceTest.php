@@ -55,10 +55,9 @@ class WorkspaceAttendanceTest extends TestCase
         $manager->roles()->attach(Role::firstOrCreate(['slug' => 'manager'], ['name' => 'Manager']));
         $this->actingAs($manager)->getJson('/workspace/attendance/team-today')->assertOk()
             ->assertJsonPath('items.0.id', $worker->id)->assertJsonPath('items.0.seconds', 7200)
-            ->assertJsonPath('items.1.id', 'attendance:1')->assertJsonPath('items.1.seconds', 32000)
-            ->assertJsonPath('items.1.estimated', true);
+            ->assertJsonCount(1, 'items');
         $this->actingAs($this->admin())->getJson('/workspace/attendance/team-today')->assertOk()
-            ->assertJsonPath('items.0.id', $worker->id)->assertJsonPath('items.1.id', 'attendance:1');
+            ->assertJsonPath('items.0.id', $worker->id)->assertJsonCount(1, 'items');
         $this->travelTo(\Carbon\Carbon::parse('2026-11-11T12:00:00Z'));
         $this->getJson('/workspace/attendance/team-today')->assertOk()->assertJsonPath('items.0.seconds', null)
             ->assertJsonPath('items.1.seconds', null);

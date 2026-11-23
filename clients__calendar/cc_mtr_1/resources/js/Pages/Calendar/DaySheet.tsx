@@ -1,6 +1,6 @@
 import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
 import Icon from '@/Components/Icon';
-import { AlarmClock } from 'lucide-react';
+import { AlarmClock, CalendarPlus } from 'lucide-react';
 import { getTaskPhaseStatus, TaskActionType } from '@/lib/taskMode';
 import { Task } from '@/types';
 import { useEffect, useRef, useState } from 'react';
@@ -58,9 +58,10 @@ export function DaySheet({
     const [reminderError, setReminderError] = useState('');
     const [savingReminder, setSavingReminder] = useState(false);
     useEffect(() => {
+        window.parent.postMessage({type:'viola:day-sheet',open:true}, window.location.origin);
         const previous = document.activeElement as HTMLElement | null;
         dialogRef.current?.querySelector<HTMLButtonElement>('.calendar-day-sheet-close')?.focus();
-        return () => previous?.focus();
+        return () => { window.parent.postMessage({type:'viola:day-sheet',open:false}, window.location.origin); previous?.focus(); };
     }, []);
     return (
         <div className="calendar-day-sheet-backdrop" onClick={onClose}>
@@ -79,12 +80,8 @@ export function DaySheet({
                     </div>
 
                     <div className="calendar-day-sheet-header-actions">
-                        {canCreateTasks && (
-                            <button type="button" className="btn calendar-add-button calendar-add-button-mobile" onClick={onCreateTask}>
-                                + {settings.calendar_add_task_text}
-                            </button>
-                        )}
-                        {canCreateTasks && <button type="button" className="btn calendar-add-button calendar-add-button-mobile reminder-add-button" aria-expanded={addingReminder} onClick={() => setAddingReminder(!addingReminder)}><AlarmClock size={15} aria-hidden="true" /> Add Reminder</button>}
+                        {canCreateTasks && <button type="button" className="btn calendar-add-button calendar-add-button-mobile day-action-icon" aria-label="Extra Task" title="Extra Task" onClick={() => window.parent.postMessage({type:'viola:extra-task',date:dateKey},window.location.origin)}><CalendarPlus size={19} aria-hidden="true" /></button>}
+                        {canCreateTasks && <button type="button" className="btn calendar-add-button calendar-add-button-mobile reminder-add-button day-action-icon" aria-label="Add Reminder" title="Add Reminder" aria-expanded={addingReminder} onClick={() => setAddingReminder(!addingReminder)}><AlarmClock size={15} aria-hidden="true" /></button>}
                         <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close day sheet" data-ui-copy="copy-75f13c390b7b" data-ui-aria-label="copy-5dbb40c2e99c">
                             ×
                         </button>
@@ -92,7 +89,7 @@ export function DaySheet({
                 </div>
 
                 <div className={`calendar-day-sheet-sections${sections.length === 1 ? ' calendar-day-sheet-sections-single' : ''}`}>
-                    {addingReminder && <form className="calendar-reminder-form" onSubmit={event => {
+                    {addingReminder && <div className="calendar-reminder-sheet-backdrop" onClick={() => setAddingReminder(false)}><form role="dialog" aria-modal="true" aria-label="Add reminder" onClick={event => event.stopPropagation()} className="calendar-reminder-form calendar-action-sheet" onSubmit={event => {
                         event.preventDefault();
                         setReminderError(''); setSavingReminder(true);
                         router.post('/clients-calendar/calendar/reminders', { client_id: reminderClient, user_id: reminderUser, note: reminderNote, date: reminderDate, time: reminderTime }, {
@@ -102,7 +99,7 @@ export function DaySheet({
                             onFinish: () => setSavingReminder(false),
                         });
                     }}>
-                        <div className="reminder-form-heading"><strong>New reminder</strong><span>Choose who and when to remind.</span></div>
+                        <div className="calendar-action-heading"><strong>Add Reminder</strong><button type="button" aria-label="Close reminder" onClick={() => setAddingReminder(false)}>×</button></div>
                         <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />
                         <CalendarPersonPicker label="Employee" value={reminderUser} onChange={setReminderUser} options={[{ id: '', name: 'Select employee' }, ...employees.map(e => ({ id: String(e.id), name: e.name, image: e.avatar_url }))]} />
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
@@ -111,7 +108,7 @@ export function DaySheet({
                         <small>Baghdad time · The selected employee will be notified.</small>
                         {reminderError && <p role="alert">{reminderError}</p>}
                         <button type="submit" className="btn calendar-add-button" disabled={savingReminder}>{savingReminder ? 'Saving…' : 'Schedule Reminder'}</button>
-                    </form>}
+                    </form></div>}
                     <CalendarReminders reminders={reminders} canDelete />
                     {sections.map(section => (
                         <DayPhaseSection

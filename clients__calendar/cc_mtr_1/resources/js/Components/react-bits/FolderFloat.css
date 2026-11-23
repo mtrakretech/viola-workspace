@@ -275,3 +275,7 @@
     animation: none;
   }
 }
+
+/* Folder controls use deliberate taps, without text selection or callouts. */
+.client-registry-folder { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.client-registry-folder button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }

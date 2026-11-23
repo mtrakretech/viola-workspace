@@ -2382,7 +2382,7 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 .app-layout .reports-stat-grid .reports-stat-card[data-summary-tone="pending"] { background:linear-gradient(135deg,#3a212b,#1c1217) !important; }
 .app-layout .reports-stat-card[data-summary-tone] .reports-stat-value { color:#f4f4f5; }
 .app-layout .reports-stat-card[data-summary-tone] .reports-stat-label { color:#b4b4bc; overflow-wrap:anywhere; }
-@media(max-width:600px) { .app-layout .report-summary-group .reports-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .app-layout .report-summary-group .reports-stat-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 
 /* One responsive filter area for all Reports sections. */
 .app-layout .reports-hero { flex-wrap:wrap; gap:20px; }
@@ -2460,7 +2460,7 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 .app-layout .reports-chart-canvas { min-width:0; max-width:100%; }
 .app-layout .reports-heading-row .reports-hero-title { overflow-wrap:anywhere; min-width:0; }
 @media(max-width:760px) {
- .app-layout .report-summary-group .reports-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+ .app-layout .report-summary-group .reports-stat-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
  .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] { padding:16px; }
  .app-layout .reports-chart-grid { grid-template-columns:minmax(0,1fr); }
 }
@@ -2540,4 +2540,13 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
  .app-layout .place-3 .reports-podium-step { height:80px; }
  .app-layout .place-4 .reports-podium-step { height:64px; }
  .app-layout .place-5 .reports-podium-step { height:52px; }
+}
+
+/* Summary totals stay beside each other on phones as well as desktops. */
+.app-layout .report-summary-group .reports-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){
+ .app-layout .report-summary-group .reports-stat-grid{gap:8px}
+ .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone]{padding:12px 9px;min-height:100px;border-radius:14px;grid-template-rows:minmax(32px,auto) auto;gap:8px}
+ .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] .reports-stat-label{font-size:11px;line-height:15px;min-height:32px;overflow-wrap:normal}
+ .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] .reports-stat-value{font-size:clamp(23px,6vw,28px);line-height:1.15}
 }

@@ -18,6 +18,10 @@ class ProductionReportTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
+        // Exercise the retained report data service; the old page now redirects.
+        \Illuminate\Support\Facades\Route::middleware(['web', 'auth'])->get('/_test/production-report', function (\Illuminate\Http\Request $request) {
+            return \Inertia\Inertia::render('Reports/Index', app(\App\Http\Controllers\ProductionReportController::class)->data($request));
+        });
     }
 
     private function admin(): User
@@ -65,20 +69,20 @@ class ProductionReportTest extends TestCase
     {
         $admin = $this->admin();
         $this->plan($admin);
-        $this->actingAs($admin)->get('/reports/production-team?month=2026-10')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Reports/ProductionTeam')
+        $this->actingAs($admin)->get('/_test/production-report?month=2026-10')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Reports/Index')
             ->where('totals.planned', 3)->where('totals.saved', 2)->where('totals.editing', 2)->where('totals.posted', 1)
             ->where('totals.unsaved', 1)->where('totals.pending', 0)->where('totals.archived', 1)->has('entries.data', 2)
             ->where('clients.0.name', 'Report client')->where('clients.0.logo_url', null)
             ->where('entries.data.0.editor_name', $admin->name)->where('entries.data.0.recorded_at', '2026-11-02 09:00:00'));
     }
 
-    public function test_report_filters_only_details_and_archive_filter_retains_history(): void
+    public function test_report_filters_summary_and_archive_filter_retains_history(): void
     {
         $admin = $this->admin();
         $this->plan($admin);
-        $this->actingAs($admin)->get('/reports/production-team?month=2026-10&status=posted')->assertInertia(fn (Assert $page) => $page->where('totals.saved', 2)->has('entries.data', 1)->where('entries.data.0.position', 1));
-        $this->get('/reports/production-team?month=2026-10&status=archived')->assertInertia(fn (Assert $page) => $page->has('entries.data', 1)->where('entries.data.0.position', 4)->where('entries.data.0.archived', 1));
-        $this->get('/reports/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page->has('entries.data', 0)->where('totals.planned', 10));
+        $this->actingAs($admin)->get('/_test/production-report?month=2026-10&status=posted')->assertInertia(fn (Assert $page) => $page->where('totals.saved', 1)->has('entries.data', 1)->where('entries.data.0.position', 1));
+        $this->get('/_test/production-report?month=2026-10&status=archived')->assertInertia(fn (Assert $page) => $page->has('entries.data', 1)->where('entries.data.0.position', 4)->where('entries.data.0.archived', 1));
+        $this->get('/_test/production-report?month=2026-11')->assertInertia(fn (Assert $page) => $page->has('entries.data', 0)->where('totals.planned', 10));
     }
 
     public function test_report_includes_targets_without_saved_plans_and_handles_zero_targets(): void
@@ -86,7 +90,7 @@ class ProductionReportTest extends TestCase
         $admin = $this->admin();
         Client::create(['name' => 'Not filled', 'monthly_reels' => 4]);
         Client::create(['name' => 'Zero target']);
-        $this->actingAs($admin)->get('/reports/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page->where('totals.planned', 4)->where('totals.unsaved', 4)->where('totals.saved', 0)->has('summary', 2));
+        $this->actingAs($admin)->get('/_test/production-report?month=2026-10')->assertInertia(fn (Assert $page) => $page->where('totals.planned', 4)->where('totals.unsaved', 4)->where('totals.saved', 0)->has('summary', 2));
     }
 
     public function test_csv_is_filtered_and_neutralizes_spreadsheet_formulas(): void
@@ -114,7 +118,7 @@ class ProductionReportTest extends TestCase
 
     public function test_report_validates_month_client_and_status(): void
     {
-        $this->actingAs($this->admin())->get('/reports/production-team?month=not-a-month&client_id=999999&status=invalid')->assertSessionHasErrors(['month', 'client_id', 'status']);
+        $this->actingAs($this->admin())->get('/_test/production-report?month=not-a-month&client_id=999999&status=invalid')->assertSessionHasErrors(['month', 'client_id', 'status']);
     }
 
     public function test_report_pagination_uses_a_stable_tie_breaker(): void
@@ -127,9 +131,23 @@ class ProductionReportTest extends TestCase
             $ids[] = $plan->entries()->create(['position' => 1])->id;
         }
 
-        $this->actingAs($admin)->get('/reports/production-team?month=2026-10')
+        $this->actingAs($admin)->get('/_test/production-report?month=2026-10')
             ->assertInertia(fn (Assert $page) => $page->has('entries.data', 20)->where('entries.data.19.id', $ids[19]));
-        $this->get('/reports/production-team?month=2026-10&page=2')
+        $this->get('/_test/production-report?month=2026-10&page=2')
             ->assertInertia(fn (Assert $page) => $page->has('entries.data', 1)->where('entries.data.0.id', $ids[20]));
+    }
+    public function test_work_type_summaries_count_completed_and_pending_tasks(): void
+    {
+        $admin = $this->admin();
+        $client = Client::create(['name' => 'Summary client', 'is_active' => true]);
+        foreach (['post', 'reel'] as $slug) {
+            $type = \App\Models\WorkType::firstOrCreate(['slug' => $slug], ['name' => $slug, 'color' => '#123456', 'is_active' => true]);
+            foreach (['completed', 'pending'] as $status) {
+                \App\Models\Task::create(['user_id' => $admin->id, 'created_by' => $admin->id, 'client_id' => $client->id, 'work_type_id' => $type->id, 'scheduled_date' => '2026-11-10', 'status' => $status]);
+            }
+        }
+        $this->actingAs($admin)->get('/reports?start_date=2026-11-01&end_date=2026-11-30')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('designSummary.scheduled', 2)->where('designSummary.completed', 1)->where('designSummary.pending', 1)
+            ->where('reelSummary.scheduled', 2)->where('reelSummary.completed', 1)->where('reelSummary.pending', 1));
     }
 }

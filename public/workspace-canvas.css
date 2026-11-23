@@ -13,3 +13,8 @@
     background:var(--workspace-canvas) !important;
   }
 }
+
+@media screen {
+  .workspace-inline-tool-header { background:var(--workspace-canvas)!important; }
+  html::before,html::after,body::before,body::after,.app-layout::before,.app-layout::after,.main-content::before,.main-content::after { background:none!important; box-shadow:none!important; }
+}

@@ -42,6 +42,7 @@ ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 interface ReportProps extends PageProps {
     productionReport: { clients:{id:number;name:string;logo_url:string|null}[]; filters:{client_id:string|number;status:string}; totals: Record<'planned' | 'saved' | 'unsaved' | 'editing' | 'posted' | 'pending', number> };
+    reelSummary: { scheduled:number; completed:number; pending:number };
     designSummary: { scheduled:number; completed:number; pending:number };
     packageMonth: string;
     packageProgress: {id:number;name:string;logo:string|null;progress:number;hasPackage:boolean;counts:Record<string,{quota:number;scheduled:number}>}[];
@@ -95,7 +96,7 @@ export default function ReportsIndex() {
         return () => {window.removeEventListener('workspace-theme', update);document.removeEventListener('workspace-appearance-copy', update);};
     }, []);
 
-    const { designSummary, productionReport, packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
+    const { designSummary, reelSummary, productionReport, packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
 
     const [filterStart, setFilterStart] = useState(startDate);
     const [filterEnd, setFilterEnd] = useState(endDate);
@@ -280,22 +281,21 @@ export default function ReportsIndex() {
             <section className="report-summary-group" aria-label="Designs">
                 <h2>Designs</h2>
                 <div className="reports-stat-grid">
-                    {([['scheduled', 'Scheduled designs'], ['completed', 'Completed designs'], ['pending', 'Pending designs']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
+                    {([['scheduled', 'Total designs'], ['completed', 'Completed designs'], ['pending', 'Pending designs']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
                         <div className="reports-stat-label">{label}</div>
                         <div className="reports-stat-value"><CountUp value={designSummary[key]} replayOnView /></div>
                     </div>)}
                 </div>
             </section>
-            <section className="report-summary-group" aria-label="Video production">
-                <h2>Video production</h2>
+            <section className="report-summary-group" aria-label="Reels">
+                <h2>Reels</h2>
                 <div className="reports-stat-grid">
-                    {([['planned', 'Planned videos'], ['saved', 'Recorded XAMs'], ['unsaved', 'Videos not recorded'], ['editing', 'Edited videos'], ['pending', 'Unedited XAMs'], ['posted', 'Published videos']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-production-metric={key} data-summary-tone={key === 'posted' ? 'success' : key === 'pending' || key === 'unsaved' ? 'pending' : 'video'}>
+                    {([['scheduled', 'Total reels'], ['completed', 'Completed reels'], ['pending', 'Pending reels']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
                         <div className="reports-stat-label">{label}</div>
-                        <div className="reports-stat-value"><CountUp value={productionReport.totals[key]} replayOnView /></div>
+                        <div className="reports-stat-value"><CountUp value={reelSummary[key]} replayOnView /></div>
                     </div>)}
                 </div>
             </section>
-
             <section className="card reports-top-clients" aria-label="Top clients">
                 <h2>Top Clients</h2>
                 <p>Ranked by total designs, reels and stories</p>

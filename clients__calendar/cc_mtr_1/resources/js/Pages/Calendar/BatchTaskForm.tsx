@@ -17,6 +17,10 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
     settings: CalendarSettings;
     onClose: () => void;
 }) {
+    useEffect(() => {
+        window.parent.postMessage({type:'viola:task-editor',open:true},window.location.origin);
+        return () => window.parent.postMessage({type:'viola:task-editor',open:false},window.location.origin);
+    }, []);
     const form = useForm({ user_id: '', client_id: '', tasks: [emptyRow(defaultDate)] });
     const errors = form.errors as Record<string, string>;
     const [referenceError, setReferenceError] = useState('');
@@ -63,11 +67,8 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
 
     return (
         <div className="modal-backdrop" onClick={() => !form.processing && onClose()}>
-            <div ref={modalRef} className="modal batch-task-modal" role="dialog" aria-modal="true" aria-labelledby="batch-task-title" onClick={event => event.stopPropagation()}>
-                <header className="batch-task-header">
-                    <div className="batch-title-group"><div className="batch-title-icon"><Icon name="layers" size={21} /></div><div><p className="batch-eyebrow" data-ui-copy="copy-efd9b011c8ca">CALENDAR / PLANNING</p><h3 className="modal-title" id="batch-task-title" data-ui-copy="copy-e0ad4cff77de">Add tasks</h3><p className="batch-task-help" data-ui-copy="copy-8b703b53dbc4">Plan work for your team.</p></div></div>
-                    <button type="button" className="btn btn-ghost" aria-label="Close" onClick={onClose} disabled={form.processing} data-ui-aria-label="copy-fb1381a6cde7"><Icon name="close" /></button>
-                </header>
+            <div ref={modalRef} className="modal batch-task-modal calendar-action-sheet" role="dialog" aria-modal="true" aria-labelledby="batch-task-title" onClick={event => event.stopPropagation()}>
+                <header className="calendar-action-heading"><h3 id="batch-task-title">Add Task</h3><button type="button" aria-label="Close tasks" onClick={onClose} disabled={form.processing}>×</button></header>
                 <form onSubmit={submit}>
                     <fieldset disabled={form.processing} className="batch-task-fields">
                         <div className="batch-section-heading"><div><span className="batch-section-number" data-ui-copy="copy-365e1b86923f">01</span><div><h4 data-ui-copy="copy-4263c696e279">Assignment</h4><p data-ui-copy="copy-7ac8e0cb61f8">Applies to every task below</p></div></div></div>
@@ -108,11 +109,12 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                                 </section>
                             ))}
                         </div>
+
+                    </fieldset>
+                    <footer className="modal-actions batch-task-footer">
                         <button type="button" className="btn btn-secondary batch-add-row" disabled={form.data.tasks.length >= 50} onClick={() => {
                             form.setData(current => ({ ...current, tasks: [...current.tasks, emptyRow(defaultDate)] }));
                         }}><Icon name="plus" /><span data-ui-copy="copy-fea5af42315f">Add task</span></button>
-                    </fieldset>
-                    <footer className="modal-actions batch-task-footer">
                         <span className="batch-task-help">{form.data.tasks.length} {form.data.tasks.length === 1 ? <span data-ui-copy="copy-cdae6997c5c5">{"task"}</span> : <span data-ui-copy="copy-4f76427d49eb">{"tasks"}</span>}</span>
                         <button type="button" className="btn btn-secondary" disabled={form.processing} onClick={onClose} data-ui-copy="copy-3693496b1147">Cancel</button>
                         <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? <span data-ui-copy="copy-ddbe4d4d2bcb">{"Saving…"}</span> : `Save ${form.data.tasks.length === 1 ? 'Task' : `All ${form.data.tasks.length} Tasks`}`}</button>

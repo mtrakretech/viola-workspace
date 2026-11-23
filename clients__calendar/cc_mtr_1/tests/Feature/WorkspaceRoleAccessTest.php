@@ -177,7 +177,7 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->getJson('/workspace/notes')->assertOk();
     }
 
-    public function test_font_and_password_access_follows_editable_role_grants(): void
+    public function test_fonts_remain_super_admin_only_and_passwords_follow_role_grants(): void
     {
         Storage::fake('local');
         $owner = $this->account('client');
@@ -186,7 +186,8 @@ class WorkspaceRoleAccessTest extends TestCase
             $role = $owner->roles()->first();
             $this->actingAs($owner)->getJson($url)->assertForbidden();
             $role->permissions()->attach($permission);
-            $this->getJson($url)->assertOk();
+            if ($slug === 'workspace-fonts') $this->getJson($url)->assertForbidden();
+            else $this->getJson($url)->assertOk();
             $role->permissions()->detach($permission);
             $this->getJson($url)->assertForbidden();
         }
@@ -291,10 +292,10 @@ class WorkspaceRoleAccessTest extends TestCase
         }
     }
 
-    public function test_staff_can_save_and_download_font_versions_while_clients_cannot(): void
+    public function test_only_super_admin_can_save_and_download_font_versions(): void
     {
         Storage::fake('local');
-        foreach (['designer', 'production-team'] as $slug) {
+        foreach (['super-admin'] as $slug) {
             $this->actingAs($this->account($slug));
             $id = $this->post('/workspace/fonts', ['name' => 'Fixture font',
                 'original' => UploadedFile::fake()->createWithContent('original.ttf', 'original fixture'),
@@ -304,8 +305,10 @@ class WorkspaceRoleAccessTest extends TestCase
             $this->get('/workspace/fonts/'.$id.'/unknown')->assertNotFound();
             $this->getJson('/workspace/fonts')->assertOk()->assertJsonFragment(['id' => $id, 'name' => 'Fixture font']);
         }
-        $this->actingAs($this->account('client'))->get('/workspace/fonts/'.$id.'/edited')->assertForbidden();
-        $this->post('/workspace/fonts', ['name' => 'Denied'])->assertForbidden();
+        foreach (['client', 'designer', 'production-team', 'manager'] as $slug) {
+            $this->actingAs($this->account($slug))->get('/workspace/fonts/'.$id.'/edited')->assertForbidden();
+            $this->post('/workspace/fonts', ['name' => 'Denied'])->assertForbidden();
+        }
     }
 
     public function test_production_uploads_all_asset_categories_but_cannot_modify_client_records(): void

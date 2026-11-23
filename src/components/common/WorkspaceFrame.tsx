@@ -25,7 +25,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
       if (doc?.body && onBack) {
           const heading = doc.createElement('header');
           heading.className = 'workspace-inline-tool-header';
-          heading.style.cssText = 'display:flex;align-items:center;gap:12px;padding:88px 24px 20px;color:#f4f4f5;background:transparent;';
+          heading.style.cssText = 'display:flex;align-items:center;gap:12px;padding:88px 24px 20px;color:#f4f4f5;background:#0c0c0c;';
           const back = doc.createElement('button');
           back.type = 'button'; back.setAttribute('aria-label', 'Back to tools'); back.textContent = '←';
           back.style.cssText = 'width:42px;height:42px;flex:none;border:1px solid #ffffff26;border-radius:13px;background:#ffffff05;color:inherit;font-size:24px;cursor:pointer;';
@@ -38,6 +38,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           if (props.title === 'Bio Link') {
             style.textContent += '.dashboard{--dash-bg:#0c0c0c!important;--dash-card:#181818!important;--dash-ink:#f4f4f5!important;--dash-muted:#b8bbc4!important;background:transparent!important}.dashboard :is(.dashboard-sidebar,.dashboard-topbar){background:#151515!important}';
           }
+          style.textContent += '@media screen{html,body,#app,.app-layout,.workspace-embedded-layout,.main-content,main.page-content,.workspace-inline-tool-header,html body #app .app-layout.workspace-embedded-layout .main-content main.page-content{background:#0c0c0c!important;background-image:none!important}html::before,html::after,body::before,body::after,.app-layout::before,.app-layout::after,.main-content::before,.main-content::after{background:none!important;box-shadow:none!important}}';
           doc.head.append(style);
           cleanup.current = () => { heading.remove(); style.remove(); removeCanvas?.(); };
           event.currentTarget.style.opacity = '1';
@@ -45,7 +46,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           props.onLoad?.(event);
           return;
       }
-      if (doc && event.currentTarget.closest('main')?.querySelector(':scope > .workspace-tool-header')) {doc.documentElement.dataset.workspaceToolHeader = 'true'; const style = doc.createElement('style'); style.textContent = 'html, body { background-color: transparent !important; color-scheme: dark; } body { padding-top: 48px !important; box-sizing: border-box; } body:has(.dashboard-sidebar) { padding-top: 140px !important; } html[data-workspace-tool-header] #app > .main-content > div:first-child { padding-top: 112px !important; }'; doc.head.appendChild(style); const header = event.currentTarget.closest('main')?.querySelector<HTMLElement>(':scope > .workspace-tool-header'); const update = (scrollEvent?: Event) => { const target = scrollEvent?.target; if (header) header.hidden = (target instanceof doc.defaultView!.Element ? (target as Element).scrollTop : doc.scrollingElement?.scrollTop || 0) > 24; }; doc.addEventListener('scroll', update, true); cleanup.current = () => { doc.removeEventListener('scroll', update, true); style.remove(); removeCanvas?.(); }; update(); }
+      if (doc && event.currentTarget.closest('main')?.querySelector(':scope > .workspace-tool-header')) {doc.documentElement.dataset.workspaceToolHeader = 'true'; const style = doc.createElement('style'); style.textContent = 'html, body { background-color: transparent !important; color-scheme: dark; } body { padding-top: 48px !important; box-sizing: border-box; } body:has(.dashboard-sidebar) { padding-top: 140px !important; } html[data-workspace-tool-header] #app > .main-content > div:first-child { padding-top: 112px !important; }'; if (['Logo Branding Brief', 'Social media questionnaire', 'Social brief designer dashboard'].includes(props.title || '')) style.textContent += 'html[data-workspace-tool-header] body{padding-top:0!important}.workspace-embedded{padding-top:8px!important}'; doc.head.appendChild(style); const header = event.currentTarget.closest('main')?.querySelector<HTMLElement>(':scope > .workspace-tool-header'); const update = (scrollEvent?: Event) => { const target = scrollEvent?.target; if (header) header.hidden = (target instanceof doc.defaultView!.Element ? (target as Element).scrollTop : doc.scrollingElement?.scrollTop || 0) > 24; }; doc.addEventListener('scroll', update, true); cleanup.current = () => { doc.removeEventListener('scroll', update, true); style.remove(); removeCanvas?.(); }; update(); }
     } catch { /* Remote embeds keep their own layout. */ }
     event.currentTarget.style.opacity = '1';
     setLoadedSource(props.src);

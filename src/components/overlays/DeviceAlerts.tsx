@@ -155,13 +155,13 @@ export function DeviceAlerts({ device, compact = false }: { device: ReturnType<t
       : <p role="status" className="text-[11px] text-zinc-500">{message || (enabled ? 'Enabled for this device' : permission === 'denied' ? 'Notifications are blocked in your device settings.' : busy ? 'Checking this device…' : 'Allow alerts on this device to receive them when the workspace is closed.')}</p>;
   if (compact) return <section aria-label="Notification preferences" className="notification-options">
     <div className="notification-option-grid" role="group" aria-label="Device notification status">
-      <button type="button" aria-pressed={enabled} disabled={busy || enabled || !registration || !publicKey || needsInstall || permission === 'denied'} onClick={() => void change('enable')} className="notification-option notification-option-enable"><BellRing size={18} aria-hidden="true" /><span>Enable</span></button>
-      <button type="button" aria-pressed={!enabled} disabled={busy || !enabled} onClick={() => void change('disable')} className="notification-option notification-option-disable"><span className="notification-red-bell"><BellOff size={18} aria-hidden="true" /></span><span>Disable</span></button>
+      <button type="button" disabled={busy || enabled || !registration || !publicKey || needsInstall || permission === 'denied'} onClick={() => void change('enable')} className="notification-option notification-option-enable"><BellRing size={18} aria-hidden="true" /><span>Enable</span></button>
+      <button type="button" disabled={busy || !enabled} onClick={() => void change('disable')} className="notification-option notification-option-disable"><span className="notification-red-bell"><BellOff size={18} aria-hidden="true" /></span><span>Disable</span></button>
     </div>
     {enabled && supported && !needsInstall && registration && publicKey && (
       <button type="button" disabled={busy} onClick={() => void change('test')} className="mt-2 min-h-11 px-2 text-xs font-semibold underline disabled:opacity-50">Send test alert</button>
     )}
-    {status}
+    {(!secure || needsInstall || !supported || message || permission === 'denied') && <p role="status" className="text-xs text-zinc-400">{!secure ? 'HTTPS required for device alerts.' : needsInstall ? 'Open the installed app to enable alerts.' : !supported ? 'Device alerts unavailable in this browser.' : message || 'Notifications blocked. Allow notifications in device settings.'}</p>}
   </section>;
   return <section aria-label="Device alerts" className="rounded-2xl border border-white/10 bg-white/[.04] p-4 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">

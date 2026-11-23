@@ -235,7 +235,9 @@ export default function CalendarIndex() {
         visitCalendar(month, year, clientId ? '' : filterUserId, clientId);
     };
 
+    const [createReturnDate, setCreateReturnDate] = useState<string | null>(null);
     const openCreateForDate = (dateKey?: string) => {
+        setCreateReturnDate(selectedDate);
         setTaskDate(dateKey);
         setSelectedDate(null);
         setTaskToEdit(null);
@@ -463,6 +465,8 @@ export default function CalendarIndex() {
                     onClose={() => {
                         closeOverlay('.modal-backdrop:has(.batch-task-modal, .calendar-edit-task-modal)', () => {
                             setShowCreateModal(false);
+                            if (createReturnDate) setSelectedDate(createReturnDate);
+                            setCreateReturnDate(null);
                             setTaskToEdit(null);
                         });
                     }}

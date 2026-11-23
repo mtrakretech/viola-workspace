@@ -34,4 +34,17 @@ class WorkspaceFeedbackTest extends TestCase
         $this->getJson('/workspace/feedback')->assertJsonCount(1, 'items')->assertJsonPath('items.0.rating', 4);
         $this->assertDatabaseCount('workspace_feedback', 2);
     }
+    public function test_users_can_delete_only_their_own_feedback(): void
+    {
+        $user = \App\Models\User::factory()->create(['is_active' => true]);
+        $other = \App\Models\User::factory()->create(['is_active' => true]);
+        foreach ([$user, $other] as $author) {
+            \Illuminate\Support\Facades\DB::table('workspace_feedback')->insert(['user_id' => $author->id, 'rating' => 5, 'message' => 'Test feedback', 'share_publicly' => true, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $this->postJson('/workspace/feedback/delete')->assertUnauthorized();
+        $this->actingAs($user)->postJson('/workspace/feedback/delete')->assertOk();
+        $this->assertDatabaseMissing('workspace_feedback', ['user_id' => $user->id]);
+        $this->assertDatabaseHas('workspace_feedback', ['user_id' => $other->id]);
+        $this->getJson('/workspace/feedback')->assertJsonPath('has_submitted', false);
+    }
 }

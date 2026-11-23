@@ -556,3 +556,8 @@
 @media (prefers-reduced-motion: reduce) {
   [class*="production-"] { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+@media (min-width:1024px) {
+ .app-layout .production-needs-editing-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .production-needs-editing-item { min-width:0; }
+}

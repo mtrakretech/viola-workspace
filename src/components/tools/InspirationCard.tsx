@@ -97,7 +97,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
       </div>
       {/* 1. Main Image Container (Rounded-2xl, minimalist, faithful to reference) */}
       <div 
-        onClick={() => onSelect && onSelect(item)}
+        role="button" tabIndex={0} aria-label={`Open ${item.title || 'inspiration'} image`} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {event.preventDefault();onSelect?.(item);} }} onClick={() => onSelect && onSelect(item)}
         className="inspiration-item-image relative w-full aspect-square rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800/80 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
       >
         <img
@@ -109,19 +109,6 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
 
         {/* Subtle hover overlay with quick actions */}
         <div className="inspiration-item-actions absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-start justify-between p-2">
-          {/* Left: View full image */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect && onSelect(item);
-            }}
-            title="View image"
-            aria-label={`View ${item.title || 'inspiration'} image`}
-            className="inspiration-item-action w-10 h-10 rounded-full flex items-center justify-center transition-colors backdrop-blur-sm" data-ui-title="copy-8c56af531d6c"
-          >
-            <Maximize2 size={16} />
-          </button>
-
           {/* Right: Delete button */}
           {canDelete && onDelete && (
             <button
@@ -184,12 +171,6 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
             }`}
           >
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
-              {isLink ? (
-                <LinkIcon size={12} className="text-amber-400 shrink-0" />
-              ) : hasContent ? (
-                <FileText size={12} className="text-zinc-400 shrink-0" />
-              ) : null}
-
               <span className="truncate">
                 {hasContent ? currentText : <span data-ui-copy="copy-7ebd4877b605">{"Add a note..."}</span>}
               </span>
@@ -208,9 +189,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
                   <ExternalLink size={12} />
                 </a>
               )}
-              <span className="text-zinc-600 group-hover:text-zinc-400 transition-colors">
-                <Edit2 size={11} />
-              </span>
+
             </div>
           </div>
         )}

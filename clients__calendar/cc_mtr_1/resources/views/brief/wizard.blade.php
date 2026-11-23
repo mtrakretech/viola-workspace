@@ -29,7 +29,7 @@
     <title>Viola Agency - Client Creative Brief</title>
     <link rel="stylesheet" href="{{ asset('social-brief/build/assets/interface.css') . '?v=' . filemtime(public_path('social-brief/build/assets/interface.css')) }}">
     <link rel="stylesheet" href="{{ asset('social-brief/select-controls.css') }}">
-@if ($workspaceMode ?? false)<link rel="stylesheet" href="{{ asset('social-brief/workspace-questionnaire.css') }}?v=20261118-7">@endif
+@if ($workspaceMode ?? false)<link rel="stylesheet" href="{{ asset('social-brief/workspace-questionnaire.css') }}?v=20261123-2">@endif
 <script defer src="{{ asset('social-brief/app.js') . '?v=' . filemtime(public_path('social-brief/app.js')) }}"></script>
 </head>
 <body class="brief-body {{ ($workspaceMode ?? false) ? 'workspace-questionnaire' : '' }}">

@@ -245,3 +245,50 @@
   display:block; flex:0 0 auto; width:16px!important; min-width:16px; max-width:16px;
   height:16px!important; min-height:16px; max-height:16px; aspect-ratio:1/1; object-fit:contain;
 }
+
+/* Match the brand column and navigation rail, without a full-height empty strip. */
+@media(min-width:981px){.workspace-questionnaire .brief-topbar{grid-template-columns:250px minmax(0,1fr) auto}.workspace-questionnaire .brief-sidebar{background:transparent;border-inline-end:0;max-height:calc(100dvh - 100px)}.workspace-questionnaire .brief-panel{border-inline-start:1px solid var(--viola-border)}}
+.workspace-questionnaire input[data-array-field="business_priorities"]{padding-inline-start:14px}
+
+/* Calendar density, surfaces and compact responsive field layouts. */
+.workspace-questionnaire .brief-frame{box-shadow:none;background:#101418;border-color:#2b3037}
+.workspace-questionnaire .brief-panel-head{margin-bottom:18px}
+.workspace-questionnaire .brief-field{min-width:0}
+.workspace-questionnaire .brief-confirmation:has(input:checked){background:linear-gradient(135deg,#173c30,#11261f);border-color:#467e62;color:#d9f5e4}
+.workspace-questionnaire .brief-confirmation.is-invalid{background:linear-gradient(135deg,#47212b,#28151c);border-color:#9c5265;color:#ffdce2}
+@keyframes brief-confirm-shake{0%,100%{translate:0}25%,75%{translate:-4px}50%{translate:4px}}
+@media(prefers-reduced-motion:no-preference){.workspace-questionnaire .brief-confirmation.is-invalid{animation:brief-confirm-shake 320ms ease}}
+@media(max-width:1040px){.workspace-questionnaire .brief-section-nav{scrollbar-width:none}.workspace-questionnaire .brief-section-nav li{flex-basis:190px}.workspace-questionnaire .brief-sidebar{padding:12px 16px}}
+@media(max-width:680px){
+.workspace-questionnaire .brief-shell{padding-top:10px;padding-inline:16px}
+.workspace-questionnaire .brief-panel{padding:18px 14px}
+.workspace-questionnaire .brief-panel h1{font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+.workspace-questionnaire .brief-top-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px}
+.workspace-questionnaire .brief-save-state{flex:1}.workspace-questionnaire .brief-resume-wrap{width:auto}.workspace-questionnaire .brief-resume-trigger{min-height:36px;padding:6px 10px;font-size:12px}
+.workspace-questionnaire .brief-language{margin-inline-start:auto}.workspace-questionnaire .brief-language button{min-height:36px;padding:6px 10px}
+.workspace-questionnaire .brief-repeatable>div{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:center}
+.workspace-questionnaire .brief-repeatable .brief-input-shell{min-width:0;width:100%}
+.workspace-questionnaire .brief-social-row{grid-template-columns:minmax(100px,.4fr) minmax(0,1fr) 44px;gap:6px}
+.workspace-questionnaire .brief-social-row .brief-social-platform{grid-column:1;grid-row:1}.workspace-questionnaire .brief-social-row .brief-input-shell{grid-column:2;grid-row:1}.workspace-questionnaire .brief-social-row .brief-icon-button{grid-column:3;grid-row:1}
+.workspace-questionnaire .brief-social-row .brief-input{padding-inline:9px}
+.workspace-questionnaire .brief-rating-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:center;gap:8px;padding:10px}
+.workspace-questionnaire .brief-rating-row .brief-select{width:100%;min-width:0}
+.workspace-questionnaire .brief-add-row{width:max-content;max-width:100%;min-height:40px;font-size:13px;padding:8px 12px}
+.workspace-questionnaire .brief-actions{grid-template-columns:1fr 1fr;gap:8px}.workspace-questionnaire #submit-brief{grid-column:auto}
+}
+
+.workspace-questionnaire .brief-field-error{color:#f1b3bd;font-size:12px;margin:6px 0}.workspace-questionnaire .has-error :is(input,textarea){border-color:#9c5265}
+.workspace-questionnaire .brief-workspace>*{min-width:0;max-width:100%}
+.workspace-questionnaire .brief-sidebar,.workspace-questionnaire .brief-section-nav{min-width:0;max-width:100%;box-sizing:border-box}
+.workspace-questionnaire .brief-frame{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.workspace-questionnaire *{animation:none!important;scroll-behavior:auto!important}}
+
+/* Keep layout stationary: stacked scale/translate entrances caused visible jitter. */
+.workspace-questionnaire .brief-frame,
+.workspace-questionnaire .brief-field,
+.workspace-questionnaire .brief-section-nav li.is-arriving,
+.workspace-questionnaire .brief-section-nav li.is-arriving .brief-step-number,
+.workspace-questionnaire .brief-section-nav.is-section-changing button.is-active{animation:none!important}
+@keyframes brief-section-fade{from{opacity:.65}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.workspace-questionnaire .brief-panel.is-section-changing :is(.brief-panel-head,.brief-field){animation:brief-section-fade 160ms ease-out both!important;animation-delay:0ms!important}}
+.workspace-questionnaire .brief-section-nav button:hover{transform:none}

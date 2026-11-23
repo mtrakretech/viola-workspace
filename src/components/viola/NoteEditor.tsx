@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { calendarPanel, calendarRow } from '../ai/calendarMotion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bold, CheckSquare, Italic, List, ListOrdered, Pencil, Table2, Undo2, Rows3, Columns3, Check, X, Paperclip, FileDown, Camera, ScanLine } from 'lucide-react';
+import { Bold, CheckSquare, Italic, List, ListOrdered, Pencil, Table2, Undo2, Rows3, Columns3, Check, X, Paperclip, FileDown, Camera, ScanLine, Share, MoreHorizontal, ArrowLeft, SquarePen, Type } from 'lucide-react';
 import './note-editor.css';
 import { NoteSketch } from './NoteSketch';
 
@@ -37,7 +37,33 @@ export function noteText(body: string) {
 }
 
 type NoteAttachment = { id: string; name: string };
-export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSketchSave, attachments, onAttachmentsChange, title, onTitleChange }: { id: string; body: string; onChange: (body: string) => void; onDraw: () => void; drawing: boolean; sketch?: string; onSketchSave: (image: string) => void; attachments: NoteAttachment[]; onAttachmentsChange: (attachments: NoteAttachment[]) => Promise<void>; title: string; onTitleChange: (value: string) => void }) {
+export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSketchSave, attachments, onAttachmentsChange, title, onTitleChange, onDone, onBack, onNew }: { id: string; body: string; onChange: (body: string) => void; onDraw: () => void; drawing: boolean; sketch?: string; onSketchSave: (image: string) => void; attachments: NoteAttachment[]; onAttachmentsChange: (attachments: NoteAttachment[]) => Promise<void>; title: string; onTitleChange: (value: string) => void; onDone: () => Promise<void>; onBack: () => void; onNew: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>({});
+  const selectionFormatting = useRef(false);
+  const applyingFormat = useRef(false);
+  const formatCommands: Record<string, string> = {Bold:'bold', Italic:'italic', 'Bulleted list':'insertUnorderedList', 'Numbered list':'insertOrderedList'};
+  useEffect(() => {
+    const sync = () => {
+      const selection = window.getSelection();
+      const el = editor.current;
+      if (!el || !selection?.rangeCount || !el.contains(selection.anchorNode) || !el.contains(selection.focusNode)) { setActiveFormats({}); return; }
+      if (selection.isCollapsed && selectionFormatting.current && !applyingFormat.current) {
+        selectionFormatting.current = false;
+        // End inline formatting for subsequent typing; selected text keeps its style.
+        for (const command of ['bold','italic']) if (document.queryCommandState(command)) document.execCommand(command, false);
+      }
+      range.current = selection.getRangeAt(0).cloneRange();
+      setActiveFormats(Object.fromEntries(Object.entries(formatCommands).map(([label,command]) => [label,document.queryCommandState(command)])));
+    };
+    document.addEventListener('selectionchange', sync);
+    return () => document.removeEventListener('selectionchange', sync);
+  }, [id]);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [formatOpen, setFormatOpen] = useState(false);
+  const [savingDone, setSavingDone] = useState(false);
+  async function done() { setSavingDone(true); try { save(); await onDone(); (document.activeElement as HTMLElement)?.blur(); setEditing(false); if (drawing) onDraw(); } catch { setAttachmentStatus('Could not save. Please try Done again.'); } finally { setSavingDone(false); } }
+  async function share() { const text = title + '\n' + noteText(body); try { if (navigator.share) await navigator.share({title,text}); else { await navigator.clipboard.writeText(text); setAttachmentStatus('Note copied'); } } catch {} }
   const reduced = useReducedMotion();
   const [tableOpen, setTableOpen] = useState(false);
   const [rows, setRows] = useState(2);
@@ -132,34 +158,39 @@ export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSket
       const end = document.createRange(); end.selectNodeContents(el); end.collapse(false);
       selection.removeAllRanges(); selection.addRange(end);
     }
+    applyingFormat.current = true;
+    selectionFormatting.current = Boolean(selection && !selection.isCollapsed);
     document.execCommand('styleWithCSS', false, 'false');
     document.execCommand(command, false, value);
+    applyingFormat.current = false;
+    setActiveFormats(Object.fromEntries(Object.entries(formatCommands).map(([label,cmd]) => [label,document.queryCommandState(cmd)])));
     remember();
     save();
   }
   const actions = [
     [Bold, 'Bold', () => run('bold')],
     [Italic, 'Italic', () => run('italic')],
-    [CheckSquare, 'Checklist', () => run('insertHTML', '<div><input type="checkbox" contenteditable="false" aria-label="Checklist item"> Item</div><div><br></div>')],
     [List, 'Bulleted list', () => run('insertUnorderedList')],
     [ListOrdered, 'Numbered list', () => run('insertOrderedList')],
     [Table2, 'Table', () => setTableOpen(value => !value)],
     [Paperclip, 'Attach file', () => attachmentInput.current?.click()],
-    [Camera, 'Add photo', () => cameraInput.current?.click()],
-    [ScanLine, 'Scan document', () => scanInput.current?.click()],
-    [Undo2, `Undo (${undoCount})`, undo],
-    [Pencil, 'Draw', () => { rememberAction('drawing', String(drawing)); onDraw(); }],
+    [Pencil, 'Draw', () => { setEditing(true); rememberAction('drawing', String(drawing)); onDraw(); }],
   ] as const;
-  return <div className="flex min-h-0 flex-1 flex-col">
-    <div aria-label="Note formatting" className="mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center justify-start sm:justify-center gap-0 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 my-2 sm:max-w-full">
-      {actions.map(([Icon, label, action]) => <button type="button" key={label} title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={action} className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-amber-200 sm:size-10"><Icon size={16}/></button>)}
+  return <div className="iphone-note-editor flex min-h-0 flex-1 flex-col" data-editing={editing}>
+    <header className="iphone-note-navigation"><button type="button" aria-label="Back to notes" onClick={onBack}><ArrowLeft size={22}/></button><div className="iphone-note-top-actions"><button type="button" aria-label="Undo" onMouseDown={e => e.preventDefault()} onClick={undo}><Undo2 size={22}/></button>{editing && <button type="button" className="iphone-note-done" aria-label="Done and save note" disabled={savingDone} onMouseDown={e => e.preventDefault()} onClick={() => void done()}><Check size={24}/></button>}</div></header>
+    {moreOpen && <div className="iphone-note-more"><button type="button" onClick={() => {onNew();setMoreOpen(false);}}>New note</button><button type="button" onClick={() => void done()}>Save note</button></div>}
+    {!editing && <div className="iphone-note-date">{new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</div>}
+
+    <div aria-label="Note formatting" data-expanded={editing || formatOpen} className="iphone-note-toolbar mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center justify-start sm:justify-center gap-0 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 my-2 sm:max-w-full">
+      {actions.map(([Icon, label, action]) => <button type="button" key={label} title={label} aria-label={label} aria-pressed={label in formatCommands ? Boolean(activeFormats[label]) : label === 'Draw' ? drawing : label === 'Table' ? tableOpen : undefined} onPointerDown={event => { if (label in formatCommands || label === 'Table') event.preventDefault(); }} onMouseDown={event => event.preventDefault()} onClick={action} className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-amber-200 sm:size-10"><Icon size={16}/></button>)}
     </div>
+    {!editing && <button type="button" className="iphone-note-compose" aria-label="New note" onClick={() => { if (drawing) onDraw(); onNew(); }}><SquarePen size={23}/></button>}
     <input ref={attachmentInput} type="file" accept="image/*,application/pdf,.txt,.md,.csv,.doc,.docx,.xls,.xlsx" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
     <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
     <input ref={scanInput} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
     {attachmentStatus && <p role="status" className="mb-2 text-xs text-zinc-400">{attachmentStatus}</p>}
-    <div aria-label="Note attachments" className="mb-2 flex flex-wrap gap-2 empty:hidden"><AnimatePresence initial={false}>{attachments.map(attachment => <motion.div layout {...(reduced ? { transition: { duration: 0 } } : calendarRow)} key={attachment.id} className="flex max-w-full items-center gap-1 rounded-xl bg-white/5 text-sm"><a href={`/clients-calendar/workspace/note-attachments/${encodeURIComponent(attachment.id)}`} download={attachment.name} className="flex min-w-0 items-center gap-2 px-3 py-2 text-zinc-200"><FileDown size={16}/><span className="truncate">{attachment.name}</span></a><button type="button" aria-label={`Remove ${attachment.name}`} onClick={() => { const previous = attachmentsRef.current; const next = previous.filter(item => item.id !== attachment.id); rememberAction('attachments', JSON.stringify(previous)); attachmentsRef.current = next; void onAttachmentsChange(next).catch(() => setAttachmentStatus('Could not save attachment changes. Retry saving the note.')); }} className="rounded-lg p-2 text-zinc-400 hover:text-white"><X size={16}/></button></motion.div>)}</AnimatePresence></div>
-    <input aria-label="Note title" placeholder="Title" maxLength={500} value={title} onBeforeInput={() => rememberAction('title', titleRef.current)} onChange={event => { titleRef.current = event.target.value; onTitleChange(event.target.value); }} className="w-full !bg-transparent text-2xl sm:text-3xl font-bold outline-none placeholder:text-zinc-600" />
+    <div aria-label="Note attachments" className="mb-2 flex flex-wrap gap-2 empty:hidden"><AnimatePresence initial={false}>{attachments.map(attachment => <motion.div layout {...(reduced ? { transition: { duration: 0 } } : calendarRow)} key={attachment.id} className="note-attachment-preview flex max-w-full items-center gap-1 rounded-xl bg-white/5 text-sm"><a href={`/clients-calendar/workspace/note-attachments/${encodeURIComponent(attachment.id)}`} download={attachment.name} className="flex min-w-0 items-center gap-2 px-3 py-2 text-zinc-200">{/\.(png|jpe?g|gif|webp|avif|heic)$/i.test(attachment.name) ? <img src={`/clients-calendar/workspace/note-attachments/${encodeURIComponent(attachment.id)}`} alt="Note image" className="note-image-preview" /> : <><FileDown size={16}/><span className="truncate">{attachment.name}</span></>}</a><button type="button" aria-label={`Remove ${attachment.name}`} onClick={() => { const previous = attachmentsRef.current; const next = previous.filter(item => item.id !== attachment.id); rememberAction('attachments', JSON.stringify(previous)); attachmentsRef.current = next; void onAttachmentsChange(next).catch(() => setAttachmentStatus('Could not save attachment changes. Retry saving the note.')); }} className="rounded-lg p-2 text-zinc-400 hover:text-white"><X size={16}/></button></motion.div>)}</AnimatePresence></div>
+    <input onFocus={() => setEditing(true)} aria-label="Note title" placeholder="Title" maxLength={500} value={title} onBeforeInput={() => rememberAction('title', titleRef.current)} onChange={event => { titleRef.current = event.target.value; onTitleChange(event.target.value); }} className="w-full !bg-transparent text-2xl sm:text-3xl font-bold outline-none placeholder:text-zinc-600" />
     <AnimatePresence initial={false}>{tableOpen && <motion.div key="table-size" {...(reduced ? { transition: { duration: 0 } } : calendarPanel)} className="mx-auto my-2 flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#222327] p-2 text-sm" role="group" aria-label="Table size">
       <label className="flex items-center gap-1.5 rounded-lg bg-zinc-700 px-2" title="Rows"><Rows3 size={16}/><input aria-label="Rows" type="number" min={1} max={20} value={rows} onChange={e => setRows(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} className="w-10 bg-transparent py-2 outline-none" /></label>
       <label className="flex items-center gap-1.5 rounded-lg bg-zinc-700 px-2" title="Columns"><Columns3 size={16}/><input aria-label="Columns" type="number" min={1} max={10} value={columns} onChange={e => setColumns(Math.max(1, Math.min(10, Number(e.target.value) || 1)))} className="w-10 bg-transparent py-2 outline-none" /></label>
@@ -168,7 +199,7 @@ export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSket
     </motion.div>}</AnimatePresence>
     <div className="relative flex-1 min-h-0 overflow-auto">
     <div className="relative" style={{ minHeight: boardHeight }}>
-    <div ref={editor} role="textbox" aria-label="Note body" aria-multiline="true" contentEditable suppressContentEditableWarning
+    <div ref={editor} onFocus={() => setEditing(true)} role="textbox" aria-label="Note body" aria-multiline="true" contentEditable suppressContentEditableWarning
       data-placeholder="Start writing…" style={{ minHeight: boardHeight }} className="viola-note-editor min-h-full flex-1 overflow-auto py-3 outline-none"
       onBeforeInput={() => { if (editor.current) rememberAction('text', editor.current.innerHTML); }} onInput={() => { remember(); save(); }} onKeyUp={remember} onPointerUp={remember} onBlur={remember}
       onPaste={event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); save(); }}

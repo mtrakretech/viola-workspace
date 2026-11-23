@@ -177,9 +177,12 @@ class ReportController extends Controller
         });
         $designTasks = $tasks->filter(fn ($task) => in_array($task->workType?->slug, ['post', 'over-post'], true));
         $designCompleted = $designTasks->filter->isEffectivelyCompleted()->count();
+        $reelTasks = $tasks->filter(fn ($task) => in_array($task->workType?->slug, ['reel', 'reels', 'over-reel'], true));
+        $reelCompleted = $reelTasks->filter->isEffectivelyCompleted()->count();
         $request->merge(['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')]);
         $productionReport = app(ProductionReportController::class)->data($request);
         return Inertia::render('Reports/Index', [
+            'reelSummary' => ['scheduled' => $reelTasks->count(), 'completed' => $reelCompleted, 'pending' => $reelTasks->count() - $reelCompleted],
             'designSummary' => ['scheduled' => $designTasks->count(), 'completed' => $designCompleted, 'pending' => $designTasks->count() - $designCompleted],
             'productionReport' => $productionReport,
             'packageProgress' => $packageProgress,

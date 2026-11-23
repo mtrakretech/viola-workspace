@@ -1,0 +1,137 @@
+/* One surface shared by all three calendar action forms. */
+html body .calendar-action-sheet.calendar-action-sheet {
+ width:min(100%,520px)!important;max-width:520px!important;max-height:calc(100dvh - 116px)!important;min-width:0!important;margin:0!important;padding:20px!important;box-sizing:border-box!important;overflow:auto!important;
+ background:linear-gradient(145deg,rgba(36,39,42,.86),rgba(20,22,24,.94))!important;background-color:transparent!important;border:1px solid #ffffff26!important;border-radius:24px!important;backdrop-filter:blur(28px) saturate(120%)!important;-webkit-backdrop-filter:blur(28px) saturate(120%)!important;box-shadow:inset 0 1px 1px #ffffff18,0 20px 70px #0008!important;color:#f4f4f5!important;font-size:13px!important;line-height:1.45!important;
+}
+html body .calendar-action-sheet .calendar-action-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:0 0 16px!important;margin:0!important;border:0!important;grid-column:1/-1!important;background:none!important}
+html body .calendar-action-heading :is(h3,strong){font-size:20px!important;font-weight:700!important;margin:0!important;color:#f4f4f5!important}
+html body .calendar-action-heading button{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;min-height:36px!important;flex:none!important;padding:0!important;border-radius:12px!important;background:#ffffff08!important;border:1px solid #ffffff20!important;color:#eee!important;font-size:24px!important}
+html body .calendar-action-sheet :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.avatar-select>summary,.calendar-person-picker>summary,.over-task-client-picker>details>summary){box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:44px!important;padding:10px 12px!important;background:#ffffff06!important;border:1px solid #ffffff20!important;border-radius:13px!important;color:#f4f4f5!important;font:inherit!important;box-shadow:none!important}
+html body .calendar-action-sheet textarea{height:80px!important;min-height:80px!important}
+html body .calendar-action-sheet :is(label,legend,.form-label){font-size:12px!important;font-weight:500!important;color:#bfc1ca!important}
+html body .calendar-action-sheet :is(.batch-task-fields,.batch-task-shared,.batch-task-content,.batch-task-details){padding:0!important;margin:0!important;border:0!important;gap:12px!important;min-width:0!important}
+html body .calendar-action-sheet .batch-task-content{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+html body .calendar-action-sheet .batch-task-row{padding:12px!important;margin:12px 0!important;border:1px solid #ffffff14!important;border-radius:16px!important;background:#ffffff02!important}
+html body .calendar-action-sheet .batch-section-heading{display:none!important}
+html body .calendar-action-sheet .batch-task-references{padding:0!important;border:0!important}
+html body .calendar-action-sheet .over-task-description{display:none!important}
+html body .calendar-action-sheet :is(.btn-primary,.over-task-submit,button[type=submit]){background:var(--workspace-primary,#f4e8be)!important;color:#211b0f!important;min-height:44px!important;border:0!important;border-radius:13px!important;padding:10px 16px!important;font-size:13px!important;font-weight:700!important;box-shadow:none!important;width:100%!important}
+html body .calendar-action-sheet button:disabled{opacity:.45!important}
+html body .calendar-action-sheet .batch-task-footer{position:static!important;padding:14px 0 0!important;margin:12px 0 0!important;background:transparent!important;border-top:1px solid #ffffff14!important}
+html body .calendar-action-sheet .over-task-details{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
+html body .calendar-action-sheet .over-task-types button{min-height:44px!important;padding:8px!important;font-size:12px!important;border-radius:13px!important}
+html body .calendar-action-sheet :is(input,button,summary,textarea):focus-visible{outline:2px solid var(--workspace-primary,#f4e8be)!important;outline-offset:2px!important}
+@media(max-width:540px){html body .calendar-action-sheet.calendar-action-sheet{padding:16px!important;border-radius:20px!important}html body .calendar-action-sheet .batch-task-shared{grid-template-columns:1fr!important}.calendar-action-heading h3{font-size:18px!important}}
+
+/* Requested navigation glass, retaining the form and menu shapes. */
+html body .calendar-action-sheet.calendar-action-sheet,
+html body .calendar-action-sheet :is(.avatar-select-options,.over-task-client-list,.calendar-person-options) {
+ border:1px solid rgba(220,230,255,.22)!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(20,22,30,.1) 45%,rgba(255,255,255,.035))!important;
+ -webkit-backdrop-filter:blur(7px) saturate(140%)!important;
+ backdrop-filter:blur(7px) saturate(140%)!important;
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.2),inset 0 -1px 2px rgba(220,230,255,.08),inset 0 0 8px rgba(185,205,255,.07)!important;
+}
+html body .calendar-action-sheet :is(.avatar-select-options,.over-task-client-list,.calendar-person-options) {border-radius:14px!important;}
+html body :is(.modal-backdrop:has(.batch-task-modal),.extra-task-sheet-backdrop,.calendar-reminder-sheet-backdrop){box-sizing:border-box!important;align-items:flex-end!important;padding:16px 12px calc(104px + env(safe-area-inset-bottom,0px))!important;}
+html body .calendar-action-sheet.calendar-action-sheet{max-height:calc(100dvh - 140px - env(safe-area-inset-bottom,0px))!important;}
+html body .batch-task-modal .batch-task-footer{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;}
+html body .batch-task-modal .batch-task-footer>.batch-task-help{display:none!important;}
+html body .batch-task-modal .batch-task-footer>button{flex:1 1 0!important;width:auto!important;min-width:0!important;margin:0!important;padding:9px 8px!important;min-height:42px!important;font-size:12px!important;white-space:normal!important;}
+html body .batch-task-modal .batch-task-footer .batch-add-row{border-style:solid!important;}
+
+/* Stronger glass separates picker options from the form underneath. */
+html body .calendar-action-sheet :is(.avatar-select-options,.over-task-client-list,.calendar-person-options) {
+ background:linear-gradient(135deg,rgba(38,42,48,.95),rgba(20,23,29,.96) 45%,rgba(32,36,43,.95))!important;
+ -webkit-backdrop-filter:blur(28px) saturate(125%)!important;
+ backdrop-filter:blur(28px) saturate(125%)!important;
+ isolation:isolate;
+}
+html body .calendar-action-sheet :is(.avatar-select-options,.over-task-client-list,.calendar-person-options) label {color:#f4f4f5!important;}
+html body .calendar-action-sheet :is(.avatar-select-options,.over-task-client-list,.calendar-person-options) label:hover {background:rgba(244,232,190,.1)!important;}
+
+html body .calendar-action-sheet .calendar-person-trigger {box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;background:#ffffff06!important;border:1px solid #ffffff20!important;border-radius:13px!important;color:#f4f4f5!important;font:inherit;}
+html body .calendar-action-sheet .calendar-person-option {color:#f4f4f5!important;}
+html body .calendar-action-sheet .calendar-person-option.is-focused {background:rgba(244,232,190,.1)!important;}
+
+/* Hide the parent sheet while Reminder is active to avoid stacked glass. */
+html body .calendar-day-sheet:has(.calendar-reminder-sheet-backdrop) {
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body .calendar-day-sheet:has(.calendar-reminder-sheet-backdrop) > .calendar-day-sheet-header,
+html body .calendar-day-sheet:has(.calendar-reminder-sheet-backdrop) .calendar-day-sheet-sections > :not(.calendar-reminder-sheet-backdrop) {
+ visibility:hidden!important;pointer-events:none!important;
+}
+
+/* Center action dialogs within the usable viewport above navigation. */
+html body :is(.modal-backdrop:has(.batch-task-modal),.extra-task-sheet-backdrop,.calendar-reminder-sheet-backdrop) {
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;padding:16px 12px calc(104px + env(safe-area-inset-bottom,0px))!important;
+}
+@media(max-width:540px){
+ html body .calendar-action-sheet.calendar-action-sheet {width:min(100%,360px)!important;padding:14px!important;gap:10px!important;}
+ html body .calendar-action-sheet .calendar-action-heading {padding-bottom:8px!important;}
+ html body .calendar-action-sheet .calendar-action-heading :is(h3,strong) {font-size:18px!important;}
+ html body .calendar-action-sheet :is(input:not([type=file]):not([type=checkbox]):not([type=radio]),select,textarea,.avatar-select>summary,.calendar-person-trigger,.over-task-client-picker>details>summary) {min-height:42px!important;padding:8px 10px!important;font-size:13px!important;}
+ html body .calendar-action-sheet textarea {height:64px!important;min-height:64px!important;}
+ html body .calendar-action-sheet .over-task-images {padding:8px 10px!important;margin:0!important;}
+ html body .calendar-action-sheet .over-task-image-grid:empty {display:none!important;}
+ html body .calendar-action-sheet .over-task-details {gap:10px!important;}
+ html body .calendar-action-sheet .over-task-types button {font-size:11px!important;padding:6px!important;}
+ html body .calendar-reminder-form.calendar-action-sheet {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+ html body .calendar-reminder-form > :is(.calendar-person-picker,small,p,button[type=submit]),html body .calendar-reminder-form > label:has(input[maxlength]) {grid-column:1/-1!important;}
+ html body .calendar-reminder-form > small {font-size:10px!important;line-height:1.45!important;}
+}
+
+html body .calendar-day-sheet-header-actions {display:flex!important;flex-wrap:nowrap!important;justify-content:flex-end!important;gap:8px!important;width:auto!important;}
+html body .calendar-day-sheet-header-actions .day-action-icon {display:grid!important;place-items:center!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;flex:none!important;}
+html body .calendar-day-sheet-header-actions .day-action-icon svg {width:19px!important;height:19px!important;}
+
+/* Compact day overview on phones; keep controls clear of the task list. */
+@media(max-width:540px){
+ html body .calendar-day-sheet-backdrop{padding:16px 12px 100px!important;box-sizing:border-box!important;}
+ html body .calendar-day-sheet{width:min(100%,370px)!important;max-height:calc(100dvh - 128px)!important;border-radius:22px!important;}
+ html body .calendar-day-sheet>.calendar-day-sheet-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:10px!important;align-items:center!important;padding:14px!important;}
+ html body .calendar-day-sheet>.calendar-day-sheet-header>div:first-child{min-width:0!important;}
+ html body .calendar-day-sheet .calendar-day-sheet-kicker{font-size:9px!important;letter-spacing:.12em!important;margin-bottom:4px!important;}
+ html body .calendar-day-sheet .calendar-day-sheet-title{font-size:15px!important;line-height:1.35!important;margin:0!important;overflow-wrap:anywhere;}
+ html body .calendar-day-sheet-header-actions{gap:5px!important;}
+ html body .calendar-day-sheet-header-actions :is(.day-action-icon,.calendar-day-sheet-close){width:36px!important;min-width:36px!important;height:38px!important;min-height:38px!important;border-radius:12px!important;}
+ html body .calendar-day-sheet-header-actions .day-action-icon svg{width:17px!important;height:17px!important;}
+ html body .calendar-day-sheet-sections{padding:0 10px 12px!important;gap:10px!important;}
+ html body .calendar-day-phase{padding:10px!important;border-radius:16px!important;}
+ html body .calendar-day-phase-header{padding:0 0 9px!important;margin-bottom:9px!important;font-size:13px!important;}
+ html body .calendar-task-card{padding:10px!important;border-radius:14px!important;min-height:0!important;}
+ html body .calendar-task-card-actions{padding-top:8px!important;margin-top:8px!important;}
+ html body .calendar-task-card-actions .btn{min-height:36px!important;padding:7px 10px!important;font-size:11px!important;}
+ html body .calendar-task-card-status .badge{font-size:10px!important;padding:4px 8px!important;}
+}
+
+/* Equal, comfortable action targets in the day header. */
+html body .calendar-day-sheet-header-actions :is(.day-action-icon,.calendar-day-sheet-close) {
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ width:44px!important;min-width:44px!important;max-width:44px!important;
+ height:44px!important;min-height:44px!important;padding:0!important;flex:0 0 44px!important;border-radius:14px!important;
+}
+@media(max-width:540px){
+ html body .calendar-day-sheet>.calendar-day-sheet-header{grid-template-columns:minmax(0,1fr)!important;}
+ html body .calendar-day-sheet>.calendar-day-sheet-header .calendar-day-sheet-header-actions{justify-self:end!important;}
+}
+
+/* Phone day header: compact date and precisely sized controls. */
+@media(max-width:540px){
+ html body .calendar-day-sheet>.calendar-day-sheet-header {
+  grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
+  padding:12px!important;gap:8px!important;
+ }
+ html body .calendar-day-sheet .calendar-day-sheet-kicker {font-size:8px!important;letter-spacing:.1em!important;margin-bottom:3px!important;}
+ html body .calendar-day-sheet .calendar-day-sheet-title {font-size:13px!important;line-height:1.4!important;}
+ html body .calendar-day-sheet>.calendar-day-sheet-header .calendar-day-sheet-header-actions {justify-self:end!important;gap:5px!important;}
+ html body .calendar-day-sheet-header-actions :is(.day-action-icon,.calendar-day-sheet-close) {
+  width:26px!important;min-width:26px!important;max-width:26px!important;
+  height:27px!important;min-height:27px!important;max-height:27px!important;
+  flex:0 0 26px!important;padding:0!important;border-radius:9px!important;font-size:17px!important;
+ }
+ html body .calendar-day-sheet-header-actions .day-action-icon svg {width:14px!important;height:14px!important;}
+}

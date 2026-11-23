@@ -20,6 +20,7 @@ export function workspaceAccess(account: WorkspaceAccount | null) {
   };
   const canOpenTab = (tab: TabType) => {
     if (admin) return true;
+    if (['branding-presentation', 'font-studio', 'bio-link'].includes(tab)) return false;
     const permission = toolPermissions[tab];
     if (permission) return can(permission);
     if (tab === 'production') return Boolean(production || (!restricted && account?.permissions?.includes('view-production-team')));
