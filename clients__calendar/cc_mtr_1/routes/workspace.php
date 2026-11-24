@@ -469,3 +469,5 @@ Route::get('/workspace/seo-image/{file}', function (string $file) {
         'X-Content-Type-Options' => 'nosniff',
     ]);
 })->where('file', '[a-f0-9]{64}[.](png|jpg|webp)');
+
+Route::post('/workspace/profile/email-code', [\App\Http\Controllers\ProfileController::class, 'emailCode'])->middleware(['auth', 'throttle:3,1']);

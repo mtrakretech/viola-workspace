@@ -94,6 +94,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Edit Mode
   const [isEditing, setIsEditing] = useState(false);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const [focusEmail, setFocusEmail] = useState(false);
+  useEffect(() => {
+    if (isEditing && focusEmail) emailInput.current?.focus();
+  }, [isEditing, focusEmail]);
   const [editForm, setEditForm] = useState({ ...profile });
   const [isSaving, setIsSaving] = useState(false);
   const [saveToast, setSaveToast] = useState<string | null>(null);
@@ -128,6 +133,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   // Cache & Storage state
 
   const handleStartEdit = () => {
+    setFocusEmail(false);
     setEditForm({ ...profile });
     setUsernameAvailability('idle');
     setProfileError('');
@@ -154,6 +160,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setIsEditing(false);
   };
 
+  const [emailCode, setEmailCode] = useState('');
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
+  const requestEmailCode = async () => {
+    setIsSaving(true);
+    setProfileError('');
+    try {
+      await accountRequest('workspace/profile/email-code', 'POST', { email: editForm.email.trim().toLowerCase() });
+      setEmailCodeSent(true);
+    } catch (error) { setProfileError(error instanceof Error ? error.message : 'Unable to send code.'); }
+    finally { setIsSaving(false); }
+  };
+
   const handleSaveProfile = async () => {
     if (!account) return;
     const normalizedUsername = editForm.username.trim().replace(/^@/, '').toLowerCase();
@@ -164,7 +182,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setIsSaving(true);
     setProfileError('');
     try {
-      if (canEditAccount) await accountRequest('workspace/profile', 'POST', { name: editForm.displayName.trim(), email: editForm.email.trim().toLowerCase(), username: normalizedUsername, phone: editForm.phone.trim(), job_title: editForm.jobTitle.trim() });
+      if (canEditAccount) await accountRequest('workspace/profile', 'POST', { name: editForm.displayName.trim(), email: editForm.email.trim().toLowerCase(), email_code: emailCode, username: normalizedUsername, phone: editForm.phone.trim(), job_title: editForm.jobTitle.trim() });
       setProfile({ ...editForm, username: normalizedUsername, email: editForm.email.trim().toLowerCase() });
       setIsEditing(false);
       setSaveToast('Profile updated successfully');
@@ -431,6 +449,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
 
+            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><h3 className="text-xs font-bold">Account Email</h3><p className="text-[11px] text-zinc-500">{profile.email}</p><p className="mt-1 text-[11px] text-zinc-500">Changes require a code sent to your current email.</p></div>
+                <button type="button" disabled={!canEditAccount} onClick={() => { handleStartEdit(); setFocusEmail(true); }} className="px-3.5 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold disabled:opacity-50">Change Email</button>
+              </div>
+            </div>
+
             <section className="rounded-2xl border border-white/10 bg-white/[.03] p-4">
               <div className="flex items-start gap-3"><span className="profile-action-icon"><ShieldCheck size={18} /></span><div className="min-w-0"><h3 className="text-sm font-semibold">Connection security</h3><p className="mt-1 text-xs leading-relaxed text-zinc-400">{window.location.protocol === 'https:' ? 'This page is connected over HTTPS.' : 'This page is using HTTP. Open the workspace over trusted HTTPS before entering sensitive information.'}</p></div></div>
             </section>
@@ -591,14 +616,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       ========================================================================== */}
 <AnimatePresence>{bannerCrop && <ToolMotionLayer key="crop" panelSelector=".crop-card"><BannerCrop source={bannerCrop} ratio={coverRef.current ? coverRef.current.clientWidth / coverRef.current.clientHeight : 8} onCancel={() => setBannerCrop(null)} onApply={image => { handleBannerChange(image); setBannerCrop(null); }} /></ToolMotionLayer>}</AnimatePresence>
       <AnimatePresence>{isEditing && (<ToolMotionLayer key="edit" panelSelector=".profile-edit-dialog">
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center profile-edit-overlay" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
+        <div onClick={event => { if (event.target === event.currentTarget && !isSaving && !showAvatarModal && !bannerCrop) handleCancelEdit(); }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center profile-edit-overlay" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
           <div className="profile-edit-dialog bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/80 pb-3.5">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-                  <UserRoundPen size={18} />
-                </div>
                 <div>
                   <h3 className="font-display font-extrabold text-base text-zinc-950 dark:text-white" data-ui-copy="copy-09377cd08b41">
                     Edit profile
@@ -606,13 +628,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <p className="text-[11px] text-zinc-500" data-ui-copy="copy-10ae1b048a5b">Your name and contact details.</p>
                 </div>
               </div>
-              <button
-                onClick={handleCancelEdit}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                aria-label="Close dialog" data-workspace-back data-ui-aria-label="copy-4a7f908cc78a"
-              >
-                <X size={16} />
-              </button>
+              <div className="flex items-center gap-2">
+                <button type="submit" form="profile-edit-form" disabled={isSaving} aria-label={isSaving ? 'Saving profile' : 'Save changes'} title="Save changes" className="profile-edit-action bg-[var(--workspace-primary)] text-zinc-950 disabled:opacity-50">
+                  {isSaving ? <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" /> : <Check size={18} />}
+                </button>
+                <button type="button" onClick={handleCancelEdit} disabled={isSaving} aria-label="Cancel and close dialog" title="Cancel and close" data-workspace-back className="profile-edit-action text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"><X size={18} /></button>
+              </div>
             </div>
 
             {profileError && <p role="alert" className="text-xs text-rose-500">{profileError}</p>}
@@ -652,13 +673,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <span className="sr-only">Current profile background preview</span>
               </div>
               <p className="text-[11px] text-zinc-500">Upload an image to crop and position it before applying.</p>
-              <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs">Solid color<input aria-label="Profile background color" type="color" value={/^#[0-9a-f]{6}$/i.test(profileBanner) ? profileBanner : '#303030'} onChange={event => handleBannerChange(event.target.value)} className="h-9 w-12 cursor-pointer rounded-lg" /></label>{['#141819','#303030','#453b2a','#233d34','#30334a'].map(color => <button type="button" key={color} aria-label={`Use ${color} background`} onClick={() => handleBannerChange(color)} className="h-8 w-8 rounded-full border border-white/20" style={{background:color}} />)}</div>
+              <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs">Solid color<input aria-label="Profile background color" type="color" value={/^#[0-9a-f]{6}$/i.test(profileBanner) ? profileBanner : '#303030'} onChange={event => handleBannerChange(event.target.value)} className="profile-color-picker" /></label></div>
 
 
             </div>
 
             {/* Editable Form Inputs */}
             <form
+              id="profile-edit-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSaveProfile();
@@ -723,8 +745,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     type="email"
                     required
                     disabled={!canEditAccount}
+                    ref={emailInput}
                     value={editForm.email}
-                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                    onChange={(e) => { setEditForm({ ...editForm, email: e.target.value }); setEmailCodeSent(false); setEmailCode(''); }}
                     className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary)]/30 focus:border-[var(--workspace-primary)] transition-all"
                     placeholder="Email address" data-ui-placeholder="copy-0c2627fc0cdf"
                   />
@@ -732,35 +755,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
               </div>
 
+              {canEditAccount && editForm.email.trim().toLowerCase() !== profile.email.trim().toLowerCase() && <div className="space-y-2">
+                <p className="text-xs text-zinc-500">Verify this change with a code sent to your current email address.</p>
+                <button type="button" disabled={isSaving} onClick={requestEmailCode} className="rounded-full px-3 py-2 text-xs bg-zinc-100 dark:bg-zinc-800">{emailCodeSent ? 'Resend code' : 'Send verification code'}</button>
+                {emailCodeSent && <label className="block text-xs">Verification code<input value={emailCode} onChange={event => setEmailCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="mt-1 w-full border rounded-xl px-3 py-2" /><span className="block mt-1 text-zinc-500">Check your current email inbox. The code expires in 10 minutes.</span></label>}
+              </div>}
               {!canEditAccount && <p className="text-[11px] text-zinc-500" data-ui-copy="copy-76306aeccb73">Your account type can update its photo; contact an administrator to change your name or email.</p>}
-              {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
-                <button
-                  type="button"
-                  onClick={handleCancelEdit}
-                  disabled={isSaving}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                 data-ui-copy="copy-da646145f809">
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="px-5 py-2 rounded-xl bg-[var(--workspace-primary)] hover:brightness-105 text-zinc-950 font-bold text-xs transition-all flex items-center gap-2 shadow-sm"
-                >
-                  {isSaving ? (
-                    <>
-                      <div className="w-3.5 h-3.5 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
-                      <span data-ui-copy="copy-445a5e1cc3e5">Saving...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Check size={14} strokeWidth={2.5} />
-                      <span data-ui-copy="copy-8a487fa5198d">Save Changes</span>
-                    </>
-                  )}
-                </button>
-              </div>
             </form>
           </div>
         </div>

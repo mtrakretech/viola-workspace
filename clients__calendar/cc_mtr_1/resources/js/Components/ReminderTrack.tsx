@@ -9,6 +9,19 @@ function Logo({ reminder }: { reminder: CalendarReminder }) {
 
 export default function ReminderTrack({ reminders, embedded = false }: { reminders: CalendarReminder[]; embedded?: boolean }) {
     const root = useRef<HTMLElement>(null);
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const update = () => setNow(new Date());
+        const timer = window.setInterval(update, 1000);
+        document.addEventListener('visibilitychange', update);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', update);
+        };
+    }, []);
+    const currentTime = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Baghdad', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true,
+    }).format(now);
     const [arrived, setArrived] = useState(false);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const visibleReminders = reminders.slice(0, 10);
@@ -27,14 +40,14 @@ export default function ReminderTrack({ reminders, embedded = false }: { reminde
         const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Baghdad', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(date);
         const hour = Number(parts.find(part => part.type === 'hour')?.value || 0);
         const minute = Number(parts.find(part => part.type === 'minute')?.value || 0);
-        // Place 00:00 at the top and spread one full day around the dial.
-        const target = ((hour * 60 + minute) / 1440 * 100 - 25 + 100) % 100;
+        // Place 12 at the top and position reminders on a twelve-hour dial.
+        const target = (((hour % 12) * 60 + minute) / 720 * 100 - 25 + 100) % 100;
         return `${target < 58.333333 ? target + 100 : target}%`;
     };
     const formatDate = (value: string) => new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Baghdad', day:'numeric', month:'long' }).format(new Date(value.replace(' ', 'T') + '+03:00'));
     const formatTime = (value: string) => new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Baghdad', hour:'2-digit', minute:'2-digit', hour12:false }).format(new Date(value.replace(' ', 'T') + '+03:00'));
     const reminderList = (items: CalendarReminder[]) => <div className="reminder-track-legend reminder-track-bottom" aria-label="Reminders">{items.map(item => <button type="button" key={item.id} aria-pressed={selected?.id === item.id} onClick={() => setSelectedId(item.id)}><Logo reminder={item} /><span><strong>{item.client}</strong><small>#{item.id} · {formatDate(item.remind_at)} · {formatTime(item.remind_at)}</small><small>{item.employee}</small></span></button>)}</div>;
-    return <section ref={root} className={'reminder-track-card' + (embedded ? ' is-embedded' : '') + (arrived ? ' has-arrived' : '')} aria-label="24-hour reminder track">
+    return <section ref={root} className={'reminder-track-card' + (embedded ? ' is-embedded' : '') + (arrived ? ' has-arrived' : '')} aria-label="12-hour reminder track">
         {!embedded && <header><div><h2>Reminder track</h2><p>Your clients’ upcoming reminders</p></div><span><AlarmClock size={16} /> {reminders.length} reminders</span></header>}
         <div className="reminder-track-layout">
         <div className="reminder-track-stage">
@@ -42,12 +55,13 @@ export default function ReminderTrack({ reminders, embedded = false }: { reminde
                 <circle className="reminder-track-road-edge" cx="300" cy="300" r="250" />
                 <circle className="reminder-track-road-lane" cx="300" cy="300" r="250" />
                 <circle className="reminder-clock-lane" cx="300" cy="300" r="250" />
-                {Array.from({ length: 24 }, (_, index) => {
-                    const angle = index * Math.PI / 12 - Math.PI / 2;
+                {Array.from({ length: 12 }, (_, index) => {
+                    const angle = index * Math.PI / 6 - Math.PI / 2;
                     const point = (radius: number) => ({ x:300 + Math.cos(angle)*radius, y:300 + Math.sin(angle)*radius });
                     const start = point(235), end = point(265), label = point(199);
-                    return <g key={index}><line className="reminder-track-tick" x1={start.x} y1={start.y} x2={end.x} y2={end.y} /><text className="reminder-clock-hour" x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central">{String(index).padStart(2, '0')}</text></g>;
+                    return <g key={index}><line className="reminder-track-tick" x1={start.x} y1={start.y} x2={end.x} y2={end.y} /><text className="reminder-clock-hour" x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central">{index === 0 ? 12 : index}</text></g>;
                 })}
+                <text x="300" y="300" textAnchor="middle" dominantBaseline="central" fill="currentColor" style={{ fontSize: 30, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{currentTime}</text>
             </svg>
             {visibleReminders.map((item, index) => <div key={item.id} className="reminder-track-marker" style={{'--client-outline': /^#[0-9a-f]{6}$/i.test(item.client_primary_color || '') ? item.client_primary_color : '#777d86', '--track-position': clockPosition(item.remind_at),'--track-delay':`${index * 90}ms`} as CSSProperties} role="img" aria-label={item.client}><Logo reminder={item} /></div>)}
         </div>

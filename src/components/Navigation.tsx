@@ -167,14 +167,14 @@ export const BottomTabBar: React.FC<{
     };
     place(true);
     const settle = () => place();
-    let initialResize = true;
     const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
-      if (initialResize) { initialResize = false; return; }
       settle();
     });
     resize?.observe(root);
+    const changes = new MutationObserver(settle);
+    changes.observe(root, { childList: true, attributes: true, subtree: true, attributeFilter: ['data-nav-active'] });
     preference.addEventListener('change', settle);
-    return () => { resize?.disconnect(); preference.removeEventListener('change', settle); };
+    return () => { resize?.disconnect(); changes.disconnect(); preference.removeEventListener('change', settle); };
   }, [activeTab, calendarSection]);
   useLayoutEffect(() => () => running.current?.cancel(), []);
   const tabs = [
@@ -214,7 +214,8 @@ export const BottomTabBar: React.FC<{
               data-nav-active={isActive}
               aria-pressed={isActive}
               aria-label={tab.ariaLabel}
-              className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer relative group ${
+              type="button"
+              className={`shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer relative group ${
                 isActive
                   ? 'text-zinc-950 font-bold'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'

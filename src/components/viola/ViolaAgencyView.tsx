@@ -1,3 +1,5 @@
+import { PackagesPage } from './PackagesPage';
+import { ServicesPage } from './ServicesPage';
 import { ToolHeader, ToolBackButton } from '../common/ToolHeader';
 import { MetaAdsDashboard } from './MetaAdsDashboard';
 import { FeedbackRating } from './FeedbackRating';
@@ -312,8 +314,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [hasRated, setHasRated] = useState(false);
 
-  // Packages billing toggle (monthly vs annual)
-  const [isAnnual, setIsAnnual] = useState(false);
   const [attendance, setAttendance] = useState<AttendanceToday | null>(null);
   const [attendanceError, setAttendanceError] = useState(false);
   const [showTeamTime, setShowTeamTime] = useState(false);
@@ -501,6 +501,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     setTimeout(() => setAppliedJob(null), 2500);
   };
 
+  if (activeModal === 'packages') return <PackagesPage back={() => setActiveModal(null)} />;
+  if (activeModal === 'services') return <ServicesPage back={() => setActiveModal(null)} />;
+
   return (
     <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
       <AnimatePresence>{showTeamTime && canViewTeamTime && <ToolMotionLayer key="timer"><TeamWorkTime onClose={() => setShowTeamTime(false)} /></ToolMotionLayer>}</AnimatePresence>
@@ -606,66 +609,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
         </div>
       )}
 
-      {/* MODAL 1: OUR SERVICES */}
-      {activeModal === 'services' && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
-            {/* Header */}
-            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
-                  <Sparkles size={20} />
-                </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-54ba1755170a">Services</h3>
-              </div>
-              <ToolBackButton onClick={() => setActiveModal(null)} />
-            </div>
-
-            {/* Content list */}
-              <div className="p-4 overflow-y-auto space-y-3">
-              {/* Brand Identity */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/40 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]">
-                    <Crown size={18} />
-                  </div>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-a9a6629e9ea9">Brand Identity</h4>
-                </div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12" data-ui-copy="copy-0864c4e8439b">
-                  Crafting bespoke luxury logos, typography systems, vector guidelines, and digital brand manuals.
-                </p>
-              </div>
-
-              {/* Video Production */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/40 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]">
-                    <Sparkles size={18} />
-                  </div>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-85b4603e78d5">Video Production</h4>
-                </div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12" data-ui-copy="copy-f447dac623be">
-                  Premium commercial shoots, motion graphics, high-fidelity editing, sound engineering, and grading.
-                </p>
-              </div>
-
-              {/* Website Re-Design */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--workspace-primary,#f4e8be)]/30 dark:bg-[var(--ui-color-3a093f76d3,#2D2118)] border border-[var(--workspace-primary,#f4e8be)]/40 flex items-center justify-center text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)]">
-                    <Check size={18} />
-                  </div>
-                  <h4 className="text-sm font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-d86258d3c49b">Website Re-Design</h4>
-                </div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pl-12" data-ui-copy="copy-9333e46f81e9">
-                  Breathtaking responsive Webflow & React web interfaces engineered with motion physics.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {newSection === 'Live Sponsor' && <MetaAdsDashboard admin={Boolean(admin)} onClose={() => setNewSection('')} />}
       {newSection && newSection !== 'Live Sponsor' && <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setNewSection('')}>
         <div role="dialog" aria-modal="true" aria-labelledby="new-section-title" className="over-task-dialog" onClick={e => e.stopPropagation()}>
@@ -674,142 +617,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
         </div>
       </div>}
       {activeModal === 'over-task' && <OverTaskModal onClose={() => setActiveModal(null)} />}
-      {/* MODAL 2: PACKAGES */}
-      {activeModal === 'packages' && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl transition-colors">
-            {/* Header */}
-            <div className="p-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]">
-                  <Crown size={20} />
-                </div>
-                <h3 className="text-lg font-bold text-zinc-950 dark:text-white font-display" data-ui-copy="copy-15b15bda6041">Packages</h3>
-              </div>
-              <ToolBackButton onClick={() => setActiveModal(null)} />
-            </div>
-
-            {/* Annual toggle */}
-            <div className="p-4 border-b border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] flex items-center justify-between">
-              <div>
-                <h4 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-bc9853273d9d">Annual Billing Saver</h4>
-                <p className="text-[11px] text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-b813463e9e6b">Save up to 15% on long-term partnerships</p>
-              </div>
-              <button
-                onClick={() => setIsAnnual(!isAnnual)}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                  isAnnual ? 'bg-[var(--workspace-primary,#f4e8be)]' : 'bg-zinc-300 dark:bg-zinc-700'
-                }`}
-              >
-                <span
-                  className={`block w-4 h-4 rounded-full bg-zinc-950 dark:bg-white transition-transform ${
-                    isAnnual ? 'translate-x-7' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Packages list */}
-            <div className="p-4 overflow-y-auto space-y-4">
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-[var(--workspace-primary,#f4e8be)]/35 rounded-2xl p-4 space-y-3">
-                <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-d693ced64609">
-                  VIOLA WEDDING PACKAGE
-                </span>
-                <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300" data-ui-copy="copy-7532ffd81f49">
-                  A custom creative and production package shaped around each couple, celebration, and event brief.
-                </p>
-                {admin && <button
-                  onClick={() => {
-                    setActiveModal('contact');
-                    setContactMessage('I would like to discuss the Viola Wedding Package.');
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-extrabold text-xs transition-colors cursor-pointer"
-                 data-ui-copy="copy-72ea1ddc421e">
-                  Discuss a Wedding Package
-                </button>}
-              </div>
-
-              {/* Growth Package */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border border-zinc-200 dark:border-white/10 rounded-2xl p-4 space-y-3">
-                <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-500 dark:text-zinc-400 uppercase" data-ui-copy="copy-d14fb924b7e6">
-                  GROWTH PACKAGE
-                </span>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-2xl font-black text-zinc-950 dark:text-white font-display">
-                    ${isAnnual ? '4165' : '4900'}
-                  </span>
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-f4361de22077">/mo</span>
-                </div>
-                <div className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
-                  <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
-                    <span data-ui-copy="copy-64b42035d5e2">Brand Guidelines</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
-                    <span data-ui-copy="copy-86c779a99f4b">2 Videos / mo</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
-                    <span data-ui-copy="copy-923a59535b0c">Standard React Site</span>
-                  </div>
-                </div>
-                {admin && <button
-                  onClick={() => {
-                    setActiveModal('contact');
-                    setContactMessage('Inquiring about the Growth Package ($4900/mo).');
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/15 text-zinc-900 dark:text-white font-bold text-xs transition-colors cursor-pointer"
-                 data-ui-copy="copy-ba7da1be5d72">
-                  Initiate Pilot Account
-                </button>}
-              </div>
-
-              {/* Agency Pro (Best Value) */}
-              <div className="bg-zinc-50 dark:bg-[var(--ui-color-d374542c56,#1d1d1d)] border-2 border-[var(--workspace-primary,#f4e8be)] rounded-2xl p-4 space-y-3 relative shadow-md">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-amber-900 dark:text-[var(--workspace-primary,#f4e8be)] uppercase" data-ui-copy="copy-fd93dbdf4c90">
-                    AGENCY PRO
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 text-[9px] font-extrabold uppercase" data-ui-copy="copy-4e7bfb20bb81">
-                    BEST VALUE
-                  </span>
-                </div>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-2xl font-black text-zinc-950 dark:text-white font-display">
-                    ${isAnnual ? '7225' : '8500'}
-                  </span>
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400" data-ui-copy="copy-f4361de22077">/mo</span>
-                </div>
-                <div className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
-                  <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
-                    <span data-ui-copy="copy-c8b9973d010e">Complete Identity Overhaul</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
-                    <span data-ui-copy="copy-f70cc73f9b8c">5 Videos / mo</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check size={14} className="text-amber-700 dark:text-[var(--workspace-primary,#f4e8be)]" />
-                    <span data-ui-copy="copy-3901803b47e7">Premium Custom Portal</span>
-                  </div>
-                </div>
-                {admin && <button
-                  onClick={() => {
-                    setActiveModal('contact');
-                    setContactMessage('Inquiring about the Agency Pro Package ($8500/mo).');
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] text-zinc-950 font-extrabold text-xs transition-colors shadow-md cursor-pointer"
-                 data-ui-copy="copy-ba7da1be5d72">
-                  Initiate Pilot Account
-                </button>}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* MODAL 3: FEEDBACK */}
       {activeModal === 'feedback' && (
         <div onClick={event => { if (event.target === event.currentTarget && !feedbackFeed) setActiveModal(null); }} className={`calendar-tool-overlay feedback-page-overlay fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in ${feedbackFeed ? 'is-community' : 'is-compose'}`}>
