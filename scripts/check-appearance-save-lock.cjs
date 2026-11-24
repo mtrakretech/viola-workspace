@@ -2,7 +2,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),ts=require("../
 const source=fs.readFileSync("src/components/branding/SectionAppearanceEditor.tsx","utf8"),ast=ts.createSourceFile("editor.tsx",source,99,true,ts.ScriptKind.TSX);
 let forms=0;
 function visit(node){
- if(ts.isJsxElement(node)&&node.openingElement.tagName.getText(ast)==="form"){
+ if(ts.isJsxElement(node)&&["form","motion.form"].includes(node.openingElement.tagName.getText(ast))){
   forms++;assert.ok(node.openingElement.attributes.properties.some(a=>a.name?.getText(ast)==="aria-busy"&&a.initializer?.getText(ast)==="{busy}"));
   const fieldset=node.children.find(n=>ts.isJsxElement(n)&&n.openingElement.tagName.getText(ast)==="fieldset");assert.ok(fieldset,"Editable controls must lock while saving");
   assert.ok(fieldset.openingElement.attributes.properties.some(a=>a.name?.getText(ast)==="disabled"&&a.initializer?.getText(ast)==="{busy || !loaded}"));

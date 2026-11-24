@@ -38,6 +38,9 @@ class ProfileUpdateRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => strtolower(trim($this->input('email')))]);
+        }
         if (is_string($this->input('username'))) {
             $this->merge(['username' => strtolower(ltrim(trim($this->input('username')), '@'))]);
         }

@@ -7,7 +7,7 @@ assert(header.includes('header.hidden = false'));
 assert(header.includes('target.scrollHeight > target.clientHeight'));
 assert(header.includes("removeEventListener('scroll', scroll, true)"));
 assert(frame.includes('background-color: transparent !important'));
-assert(frame.includes('cleanup.current = () => doc.removeEventListener'));
+assert(/cleanup\.current = \(\) => \{\s*doc\.removeEventListener\('scroll', update, true\)/.test(frame));
 assert(frame.includes('> 24'));
 assert(fs.readFileSync('src/index.css','utf8').includes('.workspace-tool-header[hidden] {display:none !important;}'));
 console.log('tool-header-scroll: 8 checks passed');

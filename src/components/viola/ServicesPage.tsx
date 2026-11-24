@@ -12,7 +12,7 @@ const WeddingRing = createLucideIcon('WeddingRing', [
 const services = [
   { title: 'Brand Identity', icon: Fingerprint, items: ['Brand Identity Development', 'Logo Design & Visual Identity Systems', 'Brand Guidelines & Creative Direction'] },
   { title: 'Media Production', icon: Video, items: ['Content Production', 'Professional Videography & Photography', 'Video Production & Post-Production'] },
-  { title: 'Design And Visual', icon: Palette, items: ['Graphic Design & Marketing Visuals', 'Motion Graphics & Animation', '3D Design, CGI & Visual Effects (VFX)'] },
+  { title: 'Design & Visuals', icon: Palette, items: ['Graphic Design & Marketing Visuals', 'Motion Graphics & Animation', '3D Design, CGI & Visual Effects (VFX)'] },
   { title: 'IT Technology', icon: Code2, items: ['Website Design & Development', 'Mobile Application Development', 'UI/UX Design & Digital Product Interfaces'] },
   { title: 'Business Systems', icon: Store, items: ['POS & Cashier Systems', 'Digital Menu Systems For Restaurants & Cafes'] },
   { title: 'Social Marketing', icon: Megaphone, items: ['Social Media & Campaign Management', 'Digital Advertising & Ads Management', 'Account Promotion & Sponsoring'] },

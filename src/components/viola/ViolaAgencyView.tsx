@@ -384,7 +384,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     ...workspaceCards.map(card => ({ ...card, id: card.title })),
     ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis' && tool.id !== 'google-maps-review').map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
     { id: 'shortcut:portfolio', title: 'Portfolio', description: 'Explore Viola’s work and client brands', icon: LayoutGrid, comingSoon: true },
-    { id: 'shortcut:services', title: 'Viola Service', description: 'Services for your brand', icon: PanelsTopLeft, onClick: () => setActiveModal('services') },
+    { id: 'shortcut:services', title: 'Viola Services', description: 'Services for your brand', icon: PanelsTopLeft, onClick: () => setActiveModal('services') },
     { id: 'shortcut:packages', title: 'Viola Packages', description: 'Choose your package', icon: Crown, onClick: () => setActiveModal('packages') },
     { id: 'shortcut:jobs', title: 'Jobs', description: 'Career opportunities', icon: Briefcase, comingSoon: true },
     { id: 'shortcut:feedback', title: 'Feedback', description: 'Browse community feedback and share your own', icon: Star, onClick: () => { setFeedbackFeed(true); setFeedbackSent(false); setFeedbackError(''); setActiveModal('feedback'); void openFeedbackFeed(); } },

@@ -6,6 +6,10 @@ use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
+use App\Services\WorkspaceMail;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -30,17 +34,26 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $data = $request->validated();
+        $request->validate(['email_code' => ['nullable', 'string', 'regex:/^[0-9]{6}$/']]);
         $key = 'profile-email:'.$user->id;
-        return \Illuminate\Support\Facades\Cache::lock($key.':lock', 10)->block(3, function () use ($request, $user, $data, $key) {
-            if (isset($data['email']) && $data['email'] !== $user->email) {
-                $pending = \Illuminate\Support\Facades\Cache::get($key);
-                abort_unless($pending && $pending['email'] === $data['email'] && $pending['current'] === $user->email && $pending['attempts'] < 5, 422, 'Request a verification code for this email change.');
+        return Cache::lock($key.':lock', 10)->block(3, function () use ($request, $user, $data, $key) {
+            $user->refresh();
+            $emailChanged = isset($data['email']) && $data['email'] !== $user->email;
+            if ($emailChanged) {
+                $pending = Cache::get($key);
+                if (!$pending || $pending['email'] !== $data['email'] || $pending['current'] !== $user->email || $pending['attempts'] >= 5) {
+                    throw ValidationException::withMessages(['email_code' => 'Request a verification code for this email change.']);
+                }
                 $pending['attempts']++;
-                \Illuminate\Support\Facades\Cache::put($key, $pending, max(1, $pending['expires'] - time()));
-                abort_unless($pending['expires'] > time() && \Illuminate\Support\Facades\Hash::check((string) $request->input('email_code'), $pending['hash']), 422, 'Invalid or expired verification code.');
-                \Illuminate\Support\Facades\Cache::forget($key);
+                Cache::put($key, $pending, max(1, $pending['expires'] - time()));
+                if ($pending['expires'] <= time() || !Hash::check((string) $request->input('email_code'), $pending['hash'])) {
+                    throw ValidationException::withMessages(['email_code' => 'Invalid or expired verification code.']);
+                }
             }
-            $user->forceFill($data)->save();
+            $user->forceFill($data);
+            if ($emailChanged) $user->email_verified_at = null;
+            $user->save();
+            if ($emailChanged) Cache::forget($key);
             return $request->expectsJson() ? response()->json(['ok' => true]) : Redirect::route('profile.edit');
         });
     }
@@ -48,12 +61,19 @@ class ProfileController extends Controller
     public function emailCode(Request $request)
     {
         $user = $request->user();
+        if (is_string($request->input('email'))) $request->merge(['email' => strtolower(trim($request->input('email')))]);
         $data = $request->validate(['email' => ['required', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users')->ignore($user->id)]]);
         $key = 'profile-email:'.$user->id;
-        return \Illuminate\Support\Facades\Cache::lock($key.':lock', 10)->block(3, function () use ($user, $data, $key) {
+        return Cache::lock($key.':lock', 30)->block(3, function () use ($user, $data, $key) {
+            $user->refresh();
             $code = (string) random_int(100000, 999999);
-            \App\Services\WorkspaceMail::send($user->email, 'Confirm your Viola email change', 'Your code is '.$code.'. Use it to change your Viola email to '.$data['email'].'. It expires in 10 minutes.');
-            \Illuminate\Support\Facades\Cache::put($key, ['email' => $data['email'], 'current' => $user->email, 'hash' => \Illuminate\Support\Facades\Hash::make($code), 'attempts' => 0, 'expires' => time() + 600], 600);
+            try {
+                WorkspaceMail::send($user->email, 'Confirm your Viola email change', 'Your code is '.$code.'. Use it to change your Viola email to '.$data['email'].'. It expires in 10 minutes.');
+            } catch (\Throwable $error) {
+                report($error);
+                return response()->json(['message' => 'The verification email could not be sent. Please try again later.'], 503);
+            }
+            Cache::put($key, ['email' => $data['email'], 'current' => $user->email, 'hash' => Hash::make($code), 'attempts' => 0, 'expires' => time() + 600], 600);
             return response()->json(['ok' => true]);
         });
 

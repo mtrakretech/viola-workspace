@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -61,12 +63,14 @@ class ProfileTest extends TestCase
     public function test_profile_information_can_be_updated(): void
     {
         $user = User::factory()->create();
+        Cache::put('profile-email:'.$user->id, ['email' => 'test@example.com', 'current' => $user->email, 'hash' => Hash::make('123456'), 'attempts' => 0, 'expires' => time() + 600], 600);
 
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'email_code' => '123456',
             ]);
 
         $response
@@ -77,7 +81,51 @@ class ProfileTest extends TestCase
 
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
-        $this->assertNotNull($user->email_verified_at);
+        $this->assertNull($user->email_verified_at);
+        $this->assertNull(Cache::get('profile-email:'.$user->id));
+    }
+
+    public function test_email_is_normalized_before_profile_validation(): void
+    {
+        $user = User::factory()->create(['email' => 'same@example.com']);
+        $this->actingAs($user)->postJson('/workspace/profile', ['name' => $user->name, 'email' => ' SAME@EXAMPLE.COM '])->assertOk();
+        $this->assertSame('same@example.com', $user->fresh()->email);
+    }
+
+    public function test_failed_code_delivery_does_not_create_a_challenge(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->postJson('/workspace/profile/email-code', ['email' => 'new@example.com'])
+            ->assertStatus(503)->assertJsonPath('message', 'The verification email could not be sent. Please try again later.');
+        $this->assertNull(Cache::get('profile-email:'.$user->id));
+    }
+
+    public function test_email_change_requires_a_code_and_keeps_the_original_email(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->postJson('/workspace/profile', ['name' => $user->name, 'email' => 'changed@example.com'])->assertStatus(422);
+        $this->assertSame($user->email, $user->fresh()->email);
+    }
+
+    public function test_email_code_is_bound_to_the_destination_and_has_an_attempt_limit(): void
+    {
+        $user = User::factory()->create();
+        $key = 'profile-email:'.$user->id;
+        Cache::put($key, ['email' => 'changed@example.com', 'current' => $user->email, 'hash' => Hash::make('123456'), 'attempts' => 0, 'expires' => time() + 600], 600);
+        $this->actingAs($user)->postJson('/workspace/profile', ['name' => $user->name, 'email' => 'other@example.com', 'email_code' => '123456'])->assertStatus(422);
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson('/workspace/profile', ['name' => $user->name, 'email' => 'changed@example.com', 'email_code' => '999999'])->assertStatus(422);
+        }
+        $this->postJson('/workspace/profile', ['name' => $user->name, 'email' => 'changed@example.com', 'email_code' => '123456'])->assertStatus(422);
+        $this->assertSame($user->email, $user->fresh()->email);
+    }
+
+    public function test_expired_email_codes_are_rejected(): void
+    {
+        $user = User::factory()->create();
+        Cache::put('profile-email:'.$user->id, ['email' => 'changed@example.com', 'current' => $user->email, 'hash' => Hash::make('123456'), 'attempts' => 0, 'expires' => time() - 1], 600);
+        $this->actingAs($user)->postJson('/workspace/profile', ['name' => $user->name, 'email' => 'changed@example.com', 'email_code' => '123456'])->assertStatus(422);
+        $this->assertSame($user->email, $user->fresh()->email);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void

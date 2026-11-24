@@ -2,7 +2,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Icon from '@/Components/Icon';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { PageProps } from '@/types';
-import { FormEventHandler, useRef } from 'react';
+import { FormEventHandler, useEffect, useRef, useState } from 'react';
+import axios from 'axios';
 
 export default function Edit({ status }: PageProps<{ status?: string }>) {
     const { auth } = usePage<PageProps>().props;
@@ -23,6 +24,13 @@ function UpdateAvatarForm() {
     const user = usePage<PageProps>().props.auth.user;
     const input = useRef<HTMLInputElement>(null);
     const { data, setData, post, errors, processing, recentlySuccessful } = useForm<{ avatar: File | null }>({ avatar: null });
+    const [preview, setPreview] = useState('');
+    useEffect(() => {
+        if (!data.avatar) { setPreview(''); return; }
+        const url = URL.createObjectURL(data.avatar);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [data.avatar]);
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
@@ -45,7 +53,7 @@ function UpdateAvatarForm() {
             <form onSubmit={submit}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '18px' }}>
                     <div className="sidebar-user-avatar profile-avatar-preview">
-                        {data.avatar ? <img src={URL.createObjectURL(data.avatar)} alt="Selected profile picture" /> : user.avatar_url ? <img src={user.avatar_url} alt={`${user.name} profile`} /> : user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
+                        {preview ? <img src={preview} alt="Selected profile picture" /> : user.avatar_url ? <img src={user.avatar_url} alt={`${user.name} profile`} /> : user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
                     </div>
                     <div>
                         <label className="form-label" htmlFor="avatar" data-ui-copy="copy-a4d513ed5c64">Choose a profile picture</label>
@@ -67,7 +75,22 @@ function UpdateProfileInformation({ status }: { status?: string }) {
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: user.name,
         email: user.email,
+        email_code: '',
     });
+    const [sendingCode, setSendingCode] = useState(false);
+    const [codeSent, setCodeSent] = useState(false);
+    const [codeError, setCodeError] = useState('');
+    const emailChanged = data.email.trim().toLowerCase() !== user.email.toLowerCase();
+    const sendEmailCode = async () => {
+        setSendingCode(true);
+        setCodeError('');
+        try {
+            await axios.post('/clients-calendar/workspace/profile/email-code', { email: data.email });
+            setCodeSent(true);
+        } catch (error) {
+            setCodeError(axios.isAxiosError(error) ? error.response?.data?.message || 'Unable to send the verification code.' : 'Unable to send the verification code.');
+        } finally { setSendingCode(false); }
+    };
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -90,9 +113,16 @@ function UpdateProfileInformation({ status }: { status?: string }) {
                 <div className="form-group">
                     <label className="form-label" htmlFor="email" data-ui-copy="copy-2bf6f4b35310">Email</label>
                     <input id="email" type="email" className="form-input" value={data.email}
-                        onChange={(e) => setData('email', e.target.value)} required />
+                        onChange={(e) => { setData('email', e.target.value); setData('email_code', ''); setCodeSent(false); }} required />
                     {errors.email && <div className="form-error">{errors.email}</div>}
                 </div>
+                {emailChanged && <div className="form-group">
+                    <p className="form-label">Verify this change with a code sent to your current email address.</p>
+                    <button type="button" className="btn btn-secondary" onClick={sendEmailCode} disabled={sendingCode || processing}>{sendingCode ? 'Sending…' : codeSent ? 'Resend code' : 'Send verification code'}</button>
+                    {codeSent && <><label className="form-label" htmlFor="email-code">Verification code</label><input id="email-code" className="form-input" value={data.email_code} onChange={event => setData('email_code', event.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6}/></>}
+                    {errors.email_code && <div className="form-error">{errors.email_code}</div>}
+                    {codeError && <p role="alert" className="form-error">{codeError}</p>}
+                </div>}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <button type="submit" className="btn btn-primary" disabled={processing}>
                         {processing ? <span data-ui-copy="copy-804c0d5fce5f">{"Saving..."}</span> : <span data-ui-copy="copy-65a28b358e24">{"Save"}</span>}

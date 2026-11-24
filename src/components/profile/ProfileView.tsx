@@ -134,6 +134,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleStartEdit = () => {
     setFocusEmail(false);
+    setEmailCode('');
+    setEmailCodeSent(false);
     setEditForm({ ...profile });
     setUsernameAvailability('idle');
     setProfileError('');
@@ -335,7 +337,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {!activeSubScreen && <span data-ui-copy="copy-0506e7f4a8eb">{"Profile & Settings"}</span>}
             </h1>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              {activeSubScreen === 'security' && <span data-ui-copy="copy-825677c39afd">{"Manage passwords, active sessions & node encryption"}</span>}
+              {activeSubScreen === 'security' && <span data-ui-copy="copy-825677c39afd">{"Manage your password and email security"}</span>}
               {activeSubScreen === 'change-password' && <span data-ui-copy="copy-5e782f20337a">{"Update your account access credentials"}</span>}
               {!activeSubScreen && <span data-ui-copy="copy-8b505a901691">{"Manage your account and preferences"}</span>}
             </p>
@@ -366,7 +368,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)] shadow-xl shadow-black/10" /> : <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-zinc-800 text-white grid place-items-center text-2xl font-bold border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]">{profile.displayName.slice(0, 1).toUpperCase()}</div>}
                   {/* Pen button that opens Personal Information edit modal */}
                   <button
-                    disabled={!canEditAccount}
+                    disabled={!canEditAccount || isSaving}
                     onClick={handleStartEdit}
                     title="Edit Personal Information"
                     className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-lg transition-all border-2 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]"
@@ -440,7 +442,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
                 <button
                   onClick={() => setActiveSubScreen('change-password')}
-                  disabled={!canEditAccount}
+                  disabled={!canEditAccount || isSaving}
                   className="px-3.5 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm"
                 >
                   <Lock size={13} />
@@ -452,7 +454,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div><h3 className="text-xs font-bold">Account Email</h3><p className="text-[11px] text-zinc-500">{profile.email}</p><p className="mt-1 text-[11px] text-zinc-500">Changes require a code sent to your current email.</p></div>
-                <button type="button" disabled={!canEditAccount} onClick={() => { handleStartEdit(); setFocusEmail(true); }} className="px-3.5 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold disabled:opacity-50">Change Email</button>
+                <button type="button" disabled={!canEditAccount || isSaving} onClick={() => { handleStartEdit(); setFocusEmail(true); }} className="px-3.5 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold disabled:opacity-50">Change Email</button>
               </div>
             </div>
 
@@ -694,7 +696,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <input
                   type="text"
                   required
-                  disabled={!canEditAccount}
+                  disabled={!canEditAccount || isSaving}
                   value={editForm.displayName}
                   onChange={(e) => setEditForm({ ...editForm, displayName: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary)]/30 focus:border-[var(--workspace-primary)] transition-all"
@@ -744,7 +746,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <input
                     type="email"
                     required
-                    disabled={!canEditAccount}
+                    disabled={!canEditAccount || isSaving}
                     ref={emailInput}
                     value={editForm.email}
                     onChange={(e) => { setEditForm({ ...editForm, email: e.target.value }); setEmailCodeSent(false); setEmailCode(''); }}
