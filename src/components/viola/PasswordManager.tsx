@@ -42,7 +42,7 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
     <div className="vault-shell">
       <header className="vault-header">
         <button type="button" className="vault-back" data-workspace-back aria-label={draft ? 'Back to accounts' : 'Back to workspace'} disabled={busy} onClick={draft ? backToAccounts : onClose}><ArrowLeft size={18} /></button>
-        <div><h2 id="password-manager-title">Password Manager</h2><p>{draft ? 'Saved account' : 'Your saved accounts'}</p></div>
+        <div><h2 id="password-manager-title" data-ui-copy="copy-ebefa33a56ed">Password Manager</h2><p>{draft ? 'Saved account' : 'Your saved accounts'}</p></div>
         {!draft && <button type="button" className="vault-primary" onClick={() => { setError(''); setDraft(empty()); setEditing(true); }}><Plus size={17} /> Add account</button>}
       </header>
       {error && <p role="alert" className="vault-error">{error}</p>}
@@ -55,10 +55,10 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
         </div>
         <details className="vault-recovery"><summary><ShieldCheck size={16} /> Recovery and two factor details</summary><div className="vault-fields">{field('codes', 'Recovery codes')}{field('twoFactor', '2FA information')}</div></details>
         {editing ? <div className="vault-actions">
-          <button type="button" disabled={busy} className="vault-secondary" onClick={() => { if (draft.id) { setDraft(items.find(item => item.id === draft.id) || null); setEditing(false); setShowPassword(false); } else backToAccounts(); }}>Cancel</button>
+          <button type="button" disabled={busy} className="vault-secondary" onClick={() => { if (draft.id) { setDraft(items.find(item => item.id === draft.id) || null); setEditing(false); setShowPassword(false); } else backToAccounts(); }} data-ui-copy="copy-851048de18a7">Cancel</button>
           <button type="submit" disabled={busy} className="vault-primary">{busy ? 'Saving…' : 'Save account'}</button>
         </div> : null}
-      </form> : loading ? <p role="status" className="vault-empty">Loading accounts…</p> : !items.length ? <div className="vault-empty"><KeyRound size={22} /><p>No saved accounts yet.</p></div> : <div className="vault-list">
+      </form> : loading ? <p role="status" className="vault-empty" data-ui-copy="copy-1735d30910d7">Loading accounts…</p> : !items.length ? <div className="vault-empty"><KeyRound size={22} /><p data-ui-copy="copy-929616687c13">No saved accounts yet.</p></div> : <div className="vault-list">
         {items.map(item => <button type="button" key={item.id} className="vault-account" onClick={() => { setError(''); setDraft(item); setEditing(false); setShowPassword(false); }}>
           <span className="vault-avatar">{item.name.charAt(0).toUpperCase()}</span><span className="vault-account-copy"><strong>{item.name}</strong>{item.email && <small>{item.email}</small>}</span><ChevronRight size={16} />
         </button>)}

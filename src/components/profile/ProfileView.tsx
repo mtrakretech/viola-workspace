@@ -390,9 +390,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <section aria-labelledby="profile-account-title" className="space-y-3">
               <h3 id="profile-account-title" className="profile-group-title">Account preferences</h3>
               <div className="profile-card-grid">
-                <div className="profile-action profile-action-card profile-action-static"><span className="profile-action-icon"><Globe size={18} /></span><span className="profile-action-copy"><strong>Language</strong><small>English</small></span></div>
+                <div className="profile-action profile-action-card profile-action-static"><span className="profile-action-icon"><Globe size={18} /></span><span className="profile-action-copy"><strong data-ui-copy="copy-6659c6b734f0">Language</strong><small>English</small></span></div>
                 <ProfileAction icon={Lock} title="Security" description="Account password" onClick={() => setActiveSubScreen('security')} />
-                <details className="profile-disclosure notification-preferences"><summary className="profile-action profile-action-card"><span className="profile-action-icon profile-action-icon--notifications"><Bell size={18} /></span><span className="profile-action-copy"><strong>Notifications</strong><small>{deviceAlerts.enabled ? 'Enabled on this device' : 'Device alerts & permissions'}</small></span><ChevronDown size={16} className="profile-disclosure-chevron" aria-hidden="true" /></summary><div className="notification-preferences-content"><DeviceAlerts device={deviceAlerts} compact /></div></details>
+                <details className="profile-disclosure notification-preferences"><summary className="profile-action profile-action-card"><span className="profile-action-icon profile-action-icon--notifications"><Bell size={18} /></span><span className="profile-action-copy"><strong data-ui-copy="copy-410d87c24823">Notifications</strong><small>{deviceAlerts.enabled ? 'Enabled on this device' : 'Device alerts & permissions'}</small></span><ChevronDown size={16} className="profile-disclosure-chevron" aria-hidden="true" /></summary><div className="notification-preferences-content"><DeviceAlerts device={deviceAlerts} compact /></div></details>
 
               </div>
             </section>
@@ -406,7 +406,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </section>}
             {account?.accountType === 'super-admin' && <section aria-labelledby="profile-admin-title" className="space-y-3">
-              <h3 id="profile-admin-title" className="profile-group-title">Workspace administration</h3>
+              <h3 id="profile-admin-title" className="profile-group-title" data-ui-copy="copy-2abc1790b0bc">Workspace administration</h3>
               <div className="profile-card-grid">
                 <ProfileAction icon={UsersRound} title="Users" description="Manage workspace accounts" onClick={() => onOpenWorkspaceAdmin('users')} />
                 <ProfileAction icon={Shield} title="Roles" description="Manage roles and permissions" onClick={() => onOpenWorkspaceAdmin('roles')} />

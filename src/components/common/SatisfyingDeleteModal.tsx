@@ -95,7 +95,7 @@ export const SatisfyingDeleteModal: React.FC<SatisfyingDeleteModalProps> = ({
 
             {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
             <div className="workspace-delete-actions grid grid-cols-2 gap-3 pt-4">
-              <button type="button" ref={closeButton} disabled={deleting} onClick={onClose} className="min-h-11 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200">Cancel</button>
+              <button type="button" ref={closeButton} disabled={deleting} onClick={onClose} className="min-h-11 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200" data-ui-copy="copy-db4ba2573c89">Cancel</button>
               <SatisfyingDeleteButton label={confirmLabel} onBusyChange={setDeleting} onDelete={async () => {
                 setError('');
                 try { await onConfirmDelete(); if (active.current) onClose(); }

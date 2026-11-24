@@ -29,7 +29,7 @@ export default function ProductionTeamReport() {
 
 
         <section className="production-report-section"><h2 data-ui-copy="copy-4b18f1ff0bff">Client progress</h2>
-            <div className="table-container management-table-desktop"><table><thead><tr><th>Client</th><th>Package</th><th>Editing</th><th>Posted</th></tr></thead><tbody>
+            <div className="table-container management-table-desktop"><table><thead><tr><th data-ui-copy="copy-c6f6f75907dc">Client</th><th>Package</th><th data-ui-copy="copy-5c8dc94d9d08">Editing</th><th>Posted</th></tr></thead><tbody>
                 {plannedClients.map(client => <tr key={client.id}><td><Link className="production-report-client-link" href={'/clients-calendar/production-team/' + client.id + '?month=' + filters.month}>{client.logo_url && <img src={client.logo_url} alt="" />}{client.name}</Link></td><td>{client.planned}</td><td>{client.editing}</td><td>{client.posted}</td></tr>)}
             </tbody></table></div>
             <div className="management-mobile-list">{plannedClients.map(client => <article key={client.id} className="card production-report-client"><Link className="production-report-client-link" href={'/clients-calendar/production-team/' + client.id + '?month=' + filters.month}>{client.logo_url && <img src={client.logo_url} alt="" />}<h3>{client.name}</h3></Link><div><span>Package: {client.planned}</span><span>Editing: {client.editing} · Posted: {client.posted}</span></div></article>)}</div>

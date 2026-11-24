@@ -28,12 +28,14 @@ Hostinger overwrite flow before inspecting the existing runtime over SSH.
 
 - SSH agent has no loaded identity. Server inspection, fresh backups, release
   installation, migrations, worker restart, and post-deployment tests pending.
-- Interface-copy catalog contains 518 missing source targets, including old
-  removed UI. Do not delete entries or silently discard saved overrides.
-  Monthly runtime-copy check also fails on removed runtime labels.
-- Task-mode fallback colors now match the existing gray design in the color
-  catalog. Its source-check script still assumes alpha composition and old
-  chart labels that changed in prior work; inspect remaining assertions.
+- Appearance follow-up restored 22 existing text hooks. Validation covers
+  2,988 active targets. The 496 unmatched legacy keys remain preserved, not
+  deleted. Legacy entries without saved values are hidden from the editor;
+  retained saved values remain editable.
+- All 19 CommonJS source-check scripts now pass, including monthly runtime
+  copy and task-mode checks updated for the current controls and five charts.
+  The additional regression check verifies legacy entries stay editable when
+  a saved override exists.
 - Full authenticated production role matrix, real email delivery, AI streaming,
   uploads, and device/network performance testing remain unverified.
 - Web/Logo large-chunk build warnings remain. No universal instant-load or

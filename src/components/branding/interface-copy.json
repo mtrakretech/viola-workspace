@@ -1,47 +1,58 @@
 {
   "copy-6521c59ba217": {
     "text": "Bio Link",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-3f877764a1e5": {
     "text": "Workspace super administrator access",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-dfe55b84a6b8": {
     "text": "Monthly Report",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-869b471873ca": {
     "text": "Shared workspace for signed-in users",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-777936f6fb62": {
     "text": "Branding Presentation",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-c0628c0301ea": {
     "text": "Review Google Maps",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-bcb75a363681": {
     "text": "Social Media Brief",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-685529a91113": {
     "text": "Manage client briefs and invitation links",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-421fb661f819": {
     "text": "Logo Branding Brief",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-2747bb1cb3b6": {
     "text": "Manage client briefs and questionnaire links",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-8dfc1b848ab2": {
     "text": "←",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-cdf99a5e6ed7": {
     "text": "Close Calendar",
@@ -61,23 +72,28 @@
   },
   "copy-e826ee099836": {
     "text": "Chat settings",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-e771b1e37111": {
     "text": "Choose a model and client for this conversation.",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-bbcdf271217a": {
     "text": "Client context",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-2e9f20182919": {
     "text": "Client name",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-326d9b6c3786": {
     "text": "Cancel",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-a96e63c9f66b": {
     "text": "Developer access",
@@ -157,15 +173,18 @@
   },
   "copy-13df05b05bf7": {
     "text": "Sign out",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-645f9bf5a8bc": {
     "text": "Viola AI",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-c2e8008f7d37": {
     "text": "Creative intelligence",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-7a9ee3f305fb": {
     "text": "Recent conversations",
@@ -173,15 +192,18 @@
   },
   "copy-fb29c7276ef4": {
     "text": "Your workspace",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-36dc82a8f688": {
     "text": "AI administration includes Models, visibility, users, usage and settings. Your AI account does not have SUPER_ADMIN access. Ask an existing AI super admin to grant access in Users & access.",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-8c2d862b5190": {
     "text": "What can I help you with?",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-0d5a4c750c56": {
     "text": "Stop",
@@ -205,7 +227,8 @@
   },
   "copy-9b3437ec9383": {
     "text": "Select a memory file to view and edit it.",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-17d67278226a": {
     "text": "A focused space for visual concepts, brand direction, and campaign ideas.",
@@ -293,23 +316,28 @@
   },
   "copy-407cc67b1327": {
     "text": "API Base URL",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-00d10364e57a": {
     "text": "OpenAI-compatible gateway endpoint for inference models.",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-1123dfd9fce0": {
     "text": "Maximum file size in MB",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-81970a48c7c5": {
     "text": "Default 40 MB. JPEG, PNG, WebP, GIF, PDF. Local OCR converts files to text before any model request.",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-aacd2c5ad200": {
     "text": "Workspace Display Name",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-9ecd74b20a76": {
     "text": "Users & access",
@@ -353,11 +381,13 @@
   },
   "copy-9c7ac856231d": {
     "text": "Sign in to Viola Workspace",
-    "file": "src/components/calendar/WorkspaceAuth.tsx"
+    "file": "src/components/calendar/WorkspaceAuth.tsx",
+    "retired": true
   },
   "copy-513adb2c995a": {
     "text": "Use your existing Calendar account. Matching AI accounts connect automatically.",
-    "file": "src/components/calendar/WorkspaceAuth.tsx"
+    "file": "src/components/calendar/WorkspaceAuth.tsx",
+    "retired": true
   },
   "copy-db4ba2573c89": {
     "text": "Cancel",
@@ -473,19 +503,23 @@
   },
   "copy-e060d8bee774": {
     "text": "Agency Notices",
-    "file": "src/components/overlays/NotificationCenterModal.tsx"
+    "file": "src/components/overlays/NotificationCenterModal.tsx",
+    "retired": true
   },
   "copy-a67e58c59313": {
     "text": "Mark all",
-    "file": "src/components/overlays/NotificationCenterModal.tsx"
+    "file": "src/components/overlays/NotificationCenterModal.tsx",
+    "retired": true
   },
   "copy-242973982f3d": {
     "text": "Viola Social Network",
-    "file": "src/components/overlays/ViolaSocialModal.tsx"
+    "file": "src/components/overlays/ViolaSocialModal.tsx",
+    "retired": true
   },
   "copy-7c8bcbccc8d4": {
     "text": "Verified official channels",
-    "file": "src/components/overlays/ViolaSocialModal.tsx"
+    "file": "src/components/overlays/ViolaSocialModal.tsx",
+    "retired": true
   },
   "copy-e63c09b527e4": {
     "text": "Viola Studios",
@@ -541,19 +575,23 @@
   },
   "copy-97f46b63ed8b": {
     "text": "Cancel",
-    "file": "src/components/profile/BannerCrop.tsx"
+    "file": "src/components/profile/BannerCrop.tsx",
+    "retired": true
   },
   "copy-b1a58bd5850c": {
     "text": "Apply crop",
-    "file": "src/components/profile/BannerCrop.tsx"
+    "file": "src/components/profile/BannerCrop.tsx",
+    "retired": true
   },
   "copy-52323b05d0e3": {
     "text": "AI administration & models",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-cec1d66a59e1": {
     "text": "Models, visibility, user grants, memory, clients, usage and provider settings. Requires AI super-admin access.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-2abc1790b0bc": {
     "text": "Workspace administration",
@@ -561,27 +599,33 @@
   },
   "copy-973d30742dc6": {
     "text": "Branding Presentation access",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d054b4891c2c": {
     "text": "Workspace super admins; clients use presentation links",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0209ebfdd72a": {
     "text": "Monthly Report access",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-b5ba5f0aa344": {
     "text": "Shared reporting workspace for signed-in users",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-688044b2c14f": {
     "text": "Social Media Brief access",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-59746dc5d2ac": {
     "text": "Manage users and roles for client briefs",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-6659c6b734f0": {
     "text": "Language",
@@ -589,7 +633,8 @@
   },
   "copy-b5ebf341cc21": {
     "text": "Studio interface localization",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-410d87c24823": {
     "text": "Notifications",
@@ -597,103 +642,128 @@
   },
   "copy-a2b004317748": {
     "text": "Calendar deadlines & agency dispatches",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-ac711d92f2f5": {
     "text": "Security",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-3bd1435fd4e3": {
     "text": "Password, active sessions & TLS status",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-fda39951d1c2": {
     "text": "Privacy",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-6188f6b1ca03": {
     "text": "Online status, read receipts & visibility",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-4e2dbb09f2fa": {
     "text": "Role & Permissions",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-89c78b93bfb1": {
     "text": "Staff owner authorization matrix",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d6a9042e78d1": {
     "text": "People & Access Desk",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-712a3eaa81bc": {
     "text": "Manage user roles, overrides & group memberships",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-3b5fdfece8df": {
     "text": "Password Manager",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-4b29f9c2da06": {
     "text": "Open saved vault references for studio accounts",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-fce02e0ce3d5": {
     "text": "Scheduled Deliveries",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0f73f77a909b": {
     "text": "Pending automated delivery queue",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-9210cec39cd8": {
     "text": "Daily Routine & Calendar",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-1824382c7270": {
     "text": "Scheduled studio agenda, deadlines & milestones",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-a1c6c6fa422a": {
     "text": "Cache & Offline Storage",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-9fcb6b0f1989": {
     "text": "Downloaded media, local SQLite cache",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-bad60032f41b": {
     "text": "Viola Onboarding Experience",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-c39fbeaadbc8": {
     "text": "Replay the 5-step guided setup & domain selection",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-48b893725beb": {
     "text": "Theme Preference",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-7ed71df34ad0": {
     "text": "Choose your interface theme. System default automatically adapts with your OS setting.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-41de922bbee4": {
     "text": "Interface Language",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d668c7f81326": {
     "text": "Select your primary language for studio menus, client briefs, and typography displays.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-b5c17b7d6479": {
     "text": "Notification Delivery Settings",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-ff93eff83470": {
     "text": "Control push notifications and alert sounds across your active devices.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d82258233c0d": {
     "text": "Account Password",
@@ -705,15 +775,18 @@
   },
   "copy-504bae7e745c": {
     "text": "Zero-Knowledge Node Security",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-cff6b154a4d8": {
     "text": "Sessions use cryptographically signed ephemeral tokens. Agency data and client briefs travel over TLS 1.3 with AES-256-GCM symmetric ciphers.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-640d8f714aad": {
     "text": "Active Sessions",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-f7927bab0dfd": {
     "text": "Change Password",
@@ -741,83 +814,103 @@
   },
   "copy-96b1ec16087d": {
     "text": "Privacy Settings",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-2ae5d3a1ec8f": {
     "text": "Control how your activity and profile information appear to other Viola users across the studio.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-493657fe69e2": {
     "text": "Online Status",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-cd0be4ae218c": {
     "text": "Show green active dot when you are actively inside Viola",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-a8f016d461f4": {
     "text": "Give a role the “Manage Social Media Briefs” permission, then assign that role to the appropriate workspace users.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-a34d3e4f4e79": {
     "text": "Manage users",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-5be16de9a4e4": {
     "text": "Manage roles",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-da4293990d1e": {
     "text": "Staff Owner Matrix",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-bef70657e925": {
     "text": "Full Studio Administrative Rights",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d1d72f5e308d": {
     "text": "Cache & Local Storage",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-9a4b2bbbb495": {
     "text": "Manage locally cached media files and cloud UDrive buffers.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d3a5e0349af3": {
     "text": "Satisfying Delete Animation",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0c24f7dda355": {
     "text": "Matches the video animation: lid tilts, text gets sucked in, morphs to circle with tracing ring &amp; checkmark pop.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-fc749c9eab6e": {
     "text": "Satisfying Asset Download Animation",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-a02a8895c6d2": {
     "text": "Matches the video reference: Dark capsule with blue knob, expanding liquid progress bar with live percentage, arrow rider, and green checkmark &quot;Done&quot; finish.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0696cc318412": {
     "text": "Scheduled Automated Queue",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-73f8fe06bc2e": {
     "text": "Client deliverables queued for automatic dispatch.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-9d2b9611887a": {
     "text": "Smart City billboard lighting & print approval checklist",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d8941767a935": {
     "text": "Delivery: Smart City client workspace",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-8177ea42bea5": {
     "text": "Owner control plane: team members, assigned clients & feature permissions.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-09377cd08b41": {
     "text": "Edit profile",
@@ -865,11 +958,13 @@
   },
   "copy-e0748ac05e56": {
     "text": "Phone Number",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-f5748b78f5ca": {
     "text": "Profile details sync to your account. Background stays on this device.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-76306aeccb73": {
     "text": "Your account type can update its photo; contact an administrator to change your name or email.",
@@ -1261,7 +1356,8 @@
   },
   "copy-91e7772b56c4": {
     "text": "←",
-    "file": "src/components/viola/PasswordManager.tsx"
+    "file": "src/components/viola/PasswordManager.tsx",
+    "retired": true
   },
   "copy-ebefa33a56ed": {
     "text": "Password Manager",
@@ -1269,15 +1365,18 @@
   },
   "copy-420c16f24376": {
     "text": "Your saved accounts, available when you sign in.",
-    "file": "src/components/viola/PasswordManager.tsx"
+    "file": "src/components/viola/PasswordManager.tsx",
+    "retired": true
   },
   "copy-f852e94b903a": {
     "text": "Edit",
-    "file": "src/components/viola/PasswordManager.tsx"
+    "file": "src/components/viola/PasswordManager.tsx",
+    "retired": true
   },
   "copy-feb8d687e0a7": {
     "text": "Save",
-    "file": "src/components/viola/PasswordManager.tsx"
+    "file": "src/components/viola/PasswordManager.tsx",
+    "retired": true
   },
   "copy-851048de18a7": {
     "text": "Cancel",
@@ -1285,11 +1384,13 @@
   },
   "copy-fecc726b55f9": {
     "text": "Delete",
-    "file": "src/components/viola/PasswordManager.tsx"
+    "file": "src/components/viola/PasswordManager.tsx",
+    "retired": true
   },
   "copy-a2c26871a7e7": {
     "text": "Add account",
-    "file": "src/components/viola/PasswordManager.tsx"
+    "file": "src/components/viola/PasswordManager.tsx",
+    "retired": true
   },
   "copy-1735d30910d7": {
     "text": "Loading accounts…",
@@ -1301,11 +1402,13 @@
   },
   "copy-f606742f863e": {
     "text": "Workspace",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-c056f89f0a61": {
     "text": "Loading workspace tools…",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-80f40a57454f": {
     "text": "Draft ready",
@@ -1325,59 +1428,73 @@
   },
   "copy-54ba1755170a": {
     "text": "Services",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-a9a6629e9ea9": {
     "text": "Brand Identity",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-0864c4e8439b": {
     "text": "Crafting bespoke luxury logos, typography systems, vector guidelines, and digital brand manuals.",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-85b4603e78d5": {
     "text": "Video Production",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-f447dac623be": {
     "text": "Premium commercial shoots, motion graphics, high-fidelity editing, sound engineering, and grading.",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-d86258d3c49b": {
     "text": "Website Re-Design",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-9333e46f81e9": {
     "text": "Breathtaking responsive Webflow & React web interfaces engineered with motion physics.",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-15b15bda6041": {
     "text": "Packages",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-bc9853273d9d": {
     "text": "Annual Billing Saver",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-b813463e9e6b": {
     "text": "Save up to 15% on long-term partnerships",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-7532ffd81f49": {
     "text": "A custom creative and production package shaped around each couple, celebration, and event brief.",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-72ea1ddc421e": {
     "text": "Discuss a Wedding Package",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-ba7da1be5d72": {
     "text": "Initiate Pilot Account",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-068c9b670029": {
     "text": "Feedback",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-9d4402cf38bb": {
     "text": "Your continuous feedback fuels our pursuit of perfection. How would you rate your agency interface today?",
@@ -1389,47 +1506,58 @@
   },
   "copy-c51dc702dee3": {
     "text": "Jobs",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-26682e0a067e": {
     "text": "We are always scanning the horizon for extraordinary minds to shape the future of visual engineering.",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-262ae061f41d": {
     "text": "Senior Motion Designer",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-66821e4670b7": {
     "text": "Full-time / Remote",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-f962c70dd29c": {
     "text": "Creative UI/UX Designer",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-cb9dfad223ab": {
     "text": "Full-time / Hybrid",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-e9f8f868762b": {
     "text": "Team",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-4e423e5f5b04": {
     "text": "Shahad",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-d2d060a71f78": {
     "text": "Architect of Viola Studio. Directing high-stakes agency partnerships and visual identity standards.",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-1ac6f30a0dd8": {
     "text": "Bejar",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-4dbcbe18f03a": {
     "text": "Bespoke cinematic specialist, translating blueprints into pixel-perfect audio/video feeds.",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-75c3c6395bc9": {
     "text": "Contact",
@@ -1545,15 +1673,18 @@
   },
   "copy-efd9b011c8ca": {
     "text": "CALENDAR / PLANNING",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx",
+    "retired": true
   },
   "copy-e0ad4cff77de": {
     "text": "Add tasks",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx",
+    "retired": true
   },
   "copy-8b703b53dbc4": {
     "text": "Plan work for your team.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx",
+    "retired": true
   },
   "copy-4263c696e279": {
     "text": "Assignment",
@@ -1633,15 +1764,18 @@
   },
   "copy-111a0e3364a3": {
     "text": "Choose Print Layout",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-a0dd8b464bdf": {
     "text": "Review team schedule",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx",
+    "retired": true
   },
   "copy-5c563a22c76e": {
     "text": "Check the dates, employee assignments, and client matches before adding tasks.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx",
+    "retired": true
   },
   "copy-d2a8236db524": {
     "text": "×",
@@ -1649,7 +1783,8 @@
   },
   "copy-4b7e93041aec": {
     "text": "The PDF fills an editable draft. Change every date, client assignment, and employee mapping before adding tasks. Employee names printed in the PDF are suggestions only; Deyar and Bejar start selected and may be replaced by other active employees.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx",
+    "retired": true
   },
   "copy-42fc193a1733": {
     "text": "+ Add schedule date",
@@ -1721,27 +1856,33 @@
   },
   "copy-f24fb61fc11a": {
     "text": "No matching clients",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-d63fd6700d21": {
     "text": "Try a different search or clear your filters.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-9e9302ea72ce": {
     "text": "Clear filters",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-94d37c12b055": {
     "text": "⋮",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-d3b21bce8c8b": {
     "text": "Edit client",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-719d4b71dfc0": {
     "text": "Delete client",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-7858a7ecb033": {
     "text": "×",
@@ -1793,7 +1934,8 @@
   },
   "copy-ee37ceb3ddb1": {
     "text": "Main logo",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+    "retired": true
   },
   "copy-7bc60f8b96eb": {
     "text": "Print settings",
@@ -1801,15 +1943,18 @@
   },
   "copy-dd36b2b034ef": {
     "text": "Client Assets &amp; Subfolders",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+    "retired": true
   },
   "copy-be143d897c56": {
     "text": "Organize this client’s brand information and assets.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+    "retired": true
   },
   "copy-cf90f083977c": {
     "text": "Customize this client’s portrait calendar.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+    "retired": true
   },
   "copy-bbd6cebeb81e": {
     "text": "Cancel",
@@ -1837,7 +1982,8 @@
   },
   "copy-81f0c1f73a4a": {
     "text": "This year",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-8e6dcc5206b7": {
     "text": "XAM recordings waiting for editing",
@@ -1853,15 +1999,18 @@
   },
   "copy-e96cdf05de9d": {
     "text": "All XAM recordings",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-549f741a1f68": {
     "text": "Every saved XAM for this client, across all plan months. This history is not filtered by the selected tracker month.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-2ecd8a8a318d": {
     "text": "No XAM recordings saved yet.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-ade0a0c56feb": {
     "text": "Editing and POSTED are production tracking fields only; they do not change calendar task statuses. Dates and times use Asia/Baghdad.",
@@ -1877,7 +2026,8 @@
   },
   "copy-23ec12aba6c5": {
     "text": "Set rows",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-0a240c67b51f": {
     "text": "Upload a JPG, PNG, or WebP image (up to 2 MB). It will appear in your dashboard and account menu.",
@@ -1945,11 +2095,13 @@
   },
   "copy-f9738f0e2f98": {
     "text": "Production Team",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-c5987b250dbb": {
     "text": "Summary totals use the selected month/client, not the row-status filter. Editing and POSTED can both be checked. Archived rows are excluded from active progress; unsaved planned rows are counted above, not invented in the detail/export list.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-4b18f1ff0bff": {
     "text": "Client progress",
@@ -1961,15 +2113,18 @@
   },
   "copy-ff827f193a6f": {
     "text": "Recording details",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-b65b6fee223f": {
     "text": "No saved recordings match",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-007ba823f857": {
     "text": "Try another month, client, or status.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-06ce781fed30": {
     "text": "Roles",
@@ -2293,11 +2448,13 @@
   },
   "copy-ba812d895bea": {
     "text": "More filters",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-cfba64636123": {
     "text": "Reset filters",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-9e2e3989ec52": {
     "text": "No tasks found",
@@ -2337,7 +2494,8 @@
   },
   "copy-29bdd37960c4": {
     "text": "+ New User",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-f1b46ac9906a": {
     "text": "Profile picture",
@@ -2353,7 +2511,8 @@
   },
   "copy-594b90c74f8c": {
     "text": "Telegram usernames (optional)",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-4f9e8fe8088e": {
     "text": "Roles",
@@ -2361,7 +2520,8 @@
   },
   "copy-1f4f3411d88a": {
     "text": "Production-only account: can fill production tracking forms, but cannot access other screens or change monthly row counts.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-ab5fcd167703": {
     "text": "Linked Client",
@@ -2369,7 +2529,8 @@
   },
   "copy-8d2fff6e9a13": {
     "text": "Cancel",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-079dfb60fa57": {
     "text": "Documentation",
@@ -2441,27 +2602,33 @@
   },
   "copy-9409cb8e360b": {
     "text": "Thank You!",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-b494105dc795": {
     "text": "View Completed Brief",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-96272ebc0b97": {
     "text": "Let's Construct Your Brand Legacy.",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-2796673a1906": {
     "text": "Welcome to the Viola Corporate Identity Blueprint. This guided exploration operates at the intersection of strategic intent, high-fashion typography, and architectural geometry.",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-d4d2b1fbc529": {
     "text": "\"We believe brand design is the visual anchor of human connection. This questionnaire isn't just a form; it's an immersive discovery session to define your narrative.\"",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-c574857b7e75": {
     "text": "Initiate Creative Protocol ✦",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-7ae4679ac498": {
     "text": "Brand Identity Brief",
@@ -2485,7 +2652,8 @@
   },
   "copy-fe58fc2b5b13": {
     "text": "Please write your brand specifications exactly as desired.",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-b3960d46967b": {
     "text": "Brand Name (English) *",
@@ -2573,7 +2741,8 @@
   },
   "copy-11e533158389": {
     "text": "Should the logo include:",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-db3e7ac5c6d0": {
     "text": "Let us know if you already have some creative concepts in mind.",
@@ -2669,11 +2838,13 @@
   },
   "copy-8dfe4f345caa": {
     "text": "You're almost there!",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-36c05d925c4e": {
     "text": "Your questionnaire progress is tracked in real-time.",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-9685b6f82a35": {
     "text": "Reset & Start Fresh",
@@ -3129,7 +3300,8 @@
   },
   "copy-3bc9141c91bb": {
     "text": "Report command center",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-7920f44f0309": {
     "text": "Save workspace",
@@ -3137,7 +3309,8 @@
   },
   "copy-ab8810b9b7ae": {
     "text": "Add social profile links, fetch the latest posts, and export the same clean report for one client or everyone.",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-aa29d5a83ca6": {
     "text": "Report settings",
@@ -3145,23 +3318,28 @@
   },
   "copy-1047f6b837bb": {
     "text": "Client publication overview",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-94ef9b119532": {
     "text": "The first page of your exported report",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-cbedc1af9b54": {
     "text": "Manage clients →",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-963526116e50": {
     "text": "Export queue",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-86a6aa688c74": {
     "text": "Choose what to generate",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-c7ffc05903c2": {
     "text": "Clients",
@@ -3169,7 +3347,8 @@
   },
   "copy-6e68c677ec51": {
     "text": "Choose the channels you want to manage, then sync accounts individually or in bulk.",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-8b219896f7b7": {
     "text": "Load agency roster",
@@ -3189,11 +3368,13 @@
   },
   "copy-e701478e408d": {
     "text": "Preview report",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-729f483bda92": {
     "text": "Export PDF ↗",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-ebdbcf2d25f5": {
     "text": "Report mode",
@@ -3233,7 +3414,8 @@
   },
   "copy-dde55fd74056": {
     "text": "The report and fetch use these dates. Choose a month above or set a custom range.",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-dac4c0647c9c": {
     "text": "Platforms to fetch and show",
@@ -3249,7 +3431,8 @@
   },
   "copy-63be7c8f5e44": {
     "text": "Edit client info",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-bafed83f4e85": {
     "text": "Select clients",
@@ -3277,7 +3460,8 @@
   },
   "copy-9eb76273d98c": {
     "text": "Load latest data ↻",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-2c7c979aae3a": {
     "text": "Live preview",
@@ -3333,19 +3517,23 @@
   },
   "copy-a37b7ce05dce": {
     "text": "Export workspace data",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-ae52fb66c370": {
     "text": "Download a backup. Your private token is intentionally excluded.",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-e67c69a56389": {
     "text": "Download JSON",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-3f81d9cf6578": {
     "text": "Save to JSON file",
-    "file": "clientreport_violakrd/index.html"
+    "file": "clientreport_violakrd/index.html",
+    "retired": true
   },
   "copy-71c53a80d556": {
     "text": "These values appear in exported pages.",
@@ -3394,7 +3582,8 @@
   "copy-6a6589082770": {
     "text": "Back to studio tools",
     "file": "src/App.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-5f41adf328b3": {
     "text": "Bio Link",
@@ -3419,12 +3608,14 @@
   "copy-bb352c8bdc4b": {
     "text": "Back to workspace",
     "file": "src/App.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-2fe72777718d": {
     "text": "Social Media Brief",
     "file": "src/App.tsx",
-    "attribute": "title"
+    "attribute": "title",
+    "retired": true
   },
   "copy-fe7df88886ec": {
     "text": "Logo Branding Brief",
@@ -3434,7 +3625,8 @@
   "copy-9909e0232172": {
     "text": "Back to home",
     "file": "src/App.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-8106fef2835d": {
     "text": "Toggle theme",
@@ -3494,12 +3686,14 @@
   "copy-b74b90c4ca90": {
     "text": "Close chat settings",
     "file": "src/components/ai/ChatSettings.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-1db0862a6c4c": {
     "text": "e.g. Smart City",
     "file": "src/components/ai/ChatSettings.tsx",
-    "attribute": "placeholder"
+    "attribute": "placeholder",
+    "retired": true
   },
   "copy-3b6ba8ad2b3a": {
     "text": "Search models",
@@ -3529,47 +3723,56 @@
   "copy-5a8ba29d9bf6": {
     "text": "New conversation",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-daea9a1d1a97": {
     "text": "Conversations",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-84e3869e9d18": {
     "text": "Memory",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-5bee7410b905": {
     "text": "Developer access",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-ce33d01982bd": {
     "text": "AI administration",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-effb03d06693": {
     "text": "Close AI menu",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-01bcd8f5fcbc": {
     "text": "AI menu",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-42c904ad4b1b": {
     "text": "Open AI menu",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-87c4dc2a2d3f": {
     "text": "Conversation history",
     "file": "src/components/ai/ViolaAIIntegration.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-21a15d0808b1": {
     "text": "Attach files",
@@ -3659,17 +3862,20 @@
   "copy-e5abef74c11d": {
     "text": "https://9router.mtrsoft.work/v1",
     "file": "src/components/ai/admin/Settings.tsx",
-    "attribute": "placeholder"
+    "attribute": "placeholder",
+    "retired": true
   },
   "copy-eb70801fc355": {
     "text": "sk-...",
     "file": "src/components/ai/admin/Settings.tsx",
-    "attribute": "placeholder"
+    "attribute": "placeholder",
+    "retired": true
   },
   "copy-7d4ac3458b77": {
     "text": "Viola AI",
     "file": "src/components/ai/admin/Settings.tsx",
-    "attribute": "placeholder"
+    "attribute": "placeholder",
+    "retired": true
   },
   "copy-ddb0488db28e": {
     "text": "Search users",
@@ -3729,7 +3935,8 @@
   "copy-09dcae9ffc6e": {
     "text": "Back to tools",
     "file": "src/components/fonts/FontStudio.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-0e1d75937d9d": {
     "text": "Search fonts",
@@ -3849,12 +4056,14 @@
   "copy-eb98da1b54a5": {
     "text": "Zoom out",
     "file": "src/components/profile/BannerCrop.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-75bda63e1c25": {
     "text": "Zoom in",
     "file": "src/components/profile/BannerCrop.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-87f503f96500": {
     "text": "Back",
@@ -3874,7 +4083,8 @@
   "copy-8001ed782c5c": {
     "text": "Workspace administration",
     "file": "src/components/profile/ProfileView.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-02171b30b99f": {
     "text": "••••••••••••",
@@ -3884,12 +4094,14 @@
   "copy-2f7cb2e9816a": {
     "text": "Online Status",
     "file": "src/components/profile/ProfileView.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-e756135ac0e2": {
     "text": "Cancel scheduled dispatch",
     "file": "src/components/profile/ProfileView.tsx",
-    "attribute": "title"
+    "attribute": "title",
+    "retired": true
   },
   "copy-23b0feffc62a": {
     "text": "Edit profile",
@@ -3899,7 +4111,8 @@
   "copy-4a7f908cc78a": {
     "text": "Close dialog",
     "file": "src/components/profile/ProfileView.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-6138371c6cfb": {
     "text": "Your name",
@@ -3924,7 +4137,8 @@
   "copy-5c1725773f95": {
     "text": "Phone number",
     "file": "src/components/profile/ProfileView.tsx",
-    "attribute": "placeholder"
+    "attribute": "placeholder",
+    "retired": true
   },
   "copy-bf9910403834": {
     "text": "Close",
@@ -4104,7 +4318,8 @@
   "copy-8c56af531d6c": {
     "text": "View image",
     "file": "src/components/tools/InspirationCard.tsx",
-    "attribute": "title"
+    "attribute": "title",
+    "retired": true
   },
   "copy-e680f66a48fe": {
     "text": "Delete item",
@@ -4224,12 +4439,14 @@
   "copy-9e38cd4fab62": {
     "text": "Back",
     "file": "src/components/viola/PasswordManager.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-9cc895dfba53": {
     "text": "Drag to reorder",
     "file": "src/components/viola/ViolaAgencyView.tsx",
-    "attribute": "title"
+    "attribute": "title",
+    "retired": true
   },
   "copy-66ded8295b52": {
     "text": "Workspace",
@@ -4239,7 +4456,8 @@
   "copy-8ce1e48c6106": {
     "text": "Close tool",
     "file": "src/components/viola/ViolaAgencyView.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-e46c38ff5d90": {
     "text": "Tell us what you liked, or where we can polish further...",
@@ -4319,7 +4537,8 @@
   "copy-fb1381a6cde7": {
     "text": "Close",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-abe4af3f9544": {
     "text": "https://…",
@@ -4354,12 +4573,14 @@
   "copy-6718444bd9b2": {
     "text": "Client preview",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-f73f5f66cb2e": {
     "text": "Employee",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-efb8913ed898": {
     "text": "Close",
@@ -4379,7 +4600,8 @@
   "copy-d2ccee7c7bb9": {
     "text": "Delete Task",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
-    "attribute": "title"
+    "attribute": "title",
+    "retired": true
   },
   "copy-fe5eac913a49": {
     "text": "Close schedule import",
@@ -4454,7 +4676,8 @@
   "copy-e3a5f44bf7c6": {
     "text": "Delete Client",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
-    "attribute": "title"
+    "attribute": "title",
+    "retired": true
   },
   "copy-1c7fed898876": {
     "text": "Go Back",
@@ -4469,7 +4692,8 @@
   "copy-d987f015344e": {
     "text": "Search folders...",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
-    "attribute": "placeholder"
+    "attribute": "placeholder",
+    "retired": true
   },
   "copy-69e8d5a8e2b1": {
     "text": "Main client logo",
@@ -4564,7 +4788,8 @@
   "copy-fee313666588": {
     "text": "Other XAM recordings",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-bc4df983dc6b": {
     "text": "Production rows pages",
@@ -4574,32 +4799,38 @@
   "copy-898a5b800bfc": {
     "text": "Set row count",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-4f6028509d59": {
     "text": "Rows to add",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-8211e2c6983f": {
     "text": "Recording day",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
-    "attribute": "placeholder"
+    "attribute": "placeholder",
+    "retired": true
   },
   "copy-2fd9174e1ad1": {
     "text": "Edited",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-12344b97d376": {
     "text": "Posted",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-b14fea85d6f2": {
     "text": "Canceled",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-761ba17e7be0": {
     "text": "Profile",
@@ -4624,22 +4855,26 @@
   "copy-587ff3f6425e": {
     "text": "Report sections",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-fb51062f826a": {
     "text": "Production Team Report",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
-    "attribute": "title"
+    "attribute": "title",
+    "retired": true
   },
   "copy-21208b5c0584": {
     "text": "Report detail pages",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-1ffd44dc0ee4": {
     "text": "Report sections",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-746bf8df8563": {
     "text": "Roles & Permissions",
@@ -4729,7 +4964,8 @@
   "copy-ea5f14c91cea": {
     "text": "Task schedule type",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-e34ad6d77b84": {
     "text": "Edit task",
@@ -4749,7 +4985,8 @@
   "copy-b0bcad5ef235": {
     "text": "Delete Task",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
-    "attribute": "title"
+    "attribute": "title",
+    "retired": true
   },
   "copy-43851e060eca": {
     "text": "Revert Phase",
@@ -4784,7 +5021,8 @@
   "copy-042762045b3e": {
     "text": "@ahmed_1, @another_user",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
-    "attribute": "placeholder"
+    "attribute": "placeholder",
+    "retired": true
   },
   "copy-50ab62ed4bff": {
     "text": "Delete User",
@@ -5274,7 +5512,8 @@
   "copy-f05edbbf3b42": {
     "text": "Main navigation",
     "file": "clientreport_violakrd/index.html",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-3207bc13a4e9": {
     "text": "Open clients",
@@ -5294,7 +5533,8 @@
   "copy-835738d6a014": {
     "text": "Open navigation",
     "file": "clientreport_violakrd/index.html",
-    "attribute": "aria-label"
+    "attribute": "aria-label",
+    "retired": true
   },
   "copy-47b2c52e630c": {
     "text": "One private key per line",
@@ -5423,7 +5663,8 @@
   },
   "copy-feb4ad54de30": {
     "text": "Add client",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-c9342f181b09": {
     "text": "Key name",
@@ -5435,11 +5676,13 @@
   },
   "copy-4de71d3f092f": {
     "text": "New conversation",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-11e173dd485f": {
     "text": "Sign out",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-a88b28330298": {
     "text": "Add brief",
@@ -5499,11 +5742,13 @@
   },
   "copy-4682537069b5": {
     "text": "Email",
-    "file": "src/components/calendar/WorkspaceAuth.tsx"
+    "file": "src/components/calendar/WorkspaceAuth.tsx",
+    "retired": true
   },
   "copy-4f1b1a446794": {
     "text": "Password",
-    "file": "src/components/calendar/WorkspaceAuth.tsx"
+    "file": "src/components/calendar/WorkspaceAuth.tsx",
+    "retired": true
   },
   "copy-43d51086f8b4": {
     "text": "Upload fonts or ZIP",
@@ -5639,7 +5884,8 @@
   },
   "copy-7107df362923": {
     "text": "Add rows",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-2646455366c5": {
     "text": "Row",
@@ -5659,11 +5905,13 @@
   },
   "copy-b82ac86768c3": {
     "text": "Reports",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+    "retired": true
   },
   "copy-a9f05e40fe9e": {
     "text": "· Row",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-81343fad5b5c": {
     "text": "perms",
@@ -5711,7 +5959,8 @@
   },
   "copy-8e21287909ff": {
     "text": "Fill Another Brief",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-2b2cf78578bc": {
     "text": "1. Business Information",
@@ -5931,7 +6180,8 @@
   },
   "copy-cc999377ac0a": {
     "text": "Loading appearance controls…",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-8ba39a149a91": {
     "text": "Employee",
@@ -5991,11 +6241,13 @@
   },
   "copy-33891e74191a": {
     "text": "Planned",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-ae378e260f0f": {
     "text": "Saved",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-5c8dc94d9d08": {
     "text": "Editing",
@@ -6003,35 +6255,43 @@
   },
   "copy-db1b1c3a63f8": {
     "text": "POSTED",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-8b949fbf3d5d": {
     "text": "Unfilled",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-65c804119a13": {
     "text": "Archived",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-7216c6d3e808": {
     "text": "Posting progress",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-10a89fa8dd62": {
     "text": "XAM Recording Day",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-157d96c75ad4": {
     "text": "Recording date",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-d74b1750ba3a": {
     "text": "Note",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-de8a817d7438": {
     "text": "Last saved",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-28d410b81c90": {
     "text": "Client",
@@ -6151,11 +6411,13 @@
   },
   "copy-3560f420e537": {
     "text": "Print",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-1dee5bb3efd9": {
     "text": "&apos;s calendar using the existing landscape layout or the new A4 portrait client template.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-862798a97d8d": {
     "text": "Nothing is added until you confirm.",
@@ -6199,15 +6461,18 @@
   },
   "copy-9e68bf5eb5cd": {
     "text": "with recording dates in range",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-0c0a5dbdf8a6": {
     "text": "named XAM ·",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-cf8cf7249992": {
     "text": "posted in range",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-33bdee82e591": {
     "text": "Last saved by",
@@ -6219,15 +6484,18 @@
   },
   "copy-e3256a7828a3": {
     "text": "Showing data from",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+    "retired": true
   },
   "copy-6436c6679716": {
     "text": "to",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+    "retired": true
   },
   "copy-a6364813c74d": {
     "text": "Monthly plan progress and saved recording details. Times:",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-edf77b4111ee": {
     "text": "roles",
@@ -6283,7 +6551,8 @@
   },
   "copy-7f132622d23c": {
     "text": "tasks ·",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-7cab97e81d88": {
     "text": "You are marking",
@@ -6295,7 +6564,8 @@
   },
   "copy-8d6e7583d0be": {
     "text": "users",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-2762c9d85244": {
     "text": "Laravel's robust library of first-party tools and libraries, such as",
@@ -6319,11 +6589,13 @@
   },
   "copy-d47f25ef0587": {
     "text": "Your logo design brief for",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-77ef1ed30132": {
     "text": "has been successfully received by the Viola Agency creative team.",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-7ea67f91bc15": {
     "text": "Progress",
@@ -10781,7 +11053,8 @@
   },
   "copy-4cfb2d86e488": {
     "text": "Open Google Reviews",
-    "file": "src/App.tsx"
+    "file": "src/App.tsx",
+    "retired": true
   },
   "copy-b224cf2ef5d5": {
     "text": "V",
@@ -10805,11 +11078,13 @@
   },
   "copy-a21488b1bf25": {
     "text": "Model",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-cc83a722a770": {
     "text": "No client selected",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-086bcf7aa7f1": {
     "text": "View specification",
@@ -10841,27 +11116,33 @@
   },
   "copy-2ad6e56e9db8": {
     "text": "New conversation",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-e81dc43ee7e0": {
     "text": "Conversations",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-9d2e583f6686": {
     "text": "Memory",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-ac5c2c7313b8": {
     "text": "Developer access",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-6f29f84a48e7": {
     "text": "Administration",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-fe2cad914203": {
     "text": "Collapse",
-    "file": "src/components/ai/ViolaAIIntegration.tsx"
+    "file": "src/components/ai/ViolaAIIntegration.tsx",
+    "retired": true
   },
   "copy-d96e7d609b88": {
     "text": "Revisions:",
@@ -10985,27 +11266,33 @@
   },
   "copy-02e83b6b7101": {
     "text": "SYSTEM SETTINGS &amp; 9ROUTER CONFIGURATION",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-683d787721a5": {
     "text": "// 9ROUTER_BASE_URL",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-09d9503a13e9": {
     "text": "// 9ROUTER_API_KEY (AES-256-GCM ENCRYPTED AT REST)",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-ffe665509523": {
     "text": "CONFIGURED",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-6874165ad688": {
     "text": "// FILE_UPLOAD_LIMIT",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-03f56a1ecd05": {
     "text": "// WORKSPACE_IDENTITY",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-be2b81ffad9b": {
     "text": "TOKEN USAGE METRICS &amp; COST ACCOUNTING",
@@ -11197,55 +11484,68 @@
   },
   "copy-dd68f4d2e9f8": {
     "text": "VERIFIED",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-b429953bd5b4": {
     "text": "Configured",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-6318b71dcd22": {
     "text": "OWNER",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-4cd4c9c8e025": {
     "text": "1 Pending",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0b7d10912d3f": {
     "text": "AGENDA",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-ec7ab5cd7185": {
     "text": "Viola Social Media",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-b98d3bf48375": {
     "text": "Official channels and profiles",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-01489bf50452": {
     "text": "ACTIVE",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-9a443a7c49a6": {
     "text": "PROTOCOL: TLS 1.3 / ECDHE-RSA-AES256-GCM-SHA384",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-a74218a3a1c9": {
     "text": "NODE VERIFICATION: verified_mesh_erbil_01",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-9f211b08a43d": {
     "text": "KEY ROTATION: Automated 72h cycle",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-080b8c4ca907": {
     "text": "2 Devices Connected",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d3dc65d2a83c": {
     "text": "THIS DEVICE",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-70fb58c4b858": {
     "text": "Password updated successfully! Redirecting...",
@@ -11257,67 +11557,83 @@
   },
   "copy-3dc7d24d2212": {
     "text": "CREATIVE DIRECTOR",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-19cb08e29c27": {
     "text": "Authorized Scope",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-8036419bc6f8": {
     "text": "Permissions are determined by the agency master node. Regular studio members cannot modify their own authorization tier.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-cc282d20f462": {
     "text": "Local storage and offline media cache successfully cleared!",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-23ec4448b8e3": {
     "text": "Offline Cached Assets",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0eb241914fa7": {
     "text": "Downloaded 4K Production Media",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-bf4caa29ce75": {
     "text": "Cloud UDrive Chunk Buffers",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-b6fb3655735a": {
     "text": "Total Storage Consumed",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-ee47e43b15a0": {
     "text": "Cache is Clean (0 KB)",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-b97f376dc61a": {
     "text": "INTERACTIVE",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d952c79fdd17": {
     "text": "Interactive Test Button",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-3b002d988426": {
     "text": "Tap to test the animation sequence anytime.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0b2022252717": {
     "text": "NEW INTERACTION",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-df2cbd474ec2": {
     "text": "Interactive Download Button",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0511c76614cf": {
     "text": "Tap to test the exact download animation anytime.",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-6158da5362b0": {
     "text": "DISPATCH: SEP 22, 11:00 AM",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-79f6450bc3a4": {
     "text": "@",
@@ -11325,11 +11641,13 @@
   },
   "copy-445a5e1cc3e5": {
     "text": "Saving...",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-8a487fa5198d": {
     "text": "Save Changes",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-cd1077b38473": {
     "text": "Take Photo",
@@ -11761,63 +12079,78 @@
   },
   "copy-d693ced64609": {
     "text": "VIOLA WEDDING PACKAGE",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-d14fb924b7e6": {
     "text": "GROWTH PACKAGE",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-f4361de22077": {
     "text": "/mo",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-64b42035d5e2": {
     "text": "Brand Guidelines",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-86c779a99f4b": {
     "text": "2 Videos / mo",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-923a59535b0c": {
     "text": "Standard React Site",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-fd93dbdf4c90": {
     "text": "AGENCY PRO",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-4e7bfb20bb81": {
     "text": "BEST VALUE",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-c8b9973d010e": {
     "text": "Complete Identity Overhaul",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-f70cc73f9b8c": {
     "text": "5 Videos / mo",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-3901803b47e7": {
     "text": "Premium Custom Portal",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-ea5adb5d28c4": {
     "text": "PRODUCTION",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-654671e92f21": {
     "text": "CREATIVE",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-32fa9b9cb223": {
     "text": "Founder & Creative Director",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-83ca5eb535de": {
     "text": "Head of Production",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-65ca4cc2cd5d": {
     "text": "HUB",
@@ -11913,7 +12246,8 @@
   },
   "copy-3dc0722bfa6b": {
     "text": "Select client",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx",
+    "retired": true
   },
   "copy-0980a2efa458": {
     "text": "Employee",
@@ -11921,7 +12255,8 @@
   },
   "copy-f95de53f50a6": {
     "text": "Select employee",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/BatchTaskForm.tsx",
+    "retired": true
   },
   "copy-214499a244d0": {
     "text": "02",
@@ -11969,11 +12304,13 @@
   },
   "copy-cb2d5f30f541": {
     "text": "Client Preview",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-38012cc52940": {
     "text": "Employee",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-a47f38d4d0ff": {
     "text": "✓",
@@ -11985,23 +12322,28 @@
   },
   "copy-c917d1363059": {
     "text": "A4",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-da373f22fc11": {
     "text": "Minimalist Layout",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-d388b2e290ca": {
     "text": "Minimalist landscape calendar.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-acf9c9105f90": {
     "text": "Advanced Layout",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-5bbc6ca9e52b": {
     "text": "Advanced portrait calendar matching the new screenshot style.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-9166b49ac156": {
     "text": "PDF",
@@ -12009,7 +12351,8 @@
   },
   "copy-fdb4776934c3": {
     "text": "/",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx",
+    "retired": true
   },
   "copy-59ebd47b5040": {
     "text": "↑",
@@ -12181,11 +12524,13 @@
   },
   "copy-e6e92a51fe9d": {
     "text": "Search folders",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+    "retired": true
   },
   "copy-af16339542db": {
     "text": "No folders match your search.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+    "retired": true
   },
   "copy-792a0b48e826": {
     "text": "Main client logo",
@@ -12209,7 +12554,8 @@
   },
   "copy-92f09ad903d4": {
     "text": "WORKSPACE / PRODUCTION",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-ad7a914446b7": {
     "text": "to",
@@ -12229,7 +12575,8 @@
   },
   "copy-95faf3a409a5": {
     "text": "Open tracker →",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-de14805daada": {
     "text": "Inactive client",
@@ -12237,7 +12584,8 @@
   },
   "copy-22c5262a7874": {
     "text": "Posted recordings",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-419b35251d0f": {
     "text": "Date",
@@ -12245,7 +12593,8 @@
   },
   "copy-540e82461943": {
     "text": "XAM Recording Day",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-114c05529d48": {
     "text": "Edited",
@@ -12261,15 +12610,18 @@
   },
   "copy-73192086f1bd": {
     "text": "Autosave enabled",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-e80d994d9dcd": {
     "text": "PERFORMANCE OVERVIEW",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+    "retired": true
   },
   "copy-2adb5564b5f5": {
     "text": "& Analytics",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+    "retired": true
   },
   "copy-c74a17910ad7": {
     "text": "From",
@@ -12285,51 +12637,63 @@
   },
   "copy-1a102c439016": {
     "text": "Total Tasks Scheduled",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+    "retired": true
   },
   "copy-adfc59d8f570": {
     "text": "Completed Tasks",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+    "retired": true
   },
   "copy-59321e424ae7": {
     "text": "Completion Rate",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
+    "retired": true
   },
   "copy-6acfde2ce6ff": {
     "text": "Export CSV",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-8853dff95973": {
     "text": "Plan month",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-e2e5ce07e7d0": {
     "text": "All clients",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-4f39cae2bec2": {
     "text": "Saved row status",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-376d89cc873b": {
     "text": "All active saved rows",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-7fc3dcd00472": {
     "text": "Not posted",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-901febb8cc96": {
     "text": "Editing checked",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-42856de3b5cf": {
     "text": "POSTED checked",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-4c8e6a9851ce": {
     "text": "Archived rows",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-9c5e9217a4f3": {
     "text": "WORKSPACE / ACCESS",
@@ -12525,7 +12889,8 @@
   },
   "copy-a4e7fc54a784": {
     "text": "Schedule",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-a4fc003f7312": {
     "text": "Date range",
@@ -12545,11 +12910,13 @@
   },
   "copy-f1cb796893b8": {
     "text": "Rows per page",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-e5587120d7db": {
     "text": "All clients",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-3c7c052523c1": {
     "text": "Work type",
@@ -12561,7 +12928,8 @@
   },
   "copy-53fd8ab99bfd": {
     "text": "All employees",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-0c53e8aaec63": {
     "text": "Dates",
@@ -12569,11 +12937,13 @@
   },
   "copy-b9e06f8fdcc7": {
     "text": "Admin Revert Actions",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-7d2280628e51": {
     "text": "WORKSPACE / ACCESS",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-69cd03f9a768": {
     "text": "JPG, PNG, or WebP · max 2 MB",
@@ -12581,15 +12951,18 @@
   },
   "copy-96a4badc3b1c": {
     "text": "Separate multiple public Telegram usernames with commas or spaces. They will be mentioned in the selected Production Team Telegram groups when this user changes a status.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-0e2282e3db93": {
     "text": "Built-in permission preset: view clients and fill production forms only. Selecting this replaces other roles.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-76f3c3b210aa": {
     "text": "Select active client",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-4005a10c8378": {
     "text": "Active",
@@ -12649,27 +13022,33 @@
   },
   "copy-cba9c0fc2c55": {
     "text": "Dossier Submitted Successfully",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-f822a1b8cb0c": {
     "text": "Contact:",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-81f5fa2210e9": {
     "text": "WhatsApp:",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-7b5f87cb0cf6": {
     "text": "Email:",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-af452dff349d": {
     "text": "Viola Studio Protocol",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-9d7c0e1bfea8": {
     "text": "— Viola Design Directorate",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-d7bd01df63ed": {
     "text": "Protocol Step 01",
@@ -12733,15 +13112,18 @@
   },
   "copy-d55ffd3a116c": {
     "text": "+",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-ae13f75e286e": {
     "text": "✦",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-5869fbe06517": {
     "text": "Design Tip:",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-e77c6b19c441": {
     "text": "•",
@@ -13421,7 +13803,8 @@
   },
   "copy-981ff246fc74": {
     "text": "Active Encrypted Key:",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-954bb2a90cb3": {
     "text": "MODELS",
@@ -13457,7 +13840,8 @@
   },
   "copy-ccddfeffdc63": {
     "text": "Active",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-418f9dbe35fa": {
     "text": "Active",
@@ -13589,15 +13973,18 @@
   },
   "copy-001ff562a64e": {
     "text": "item",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-e791a6d40fb0": {
     "text": "Calendar",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx",
+    "retired": true
   },
   "copy-b8a6c72ea911": {
     "text": "Schedule import",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/ScheduleImportModal.tsx",
+    "retired": true
   },
   "copy-4d4d359b9a91": {
     "text": "page",
@@ -13645,27 +14032,33 @@
   },
   "copy-b8b5709385d2": {
     "text": "Posts ·",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-5336c9fcab80": {
     "text": "Reels ·",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-b815cce58548": {
     "text": "Stories",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-e16a723bdb90": {
     "text": "tasks ·",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-52dec689b0ba": {
     "text": "No",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+    "retired": true
   },
   "copy-77d43aef7ca6": {
     "text": "added yet.",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Show.tsx",
+    "retired": true
   },
   "copy-35dc93570fc6": {
     "text": "Preparing Day:",
@@ -13681,11 +14074,13 @@
   },
   "copy-960425286eac": {
     "text": "XAM:",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-c050c001c80b": {
     "text": "· Plan",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-8f7930d7eec6": {
     "text": "waiting for editing",
@@ -13713,39 +14108,48 @@
   },
   "copy-c64d7aee30a2": {
     "text": "planned ·",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-9c6641b9075e": {
     "text": "saved",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-9a1f2c786109": {
     "text": "editing ·",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-ee059adf2c32": {
     "text": "posted",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-ec783ec5e688": {
     "text": "unfilled ·",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-294271b87a07": {
     "text": "archived",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-d0fec0a2adc0": {
     "text": "match the filters",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-fc356ecb2909": {
     "text": "Page",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-c4b498cda3d5": {
     "text": "of",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-87196217dd60": {
     "text": "Saved delay:",
@@ -13757,7 +14161,8 @@
   },
   "copy-68c8d84cc0e3": {
     "text": "Production-only access",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-5f2a5cac3af4": {
     "text": "Designer Portal",
@@ -13773,7 +14178,8 @@
   },
   "copy-3d485b44704c": {
     "text": "Active:",
-    "file": "logo-viola/src/App.tsx"
+    "file": "logo-viola/src/App.tsx",
+    "retired": true
   },
   "copy-39404e856aab": {
     "text": "Visual Preview",
@@ -13861,31 +14267,38 @@
   },
   "copy-f6562f7deea7": {
     "text": "Saving...",
-    "file": "src/components/ai/ChatMessage.tsx"
+    "file": "src/components/ai/ChatMessage.tsx",
+    "retired": true
   },
   "copy-c08d77a2bd96": {
     "text": "Save to client memory",
-    "file": "src/components/ai/ChatMessage.tsx"
+    "file": "src/components/ai/ChatMessage.tsx",
+    "retired": true
   },
   "copy-a0baab89da6d": {
     "text": "Workspace context is sent with your next message. Client memory is available for AI clients only.",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-2e06f2a43d20": {
     "text": "This client’s context will be used in your next message.",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-ebae58dc80e4": {
     "text": "Select a client to use its context and save notes.",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-6916072856ae": {
     "text": "Adding…",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-e0c6a98d78d0": {
     "text": "Add client",
-    "file": "src/components/ai/ChatSettings.tsx"
+    "file": "src/components/ai/ChatSettings.tsx",
+    "retired": true
   },
   "copy-a055ecdf4f99": {
     "text": "Creating...",
@@ -14037,27 +14450,33 @@
   },
   "copy-d822eeda33c8": {
     "text": "Update API Key (Leave empty to keep existing)",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-edb143ab0044": {
     "text": "Enter 9router API Key",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-a4063dca40d0": {
     "text": "SAVING...",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-abdab9ecdf24": {
     "text": "SAVE SETTINGS",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-cce9568436d4": {
     "text": "TESTING...",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-73796b4d4254": {
     "text": "TEST 9ROUTER SYNC",
-    "file": "src/components/ai/admin/Settings.tsx"
+    "file": "src/components/ai/admin/Settings.tsx",
+    "retired": true
   },
   "copy-76913258c475": {
     "text": "Super admin",
@@ -14097,11 +14516,13 @@
   },
   "copy-6e7f4df825a1": {
     "text": "Signing in…",
-    "file": "src/components/calendar/WorkspaceAuth.tsx"
+    "file": "src/components/calendar/WorkspaceAuth.tsx",
+    "retired": true
   },
   "copy-de8278131aa9": {
     "text": "Sign in",
-    "file": "src/components/calendar/WorkspaceAuth.tsx"
+    "file": "src/components/calendar/WorkspaceAuth.tsx",
+    "retired": true
   },
   "copy-7c6125fe7b2c": {
     "text": "Complete Onboarding",
@@ -14113,7 +14534,8 @@
   },
   "copy-70deb4213938": {
     "text": "ALL CLEAR",
-    "file": "src/components/overlays/NotificationCenterModal.tsx"
+    "file": "src/components/overlays/NotificationCenterModal.tsx",
+    "retired": true
   },
   "copy-432e5ade843f": {
     "text": "reel",
@@ -14141,15 +14563,18 @@
   },
   "copy-0fb17f5efe43": {
     "text": "English (US)",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-872eaf963ccc": {
     "text": "0 KB",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-67b543b68162": {
     "text": "61.7 MB",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-a349c43a5e06": {
     "text": "Strong",
@@ -14165,27 +14590,33 @@
   },
   "copy-4f338d3c93af": {
     "text": "1.2 MB",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-2c1a6230d452": {
     "text": "0 MB",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-ae4eff5b2b7d": {
     "text": "48.5 MB",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-d4e4ea239a91": {
     "text": "12.0 MB",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-29bfe1d4bfdc": {
     "text": "Storage flushed successfully",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-49cff967ba4d": {
     "text": "Tap below to trigger satisfying deletion:",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-48d4072fc667": {
     "text": "Hide Brand Kit",
@@ -14285,11 +14716,13 @@
   },
   "copy-34c031638d70": {
     "text": "Account details",
-    "file": "src/components/viola/PasswordManager.tsx"
+    "file": "src/components/viola/PasswordManager.tsx",
+    "retired": true
   },
   "copy-3c0edf55d47c": {
     "text": "Add account",
-    "file": "src/components/viola/PasswordManager.tsx"
+    "file": "src/components/viola/PasswordManager.tsx",
+    "retired": true
   },
   "copy-379b4cdea87d": {
     "text": "Submitted! Thank You",
@@ -14297,15 +14730,18 @@
   },
   "copy-49a434736204": {
     "text": "Submit Experience Log",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-3299b6c842dd": {
     "text": "APPLIED",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-8b8811d1bce9": {
     "text": "APPLY",
-    "file": "src/components/viola/ViolaAgencyView.tsx"
+    "file": "src/components/viola/ViolaAgencyView.tsx",
+    "retired": true
   },
   "copy-f41dfe1fc7e9": {
     "text": "Dispatched to Directors!",
@@ -14317,7 +14753,8 @@
   },
   "copy-6b679fc3bce6": {
     "text": "Processing...",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Components/ConfirmModal.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Components/ConfirmModal.tsx",
+    "retired": true
   },
   "copy-4db89ddda12a": {
     "text": "Date",
@@ -14381,11 +14818,13 @@
   },
   "copy-e958e6da891f": {
     "text": "No activity",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-2e0dd81368d5": {
     "text": "Overflow day",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Calendar/Index.tsx",
+    "retired": true
   },
   "copy-10f2f4f615f7": {
     "text": "Prepare",
@@ -14461,11 +14900,13 @@
   },
   "copy-7a47709de9ee": {
     "text": "Active",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-9e2ba13d35d1": {
     "text": "Inactive",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Clients/Index.tsx",
+    "retired": true
   },
   "copy-717e6e792830": {
     "text": "Edit client",
@@ -14525,11 +14966,13 @@
   },
   "copy-47193aaeb234": {
     "text": "reel",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-fd8c2a70b337": {
     "text": "reels",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Index.tsx",
+    "retired": true
   },
   "copy-97201abdb41d": {
     "text": "No recording date",
@@ -14553,11 +14996,13 @@
   },
   "copy-34a786ea9fea": {
     "text": "Tap to view",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-606d7dc65748": {
     "text": "Tap to hide",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/ProductionTeam/Show.tsx",
+    "retired": true
   },
   "copy-1ca3fb893cd5": {
     "text": "Set the client’s monthly Reels target or enter a monthly override above.",
@@ -14605,35 +15050,43 @@
   },
   "copy-67f7f97c1118": {
     "text": "Loading…",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-4af4c9ddb36e": {
     "text": "Apply filters",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-b52d302427ab": {
     "text": "entry",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-3806a82a2b31": {
     "text": "entries",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-6f4a6b640490": {
     "text": "Archived",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-ab8cfdff0633": {
     "text": "Active",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-57248867a95d": {
     "text": "Yes",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-0bde71cac2f7": {
     "text": "No",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-920c08f89a30": {
     "text": "Edit Role",
@@ -14765,11 +15218,13 @@
   },
   "copy-4d1187a0b0db": {
     "text": "Edit Task",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-e4017fc182ea": {
     "text": "New Task",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Tasks/Index.tsx",
+    "retired": true
   },
   "copy-5fc7b61cb066": {
     "text": "Saving...",
@@ -14793,31 +15248,38 @@
   },
   "copy-7247e3094985": {
     "text": "Edit User",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-ee30d73dc26d": {
     "text": "New User",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-a0c84d1655d0": {
     "text": "New Password (leave blank to keep)",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-6f53507d8cc4": {
     "text": "Password",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-b06bdf3d351c": {
     "text": "Saving...",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-2c8ac619792e": {
     "text": "Update",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-e18053e48b3e": {
     "text": "Create",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Users/Index.tsx",
+    "retired": true
   },
   "copy-668956a129f8": {
     "text": "Saving draft…",
@@ -15085,7 +15547,8 @@
   },
   "copy-68b2e52abaeb": {
     "text": "Revoke",
-    "file": "branding-viola/public/dashboard.js"
+    "file": "branding-viola/public/dashboard.js",
+    "retired": true
   },
   "copy-a76081b2f4c8": {
     "text": "No client links yet. Create one after uploading your files.",
@@ -15113,15 +15576,18 @@
   },
   "copy-a56794e13aee": {
     "text": "Appearance",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-1b5ee3ae096c": {
     "text": "Language",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-f91a922a98ed": {
     "text": "Notifications",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-4d1d907eee17": {
     "text": "Security",
@@ -15133,27 +15599,33 @@
   },
   "copy-e20fcbc950af": {
     "text": "Privacy",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-6b04e80adeda": {
     "text": "Role & Permissions",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-a66795fcb643": {
     "text": "Cache & Storage",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-f75cf5433edc": {
     "text": "Scheduled Deliveries",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-2b25476e9ef7": {
     "text": "People & Access Desk",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-70b5921afc6e": {
     "text": "Social Media Brief access",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-0506e7f4a8eb": {
     "text": "Profile & Settings",
@@ -15161,15 +15633,18 @@
   },
   "copy-c56220cbbb48": {
     "text": "Customize theme & visual display mode",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-4000af47437a": {
     "text": "Select your preferred studio interface language",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-79ada28a6409": {
     "text": "Configure alerts for briefs & deadlines",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-825677c39afd": {
     "text": "Manage your password and email security",
@@ -15181,27 +15656,33 @@
   },
   "copy-351876da015c": {
     "text": "Control online presence and read receipt visibility",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-4a5c12a1c1f6": {
     "text": "View your verified studio authorization matrix",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-19860cc908a6": {
     "text": "Manage local media cache & offline storage",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-ebfe4a857f53": {
     "text": "Pending automated agency dispatches",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-1aee496062e0": {
     "text": "Studio members, assigned clients & permissions",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-1e4aa48e31d9": {
     "text": "Manage the workspace users and roles who can access briefs",
-    "file": "src/components/profile/ProfileView.tsx"
+    "file": "src/components/profile/ProfileView.tsx",
+    "retired": true
   },
   "copy-8b505a901691": {
     "text": "Manage your account and preferences",
@@ -15433,11 +15914,13 @@
   },
   "copy-f7a17de5a36a": {
     "text": "Not selected",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-9ee81a155201": {
     "text": "Deleted user",
-    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx"
+    "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/ProductionTeam.tsx",
+    "retired": true
   },
   "copy-43ea2b5521c9": {
     "text": "your_bot",
@@ -15510,7 +15993,8 @@
   "copy-77ebe2519bef": {
     "text": "Total Tasks",
     "file": "clients__calendar/cc_mtr_1/resources/js/Pages/Reports/Index.tsx",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-9d0fccaa8beb": {
     "text": "Completed",
@@ -15640,7 +16124,8 @@
   "copy-2fc9f189d492": {
     "text": "Add a profile link for one of the selected platforms",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-904d8400c7f0": {
     "text": "Syncing…",
@@ -15675,17 +16160,20 @@
   "copy-2a2a898d79de": {
     "text": "Workspace JSON downloaded",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-94d56b710666": {
     "text": "Workspace JSON saved",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-0b3fc375a891": {
     "text": "Could not save JSON file",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-5855d7fb2e7f": {
     "text": "Select at least one client",
@@ -15705,7 +16193,8 @@
   "copy-d8d21b396a73": {
     "text": "Preview refreshed",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-be4bd6ee6617": {
     "text": "Report settings saved",
@@ -15725,7 +16214,8 @@
   "copy-2571bd24be3c": {
     "text": "Rich text editor is not ready yet",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-ec582b554496": {
     "text": "Replace current clients with the agency roster?",
@@ -15775,32 +16265,38 @@
   "copy-384b7072ae57": {
     "text": "Add at least one client first",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-783423940d6a": {
     "text": "Preparing PDF…",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-77a96d1d2b0b": {
     "text": "The PDF renderer did not load. Refresh the page and try again.",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-62c4b6445aea": {
     "text": "The report template is empty.",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-f00df20444f2": {
     "text": "PDF export cancelled",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-6febf3cd7bf5": {
     "text": "PDF downloaded",
     "file": "clientreport_violakrd/assets/js/app.js",
-    "dynamic": true
+    "dynamic": true,
+    "retired": true
   },
   "copy-7e1f102f6a02": {
     "text": "Live source run timed out after 5 minutes",

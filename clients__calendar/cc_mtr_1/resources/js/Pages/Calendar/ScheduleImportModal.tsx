@@ -325,7 +325,7 @@ export default function ScheduleImportModal({
                     </div>
                 </div>
 
-                <div className="schedule-import-policy"><span aria-hidden="true">i</span><p>Review assignments before adding tasks.</p></div>
+                <div className="schedule-import-policy"><span aria-hidden="true" data-ui-copy="copy-ae76222725ce">i</span><p>Review assignments before adding tasks.</p></div>
 
                 {isParsing && <div className="schedule-import-status" role="status" data-ui-copy="copy-ed8e36e899bc">Reading PDF and building preview…</div>}
                 {error && <div className="form-error schedule-import-error" role="alert">{error}</div>}

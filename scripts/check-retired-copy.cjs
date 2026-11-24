@@ -1,0 +1,17 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('../clients__calendar/cc_mtr_1/node_modules/typescript');
+const source = fs.readFileSync('src/components/branding/SectionAppearanceEditor.tsx', 'utf8');
+const start = source.indexOf('.filter(([key,entry])=>') + '.filter('.length;
+const end = source.indexOf(').filter(([,entry])=>', start);
+assert(start > 7 && end > start);
+const context = { draft: { copy: {} }, entry: {}, key: 'copy-example' };
+vm.createContext(context);
+vm.runInContext(ts.transpile('const visible = ' + source.slice(start, end)) + ';this.check=visible;', context);
+assert.equal(context.check([context.key, {}]), true);
+assert.equal(context.check([context.key, { retired: true }]), false);
+context.draft.copy[context.key] = 'Saved override';
+assert.equal(context.check([context.key, { retired: true }]), true);
+assert(source.includes('copy:{...draft.copy,[key]:event.target.value}'));
+console.log('Legacy keys hide without saved values; retained overrides remain editable.');

@@ -9,7 +9,7 @@ for(const invalid of ['null','{','{"test":null}','{"test":45}','{"test":" "}',JS
 document.documentElement.dataset.appearanceCopy='{"test":"Changed"}';assert.equal(read(),'Changed');
 const catalog=JSON.parse(fs.readFileSync('src/components/branding/interface-copy.json'));
 const entries=Object.entries(catalog).filter(([,v])=>v.file==='clientreport_violakrd/assets/js/app.js');assert.ok(entries.length>=35);
-for(const [key,v]of entries){assert.ok(source.includes(key));assert.ok(v.dynamic);}
+for(const [key,v]of entries){assert.equal(source.includes(key),!v.retired,key);assert.ok(v.dynamic);}
 for(const name of ['summaryPageHtml','clientPageHtml','reportHtml']){
  const line=source.split('\n').find(line=>line.includes('function '+name+'('));assert.ok(!line.includes('workspaceText('),name+' stays document-owned');
 }
