@@ -97,6 +97,20 @@ export function NotificationCenterModal({
         <header className="notification-header">
           {selected && <button ref={backButton} type="button" className="notification-icon-button" aria-label="Back to notifications" onClick={() => setSelected(null)}><ArrowLeft size={19} /></button>}
           <h2 className="notification-heading" id={titleId} data-ui-copy="copy-e060d8bee774">Notification</h2>
+          {!selected && unreadCount > 0 && (
+            <button type="button" className="notification-icon-button notification-mark-read"
+              aria-label={marking ? 'Marking all as read' : 'Mark all as read'}
+              title="Mark all as read" aria-disabled={marking} onClick={async () => {
+                if (marking) return;
+                setMarking(true);
+                try { await onMarkAllRead(); } finally {
+                  setMarking(false);
+                  if (document.activeElement?.classList.contains('notification-mark-read') || document.activeElement === document.body) {
+                    closeButton.current?.focus();
+                  }
+                }
+              }}><CheckCheck size={19} aria-hidden="true" /></button>
+          )}
           <button ref={closeButton} type="button" className="notification-icon-button" aria-label="Close notifications" onClick={close}><X size={19} /></button>
         </header>
         {error && <p role="alert" className="notification-error">{error}</p>}
@@ -144,14 +158,7 @@ export function NotificationCenterModal({
             <p>{selected.body}</p>
             {actionUrl && <a className="notification-action" href={actionUrl}>Open in Calendar <ArrowUpRight size={16} aria-hidden="true" /></a>}
           </article>
-        ) : unreadCount > 0 && (
-          <footer className="notification-actions">
-            <button type="button" disabled={marking} onClick={async () => {
-              setMarking(true);
-              try { await onMarkAllRead(); } finally { setMarking(false); }
-            }}><CheckCheck size={16} aria-hidden="true" />{marking ? 'Marking as read…' : 'Mark all as read'}</button>
-          </footer>
-        )}
+        ) : null}
       </div>
     </div>
   );
