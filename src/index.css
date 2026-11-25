@@ -1587,10 +1587,13 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 [data-appearance-shell="navigation"] { width: max-content; }
 [data-appearance-shell="navigation"] .liquid-navigation-glass { max-width: calc(100vw - 24px); }
 [data-appearance-shell="navigation"] button { width: clamp(38px, 10vw, 48px); height: clamp(38px, 10vw, 48px); }
+@media (max-width: 767px) {
+  [data-appearance-shell="navigation"] { bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 6px); }
+  [data-appearance-shell="navigation"] button { width: clamp(44px, 11.25vw, 52px); height: clamp(44px, 11.25vw, 52px); }
+}
 @media (max-width: 420px) {
-  [data-appearance-shell="navigation"] { bottom: max(.5rem, env(safe-area-inset-bottom)); }
-  [data-appearance-shell="navigation"] .liquid-navigation-glass { padding: 5px; gap: 1px; }
-  [data-appearance-shell="navigation"] button { width: clamp(36px, 9vw, 42px); height: clamp(36px, 9vw, 42px); }
+  [data-appearance-shell="navigation"] { bottom: calc(max(.5rem, env(safe-area-inset-bottom)) + 6px); }
+  [data-appearance-shell="navigation"] .liquid-navigation-glass { padding: 6px; gap: 2px; }
 }
 @media (min-width: 768px) {
   [data-appearance-shell="header"].workspace-header-glass { width: min(420px, calc(100vw - 32px)) !important; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; margin: 12px auto 0; }
