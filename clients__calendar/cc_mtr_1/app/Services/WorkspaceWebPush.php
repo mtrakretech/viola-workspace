@@ -23,6 +23,9 @@ class WorkspaceWebPush
         if (WorkspaceApnsPush::isApnsEndpoint($endpoint)) {
             return true; // native iOS app (APNs)
         }
+        if (WorkspaceFcmPush::isFcmEndpoint($endpoint)) {
+            return true; // native Android app (FCM)
+        }
         $url = parse_url($endpoint);
         $host = strtolower($url['host'] ?? '');
         if (($url['scheme'] ?? '') !== 'https' || ($url['port'] ?? 443) !== 443 ||
@@ -44,6 +47,9 @@ class WorkspaceWebPush
         $subscription = json_decode(Crypt::decryptString($device->subscription), true, flags: JSON_THROW_ON_ERROR);
         if (WorkspaceApnsPush::isApnsEndpoint($subscription['endpoint'])) {
             return app(WorkspaceApnsPush::class)->send($subscription['endpoint'], $payload);
+        }
+        if (WorkspaceFcmPush::isFcmEndpoint($subscription['endpoint'])) {
+            return app(WorkspaceFcmPush::class)->send($subscription['endpoint'], $payload);
         }
         if (!self::supportsEndpoint($subscription['endpoint'])) {
             throw new \UnexpectedValueException('Unsupported browser push service.');

@@ -45,6 +45,11 @@ return [
         'production' => env('APNS_PRODUCTION', true),
     ],
 
+    // Native Android app (Viola) push via Firebase Cloud Messaging HTTP v1.
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS', storage_path('app/fcm/service-account.json')),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
