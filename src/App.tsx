@@ -427,6 +427,7 @@ export default function App() {
   const handleMarkAllNotificationsRead = async () => {
     try {
       await workspaceRequest('notifications/read-all', {});
+      setNotificationError('');
       setNoticeBanner(undefined);
       window.dispatchEvent(new Event('viola:refresh-notifications'));
     } catch { setNotificationError('Could not mark notifications as read. Try again.'); }
@@ -437,7 +438,7 @@ export default function App() {
       if (!notif.readAt) await workspaceRequest('notifications/read', { id: Number(notif.id.slice('announcement-'.length)) });
       setNoticeBanner(current => current?.id === notif.id ? undefined : current);
       window.dispatchEvent(new Event('viola:refresh-notifications'));
-      if (notif.actionUrl?.startsWith('/clients-calendar/') && !notif.actionUrl.startsWith('//')) window.location.assign(notif.actionUrl);
+      setNotificationError('');
     } catch { setNotificationError('Could not mark this notification as read. Try again.'); }
   };
 
@@ -660,6 +661,7 @@ export default function App() {
           error={notificationError}
           onClose={() => setShowNotificationCenter(false)}
           onSelectNotification={handleSelectNotification}
+          onMarkAllRead={handleMarkAllNotificationsRead}
         />
       )}
 

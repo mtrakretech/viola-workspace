@@ -1,104 +1,163 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, ArrowUpRight, Bell, CalendarDays, CheckCheck, ChevronDown, FileText, Inbox, MessageSquare, X } from 'lucide-react';
+import type { ViolaNotification } from '../../types';
 import { useOverlayArrival } from './useOverlayArrival';
-import React, { useEffect, useState } from 'react';
-import { ViolaNotification } from '../../types';
-import { 
-  Bell, 
-  MessageSquare, 
-  CalendarDays, 
-  CheckCheck,
-} from 'lucide-react';
 
 const PAGE_SIZE = 5;
-function NotificationIcon({ notification, fallback }: { notification: ViolaNotification; fallback: React.ReactNode }) {
-  const [failed, setFailed] = useState(false);
+const notificationTypes = {
+  system: { icon: Bell, label: 'Announcement' },
+  message: { icon: MessageSquare, label: 'Message' },
+  calendar: { icon: CalendarDays, label: 'Calendar' },
+  approval: { icon: CheckCheck, label: 'Approval' },
+  file: { icon: FileText, label: 'File' },
+};
+
+function NotificationIcon({ notification }: { notification: ViolaNotification }) {
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const logo = notification.clientLogoUrl;
-  return logo && !failed ? <img src={logo} alt="Client logo" onError={() => setFailed(true)} className="h-8 w-8 object-contain" /> : <>{fallback}</>;
+  const Icon = notificationTypes[notification.kind].icon;
+  return <span className="notification-kind-icon" data-kind={notification.kind} aria-hidden="true">
+    {logo && failedLogo !== logo ? <img src={logo} alt="" onError={() => setFailedLogo(logo)} /> : <Icon size={17} />}
+  </span>;
+}
+
+function NotificationTime({ value, full = false }: { value: string; full?: boolean }) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const today = date.toDateString() === new Date().toDateString();
+  const label = full ? date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+    : today ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return <time dateTime={date.toISOString()}>{label}</time>;
 }
 
 interface NotificationCenterModalProps {
-  footer?: React.ReactNode;
+  footer?: ReactNode;
   notifications: ViolaNotification[];
   unreadCount: number;
   error?: string;
   onClose: () => void;
-  onSelectNotification: (notif: ViolaNotification) => void;
+  onSelectNotification: (notification: ViolaNotification) => void;
+  onMarkAllRead: () => Promise<void>;
 }
 
-export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = ({
-  footer,
-  notifications,
-  unreadCount,
-  error,
-  onClose,
-  onSelectNotification,
-}) => {
+export function NotificationCenterModal({
+  footer, notifications, unreadCount, error, onClose, onSelectNotification, onMarkAllRead,
+}: NotificationCenterModalProps) {
   const { root, close } = useOverlayArrival(onClose);
+  const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const lastRow = useRef<HTMLButtonElement>(null);
+  const listScroll = useRef(0);
+  const list = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [selected, setSelected] = useState<ViolaNotification | null>(null);
+  const [marking, setMarking] = useState(false);
+
   useEffect(() => {
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', escape);
-    return () => window.removeEventListener('keydown', escape);
-  }, [onClose]);
-  const getIcon = (kind: ViolaNotification['kind']) => {
-    switch (kind) {
-      case 'message':
-        return <MessageSquare size={16} className="text-sky-300" />;
-      case 'calendar':
-        return <CalendarDays size={16} className="text-[#f4e8be]" />;
-      case 'approval':
-        return <CheckCheck size={16} className="text-rose-300" />;
-      default:
-        return <Bell size={16} className="text-[#f4e8be]" />;
+    const previous = document.activeElement;
+    closeButton.current?.focus();
+    return () => { if (previous instanceof HTMLElement) previous.focus(); };
+  }, []);
+
+  useEffect(() => {
+    if (selected) {
+      backButton.current?.focus();
+    } else if (lastRow.current) {
+      if (list.current) list.current.scrollTop = listScroll.current;
+      lastRow.current.focus({ preventScroll: true });
     }
-  };
+  }, [selected]);
+
+  const actionUrl = selected?.actionUrl?.startsWith('/clients-calendar/') ? selected.actionUrl : undefined;
 
   return (
-    <div ref={root} data-appearance-shell="notifications" role="dialog" aria-modal="true" aria-label="Agency notices" className="fixed inset-0 z-[1200] flex items-center justify-center px-4 py-6">
+    <div ref={root} data-appearance-shell="notifications" className="notification-overlay fixed inset-0 z-[1200] flex items-center justify-center">
       <button type="button" aria-label="Dismiss agency notices" tabIndex={-1} onClick={close} className="workspace-overlay-backdrop absolute inset-0" />
-      <div data-motion-panel className="notification-center-panel relative z-10 w-full max-w-md max-h-[min(80dvh,calc(100dvh-4rem))] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-white">
-        <div className="notification-list flex-1 overflow-y-auto p-4 space-y-2.5">
+      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} data-motion-panel
+        className="notification-center-panel relative z-10 flex min-h-0 w-full flex-col overflow-hidden"
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            close();
+          }
+          if (event.key !== 'Tab') return;
+          const controls = Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? [])
+            .filter(control => !control.closest('[hidden]'));
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (!first || !last) return;
+          if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+          }
+        }}>
+        <header className="notification-header">
+          {selected
+            ? <button ref={backButton} type="button" className="notification-icon-button" aria-label="Back to notifications" onClick={() => setSelected(null)}><ArrowLeft size={19} /></button>
+            : <span className="notification-header-icon" aria-hidden="true"><Bell size={21} /></span>}
+          <div className="notification-heading">
+            <h2 id={titleId} data-ui-copy="copy-e060d8bee774">Agency Notices</h2>
+            {!selected && unreadCount > 0 && <span className="notification-count">{unreadCount} unread</span>}
+          </div>
+          <button ref={closeButton} type="button" className="notification-icon-button" aria-label="Close notifications" onClick={close}><X size={19} /></button>
+        </header>
+        {error && <p role="alert" className="notification-error">{error}</p>}
+
+        <div className="notification-list" ref={list} hidden={Boolean(selected)}>
           {footer}
-          {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
-          {notifications.length === 0 ? (
-            <div className="py-12 text-center text-zinc-300 text-xs" data-ui-copy="copy-a46dff6471cf">
-              You’re all caught up.
+          {notifications.length === 0 && !error ? (
+            <div className="notification-empty" role="status">
+              <Inbox size={25} aria-hidden="true" />
+              <p data-ui-copy="copy-a46dff6471cf">You’re all caught up.</p>
             </div>
-          ) : (
-            notifications.slice(0, visibleCount).map((n) => {
-              const isRead = !!n.readAt;
-
-              return (
-                <button type="button"
-                  data-motion-record data-read={isRead} key={n.id}
-                  onClick={() => onSelectNotification(n)}
-                  className={`w-full text-left p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
-                    isRead 
-                      ? 'border-white/15'
-                      : 'border-[var(--workspace-primary,#f4e8be)]/60'
-                  }`}
-                >
-                  <div className="p-2 rounded-xl bg-zinc-800/80 shrink-0 mt-0.5">
-                    <NotificationIcon notification={n} fallback={getIcon(n.kind)} />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <h4 className={`min-w-0 flex-1 font-bold text-xs break-words ${isRead ? 'text-slate-200' : 'text-white'}`}>{n.title}</h4>
-                      <span className="notification-read-label shrink-0 text-[10px] font-semibold">{isRead ? 'Read' : 'New'}</span>
-                    </div>
-                    <p className={`text-xs leading-relaxed whitespace-pre-wrap break-words ${isRead ? 'text-slate-200' : 'text-zinc-200'}`}>{n.body}</p>
-                    <span className={`text-[10px] font-mono mt-1.5 block ${isRead ? 'text-slate-300' : 'text-zinc-400'}`}>
-                      {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                </button>
-              );
-            })
+          ) : notifications.slice(0, visibleCount).map(notification => (
+            <button type="button" className="notification-row" data-motion-record data-read={Boolean(notification.readAt)}
+              key={notification.id} onClick={event => {
+                lastRow.current = event.currentTarget;
+                listScroll.current = list.current?.scrollTop ?? 0;
+                setSelected(notification);
+                onSelectNotification(notification);
+              }}>
+              <NotificationIcon notification={notification} />
+              <span className="notification-row-content">
+                <span className="notification-row-title">{notification.title}</span>
+                <span className="notification-preview">{notification.body}</span>
+              </span>
+              <span className="notification-row-meta">
+                <NotificationTime value={notification.createdAt} />
+                {!notification.readAt && <span className="notification-unread-dot"><span className="sr-only">Unread</span></span>}
+              </span>
+            </button>
+          ))}
+          {visibleCount < notifications.length && (
+            <button type="button" className="notification-more" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>
+              Show more <ChevronDown size={15} aria-hidden="true" />
+            </button>
           )}
-          {visibleCount < notifications.length && <button type="button" onClick={() => setVisibleCount(count => count + PAGE_SIZE)} className="block mx-auto rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-white/10">Show more</button>}
         </div>
 
+        {selected ? (
+          <article className="notification-detail">
+            <div className="notification-detail-meta">
+              <NotificationIcon notification={selected} />
+              <div><strong>{notificationTypes[selected.kind].label}</strong><NotificationTime value={selected.createdAt} full /></div>
+            </div>
+            <h3>{selected.title}</h3>
+            <p>{selected.body}</p>
+            {actionUrl && <a className="notification-action" href={actionUrl}>Open in Calendar <ArrowUpRight size={16} aria-hidden="true" /></a>}
+          </article>
+        ) : unreadCount > 0 && (
+          <footer className="notification-actions">
+            <button type="button" disabled={marking} onClick={async () => {
+              setMarking(true);
+              try { await onMarkAllRead(); } finally { setMarking(false); }
+            }}><CheckCheck size={16} aria-hidden="true" />{marking ? 'Marking as read…' : 'Mark all as read'}</button>
+          </footer>
+        )}
       </div>
     </div>
   );
-};
+}
