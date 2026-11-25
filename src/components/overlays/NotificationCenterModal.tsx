@@ -96,7 +96,7 @@ export function NotificationCenterModal({
         }}>
         <header className="notification-header">
           {selected && <button ref={backButton} type="button" className="notification-icon-button" aria-label="Back to notifications" onClick={() => setSelected(null)}><ArrowLeft size={19} /></button>}
-          <h2 className="notification-heading" id={titleId} data-ui-copy="copy-e060d8bee774">NOTIFICATIONS</h2>
+          <h2 className="notification-heading" id={titleId} data-ui-copy="copy-e060d8bee774">Notification</h2>
           <button ref={closeButton} type="button" className="notification-icon-button" aria-label="Close notifications" onClick={close}><X size={19} /></button>
         </header>
         {error && <p role="alert" className="notification-error">{error}</p>}

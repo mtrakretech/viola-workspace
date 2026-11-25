@@ -502,7 +502,7 @@
     "file": "src/components/onboarding/OnboardingScreen.tsx"
   },
   "copy-e060d8bee774": {
-    "text": "NOTIFICATIONS",
+    "text": "Notification",
     "file": "src/components/overlays/NotificationCenterModal.tsx"
   },
   "copy-a67e58c59313": {
