@@ -15,10 +15,13 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
         doc.head.append(canvas);
         const frame = event.currentTarget;
         const hideDuringNavigation = () => { frame.style.opacity = '0'; setLoadedSource(undefined); };
+        const restoreAfterNavigation = () => { frame.style.opacity = '1'; setLoadedSource(props.src); };
         doc.defaultView?.addEventListener('pagehide', hideDuringNavigation);
+        doc.defaultView?.addEventListener('pageshow', restoreAfterNavigation);
         cleanup.current = () => {
           canvas.remove();
           doc.defaultView?.removeEventListener('pagehide', hideDuringNavigation);
+          doc.defaultView?.removeEventListener('pageshow', restoreAfterNavigation);
         };
       }
       const removeCanvas = cleanup.current;

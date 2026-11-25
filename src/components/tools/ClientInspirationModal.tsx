@@ -1,5 +1,5 @@
 import { ToolBackButton } from '../common/ToolHeader';
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { 
   InspirationItem, 
   InspirationCategory, 
@@ -100,6 +100,14 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!selectedLightboxImage) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedLightboxImage(null);
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [selectedLightboxImage]);
 
   const [categoryName, setCategoryName] = useState('');
   const [categoryBusy, setCategoryBusy] = useState(false);
@@ -416,6 +424,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             className="fixed inset-0 z-60 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
           >
             <button
+              type="button" aria-label="Close image preview" autoFocus
               onClick={() => setSelectedLightboxImage(null)}
               className="absolute top-4 right-4 w-10 h-10 rounded-full bg-zinc-800 text-white flex items-center justify-center hover:bg-zinc-700 transition-colors"
             >

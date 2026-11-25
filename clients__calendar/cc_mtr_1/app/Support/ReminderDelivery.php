@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 class ReminderDelivery
 {
     // Called inside the reminder row's delivery transaction. Push must wait for commit.
-    public static function send(int $creator, int $recipient, string $client, string $note, string $employee, string $remindAt): void
+    public static function send(int $creator, int $recipient, string $client, string $note, string $employee, string $remindAt, ?string $clientLogoUrl = null): void
     {
         $now = now();
         $scheduled = Carbon::parse($remindAt, config('app.timezone'))->setTimezone('Asia/Baghdad');
@@ -21,6 +21,7 @@ class ReminderDelivery
         $sound = Setting::get('reminder_notification_sound', 'chime');
         $notice = DB::table('workspace_announcements')->insertGetId([
             'created_by' => $creator,
+            'client_logo_url' => $clientLogoUrl,
             'title' => strtr(Setting::get('reminder_notification_title', 'Calendar reminder'), $placeholders),
             'body' => strtr(Setting::get('reminder_notification_message', '{client} · {note}'), $placeholders),
             'action_url' => route('dashboard', [], false),

@@ -50,7 +50,7 @@ Artisan::command('workspace:task-reminders', function () {
             $user = \App\Models\User::find($reminder->user_id);
             $task = $user?->scopeWorkspaceTasks(\App\Models\Task::query(), includeProductionOverview: true)->with('client')->find($reminder->task_id);
             if ($user && $user->is_active && $task) {
-                \App\Support\ReminderDelivery::send($user->id, $user->id, $task->client?->name ?? $task->external_name ?? 'Your task', $task->notes ?? '', $user->name, $reminder->remind_at);
+                \App\Support\ReminderDelivery::send($user->id, $user->id, $task->client?->name ?? $task->external_name ?? 'Your task', $task->notes ?? '', $user->name, $reminder->remind_at, $task->client?->main_logo_url);
             }
             \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->delete();
         });
@@ -63,7 +63,7 @@ Artisan::command('workspace:task-reminders', function () {
             $client = \App\Models\Client::find($reminder->client_id);
             $now = now();
             if ($recipient?->is_active && !$recipient->isClient() && $client) {
-                \App\Support\ReminderDelivery::send($reminder->created_by, $recipient->id, $client->name, $reminder->note, $recipient->name, $reminder->remind_at);
+                \App\Support\ReminderDelivery::send($reminder->created_by, $recipient->id, $client->name, $reminder->note, $recipient->name, $reminder->remind_at, $client->main_logo_url);
             }
             \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->update(['delivered_at' => $now, 'updated_at' => $now]);
         });

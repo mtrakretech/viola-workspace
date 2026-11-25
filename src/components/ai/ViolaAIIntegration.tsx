@@ -165,13 +165,18 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     const pending = attachments.filter(attachment => attachment.processing);
     if (!pending.length) return;
     let cancelled = false;
-    const timer = window.setInterval(() => { void Promise.all(pending.map(async attachment => {
+    let polling = false;
+    const controller = new AbortController();
+    const timer = window.setInterval(() => {
+      if (polling || document.hidden) return;
+      polling = true;
+      void Promise.all(pending.map(async attachment => {
       try {
-        const data = await api(`/api/uploads/${encodeURIComponent(attachment.id)}?meta=true`);
+        const data = await api(`/api/uploads/${encodeURIComponent(attachment.id)}?meta=true`, { signal: controller.signal });
         if (!cancelled && !data.attachment.processing) setAttachments(current => current.map(item => item.id === attachment.id ? { ...item, processing: false, processingError: data.attachment.processingError } : item));
       } catch { /* Keep waiting; the upload remains safely stored. */ }
-    })); }, 1500);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    })).finally(() => { polling = false; }); }, 1500);
+    return () => { cancelled = true; controller.abort(); window.clearInterval(timer); };
   }, [attachments]);
 
   const signIn = async (e: React.FormEvent) => {

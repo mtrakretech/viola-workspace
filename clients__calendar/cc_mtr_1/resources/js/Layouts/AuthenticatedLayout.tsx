@@ -7,9 +7,10 @@ import { useAnnotatedMotion } from '@/Components/useAnnotatedMotion';
 interface Props extends PropsWithChildren {
     header?: ReactNode;
     title?: string;
+    chrome?: boolean;
 }
 
-export default function AuthenticatedLayout({ children, header, title }: Props) {
+export default function AuthenticatedLayout({ children, header, title, chrome = true }: Props) {
     useEffect(() => {
         const positions = new WeakMap<EventTarget, number>();
         const scroll = (event: Event) => {
@@ -148,13 +149,13 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
     return (
         <div className={`app-layout ${isCalendarRoute ? 'app-layout-calendar-focus' : ''} ${window.self !== window.top ? 'workspace-embedded-layout' : ''} ${window.self !== window.top && /^\/clients-calendar\/(calendar|production-team|tasks|reports)(\/|$)/.test(currentPath) ? 'embedded-work-area' : ''} ${isEmbeddedDashboard ? 'embedded-dashboard-layout' : ''} ${isEmbeddedClients ? 'embedded-clients-layout' : ''} ${isEmbeddedActivityLog ? 'embedded-activity-layout' : ''}`}>
             {/* Mobile overlay */}
-            <div
+            {chrome && <div
                 className={`mobile-overlay ${sidebarOpen ? 'show' : ''}`}
                 onClick={() => setSidebarOpen(false)}
-            />
+            />}
 
             {/* Sidebar */}
-            <aside className={`sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''} ${isCalendarRoute ? 'sidebar-calendar-focus' : ''}`}>
+            {chrome && <aside className={`sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''} ${isCalendarRoute ? 'sidebar-calendar-focus' : ''}`}>
                 <div className="sidebar-header">
                     {appSettings?.logo ? (
                         <img
@@ -182,11 +183,11 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                         </div>
                     </div>
                 </div>
-            </aside>
+            </aside>}
 
             {/* Main content */}
-            <div className={`main-content ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${isCalendarRoute ? 'main-content-calendar-focus' : ''}`}>
-                <header className={`topbar ${isCalendarRoute ? 'topbar-calendar-focus' : ''}`}>
+            <div style={chrome ? undefined : { marginLeft: 0, width: "100%", minWidth: 0 }} className={`main-content ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${isCalendarRoute ? 'main-content-calendar-focus' : ''}`}>
+                {chrome && <header className={`topbar ${isCalendarRoute ? 'topbar-calendar-focus' : ''}`}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                         <button
                             className="sidebar-toggle"
@@ -203,13 +204,13 @@ export default function AuthenticatedLayout({ children, header, title }: Props) 
                             {signingOut ? <span data-ui-copy="copy-737521a8b49c">{"Signing Out…"}</span> : <span data-ui-copy="copy-a65788214c8a">{"Sign Out"}</span>}
                         </button>}
                     </div>
-                </header>
+                </header>}
 
                 <main className={`page-content ${isCalendarRoute ? 'page-content-calendar-focus' : ''}`}>
                     {children}
                 </main>
 
-                {!currentPath.startsWith('/clients-calendar/spaces') && <footer className={`app-footer ${isCalendarRoute ? 'app-footer-calendar-focus' : ''}`}>
+                {chrome && !currentPath.startsWith('/clients-calendar/spaces') && <footer className={`app-footer ${isCalendarRoute ? 'app-footer-calendar-focus' : ''}`}>
                     {footerText}
                 </footer>}
             </div>

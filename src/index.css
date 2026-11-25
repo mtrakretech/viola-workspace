@@ -2295,10 +2295,22 @@ main > .workspace-tool-header {position:absolute;top:calc(76px + env(safe-area-i
 .device-notification-control:disabled { opacity:.6; }
 .device-onboarding-glass > p { padding:16px 24px 0; }
 
-.notification-center-panel { border-radius:24px; }
+.notification-center-panel {
+  border-radius:24px;
+  background:linear-gradient(145deg,#111111,#080808 70%);
+  border-color:#343434;
+  -webkit-backdrop-filter:blur(24px) saturate(140%);
+  backdrop-filter:blur(24px) saturate(140%);
+  box-shadow:0 24px 80px #0009,inset 0 1px #ffffff12;
+}
 .notification-center-panel [data-motion-record] > section { background:rgba(244,232,190,.04); border-color:rgba(244,232,190,.15); }
-.notification-center-panel button[data-motion-record] { box-shadow:none; background:rgba(255,255,255,.025); }
-.notification-center-panel button[data-motion-record]:hover { background:rgba(244,232,190,.07); }
+.notification-center-panel button[data-motion-record] { box-shadow:inset 3px 0 #efe7bc; background:#20201b; border-color:#8a815b; }
+.notification-center-panel button[data-motion-record][data-read=true] { background:#141414; border-color:#303030; }
+.notification-center-panel button[data-motion-record][data-read=true] { box-shadow:none; }
+.notification-center-panel .notification-read-label { background:#efe7bc; color:#211f13; padding:3px 7px; border-radius:999px; }
+.notification-center-panel [data-read=true] .notification-read-label { background:#292929; color:#d4d4d4; }
+.notification-center-panel button[data-motion-record]:hover { background:#242424; border-color:#efe7bc; }
+.notification-center-panel button[data-motion-record]:focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
 
 /* Notification preferences */
 .profile-view .notification-preferences { background:#141819; border:1px solid #2b3037; border-radius:20px; color:#f3f1e9; }

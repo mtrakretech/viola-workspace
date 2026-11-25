@@ -21,21 +21,29 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
   async function save(event: React.FormEvent) {
     event.preventDefault(); if (!draft || busy) return;
     setBusy(true); setError('');
-    try { await workspaceRequest('passwords', draft); backToAccounts(); await load(); }
+    try {
+      await workspaceRequest('passwords', draft);
+      backToAccounts();
+      try { await load(); } catch { setError('Could not load passwords. Check your connection.'); }
+    }
     catch { setError('Could not save changes. Please try again.'); }
     finally { setBusy(false); }
   }
   async function remove(entry: Entry) {
     if (busy) return;
     setBusy(true); setError('');
-    try { await workspaceRequest('passwords', { id: entry.id, delete: true }); backToAccounts(); await load(); }
+    try {
+      await workspaceRequest('passwords', { id: entry.id, delete: true });
+      setItems(current => current.filter(item => item.id !== entry.id));
+      backToAccounts();
+    }
     catch { throw new Error('Could not delete entry. Please try again.'); }
     finally { setBusy(false); }
   }
   const field = (key: 'name' | 'url' | 'email' | 'password' | 'codes' | 'twoFactor', label: string) => draft && <label className="vault-field">
     <span>{label}</span>
-    {key === 'codes' || key === 'twoFactor' ? <textarea rows={2} readOnly={!editing} value={draft[key] || ''} onChange={event => setDraft({ ...draft, [key]: event.target.value })} /> :
-      <span className="vault-input-wrap"><input required={key === 'name'} readOnly={!editing} type={key === 'url' ? 'url' : key === 'password' && !showPassword ? 'password' : 'text'} autoComplete={key === 'password' ? 'new-password' : 'off'} value={draft[key] || ''} onChange={event => setDraft({ ...draft, [key]: event.target.value })} />
+    {key === 'codes' || key === 'twoFactor' ? <textarea rows={2} readOnly={!editing || busy} value={draft[key] || ''} onChange={event => setDraft({ ...draft, [key]: event.target.value })} /> :
+      <span className="vault-input-wrap"><input required={key === 'name'} readOnly={!editing || busy} type={key === 'url' ? 'url' : key === 'password' && !showPassword ? 'password' : 'text'} autoComplete={key === 'password' ? 'new-password' : 'off'} value={draft[key] || ''} onChange={event => setDraft({ ...draft, [key]: event.target.value })} />
       {key === 'password' && <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>}</span>}
   </label>;
   return <section role="dialog" aria-modal="true" aria-labelledby="password-manager-title" className="workspace-password-manager absolute inset-0 z-10 overflow-auto">

@@ -104,7 +104,7 @@ export default function Dashboard() {
     };
 
     return (
-        <AuthenticatedLayout title="Dashboard" data-ui-title="copy-69ef05c5a5cc">
+        <AuthenticatedLayout chrome={false} title="Dashboard" data-ui-title="copy-69ef05c5a5cc">
             <Head title="Dashboard" data-ui-title="copy-69ef05c5a5cc" />
 
             <div className="workspace-dashboard">

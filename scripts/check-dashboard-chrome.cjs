@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const layout = fs.readFileSync('clients__calendar/cc_mtr_1/resources/js/Layouts/AuthenticatedLayout.tsx', 'utf8');
+const dashboard = fs.readFileSync('clients__calendar/cc_mtr_1/resources/js/Pages/Dashboard.tsx', 'utf8');
+assert(dashboard.includes('<AuthenticatedLayout chrome={false}'));
+assert(layout.includes('chrome = true'));
+for (const element of ['aside', 'header']) assert(layout.includes('{chrome && <' + element));
+assert(layout.includes('{chrome && !currentPath.startsWith'));
+assert(layout.includes('marginLeft: 0'));
+assert(layout.includes('{children}'));
+console.log('Dashboard omits sidebar, topbar and footer; other pages retain their layout.');

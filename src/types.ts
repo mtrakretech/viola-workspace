@@ -202,6 +202,7 @@ export interface ClientBriefData {
 }
 
 export interface ViolaNotification {
+  clientLogoUrl?: string | null;
   id: string;
   title: string;
   body: string;

@@ -182,6 +182,7 @@ export default function App() {
         if (!active || !Array.isArray(data.items)) return;
         const announcements: ViolaNotification[] = data.items.map((item: any) => ({
           id: `announcement-${item.id}`, title: item.title, body: item.body,
+          clientLogoUrl: item.client_logo_url,
           createdAt: item.created_at, readAt: item.read_at, kind: 'system', sound: item.sound, actionUrl: item.action_url,
         }));
         const justArrived = announcements.find(item => !seen.has(item.id) && !item.readAt);
