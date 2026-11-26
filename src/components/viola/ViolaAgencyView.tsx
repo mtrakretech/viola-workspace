@@ -396,7 +396,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     if (account?.accountType === 'client' && ['Work Timer', 'Inspiration', 'tool:password-manager'].includes(card.id)) return false;
     if (card.id === 'shortcut:sponsor' && !admin && !account?.roles.includes('manager') && account?.accountType !== 'client') return false;
     const locked = (card.id === 'Notes' && !can('workspace-notes')) ||
-      (card.id === 'Client Assets' && !can('workspace-assets-download')) ||
+      (card.id === 'Client Assets' && !can('workspace-assets-download') && account?.accountType !== 'client' && !account?.roles.includes('viola-staff')) ||
       (card.id === 'Inspiration' && !can('workspace-inspiration')) ||
       (card.id === 'tool:password-manager' && (!can('workspace-passwords-add') || (!admin && !account?.roles.some(role => ['viola-staff', 'manager'].includes(role))))) ||
       (card.id === 'tool:monthly-report' && !can('workspace-reports-view'));

@@ -2649,3 +2649,12 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 .client-saved-entry { width: 100%; min-width: 0; line-height: 1.6; overflow-wrap: anywhere; }
 .client-saved-entry p { white-space: pre-wrap; margin: 8px 0; }
 .client-registry-folder .folder-float__sub { visibility: hidden; }
+
+.client-asset-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: auto; width: 100%; }
+.client-folder-section .client-file-grid .client-asset-actions .client-download-card,
+.client-folder-section .client-asset-actions .client-asset-delete {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none;
+    border-radius: 10px; align-self: auto;
+}
+.client-document-name { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }

@@ -584,6 +584,33 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->actingAs($admin)->getJson('/workspace/clients')->assertOk()->assertJsonCount(2, 'clients');
     }
 
+    public function test_staff_asset_access_and_client_folder_isolation(): void
+    {
+        Storage::fake('local');
+        $own = Client::create(['name' => 'Own vault fixture', 'is_active' => true]);
+        $other = Client::create(['name' => 'Other vault fixture', 'is_active' => true]);
+        $staff = $this->account('viola-staff');
+        $staff->roles()->first()->permissions()->detach();
+        $owner = $this->account('client', $own);
+        $owner->roles()->attach(Role::where('slug', 'viola-staff')->firstOrFail());
+        Storage::disk('local')->put('fixtures/asset.txt', 'Fixture contents');
+        $asset = DB::table('workspace_client_assets')->insertGetId([
+            'client_id' => $other->id, 'category' => 'Brief', 'name' => 'asset.txt',
+            'path' => 'fixtures/asset.txt', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $path = '/clients/'.$other->id;
+        $this->actingAs($staff)->get('/clients')->assertOk()->assertSee($own->name)->assertSee($other->name);
+        $this->get($path)->assertOk();
+        $this->get($path.'/assets/'.$asset)->assertOk()->assertDownload('asset.txt');
+        $this->delete($path.'/assets/'.$asset)->assertForbidden();
+        $this->actingAs($owner)->get('/clients')->assertOk()->assertSee($own->name)->assertDontSee($other->name);
+        $this->get('/clients/'.$own->id)->assertOk();
+        $this->get($path)->assertForbidden();
+        $this->get($path.'/assets/'.$asset)->assertForbidden();
+        $staff->update(['is_active' => false]);
+        $this->actingAs($staff)->get($path.'/assets/'.$asset)->assertRedirect();
+    }
+
     public function test_client_asset_notes_and_links_respect_asset_permissions(): void
     {
         $client = Client::create(['name' => 'Asset entries', 'is_active' => true]);

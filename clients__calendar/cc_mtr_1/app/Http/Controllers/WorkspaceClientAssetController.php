@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Support\ClientAssetAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +16,7 @@ class WorkspaceClientAssetController extends Controller
     private function authorizeRead(Request $request, Client $client): void
     {
         $user = $request->user();
-        abort_unless($user->isSuperAdmin() || $user->workspaceClients()->whereKey($client->id)->exists(), 403);
+        abort_unless(ClientAssetAccess::canRead($user, $client), 403);
     }
 
     public function store(Request $request, Client $client)
@@ -153,7 +154,7 @@ class WorkspaceClientAssetController extends Controller
     public function originalLogo(Request $request, Client $client)
     {
         $this->authorizeRead($request, $client);
-        abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-download'), 403);
+        abort_unless(ClientAssetAccess::canDownload($request->user()), 403);
         $path = $client->main_logo_path;
         abort_unless($path && str_starts_with($path, 'clients/') && Storage::disk('public')->exists($path), 404);
         return Storage::disk('public')->download($path, basename($path), [
@@ -164,7 +165,7 @@ class WorkspaceClientAssetController extends Controller
     public function download(Request $request, Client $client, int $asset)
     {
         $this->authorizeRead($request, $client);
-        abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-download'), 403);
+        abort_unless(ClientAssetAccess::canDownload($request->user()), 403);
         $file = DB::table('workspace_client_assets')->where('client_id', $client->id)->find($asset);
         abort_unless($file && $file->path && Storage::disk('local')->exists($file->path), 404);
         return Storage::disk('local')->download($file->path, basename(str_replace('\\', '/', $file->name)), [
@@ -175,7 +176,7 @@ class WorkspaceClientAssetController extends Controller
     public function preview(Request $request, Client $client, int $asset)
     {
         $this->authorizeRead($request, $client);
-        abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-download'), 403);
+        abort_unless(ClientAssetAccess::canDownload($request->user()), 403);
         $file = DB::table('workspace_client_assets')->where('client_id', $client->id)->find($asset);
         $disk = Storage::disk('local');
         abort_unless($file && $file->path && $disk->exists($file->path), 404);

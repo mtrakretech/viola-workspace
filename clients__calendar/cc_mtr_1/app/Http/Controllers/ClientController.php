@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Support\ClientAssetAccess;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,16 +30,16 @@ class ClientController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->isSuperAdmin() || $user->isClient() || $user->hasPostOnlyAccess() || $user->hasPermission('view-clients'), 403);
-        $clientQuery = $user->isSuperAdmin() ? Client::query() : $user->workspaceClients();
+        abort_unless(ClientAssetAccess::canBrowse($user), 403);
+        $clientQuery = ($user->isSuperAdmin() || ClientAssetAccess::isStaff($user)) ? Client::query() : $user->workspaceClients();
         $clients = $clientQuery->orderBy('name')->get();
 
         return Inertia::render('Clients/Index', [
             'clients' => $clients,
-            'folderAssets' => ($user->isSuperAdmin() || $user->hasPermission('workspace-assets-download'))
+            'folderAssets' => (ClientAssetAccess::canDownload($user))
                 ? DB::table('workspace_client_assets')->whereIn('client_id', $clients->modelKeys())->orderByDesc('id')->get(['id', 'client_id', 'category', 'name'])->groupBy('client_id')
                 : (object) [],
-            'canDownloadFolderAssets' => $user->isSuperAdmin() || $user->hasPermission('workspace-assets-download'),
+            'canDownloadFolderAssets' => ClientAssetAccess::canDownload($user),
         ]);
     }
 
@@ -61,7 +62,7 @@ class ClientController extends Controller
     public function show(Request $request, Client $client)
     {
         $user = $request->user();
-        abort_unless($user->isSuperAdmin() || (($user->isClient() || $user->hasPostOnlyAccess() || $user->hasPermission('view-clients')) && $user->workspaceClients()->whereKey($client->id)->exists()), 403);
+        abort_unless(ClientAssetAccess::canRead($user, $client), 403);
         $tasks = Task::query()->where('client_id', $client->id)
             ->where(fn ($dates) => $dates->whereNotNull('scheduled_date')->orWhereNotNull('prepare_date')->orWhereNotNull('production_date'))
             ->with($user->isClient() ? ['workType'] : ['user:id,name,avatar', 'workType', 'creator:id,name'])
@@ -78,7 +79,8 @@ class ClientController extends Controller
 
         return Inertia::render('Clients/Show', [
             'client' => $client,
-            'assets' => DB::table('workspace_client_assets')->where('client_id', $client->id)->orderByDesc('id')->selectRaw("CASE WHEN path = '' THEN 1 ELSE 0 END AS is_entry")->addSelect($user->isSuperAdmin() || $user->hasPermission('workspace-assets-download')
+            'canDownloadAssets' => ClientAssetAccess::canDownload($user),
+            'assets' => DB::table('workspace_client_assets')->where('client_id', $client->id)->orderByDesc('id')->selectRaw("CASE WHEN path = '' THEN 1 ELSE 0 END AS is_entry")->addSelect(ClientAssetAccess::canDownload($user)
                 ? ['id', 'category', 'name', 'relative_path', 'content'] : ['id', 'category', 'name', 'relative_path'])->get(),
             'tasks' => $user->isClient() ? $tasks->map(fn (Task $task) => collect($task->toArray())->except(['notes', 'user_id', 'created_by'])) : $tasks,
             'stats' => $stats,

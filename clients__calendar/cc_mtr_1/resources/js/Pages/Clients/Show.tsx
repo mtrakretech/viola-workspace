@@ -10,6 +10,7 @@ import React, { useEffect, useRef, useState } from 'react';
 interface ClientShowProps extends PageProps {
     client: Client;
     assets: ClientAsset[];
+    canDownloadAssets: boolean;
     tasks: Task[];
     stats: {
         total_tasks: number;
@@ -20,13 +21,13 @@ interface ClientShowProps extends PageProps {
     };
 }
 
-export default function ClientShow({ client, assets, tasks, stats, auth }: ClientShowProps) {
+export default function ClientShow({ client, assets, tasks, stats, auth, canDownloadAssets }: ClientShowProps) {
     const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null);
 
     const requestedSection = new URL(usePage().url, window.location.origin).searchParams.get('section');
     const initialSection = CLIENT_SECTIONS.find(({ name }) => name === requestedSection)?.name ?? null;
     if (window.self !== window.top || initialSection) {
-        return <ClientFolder key={`${client.id}:${initialSection}`} initialSection={initialSection} authCanDownload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-download')} client={client} assets={assets} canEdit={auth.isSuperAdmin} canUpload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-upload')} />;
+        return <ClientFolder key={`${client.id}:${initialSection}`} initialSection={initialSection} authCanDownload={canDownloadAssets} client={client} assets={assets} canEdit={auth.isSuperAdmin} canUpload={auth.isSuperAdmin || auth.permissions.includes('workspace-assets-upload')} />;
     }
 
     return (
@@ -439,7 +440,6 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
         event.currentTarget.value = '';
     };
     const uploadPanel = canUpload && section && <div className="client-folder-content client-upload-panel">
-        <p className="client-upload-hint">Drop files or folders, paste with Ctrl+V, or choose files. Uploads save automatically.</p>
         <label className="client-upload-picker"><span>Choose files</span><input type="file" multiple onChange={selectFiles} /></label>
         <label className="client-upload-picker"><span>Add a folder</span><input type="file" {...{ webkitdirectory: '' }} multiple onChange={selectFiles} /></label>
         {readingDrop && <p role="status">Reading folders…</p>}
@@ -494,9 +494,12 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                             {section === 'Notes' && asset.content && <p>{asset.content}</p>}
                         </div> : <>
                             {image && canDownload ? <img className="client-file-preview" src={`${url}/preview`} alt={asset.name} loading="lazy" /> : <div className="client-file-placeholder" aria-hidden="true"><Icon name="clipboard" size={32} /><span>{asset.name.split('.').pop()?.toUpperCase()}</span></div>}
-                            {fileLink(url, asset.relative_path || asset.name, image)}
+                            {!image && <span className="client-document-name">{asset.relative_path || asset.name}</span>}
                         </>}
-                        {canEdit && <button className="btn btn-ghost client-asset-delete" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}>Delete</button>}
+                        <div className="client-asset-actions">
+                        {!asset.is_entry && fileLink(url, asset.relative_path || asset.name, true)}
+                        {canEdit && <button aria-label={`Delete ${asset.name}`} title="Delete" className="btn btn-ghost client-asset-delete" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}><Icon name="trash" size={18} /></button>}
+                        </div>
                     </li>;
                 })}</ul>
                 {canUpload && isEntryFolder && <form className="client-folder-content client-entry-form" onSubmit={event => {
