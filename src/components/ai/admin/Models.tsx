@@ -201,7 +201,7 @@ export default function AdminModelsPage() {
             type="button"
             disabled={syncing}
             onClick={handleSyncNineRouter}
-            className="px-3 py-1 bg-amber-900 hover:bg-amber-800 border border-amber-300 text-white text-[11px] uppercase font-bold flex items-center gap-1.5 transition disabled:opacity-50"
+            className="px-3 py-1 ai-accent-control border border-amber-300 text-white text-[11px] uppercase font-bold flex items-center gap-1.5 transition disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
             <span>{syncing ? <span data-ui-copy="copy-13bc80369fcd">{"SYNCING..."}</span> : <span data-ui-copy="copy-ce58ff07f4c6">{"SYNC 9ROUTER"}</span>}</span>
@@ -244,7 +244,7 @@ export default function AdminModelsPage() {
               type="button"
               onClick={() => setViewMode('cards')}
               className={`px-2 py-1 uppercase text-[10px] font-bold ${
-                viewMode === 'cards' ? 'bg-amber-950/80 text-white' : 'text-zinc-400'
+                viewMode === 'cards' ? 'ai-accent-control' : 'text-zinc-400'
               }`}
              data-ui-copy="copy-204bf74b5374">
               CARDS
@@ -253,7 +253,7 @@ export default function AdminModelsPage() {
               type="button"
               onClick={() => setViewMode('table')}
               className={`px-2 py-1 uppercase text-[10px] font-bold ${
-                viewMode === 'table' ? 'bg-amber-950/80 text-white' : 'text-zinc-400'
+                viewMode === 'table' ? 'ai-accent-control' : 'text-zinc-400'
               }`}
              data-ui-copy="copy-ea0a6c1ca409">
               EXCEL TABLE
@@ -286,7 +286,7 @@ export default function AdminModelsPage() {
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <input type="checkbox" aria-label={`Select model ${m.id}`} checked={selectedIds.includes(m.id)} onChange={e => setSelectedIds(current => e.target.checked ? [...current, m.id] : current.filter(id => id !== m.id))} />
-                        <div className="w-6 h-6 bg-amber-950 border border-amber-500/30 text-amber-200 flex items-center justify-center text-[10px] font-bold" data-ui-copy="copy-916869515391">
+                        <div className="w-6 h-6 ai-accent-control border border-amber-500/30 flex items-center justify-center text-[10px] font-bold" data-ui-copy="copy-916869515391">
                           AI
                         </div>
                         <div className="min-w-0">
@@ -481,7 +481,7 @@ export default function AdminModelsPage() {
                 <button
                   type="submit"
                   disabled={adding || !newModelId.trim()}
-                  className="px-4 py-1.5 bg-amber-900 hover:bg-amber-800 border border-amber-300 text-xs font-bold text-white uppercase disabled:opacity-50"
+                  className="px-4 py-1.5 ai-accent-control border border-amber-300 text-xs font-bold text-white uppercase disabled:opacity-50"
                 >
                   {adding ? <span data-ui-copy="copy-993837b85195">{"REGISTERING..."}</span> : <span data-ui-copy="copy-992562777714">{"REGISTER MODEL"}</span>}
                 </button>

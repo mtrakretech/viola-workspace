@@ -253,7 +253,7 @@ export default function AdminMemoryBrowserPage() {
             type="button"
             disabled={consolidating}
             onClick={handleConsolidate}
-            className="px-3 py-1 bg-amber-900 hover:bg-amber-800 border border-amber-300 text-white text-xs uppercase font-bold flex items-center gap-1.5 transition disabled:opacity-50"
+            className="px-3 py-1 ai-accent-control border border-amber-300 text-white text-xs uppercase font-bold flex items-center gap-1.5 transition disabled:opacity-50"
           >
             <Zap className="w-3.5 h-3.5" />
             <span>{consolidating ? <span data-ui-copy="copy-3ef17fd6ac1c">{"COMPACTING..."}</span> : <span data-ui-copy="copy-47ea11b016f6">{"TRIGGER COMPACTION"}</span>}</span>
@@ -272,7 +272,7 @@ export default function AdminMemoryBrowserPage() {
               onClick={() => setViewTab('files')}
               className={`flex-1 p-2 uppercase font-bold text-[10px] transition ${
                 viewTab === 'files'
-                  ? 'bg-amber-950/60 text-white border-b-2 border-amber-300'
+                  ? 'ai-accent-control border-b-2 border-amber-300'
                   : 'text-zinc-400 hover:text-white'
               }`}
             ><span data-ui-copy="copy-ba22b6c3c42c">FILES (</span>{files.length})
@@ -282,7 +282,7 @@ export default function AdminMemoryBrowserPage() {
               onClick={() => setViewTab('audits')}
               className={`flex-1 p-2 uppercase font-bold text-[10px] transition ${
                 viewTab === 'audits'
-                  ? 'bg-amber-950/60 text-white border-b-2 border-amber-300'
+                  ? 'ai-accent-control border-b-2 border-amber-300'
                   : 'text-zinc-400 hover:text-white'
               }`}
             ><span data-ui-copy="copy-ae0d5718e47c">AUDIT LOGS (</span>{audits.length})
@@ -353,7 +353,7 @@ export default function AdminMemoryBrowserPage() {
                       type="button"
                       disabled={saving}
                       onClick={handleSaveEdit}
-                      className="px-3 py-1 bg-amber-900 hover:bg-amber-800 border border-amber-300 text-[10px] uppercase font-bold text-white transition disabled:opacity-50"
+                      className="px-3 py-1 ai-accent-control border border-amber-300 text-[10px] uppercase font-bold text-white transition disabled:opacity-50"
                     >
                       {saving ? <span data-ui-copy="copy-e55f2fc57233">{"SAVING..."}</span> : <span data-ui-copy="copy-8dba5147c67c">{"SAVE EDITS"}</span>}
                     </button>

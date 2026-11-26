@@ -321,7 +321,7 @@ export default function AdminUsersPage() {
                 type="button"
                 disabled={saving}
                 onClick={handleSaveGrantsAndStatus}
-                className="px-4 py-1.5 bg-amber-900 hover:bg-amber-800 border border-amber-300 text-xs font-bold text-white uppercase disabled:opacity-50"
+                className="px-4 py-1.5 ai-accent-control border border-amber-300 text-xs font-bold text-white uppercase disabled:opacity-50"
               >
                 {saving ? <span data-ui-copy="copy-720c0a2e97fd">{"SAVING..."}</span> : <span data-ui-copy="copy-92a081c8bfa7">{"SAVE GOVERNANCE"}</span>}
               </button>

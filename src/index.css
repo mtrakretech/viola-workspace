@@ -2729,3 +2729,94 @@ html[data-ai-keyboard=open] .ai-studio-shell .ai-chat-content .ai-studio-compose
 }
 html[data-ai-keyboard=open] .ai-studio-shell .ai-composer-box { min-height: 0; }
 html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-history { padding-bottom: 12px; }
+
+/* A stable toggle with an interpolated track; no auto-height/display jumps. */
+.ai-conversation-dock {
+  position: absolute; z-index: 30;
+  top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+  display: grid; padding: 5px; border: 1px solid #3a3a40; border-radius: 27px;
+  background: var(--ui-color-16b4b4d046, #19191d); box-shadow: 0 8px 30px #0006;
+  --ai-dock-button: 42px;
+}
+.ai-conversation-dock button {
+  display: grid; place-items: center; flex: none; width: var(--ai-dock-button); height: var(--ai-dock-button);
+  padding: 0; border: 0; border-radius: 50%; background: #252529; color: #f4f4f5;
+  cursor: pointer; transition: background-color 150ms ease, scale 150ms ease;
+}
+.ai-conversation-dock button:hover { background: #37373e; }
+.ai-conversation-dock button:active { scale: .92; }
+.ai-conversation-dock button:focus-visible { outline: 2px solid var(--workspace-primary,#f4e8be); outline-offset: -2px; }
+.ai-conversation-dock :is(.ai-dock-toggle, button[aria-pressed=true]) { background: var(--workspace-primary,#f4e8be); color: #111; }
+.ai-dock-reveal {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows 280ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease;
+}
+.ai-conversation-dock[data-open=true] .ai-dock-reveal { grid-template-rows: 1fr; opacity: 1; }
+.ai-dock-clip { min-height: 0; overflow: hidden; }
+.ai-dock-actions {
+  display: flex; flex-direction: column; gap: 5px; padding-top: 5px;
+  max-height: min(282px, calc(100dvh - 90px)); overflow-y: auto; scrollbar-width: none;
+  transform: translateY(-6px); transition: transform 280ms cubic-bezier(.2,.75,.25,1);
+}
+.ai-conversation-dock[data-open=true] .ai-dock-actions { transform: translateY(0); }
+html[data-ai-keyboard=open] .ai-dock-actions { max-height: max(44px, calc(var(--ai-visible-height) - 90px)); }
+@media (prefers-reduced-motion: reduce) {
+  .ai-conversation-dock *, .ai-conversation-dock button:active { transition: none; scale: none; }
+}
+
+.ai-conversation-dock .ai-dock-toggle > span {
+  grid-area: 1 / 1;
+  display: grid;
+  transition: opacity 160ms ease, transform 220ms ease;
+}
+.ai-dock-close-icon { opacity: 0; transform: rotate(-35deg) scale(.75); }
+.ai-conversation-dock[data-open=true] .ai-dock-close-icon { opacity: 1; transform: none; }
+.ai-conversation-dock[data-open=true] .ai-dock-menu-icon { opacity: 0; transform: rotate(35deg) scale(.75); }
+@media (prefers-reduced-motion: reduce) {
+  .ai-conversation-dock .ai-dock-toggle > span { transition: none; }
+}
+
+/* Utility pages need a dedicated rail so the dock never covers their headings or controls. */
+.ai-studio-shell:not([data-ai-section="chat"]) > .ai-section-content {
+  margin-inline-start: calc(max(12px, env(safe-area-inset-left)) + 64px);
+}
+@media (max-width: 600px) {
+  .ai-studio-shell:not([data-ai-section="chat"]) { flex-direction: column; }
+  .ai-studio-shell:not([data-ai-section="chat"]) > .ai-conversation-dock {
+    position: relative;
+    inset: auto;
+    align-self: flex-start;
+    margin: max(8px, env(safe-area-inset-top)) 12px 6px;
+  }
+  .ai-studio-shell:not([data-ai-section="chat"]) > .ai-section-content { margin-inline-start: 0; }
+  .ai-studio-shell:not([data-ai-section="chat"]) .ai-dock-actions { max-height: min(180px, 30dvh); }
+}
+
+/* Keep the AI page canvas continuous while preserving card and field surfaces. */
+.ai-administration, .ai-administration .ai-admin,
+.ai-administration .ai-admin > div,
+.ai-administration .ai-admin [class*="ui-color-99caaa3535"],
+.ai-administration .ai-admin [class*="ui-color-8b969826d8"],
+.ai-administration .ai-admin :is(header,[class*="sticky"])[class*="ui-color-"] {
+  background: var(--workspace-canvas, #0c0c0c) !important;
+}
+.ai-administration .ai-accent-control, .ai-administration .ai-accent-control :is(span,svg) {
+  color: #19160e !important;
+}
+.ai-administration .ai-accent-control {
+  background: #f4e8be !important;
+  border-radius: .5rem;
+}
+.ai-administration button.ai-accent-control:hover { background: #e4d6a4 !important; }
+.ai-studio-shell select:not([multiple]):not([size]) {
+  appearance: none;
+  color-scheme: dark;
+  min-height: 36px;
+  max-width: 100%;
+  padding-inline: .75rem 2.15rem;
+  border-radius: .65rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23c7c3ba' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right .65rem center !important;
+}
+.ai-studio-shell select option { background: #202020; color: #f4f4f5; }
