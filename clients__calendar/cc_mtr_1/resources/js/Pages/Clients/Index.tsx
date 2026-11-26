@@ -160,7 +160,7 @@ export default function ClientsIndex() {
         <AuthenticatedLayout title="Clients" data-ui-title="copy-5f890bd87a4a">
             <Head title="Clients" data-ui-title="copy-5f890bd87a4a" />
 
-            <div className="management-page-header">
+            <div className="management-page-header client-assets-toolbar">
                 <p className="management-page-meta">{clients.length}{' '}<span data-ui-copy="copy-aa39adf8407b">clients</span></p>
                 {auth.isSuperAdmin && (
                     <div className="management-page-actions">
@@ -177,7 +177,7 @@ export default function ClientsIndex() {
                     <h2><span>{title}</span><small>{group.length}</small></h2>
                     <div className="workspace-client-folders">
                         {group.map(client => {
-                            return <article key={client.id} className="workspace-client-folder" onContextMenu={auth.isSuperAdmin ? event => {
+                            return <article key={client.id} className="workspace-client-folder" data-folder-open={openFolderId === client.id} onContextMenu={auth.isSuperAdmin ? event => {
                                 event.preventDefault();
                                 setOpenMenu(client.id);
                             } : undefined} onKeyDown={auth.isSuperAdmin ? event => {

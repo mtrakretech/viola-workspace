@@ -2599,3 +2599,33 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 .client-upload-queue [role=status] { font-size: 12px; }
 .client-upload-queue [role=alert] { font-size: 12px; overflow-wrap: anywhere; }
 .client-upload-queue progress { width: 100%; }
+
+/* Keep the registry toolbar and folders on the same responsive content edges. */
+.client-assets-toolbar,
+.workspace-client-group {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1400px;
+    margin-inline: auto;
+    min-width: 0;
+}
+.embedded-clients-layout .management-page-header.client-assets-toolbar {
+    padding: clamp(14px, 2vw, 24px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.client-assets-toolbar .management-page-meta { margin: 0; }
+.client-assets-toolbar .management-page-actions { min-width: 0; margin-left: auto; }
+@media (max-width: 480px) {
+    .workspace-client-group .workspace-client-folders { gap: 12px 8px; }
+    .client-assets-toolbar .btn { white-space: normal; }
+}
+
+/* Contain every closed folder's trigger below the active category menu,
+   including when that menu floats over a preceding row. */
+.workspace-client-group .workspace-client-folder { position: relative; z-index: 0; }
+.workspace-client-group .workspace-client-folder[data-folder-open="true"] { z-index: 2; }
+.workspace-client-group .workspace-client-folder:has(> .workspace-client-menu[data-open="true"]) { z-index: 3; }

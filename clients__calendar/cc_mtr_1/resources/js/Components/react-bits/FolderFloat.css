@@ -279,3 +279,11 @@
 /* Folder controls use deliberate taps, without text selection or callouts. */
 .client-registry-folder { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .client-registry-folder button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+
+/* Floating categories must remain clickable above the folder faces beneath them.
+   Transparent decoration must never capture clicks on a neighboring client. */
+.folder-float__items { z-index: 4; pointer-events: none; }
+.folder-float__items::before { pointer-events: none; }
+.folder-float__back,
+.folder-float__paper,
+.folder-float__front { pointer-events: none; }
