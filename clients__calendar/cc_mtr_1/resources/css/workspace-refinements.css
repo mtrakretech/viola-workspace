@@ -2550,3 +2550,52 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
  .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] .reports-stat-label{font-size:11px;line-height:15px;min-height:32px;overflow-wrap:normal}
  .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] .reports-stat-value{font-size:clamp(23px,6vw,28px);line-height:1.15}
 }
+
+.client-upload-picker, .client-entry-form label { display: grid; gap: 8px; width: 100%; }
+.client-upload-queue { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.client-upload-queue li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.client-upload-queue li > span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.client-upload-picker { flex: 1 1 230px; width: auto; min-width: 0; }
+.client-upload-hint { width: 100%; margin: 0; }
+.client-file-grid .client-download-card { overflow-wrap: anywhere; }
+.client-entry-form { display: grid; justify-items: start; gap: 12px; margin-bottom: 16px; }
+.client-saved-entry { overflow-wrap: anywhere; }
+.client-saved-entry p { white-space: pre-wrap; }
+.client-saved-entry a { text-decoration: underline; }
+
+.client-folder-section .client-file-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+    gap: 12px;
+}
+.client-folder-section .client-file-grid > li {
+    min-width: 0;
+    padding: 10px;
+    align-items: stretch;
+    gap: 8px;
+}
+.client-folder-section .client-file-preview,
+.client-folder-section .client-file-placeholder {
+    height: 104px;
+    width: 100%;
+    object-fit: contain;
+}
+.client-folder-section .client-file-grid .client-download-card {
+    width: 100%;
+    align-self: stretch;
+    gap: 6px;
+    font-size: 12px;
+}
+.client-folder-section .client-file-grid .client-download-card span {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.client-upload-panel .client-upload-queue { flex-basis: 100%; margin: 0; }
+.client-upload-queue .client-file-name { flex: none; font-size: 12px; overflow-wrap: anywhere; }
+.client-upload-queue [role=status] { font-size: 12px; }
+.client-upload-queue [role=alert] { font-size: 12px; overflow-wrap: anywhere; }
+.client-upload-queue progress { width: 100%; }

@@ -8,7 +8,7 @@ export function workspaceAccess(account: WorkspaceAccount | null) {
   const production = account?.accountType === 'production';
   const designer = account?.roles?.includes('designer');
   const restricted = Boolean(client || production || designer);
-  const can = (permission: string) => Boolean(admin || (!['workspace-memory', 'workspace-developer'].includes(permission) && (permission !== 'workspace-ai' || client || account?.roles.includes('viola-staff')) && account?.permissions?.includes(permission)));
+  const can = (permission: string) => Boolean((permission === 'workspace-ai' && account) || admin || (!['workspace-memory', 'workspace-developer'].includes(permission) && (permission !== 'workspace-ai' || client || account?.roles.includes('viola-staff')) && account?.permissions?.includes(permission)));
   const toolPermissions: Partial<Record<TabType, string>> = {
     inspiration: 'workspace-inspiration',
     'font-studio': 'workspace-fonts',

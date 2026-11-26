@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 
 class WorkspaceClientAssetController extends Controller
 {
-    private const CATEGORIES = ['Brief', 'Logos', 'Fonts', 'Brand Assets', 'Video Outro'];
+    private const CATEGORIES = ['Brief', 'Logos', 'Fonts', 'Brand Assets', 'Video Outro', 'Notes', 'Links'];
 
     private function authorizeRead(Request $request, Client $client): void
     {
@@ -27,7 +27,7 @@ class WorkspaceClientAssetController extends Controller
         }
         $data = $request->validate([
             'category' => ['required', Rule::in(self::CATEGORIES)],
-            'file' => ['required', 'file', 'max:102400', 'extensions:pdf,doc,docx,txt,png,jpeg,jpg,webp,gif,svg,ai,eps,otf,ttf,woff,woff2,zip,mp4,mov,webm'],
+            'file' => ['required', 'file', 'max:102400'],
         ]);
         $path = $data['file']->store('workspace-client-assets/'.$client->id, 'local');
         abort_unless($path, 500);
@@ -44,12 +44,38 @@ class WorkspaceClientAssetController extends Controller
         return back()->with('success', 'Asset uploaded.');
     }
 
+    public function storeEntry(Request $request, Client $client)
+    {
+        $this->authorizeRead($request, $client);
+        abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-upload'), 403);
+        $data = $request->validate([
+            'category' => ['required', Rule::in(['Notes', 'Links'])],
+            'name' => 'required|string|max:255',
+            'content' => $request->input('category') === 'Links'
+                ? 'required|string|max:2048|url:http,https'
+                : 'required|string|max:10000',
+        ]);
+
+        DB::table('workspace_client_assets')->insert($data + [
+            'client_id' => $client->id, 'path' => '',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Entry saved.');
+    }
+
     private function storeChunk(Request $request, Client $client)
     {
         $data = $request->validate([
             'category' => ['required', Rule::in(self::CATEGORIES)],
             'transfer' => 'required|uuid',
             'name' => 'required|string|max:255',
+            'relative_path' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
+                $segments = explode('/', $value);
+                if (count($segments) < 2 || array_intersect($segments, ['', '.', '..']) || str_contains($value, chr(92)) || preg_match('/[[:cntrl:]]/', $value)) {
+                    $fail('The folder path is invalid.');
+                }
+            }],
             'offset' => 'required|integer|min:0',
             'size' => 'required|integer|min:1',
             'file' => 'required|file|max:8192',
@@ -64,39 +90,60 @@ class WorkspaceClientAssetController extends Controller
         $offset = (int) $data['offset'];
         $size = (int) $data['size'];
         abort_if($chunkSize < 1 || $offset > $size - $chunkSize, 422);
-        $out = fopen($partial, 'c+b');
-        abort_unless($out, 507, 'Cannot open the upload on storage.');
+        $lock = fopen($disk->path($base.'.lock'), 'c+b');
+        abort_unless($lock, 507, 'Cannot open upload storage.');
         try {
-            abort_unless(flock($out, LOCK_EX), 503);
-            abort_if($disk->exists($final) || fstat($out)['size'] !== $offset, 409, 'Upload offset does not match.');
-            $in = fopen($data['file']->getPathname(), 'rb');
-            abort_unless($in, 500);
+            abort_unless(flock($lock, LOCK_EX), 503);
+            $existing = DB::table('workspace_client_assets')->where('client_id', $client->id)->where('path', $final)->first();
+            if ($existing) {
+                abort_unless($existing->category === $data['category'] && $existing->name === basename(str_replace(chr(92), '/', $data['name']))
+                    && $existing->relative_path === ($data['relative_path'] ?? null) && $disk->exists($final) && $disk->size($final) === $size, 409, 'Upload metadata does not match.');
+                return response()->json(['received' => $offset + $chunkSize, 'asset' => ['id' => $existing->id]]);
+            }
+
+            $out = fopen($partial, 'c+b');
+            abort_unless($out, 507, 'Cannot open the upload on storage.');
             try {
-                fseek($out, $offset);
-                if (stream_copy_to_stream($in, $out) !== $chunkSize || !fflush($out)) {
-                    ftruncate($out, $offset);
-                    abort(507, 'Not enough storage to finish the upload.');
+                $currentSize = fstat($out)['size'];
+                abort_if($offset > $currentSize, 409, 'Upload offset does not match.');
+                $in = fopen($data['file']->getPathname(), 'rb');
+                abort_unless($in, 500);
+                try {
+                    fseek($out, $offset);
+                    if ($offset < $currentSize) {
+                        abort_unless($offset + $chunkSize <= $currentSize && fread($out, $chunkSize) === stream_get_contents($in), 409, 'Retried chunk does not match.');
+                    } elseif (stream_copy_to_stream($in, $out) !== $chunkSize || !fflush($out)) {
+                        ftruncate($out, $offset);
+                        abort(507, 'Not enough storage to finish the upload.');
+                    }
+                } finally {
+                    fclose($in);
                 }
             } finally {
-                fclose($in);
+                fclose($out);
             }
+
+            $asset = null;
             if ($offset + $chunkSize === $size) {
-                abort_unless(rename($partial, $disk->path($final)), 507);
+                abort_unless($disk->size($base.'.part') === $size && rename($partial, $disk->path($final)), 507);
                 try {
-                    DB::table('workspace_client_assets')->insert([
+                    $id = DB::table('workspace_client_assets')->insertGetId([
                         'client_id' => $client->id, 'category' => $data['category'], 'path' => $final,
                         'name' => basename(str_replace(chr(92), '/', $data['name'])),
+                        'relative_path' => $data['relative_path'] ?? null,
                         'created_at' => now(), 'updated_at' => now(),
                     ]);
+                    $asset = ['id' => $id];
                 } catch (\Throwable $error) {
-                    $disk->delete($final);
+                    rename($disk->path($final), $partial);
                     throw $error;
                 }
             }
+            return response()->json(['received' => $offset + $chunkSize, 'asset' => $asset]);
         } finally {
-            fclose($out);
+            flock($lock, LOCK_UN);
+            fclose($lock);
         }
-        return response()->json(['received' => $offset + $chunkSize]);
     }
 
     public function originalLogo(Request $request, Client $client)
@@ -115,7 +162,7 @@ class WorkspaceClientAssetController extends Controller
         $this->authorizeRead($request, $client);
         abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-download'), 403);
         $file = DB::table('workspace_client_assets')->where('client_id', $client->id)->find($asset);
-        abort_unless($file && Storage::disk('local')->exists($file->path), 404);
+        abort_unless($file && $file->path && Storage::disk('local')->exists($file->path), 404);
         return Storage::disk('local')->download($file->path, basename(str_replace('\\', '/', $file->name)), [
             'Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
         ]);
@@ -127,7 +174,7 @@ class WorkspaceClientAssetController extends Controller
         abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-download'), 403);
         $file = DB::table('workspace_client_assets')->where('client_id', $client->id)->find($asset);
         $disk = Storage::disk('local');
-        abort_unless($file && $disk->exists($file->path), 404);
+        abort_unless($file && $file->path && $disk->exists($file->path), 404);
         $mime = mime_content_type($disk->path($file->path));
         abort_unless(in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true), 415);
         return $disk->response($file->path, null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
@@ -140,7 +187,9 @@ class WorkspaceClientAssetController extends Controller
         $file = $query->first();
         abort_unless($file, 404);
         $query->delete();
-        Storage::disk('local')->delete($file->path);
+        if ($file->path) {
+            Storage::disk('local')->delete($file->path);
+        }
         return back()->with('success', 'Asset deleted.');
     }
 }

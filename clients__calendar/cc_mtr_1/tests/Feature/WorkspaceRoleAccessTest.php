@@ -325,11 +325,11 @@ class WorkspaceRoleAccessTest extends TestCase
         }
         $this->post('/clients/'.$other->id.'/assets', ['category' => 'Brief', 'file' => UploadedFile::fake()->create('brief.pdf', 1)])->assertForbidden();
         $this->post($path, ['category' => 'Unknown', 'file' => UploadedFile::fake()->create('brief.pdf', 1)])->assertSessionHasErrors('category');
-        $this->post($path, ['category' => 'Brief', 'file' => UploadedFile::fake()->create('script.php', 1)])->assertSessionHasErrors('file');
+        $this->post($path, ['category' => 'Brief', 'file' => UploadedFile::fake()->create('script.php', 1)])->assertSessionHasNoErrors();
         $this->put('/clients/'.$client->id, ['name' => 'Changed'])->assertForbidden();
         $this->delete('/clients/'.$client->id)->assertForbidden();
         $this->assertSame('Asset business', $client->fresh()->name);
-        $this->assertDatabaseCount('workspace_client_assets', 5);
+        $this->assertDatabaseCount('workspace_client_assets', 6);
     }
 
     public function test_profile_updates_cannot_change_roles_or_another_account(): void
@@ -582,6 +582,34 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->getJson('/workspace/notifications/inbox')->assertOk();
         $this->delete('/profile')->assertForbidden();
         $this->actingAs($admin)->getJson('/workspace/clients')->assertOk()->assertJsonCount(2, 'clients');
+    }
+
+    public function test_client_asset_notes_and_links_respect_asset_permissions(): void
+    {
+        $client = Client::create(['name' => 'Asset entries', 'is_active' => true]);
+        $otherClient = Client::create(['name' => 'Other client', 'is_active' => true]);
+        $owner = $this->account('client', $client);
+        $otherOwner = $this->account('client', $otherClient);
+        $admin = $this->account('super-admin');
+        $clientPath = '/clients/'.$client->id;
+        $entriesPath = $clientPath.'/assets/entries';
+        $note = ['category' => 'Notes', 'name' => 'Project direction', 'content' => 'Use the approved color palette.'];
+        $link = ['category' => 'Links', 'name' => 'Reference', 'content' => 'https://example.com/reference'];
+
+        $this->actingAs($owner)->postJson($entriesPath, $note)->assertForbidden();
+        $this->actingAs($admin)->postJson($entriesPath, array_replace($link, ['content' => 'javascript:alert(1)']))
+            ->assertUnprocessable()->assertJsonValidationErrors('content');
+        $this->post($entriesPath, $note)->assertSessionHasNoErrors();
+        $this->post($entriesPath, $link)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('workspace_client_assets', $note + ['client_id' => $client->id]);
+        $this->assertDatabaseHas('workspace_client_assets', $link + ['client_id' => $client->id]);
+        $this->actingAs($owner)->get($clientPath)->assertOk()->assertSee($note['content']);
+        $this->actingAs($otherOwner)->get($clientPath)->assertForbidden();
+
+        $entryId = DB::table('workspace_client_assets')->where('client_id', $client->id)->value('id');
+        $this->actingAs($admin)->get($clientPath.'/assets/'.$entryId)->assertNotFound();
+        $this->delete($clientPath.'/assets/'.$entryId)->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('workspace_client_assets', ['id' => $entryId]);
     }
 
     public function test_asset_downloads_and_report_links_check_client_membership_on_direct_requests(): void

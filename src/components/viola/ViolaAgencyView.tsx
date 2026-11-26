@@ -393,11 +393,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   ];
   const adminToolIds = ['Bio Link', 'tool:font-name', 'tool:brand-presentation'];
   const protectedCards = allCards.filter(card => {
-    if (adminToolIds.includes(card.id)) return admin;
     if (account?.accountType === 'client' && ['Work Timer', 'Inspiration', 'tool:password-manager'].includes(card.id)) return false;
     if (card.id === 'shortcut:sponsor' && !admin && !account?.roles.includes('manager') && account?.accountType !== 'client') return false;
-    const locked = (!admin && card.id === 'Bio Link') ||
-      (card.id === 'Notes' && !can('workspace-notes')) ||
+    const locked = (card.id === 'Notes' && !can('workspace-notes')) ||
       (card.id === 'Client Assets' && !can('workspace-assets-download')) ||
       (card.id === 'Inspiration' && !can('workspace-inspiration')) ||
       (card.id === 'tool:password-manager' && (!can('workspace-passwords-add') || (!admin && !account?.roles.some(role => ['viola-staff', 'manager'].includes(role))))) ||

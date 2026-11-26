@@ -3,7 +3,7 @@ import FolderFloat from './react-bits/FolderFloat.jsx';
 import ClientPrimaryLogo from './ClientPrimaryLogo';
 import type { Client } from '@/types';
 
-const categories = ['Brief', 'Logos', 'Fonts', 'Brand Assets', 'Video Outro'] as const;
+const categories = ['Brief', 'Logos', 'Fonts', 'Brand Assets', 'Video Outro', 'Notes', 'Links'] as const;
 type Category = typeof categories[number];
 
 export default function ClientFolderFloat({ client, assets, canDownload, open, onOpenChange }: {

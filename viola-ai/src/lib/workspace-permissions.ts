@@ -1,8 +1,5 @@
 export function canUseWorkspaceAI(user: { role: string; workspaceRoles?: string[]; workspacePermissions?: string[] }): boolean {
-  if (user.role === 'SUPER_ADMIN') return true;
-  if (user.workspaceRoles !== undefined && !user.workspaceRoles.some(role => ['viola-staff', 'client'].includes(role))) return false;
-  if (user.workspacePermissions !== undefined) return user.workspacePermissions.includes('workspace-ai');
-  return user.workspaceRoles === undefined;
+  return user.role === 'SUPER_ADMIN' || user.role === 'STAFF';
 }
 
 export function canUseWorkspaceMemory(user: { role: string; workspaceRoles?: string[]; workspacePermissions?: string[] }): boolean {

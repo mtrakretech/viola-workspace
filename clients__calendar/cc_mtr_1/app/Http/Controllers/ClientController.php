@@ -78,7 +78,8 @@ class ClientController extends Controller
 
         return Inertia::render('Clients/Show', [
             'client' => $client,
-            'assets' => DB::table('workspace_client_assets')->where('client_id', $client->id)->orderByDesc('id')->get(['id', 'category', 'name']),
+            'assets' => DB::table('workspace_client_assets')->where('client_id', $client->id)->orderByDesc('id')->selectRaw("CASE WHEN path = '' THEN 1 ELSE 0 END AS is_entry")->addSelect($user->isSuperAdmin() || $user->hasPermission('workspace-assets-download')
+                ? ['id', 'category', 'name', 'relative_path', 'content'] : ['id', 'category', 'name', 'relative_path'])->get(),
             'tasks' => $user->isClient() ? $tasks->map(fn (Task $task) => collect($task->toArray())->except(['notes', 'user_id', 'created_by'])) : $tasks,
             'stats' => $stats,
         ]);

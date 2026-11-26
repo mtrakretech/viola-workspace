@@ -23,7 +23,7 @@ export async function ownedConversationScope(user: AuthenticatedUser): Promise<P
   if (!hasScopedWorkspaceAI(user)) return { userId: user.id };
   const allowed = await getWorkspaceClientDirectory((await headers()).get('cookie') || '').catch(() => []);
   const linked = { workspaceClientId: { in: allowed.map(client => String(client.id)) } };
-  return { userId: user.id, ...(isWorkspaceClient(user) ? linked : { OR: [linked, { workspaceClientId: null }] }) };
+  return { userId: user.id, OR: [linked, { workspaceClientId: null }] };
 }
 
 export async function getWorkspaceClientDirectory(cookie: string) {

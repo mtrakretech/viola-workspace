@@ -3,6 +3,9 @@ import { chatLink } from '../../lib/chat-link';
 
 export function ChatLink({ href, children }: { href?: string; children: ReactNode }) {
   const [playing, setPlaying] = useState<string | null>(null);
+  if (href && /^\/api\/conversations\/[^/?#]+\/artifacts\?/.test(href)) {
+    return <a href={href} download className="underline">{children}</a>;
+  }
   const link = chatLink(href);
   if (!link) return <>{children}</>;
   return <span className="chat-link-card">

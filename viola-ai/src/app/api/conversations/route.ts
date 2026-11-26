@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser, ownedConversationScope, getWorkspaceClientDirectory, hasScopedWorkspaceAI } from '@/lib/auth-user';
+import { getAuthenticatedUser, ownedConversationScope, getWorkspaceClientDirectory } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { getDefaultModel } from '@/lib/model-defaults';
 
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
   const { title = 'New Conversation', modelId, workspaceClientId } = body;
-    if (workspaceClientId != null || hasScopedWorkspaceAI(user)) {
+    if (workspaceClientId != null) {
       const allowed = await getWorkspaceClientDirectory(req.headers.get('cookie') || '').catch(() => []);
       if (typeof workspaceClientId !== 'string' || !allowed.some(client => String(client.id) === workspaceClientId)) return NextResponse.json({ error: 'Select an assigned Workspace client.' }, { status: 403 });
     }

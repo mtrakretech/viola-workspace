@@ -3,7 +3,7 @@ import { checkMarkdownMemory, validateMemoryPath } from './memory/guardrails';
 import { takeRateLimit } from './rate-limit';
 import { canUseWorkspaceAI, canUseWorkspaceMemory, canUseWorkspaceDeveloper } from './workspace-permissions';
 
-assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: ['designer'], workspacePermissions: [] }), false);
+assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: ['designer'], workspacePermissions: [] }), true);
 assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: ['client'], workspacePermissions: ['workspace-ai'] }), true);
 assert.equal(canUseWorkspaceAI({ role: 'SUPER_ADMIN', workspacePermissions: [] }), true);
 
@@ -26,6 +26,6 @@ assert.equal(takeRateLimit('security-test', 1, 60_000).allowed, false);
 
 console.log('security utility checks passed');
 for (const role of ['designer', 'production-team', 'manager', 'content-writer']) {
-  assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: [role], workspacePermissions: ['workspace-ai'] }), false);
+  assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: [role], workspacePermissions: ['workspace-ai'] }), true);
 }
 assert.equal(canUseWorkspaceAI({ role: 'STAFF', workspaceRoles: ['viola-staff'], workspacePermissions: ['workspace-ai'] }), true);

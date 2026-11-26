@@ -128,6 +128,10 @@ export default function App() {
   const [clientBrief, setClientBrief] = useState<ClientBriefData>(INITIAL_CLIENT_BRIEF);
   const [account, setAccount] = useState<WorkspaceAccount | null>(null);
   const access = workspaceAccess(account);
+  const adminToolBlocked = Boolean(account && !access.admin && ['branding-presentation', 'font-studio', 'bio-link'].includes(activeTab));
+  useEffect(() => {
+    if (adminToolBlocked) setActiveTab('viola');
+  }, [adminToolBlocked, setActiveTab]);
   const calendarView = access.canOpenCalendar(calendarSection) ? calendarSection : 'calendar';
   const [sectionResets, setSectionResets] = useState<Partial<Record<TabType, number>>>({});
   const resetSection = (tab: TabType, section = 'calendar') => {
@@ -444,7 +448,7 @@ export default function App() {
 
   // Content viewport render
   const renderTabContent = () => {
-    if (!account) return null;
+    if (!account || adminToolBlocked) return null;
     if (!access.canOpenTab(activeTab)) return <div role="status" className="m-auto p-6 text-center">This area is restricted. Ask your admin for access.</div>;
     if (activeTab === 'bio-link') return <div className="flex flex-col flex-1 min-h-0">
       <WorkspaceFrame onBack={() => setActiveTab("viola")} title="Bio Link" src={import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:3006/admin` : '/bio-link/admin'} className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-5f41adf328b3" />
