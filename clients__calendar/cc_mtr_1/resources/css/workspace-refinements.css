@@ -2669,3 +2669,7 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 .app-layout .task-work-type[aria-pressed="false"],
 .app-layout .batch-task-details > .form-group:first-child .btn.task-work-type[aria-pressed="false"] { background: #20242a !important; color: #eeeeef !important; }
 .app-layout .task-work-type > :is(span,svg) { color: inherit !important; }
+
+.dashboard-work-type-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; margin-left: auto; color: #b5b5bd; }
+.dashboard-work-type-icon.is-design { color: #facc15; }
+.dashboard-work-type-icon.is-video { color: #fb4b55; }
