@@ -2755,11 +2755,9 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .ai-dock-clip { min-height: 0; overflow: hidden; }
 .ai-dock-actions {
   display: flex; flex-direction: column; gap: 5px; padding-top: 5px;
-  max-height: min(282px, calc(100dvh - 90px)); overflow-y: auto; scrollbar-width: none;
   transform: translateY(-6px); transition: transform 280ms cubic-bezier(.2,.75,.25,1);
 }
 .ai-conversation-dock[data-open=true] .ai-dock-actions { transform: translateY(0); }
-html[data-ai-keyboard=open] .ai-dock-actions { max-height: max(44px, calc(var(--ai-visible-height) - 90px)); }
 @media (prefers-reduced-motion: reduce) {
   .ai-conversation-dock *, .ai-conversation-dock button:active { transition: none; scale: none; }
 }
@@ -2781,15 +2779,23 @@ html[data-ai-keyboard=open] .ai-dock-actions { max-height: max(44px, calc(var(--
   margin-inline-start: calc(max(12px, env(safe-area-inset-left)) + 64px);
 }
 @media (max-width: 600px) {
-  .ai-studio-shell:not([data-ai-section="chat"]) { flex-direction: column; }
-  .ai-studio-shell:not([data-ai-section="chat"]) > .ai-conversation-dock {
-    position: relative;
-    inset: auto;
-    align-self: flex-start;
-    margin: max(8px, env(safe-area-inset-top)) 12px 6px;
+  .ai-studio-shell:not([data-ai-section="chat"]) > .ai-section-content {
+    margin-inline-start: 0;
+    padding-top: calc(max(12px, env(safe-area-inset-top)) + 54px);
   }
-  .ai-studio-shell:not([data-ai-section="chat"]) > .ai-section-content { margin-inline-start: 0; }
-  .ai-studio-shell:not([data-ai-section="chat"]) .ai-dock-actions { max-height: min(180px, 30dvh); }
+}
+@media (max-width: 600px), (max-height: 440px) {
+  .ai-dock-actions { display: grid; grid-template-columns: repeat(3, var(--ai-dock-button)); }
+}
+html[data-ai-keyboard=open] .ai-dock-actions { display: grid; grid-template-columns: repeat(3, var(--ai-dock-button)); }
+@media (max-width: 600px) {
+  .ai-studio-shell .ai-administration select:not([multiple]):not([size]) { min-height: 44px; }
+  .ai-admin .ai-user-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-user-filters > input { grid-column: 1 / -1; min-width: 0; width: 100%; min-height: 44px; }
+  .ai-user-filters > select { width: 100%; min-width: 0; }
+  .ai-admin .ai-user-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .ai-user-card > :nth-child(n+3) { grid-column: 2; }
+  .ai-user-card button { min-height: 44px; }
 }
 
 /* Keep the AI page canvas continuous while preserving card and field surfaces. */
