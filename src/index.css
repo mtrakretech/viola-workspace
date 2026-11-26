@@ -2689,3 +2689,43 @@ body:has(.packages-page) .workspace-header-glass { display:none; }
 }
 
 .services-page { flex:1 1 0%; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; }
+
+/* Keep native text selection out of layout animations. */
+.ai-studio-shell .ai-composer-controls textarea {
+  field-sizing: content;
+  transition: none;
+  caret-color: currentColor;
+}
+.ai-studio-shell > div:last-child > div:has(.ai-reference-welcome) { justify-content: safe center; }
+@media (max-width: 700px), (pointer: coarse) {
+  .ai-studio-shell :is(textarea,input:not([type=file])) { font-size: max(16px, 1rem); }
+}
+html[data-ai-keyboard=open] .workspace-app-canvas {
+  position: fixed;
+  inset: var(--ai-visible-top) 0 auto;
+  height: var(--ai-visible-height);
+}
+html[data-ai-keyboard=open] [aria-label="Main Navigation"] { display: none; }
+html[data-ai-keyboard=open] .ai-studio-shell > div:last-child { padding-bottom: 0; }
+html[data-ai-keyboard=open] .ai-studio-shell .ai-chat-content:has(.ai-reference-welcome) {
+  justify-content: flex-start;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+html[data-ai-keyboard=open] .ai-chat-content:has(.ai-reference-welcome) > div:first-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 54px;
+}
+html[data-ai-keyboard=open] .ai-studio-shell .ai-reference-welcome { gap: 8px; }
+html[data-ai-keyboard=open] .ai-studio-shell .viola-bot-stage-v2 { zoom: .48; }
+html[data-ai-keyboard=open] .ai-studio-shell .ai-chat-content .ai-studio-composer {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+  padding-bottom: 8px;
+}
+html[data-ai-keyboard=open] .ai-studio-shell .ai-composer-box { min-height: 0; }
+html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-history { padding-bottom: 12px; }
