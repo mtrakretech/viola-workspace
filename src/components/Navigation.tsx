@@ -136,7 +136,7 @@ export const BottomTabBar: React.FC<{
 }> = ({ activeTab, onTabChange, onResetSection, onAiAction, calendarSection, onCalendarSectionChange, canOpenCalendar, canOpenTab }) => {
   const capsule = useRef<HTMLDivElement>(null);
   const highlight = useRef<HTMLSpanElement>(null);
-  const previous = useRef<{ left: number; width: number } | null>(null);
+  const previous = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const running = useRef<Animation | null>(null);
   useLayoutEffect(() => {
     const root = capsule.current;
@@ -152,14 +152,23 @@ export const BottomTabBar: React.FC<{
         return;
       }
       pill.hidden = false;
-      const to = { left: selected.offsetLeft, width: selected.offsetWidth };
-      let from = previous.current;
+      const to = {
+        left: selected.offsetLeft, top: selected.offsetTop,
+        width: selected.offsetWidth, height: selected.offsetHeight,
+      };
+      const last = previous.current;
+      // Observers can report the same layout immediately after a tab change.
+      if (last && last.left === to.left && last.top === to.top && last.width === to.width && last.height === to.height) {
+        if (preference.matches) running.current?.cancel();
+        return;
+      }
+      let from = last;
       if (running.current?.playState === 'running') {
         const current = getComputedStyle(pill);
-        from = { left: parseFloat(current.left), width: parseFloat(current.width) };
+        from = { ...to, left: parseFloat(current.left), width: parseFloat(current.width) };
       }
       running.current?.cancel();
-      Object.assign(pill.style, { left: to.left + 'px', top: selected.offsetTop + 'px', width: to.width + 'px', height: selected.offsetHeight + 'px' });
+      Object.assign(pill.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: to.height + 'px' });
       if (animate && from && (from.left !== to.left || from.width !== to.width) && !preference.matches && pill.animate) {
         running.current = pill.animate(navigationStretch(from, to), { duration: 460 });
       }
