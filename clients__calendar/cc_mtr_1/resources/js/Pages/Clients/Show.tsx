@@ -461,13 +461,13 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
 
     const sectionAssets = assets.filter(asset => asset.category === section);
     const canDownload = authCanDownload;
-    const fileLink = (url: string, name: string) => canDownload ? (
+    const fileLink = (url: string, name: string, hideName = false) => canDownload ? (
         <a className="client-download-card" href={url} download aria-label={`Download ${name}`}
             onContextMenu={event => { event.preventDefault(); event.currentTarget.click(); }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-            <span>{name}</span>
+            <span className={hideName ? 'client-image-filename' : undefined}>{name}</span>
         </a>
-    ) : <span>{name}</span>;
+    ) : <span className={hideName ? 'client-image-filename' : undefined}>{name}</span>;
 
     return <AuthenticatedLayout title={client.name}>
         <Head title={client.name} />
@@ -483,7 +483,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                 {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} />{fileLink(`/clients-calendar/clients/${client.id}/assets/original-logo`, `${client.name} main logo`)}</div>
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
                     : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">{isEntryFolder ? `No ${section.toLowerCase()} yet.` : 'No files added yet.'}</div>}
-                <ul className="client-file-grid">{sectionAssets.map(asset => {
+                <ul className={`client-file-grid${isEntryFolder ? ' client-entry-grid' : ''}`}>{sectionAssets.map(asset => {
                     const url = `/clients-calendar/clients/${client.id}/assets/${asset.id}`;
                     const image = /\.(png|jpe?g|gif|webp)$/i.test(asset.name);
                     return <li className="client-folder-content" key={asset.id}>
@@ -494,16 +494,16 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                             {section === 'Notes' && asset.content && <p>{asset.content}</p>}
                         </div> : <>
                             {image && canDownload ? <img className="client-file-preview" src={`${url}/preview`} alt={asset.name} loading="lazy" /> : <div className="client-file-placeholder" aria-hidden="true"><Icon name="clipboard" size={32} /><span>{asset.name.split('.').pop()?.toUpperCase()}</span></div>}
-                            {fileLink(url, asset.relative_path || asset.name)}
+                            {fileLink(url, asset.relative_path || asset.name, image)}
                         </>}
-                        {canEdit && <button className="btn btn-ghost" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}>Delete</button>}
+                        {canEdit && <button className="btn btn-ghost client-asset-delete" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}>Delete</button>}
                     </li>;
                 })}</ul>
                 {canUpload && isEntryFolder && <form className="client-folder-content client-entry-form" onSubmit={event => {
                     event.preventDefault();
                     entry.post(`/clients-calendar/clients/${client.id}/assets/entries`, { preserveScroll: true, onSuccess: () => entry.reset('name', 'content') });
                 }}>
-                    <label>Title<input className="form-input" value={entry.data.name} onChange={event => entry.setData('name', event.target.value)} maxLength={255} required /></label>
+                    <label>{section === 'Links' ? 'Note (optional)' : 'Title'}<input className="form-input" value={entry.data.name} onChange={event => entry.setData('name', event.target.value)} maxLength={255} required={section !== 'Links'} /></label>
                     {section === 'Notes'
                         ? <label>Note<textarea className="form-input" rows={4} value={entry.data.content} onChange={event => entry.setData('content', event.target.value)} maxLength={10000} required /></label>
                         : <label>URL<input className="form-input" type="url" value={entry.data.content} onChange={event => entry.setData('content', event.target.value)} maxLength={2048} required /></label>}

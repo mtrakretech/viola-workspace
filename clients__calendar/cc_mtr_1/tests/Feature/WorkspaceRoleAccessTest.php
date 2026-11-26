@@ -601,12 +601,18 @@ class WorkspaceRoleAccessTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('content');
         $this->post($entriesPath, $note)->assertSessionHasNoErrors();
         $this->post($entriesPath, $link)->assertSessionHasNoErrors();
+        $this->post($entriesPath, ['category' => 'Links', 'content' => 'https://example.com/untitled'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('workspace_client_assets', ['client_id' => $client->id, 'name' => 'example.com', 'content' => 'https://example.com/untitled']);
         $this->assertDatabaseHas('workspace_client_assets', $note + ['client_id' => $client->id]);
         $this->assertDatabaseHas('workspace_client_assets', $link + ['client_id' => $client->id]);
         $this->actingAs($owner)->get($clientPath)->assertOk()->assertSee($note['content']);
         $this->actingAs($otherOwner)->get($clientPath)->assertForbidden();
 
         $entryId = DB::table('workspace_client_assets')->where('client_id', $client->id)->value('id');
+        $this->actingAs($owner)->delete($clientPath.'/assets/'.$entryId)->assertForbidden();
+        $staff = $this->account('designer');
+        $staff->permissions()->attach(Permission::firstOrCreate(['slug' => 'workspace-assets-upload'], ['name' => 'Upload assets']));
+        $this->actingAs($staff)->delete($clientPath.'/assets/'.$entryId)->assertForbidden();
         $this->actingAs($admin)->get($clientPath.'/assets/'.$entryId)->assertNotFound();
         $this->delete($clientPath.'/assets/'.$entryId)->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('workspace_client_assets', ['id' => $entryId]);

@@ -50,11 +50,15 @@ class WorkspaceClientAssetController extends Controller
         abort_unless($request->user()->isSuperAdmin() || $request->user()->hasPermission('workspace-assets-upload'), 403);
         $data = $request->validate([
             'category' => ['required', Rule::in(['Notes', 'Links'])],
-            'name' => 'required|string|max:255',
+            'name' => $request->input('category') === 'Links' ? 'nullable|string|max:255' : 'required|string|max:255',
             'content' => $request->input('category') === 'Links'
                 ? 'required|string|max:2048|url:http,https'
                 : 'required|string|max:10000',
         ]);
+
+        if ($data['category'] === 'Links') {
+            $data['name'] = trim($data['name'] ?? '') ?: (parse_url($data['content'], PHP_URL_HOST) ?: 'Link');
+        }
 
         DB::table('workspace_client_assets')->insert($data + [
             'client_id' => $client->id, 'path' => '',
