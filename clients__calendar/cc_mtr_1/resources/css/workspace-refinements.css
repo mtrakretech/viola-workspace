@@ -2631,7 +2631,8 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 .workspace-client-group .workspace-client-folder:has(> .workspace-client-menu[data-open="true"]) { z-index: 3; }
 
 /* Photo downloads retain an accessible filename without displaying it. */
-.client-folder-section .client-file-grid .client-image-filename {
+.client-folder-section .client-file-grid .client-image-filename,
+.client-folder-section .client-file-grid .client-download-card .client-image-filename {
     position: absolute;
     width: 1px;
     height: 1px;
