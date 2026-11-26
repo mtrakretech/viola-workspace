@@ -32,6 +32,30 @@ class WorkspaceAuthTest extends TestCase
         $this->getJson($this->endpoint('session'))->assertJsonPath('user', null);
     }
 
+    public function test_remembered_login_restores_session_without_session_cookie(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('workspace-test-password'), 'is_active' => true]);
+        $cookieName = auth()->guard('web')->getRecallerName();
+        $login = $this->postJson($this->endpoint('login'), [
+            'email' => $user->email,
+            'password' => 'workspace-test-password',
+            'remember' => true,
+        ])->assertOk()->assertCookie($cookieName);
+        $cookie = $login->getCookie($cookieName, decrypt: false);
+        $this->assertGreaterThan(time(), $cookie->getExpiresTime());
+        $this->assertTrue($cookie->isHttpOnly());
+
+        session()->flush();
+        auth()->forgetGuards();
+        $this->withCredentials()->withUnencryptedCookie($cookieName, $cookie->getValue())
+            ->getJson($this->endpoint('session'))->assertOk()->assertJsonPath('user.id', $user->id);
+
+        $this->postJson($this->endpoint('logout'))->assertOk()->assertCookieExpired($cookieName);
+        session()->flush();
+        auth()->forgetGuards();
+        $this->getJson($this->endpoint('session'))->assertJsonPath('user', null);
+    }
+
     public function test_inactive_account_cannot_authenticate(): void
     {
         $user = User::factory()->create(['password' => Hash::make('workspace-test-password'), 'is_active' => false]);

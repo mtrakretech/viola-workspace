@@ -116,7 +116,7 @@ export function WorkspaceAuth({ children }: { children: React.ReactNode }) {
   async function login(e: React.FormEvent) {
     e.preventDefault(); setValidationAttempted(true); setLoginFailed(false); setBusy(true); setError('');
     try {
-      await workspaceRequest('login', { email: email.trim().toLowerCase(), password });
+      await workspaceRequest('login', { email: email.trim().toLowerCase(), password, remember: true });
       const session = await workspaceRequest('session'); setUser(session.user); setPending(Boolean(session.pending)); if (session.pending) sessionStorage.setItem('viola_waiting_approval', '1'); setPendingUser(session.pendingUser || null); setPendingAdmin(session.administrator || null); setPassword('');
     } catch (e) { setLoginFailed(true); setError(e instanceof Error ? e.message : 'Sign in failed.'); }
     finally { setBusy(false); }
