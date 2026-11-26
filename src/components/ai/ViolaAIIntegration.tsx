@@ -339,16 +339,16 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
   return <MotionConfig reducedMotion="user"><SatisfyingDeleteModal isOpen={deleteConversationTarget !== null} title="Delete conversation?" description="This conversation will be permanently deleted." onClose={() => setDeleteConversationTarget(null)} onConfirmDelete={confirmConversationDelete} /><div className="relative flex min-h-0 flex-1 overflow-hidden bg-[var(--ui-color-16b4b4d046,#0e0e0e)] text-zinc-100 ai-studio-shell" data-ai-section={section}>
     <nav ref={dock} className="ai-conversation-dock" aria-label="AI tools" data-open={dockOpen}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDockOpen(false); }}>
-      <button ref={dockToggle} type="button" className="ai-dock-toggle" aria-label="AI tools menu" title={dockOpen ? 'Close AI tools' : 'Open AI tools'}
+      <button ref={dockToggle} type="button" className="ai-dock-toggle" aria-label="AI tools menu"
         aria-expanded={dockOpen} aria-controls="ai-dock-actions" onClick={() => setDockOpen(open => !open)}>
         <span className="ai-dock-menu-icon" aria-hidden="true"><Menu size={19}/></span>
         <span className="ai-dock-close-icon" aria-hidden="true"><X size={19}/></span>
       </button>
       <div className="ai-dock-reveal" id="ai-dock-actions" inert={!dockOpen}>
         <div className="ai-dock-clip"><div className="ai-dock-actions">
-          <button type="button" aria-label="New conversation" title="New conversation" onClick={() => { newChat(); setDockOpen(false); dockToggle.current?.focus(); }}><Plus size={19}/></button>
+          <button type="button" aria-label="New conversation" onClick={() => { newChat(); setDockOpen(false); dockToggle.current?.focus(); }}><Plus size={19}/><span>New chat</span></button>
           {([{ id: 'chat', label: 'Current conversation', icon: MessageSquare }, { id: 'recent', label: 'Recent conversations', icon: History }, ...(canUseMemory ? [{ id: 'memory', label: 'Memory', icon: Brain }] : []), ...(canUseDeveloper ? [{ id: 'developer', label: 'Developer access', icon: Code2 }] : []), ...(session.user.role === 'SUPER_ADMIN' ? [{ id: 'admin', label: 'AI administration', icon: ShieldCheck }] : [])] as const).map(({ id, label, icon: Icon }) =>
-            <button key={id} type="button" aria-label={label} title={label} aria-pressed={section === id} onClick={() => { setSection(id as typeof section); setDockOpen(false); dockToggle.current?.focus(); }}><Icon size={19}/></button>)}
+            <button key={id} type="button" aria-label={label} aria-pressed={section === id} onClick={() => { setSection(id as typeof section); setDockOpen(false); dockToggle.current?.focus(); }}><Icon size={19}/><span>{label}</span></button>)}
         </div></div>
       </div>
     </nav>

@@ -2730,37 +2730,39 @@ html[data-ai-keyboard=open] .ai-studio-shell .ai-chat-content .ai-studio-compose
 html[data-ai-keyboard=open] .ai-studio-shell .ai-composer-box { min-height: 0; }
 html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-history { padding-bottom: 12px; }
 
-/* A stable toggle with an interpolated track; no auto-height/display jumps. */
+/* The menu is anchored above the page, not part of its layout. */
 .ai-conversation-dock {
-  position: absolute; z-index: 30;
-  top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
-  display: grid; padding: 5px; border: 1px solid #3a3a40; border-radius: 27px;
-  background: var(--ui-color-16b4b4d046, #19191d); box-shadow: 0 8px 30px #0006;
-  --ai-dock-button: 42px;
+  position:absolute; z-index:40;
+  top:max(12px,env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left));
+  width:44px; height:44px;
 }
-.ai-conversation-dock button {
-  display: grid; place-items: center; flex: none; width: var(--ai-dock-button); height: var(--ai-dock-button);
-  padding: 0; border: 0; border-radius: 50%; background: #252529; color: #f4f4f5;
-  cursor: pointer; transition: background-color 150ms ease, scale 150ms ease;
+.ai-conversation-dock button { cursor:pointer; transition:background-color 150ms ease; }
+.ai-conversation-dock button:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:-2px; }
+.ai-conversation-dock .ai-dock-toggle {
+  display:grid; place-items:center; width:44px; height:44px;
+  border:1px solid #45423b; border-radius:14px; background:#1d1c19;
+  color:var(--workspace-primary,#f4e8be);
 }
-.ai-conversation-dock button:hover { background: #37373e; }
-.ai-conversation-dock button:active { scale: .92; }
-.ai-conversation-dock button:focus-visible { outline: 2px solid var(--workspace-primary,#f4e8be); outline-offset: -2px; }
-.ai-conversation-dock :is(.ai-dock-toggle, button[aria-pressed=true]) { background: var(--workspace-primary,#f4e8be); color: #111; }
+.ai-conversation-dock[data-open=true] .ai-dock-toggle { background:#f4e8be; color:#19160e; }
 .ai-dock-reveal {
-  display: grid; grid-template-rows: 0fr; opacity: 0;
-  transition: grid-template-rows 280ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease;
+  position:absolute; top:calc(100% + 8px); left:0;
+  width:min(298px, calc(100vw - 32px)); padding:7px;
+  border:1px solid #3b3831; border-radius:17px; background:#191917;
+  box-shadow:0 16px 40px #0009;
+  opacity:0; visibility:hidden; pointer-events:none;
+  transform:translateY(-6px) scale(.98); transform-origin:top left;
+  transition:opacity 160ms ease,transform 220ms ease,visibility 220ms;
 }
-.ai-conversation-dock[data-open=true] .ai-dock-reveal { grid-template-rows: 1fr; opacity: 1; }
-.ai-dock-clip { min-height: 0; overflow: hidden; }
-.ai-dock-actions {
-  display: flex; flex-direction: column; gap: 5px; padding-top: 5px;
-  transform: translateY(-6px); transition: transform 280ms cubic-bezier(.2,.75,.25,1);
+.ai-conversation-dock[data-open=true] .ai-dock-reveal { opacity:1; visibility:visible; pointer-events:auto; transform:none; }
+.ai-dock-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.ai-dock-actions button {
+  display:flex; align-items:center; gap:7px; text-align:start; min-height:44px; min-width:0;
+  border-radius:10px; padding:7px; font-size:.75rem; line-height:1.25; color:#eeeae1;
 }
-.ai-conversation-dock[data-open=true] .ai-dock-actions { transform: translateY(0); }
-@media (prefers-reduced-motion: reduce) {
-  .ai-conversation-dock *, .ai-conversation-dock button:active { transition: none; scale: none; }
-}
+.ai-dock-actions button svg { flex:none; }
+.ai-dock-actions button:hover { background:#ffffff0d; }
+.ai-dock-actions button[aria-pressed=true] { color:#f4e8be; background:#f4e8be16; }
+@media (prefers-reduced-motion: reduce) { .ai-conversation-dock * { transition:none; } }
 
 .ai-conversation-dock .ai-dock-toggle > span {
   grid-area: 1 / 1;
@@ -2784,10 +2786,6 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
     padding-top: calc(max(12px, env(safe-area-inset-top)) + 54px);
   }
 }
-@media (max-width: 600px), (max-height: 440px) {
-  .ai-dock-actions { display: grid; grid-template-columns: repeat(3, var(--ai-dock-button)); }
-}
-html[data-ai-keyboard=open] .ai-dock-actions { display: grid; grid-template-columns: repeat(3, var(--ai-dock-button)); }
 @media (max-width: 600px) {
   .ai-studio-shell .ai-administration select:not([multiple]):not([size]) { min-height: 44px; }
   .ai-admin .ai-user-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

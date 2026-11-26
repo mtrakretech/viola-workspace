@@ -67,18 +67,20 @@ export default function AdminUsersPage() {
     try {
       const [usersRes, modelsRes] = await Promise.all([
         fetch('/api/admin/users'),
-        fetch('/api/admin/models'),
+        fetch('/api/admin/models').catch(() => null),
       ]);
 
-      if (!usersRes.ok || !modelsRes.ok) throw new Error('Unable to load users or models.');
+      if (!usersRes.ok) throw new Error('Unable to load users. Try Refresh.');
       setError('');
       if (usersRes.ok) {
         const data = await usersRes.json();
         setUsers(data.users || []);
       }
-      if (modelsRes.ok) {
+      if (modelsRes?.ok) {
         const data = await modelsRes.json();
         setGlobalModels(data.models || []);
+      } else {
+        setError('Users loaded, but the model list is unavailable. Try Refresh before editing model access.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load users.');
@@ -192,8 +194,8 @@ export default function AdminUsersPage() {
           <input aria-label={`Select ${u.displayName}`} type="checkbox" checked={selectedIds.includes(u.id)} onChange={e => setSelectedIds(current => e.target.checked ? [...current, u.id] : current.filter(id => id !== u.id))} className="mt-1"/>
           <div className="min-w-0 flex-1 basis-44"><h4 className="break-words text-sm font-semibold text-white">{u.displayName}</h4><p className="break-all text-xs text-zinc-400">{u.email}</p><div className="mt-2 flex flex-wrap gap-2"><span className="rounded-md bg-white/5 px-2 py-1 text-[11px] text-zinc-300">{u.role === 'SUPER_ADMIN' ? <span data-ui-copy="copy-76913258c475">{"Super admin"}</span> : <span data-ui-copy="copy-5ab21cdf795c">{"Staff"}</span>}</span><span className={`rounded-md px-2 py-1 text-[11px] ${u.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-300' : u.status === 'PENDING' ? 'bg-amber-500/10 text-amber-300' : 'bg-rose-500/10 text-rose-300'}`}>{u.status}</span></div></div>
           <div className="min-w-0 flex-1 basis-40 text-xs text-zinc-400"><p>{u.role === 'SUPER_ADMIN' ? <span data-ui-copy="copy-ca8698e69f0f">{"All models accessible"}</span> : `${u.modelGrants.length} model grants`}</p><p className="mt-1">{u._count.conversations}<span data-ui-copy="copy-dc29daadfb48">chats · </span>{u._count.memoryFiles}<span data-ui-copy="copy-6322e9fa1eb6">memory files</span></p></div>
-          <div className="flex flex-wrap gap-2"><button onClick={() => openApproveOrEdit(u)} className="rounded-xl bg-[var(--workspace-primary,#f4e8be)] px-3 py-2 text-xs font-semibold text-zinc-950">{u.status === 'PENDING' ? <span data-ui-copy="copy-32075b9262cc">{"Review"}</span> : <span data-ui-copy="copy-93b430ca7839">{"Edit access"}</span>}</button>{u.role !== 'SUPER_ADMIN' && <button onClick={() => handleQuickStatus(u, u.status === 'SUSPENDED' ? 'APPROVED' : 'SUSPENDED')} className="rounded-xl border border-white/15 px-3 py-2 text-xs text-zinc-300">{u.status === 'SUSPENDED' ? <span data-ui-copy="copy-a165129cda02">{"Unsuspend"}</span> : <span data-ui-copy="copy-3ee2eb3ad046">{"Suspend"}</span>}</button>}</div>
-        </article>)}{!filtered.length && !loading && <p className="py-8 text-center text-sm text-zinc-500" data-ui-copy="copy-cabaf163520d">No users match these filters.</p>}</div>
+          <div className="flex flex-wrap gap-2"><button disabled={!globalModels.length} onClick={() => openApproveOrEdit(u)} className="rounded-xl bg-[var(--workspace-primary,#f4e8be)] px-3 py-2 text-xs font-semibold text-zinc-950">{u.status === 'PENDING' ? <span data-ui-copy="copy-32075b9262cc">{"Review"}</span> : <span data-ui-copy="copy-93b430ca7839">{"Edit access"}</span>}</button>{u.role !== 'SUPER_ADMIN' && <button onClick={() => handleQuickStatus(u, u.status === 'SUSPENDED' ? 'APPROVED' : 'SUSPENDED')} className="rounded-xl border border-white/15 px-3 py-2 text-xs text-zinc-300">{u.status === 'SUSPENDED' ? <span data-ui-copy="copy-a165129cda02">{"Unsuspend"}</span> : <span data-ui-copy="copy-3ee2eb3ad046">{"Suspend"}</span>}</button>}</div>
+        </article>)}{!filtered.length && !loading && !error && <p className="py-8 text-center text-sm text-zinc-500" data-ui-copy="copy-cabaf163520d">No users match these filters.</p>}</div>
       </div>
 
       {/* Grant & Role Configuration Modal */}
