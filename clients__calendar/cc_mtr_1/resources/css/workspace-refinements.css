@@ -2658,3 +2658,14 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
     border-radius: 10px; align-self: auto;
 }
 .client-document-name { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* Work-type pills keep readable text even under themed button overrides. */
+.app-layout .task-work-type[aria-pressed="true"],
+.app-layout .batch-task-details > .form-group:first-child .btn.task-work-type[aria-pressed="true"] {
+    background: var(--task-work-color) !important;
+    border-color: var(--task-work-color) !important;
+    color: var(--task-work-ink) !important;
+}
+.app-layout .task-work-type[aria-pressed="false"],
+.app-layout .batch-task-details > .form-group:first-child .btn.task-work-type[aria-pressed="false"] { background: #20242a !important; color: #eeeeef !important; }
+.app-layout .task-work-type > :is(span,svg) { color: inherit !important; }

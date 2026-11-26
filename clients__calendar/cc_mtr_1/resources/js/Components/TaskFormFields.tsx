@@ -1,4 +1,5 @@
 import AvatarSelect from './AvatarSelect';
+import type { CSSProperties } from 'react';
 import {
     getDateInputValue,
     getTaskMode,
@@ -84,6 +85,15 @@ export function buildTaskFormData(task: Task | null, defaultDate = ''): TaskForm
     };
 }
 
+function workTypeInk(color: string): string {
+    const hex = color.replace('#', '');
+    if (!/^[0-9a-f]{6}$/i.test(hex)) return '#171713';
+    const channels = [0, 2, 4].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255)
+        .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+    return luminance > 0.179 ? '#000000' : '#ffffff';
+}
+
 export default function TaskFormFields({
     form,
     clients,
@@ -141,12 +151,14 @@ export default function TaskFormFields({
                             <button
                                 key={workType.id}
                                 type="button"
-                                className={`btn ${active ? '' : 'btn-secondary'}`}
+                                className={`btn task-work-type ${active ? '' : 'btn-secondary'}`}
                                 style={{
+                                    '--task-work-color': workType.color,
+                                    '--task-work-ink': workTypeInk(workType.color),
                                     borderColor: workType.color,
-                                    color: active ? 'var(--ui-color-e08de71387, #fff)' : workType.color,
-                                    background: active ? workType.color : 'transparent',
-                                }}
+                                    color: active ? workTypeInk(workType.color) : '#eeeeef',
+                                    background: active ? workType.color : '#20242a',
+                                } as CSSProperties}
                                 onClick={() => form.setData('work_type_id', String(workType.id))}
                                 aria-pressed={active}
                             >

@@ -74,11 +74,11 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                         <div className="batch-section-heading"><div><span className="batch-section-number" data-ui-copy="copy-365e1b86923f">01</span><div><h4 data-ui-copy="copy-4263c696e279">Assignment</h4><p data-ui-copy="copy-7ac8e0cb61f8">Applies to every task below</p></div></div></div>
                         <div className="batch-task-shared">
                             <div className="form-group"><span className="form-label" data-ui-copy="copy-30a102b1bf68">Client</span>
-                                <AvatarSelect logo label="Select client" value={form.data.client_id} items={clients.map(client => ({ ...client, image: client.main_logo_url }))} onChange={value => form.setData('client_id', value)} />
+                                <AvatarSelect logo label="Select client" value={form.data.client_id} items={clients.map(client => ({ ...client, image: client.main_logo_url }))} onChange={value => { form.setData(current => ({ ...current, client_id: value })); form.clearErrors('client_id'); setReferenceError(''); }} />
                                 {errors.client_id && <span className="form-error">{errors.client_id}</span>}
                             </div>
                             <div className="form-group"><span className="form-label" data-ui-copy="copy-0980a2efa458">Employee</span>
-                                <AvatarSelect label="Select employee" value={form.data.user_id} items={users.map(user => ({ ...user, image: user.avatar_url }))} onChange={value => form.setData('user_id', value)} />
+                                <AvatarSelect label="Select employee" value={form.data.user_id} items={users.map(user => ({ ...user, image: user.avatar_url }))} onChange={value => { form.setData(current => ({ ...current, user_id: value })); form.clearErrors('user_id'); setReferenceError(''); }} />
                                 {errors.user_id && <span className="form-error">{errors.user_id}</span>}
                             </div>
                         </div>
