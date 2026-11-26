@@ -3,7 +3,14 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronRight, Eye, EyeOff, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
-type Entry = { id?: number; name: string; url: string; email: string; password: string; codes: string; twoFactor: string; createdBy?: string };
+type Entry = { id?: number; name: string; url: string; email: string; password: string; codes: string; twoFactor: string; createdBy?: string; createdByAvatar?: string | null };
+function CreatorBadge({ entry }: { entry: Entry }) {
+  const [failed, setFailed] = useState(false);
+  if (!entry.createdBy) return null;
+  const initials = entry.createdBy.trim().split(/\s+/).map(word => word.charAt(0)).slice(0, 2).join('').toUpperCase();
+  return <span className="vault-creator"><span className="vault-creator-avatar" aria-hidden="true">{entry.createdByAvatar && !failed ? <img src={entry.createdByAvatar} alt="" loading="lazy" onError={() => setFailed(true)} /> : initials}</span><span>Added by {entry.createdBy}</span></span>;
+}
+
 const empty = (): Entry => ({ name: '', url: '', email: '', password: '', codes: '', twoFactor: '' });
 
 export function PasswordManager({ onClose, readOnly = false }: { onClose: () => void; readOnly?: boolean }) {
@@ -64,7 +71,7 @@ export function PasswordManager({ onClose, readOnly = false }: { onClose: () => 
           {draft.id && !editing && !readOnly && <div className="vault-header-actions"><button type="button" disabled={busy} className="vault-secondary vault-icon-action" aria-label="Edit account" title="Edit account" onClick={() => setEditing(true)}><Pencil size={17} /></button><button type="button" disabled={busy} className="vault-danger vault-icon-action" aria-label="Delete account" title="Delete account" onClick={() => setDeleteTarget(draft)}><Trash2 size={17} /></button></div>}
         </header>
         <div className="vault-fields">
-          {draft.createdBy && <p>Added by {draft.createdBy}</p>}{field('name', 'Service name')}{field('url', 'Website URL')}{field('email', 'Email or username')}{field('password', 'Password')}
+          <CreatorBadge entry={draft} />{field('name', 'Service name')}{field('url', 'Website URL')}{field('email', 'Email or username')}{field('password', 'Password')}
         </div>
         <details className="vault-recovery"><summary><ShieldCheck size={16} /> Recovery and two factor details</summary><div className="vault-fields">{field('codes', 'Recovery codes')}{field('twoFactor', '2FA information')}</div></details>
         {!editing && <div className="vault-actions">{(['url', 'email', 'password', 'codes', 'twoFactor'] as const).filter(key => draft[key]).map(key => <button key={key} type="button" className="vault-secondary" onClick={async () => {
@@ -78,7 +85,7 @@ export function PasswordManager({ onClose, readOnly = false }: { onClose: () => 
         </div> : null}
       </form> : loading ? <p role="status" className="vault-empty" data-ui-copy="copy-1735d30910d7">Loading accounts…</p> : !items.length ? <div className="vault-empty"><KeyRound size={22} /><p data-ui-copy="copy-929616687c13">No saved accounts yet.</p></div> : <div className="vault-list">
         {items.map(item => <button type="button" key={item.id} className="vault-account" onClick={() => { setError(''); setDraft(item); setEditing(false); setShowPassword(false); }}>
-          <span className="vault-avatar">{item.name.charAt(0).toUpperCase()}</span><span className="vault-account-copy"><strong>{item.name}</strong>{item.email && <small>{item.email}</small>}{item.createdBy && <small>Added by {item.createdBy}</small>}</span><ChevronRight size={16} />
+          <span className="vault-avatar">{item.name.charAt(0).toUpperCase()}</span><span className="vault-account-copy"><strong>{item.name}</strong>{item.email && <small>{item.email}</small>}<CreatorBadge entry={item} /></span><ChevronRight size={16} />
         </button>)}
       </div>}
     </div>

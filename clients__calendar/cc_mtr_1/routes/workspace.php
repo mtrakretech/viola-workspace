@@ -229,8 +229,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/workspace/activity/tracker', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'snapshot'])->middleware('throttle:30,1');
     Route::get('/workspace/passwords', function (Request $request) {
         abort_unless($request->user()->is_active && $request->user()->canUsePasswordManager(), 403);
-        $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->leftJoin('users', 'users.id', '=', 'workspace_passwords.user_id')->where('workspace_passwords.is_team_shared', true)->orderByDesc('workspace_passwords.id')->get(['workspace_passwords.*', 'users.name as creator_name']);
-        return response()->json(['items' => $items->map(fn ($item) => ['id' => $item->id, 'createdBy' => $item->creator_name ?? 'Administrator'] + json_decode(\Illuminate\Support\Facades\Crypt::decryptString($item->encrypted_data), true, 512, JSON_THROW_ON_ERROR))])->header('Cache-Control', 'no-store');
+        $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->leftJoin('users', 'users.id', '=', 'workspace_passwords.user_id')->where('workspace_passwords.is_team_shared', true)->orderByDesc('workspace_passwords.id')->get(['workspace_passwords.*', 'users.name as creator_name', 'users.avatar as creator_avatar']);
+        return response()->json(['items' => $items->map(fn ($item) => ['id' => $item->id, 'createdBy' => $item->creator_name ?? 'Administrator', 'createdByAvatar' => $item->creator_avatar ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->creator_avatar) : null] + json_decode(\Illuminate\Support\Facades\Crypt::decryptString($item->encrypted_data), true, 512, JSON_THROW_ON_ERROR))])->header('Cache-Control', 'no-store');
     });
 
     Route::post('/workspace/passwords', function (Request $request) {
