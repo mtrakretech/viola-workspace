@@ -2903,3 +2903,5 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .vault-creator-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .vault-creator > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .vault-account-copy > .vault-creator { white-space: normal; overflow: visible; }
+
+.vault-avatar img { width: 24px; height: 24px; object-fit: contain; }

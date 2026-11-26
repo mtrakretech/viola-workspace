@@ -4,6 +4,16 @@ import { ArrowLeft, ChevronRight, Eye, EyeOff, KeyRound, Pencil, Plus, ShieldChe
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
 type Entry = { id?: number; name: string; url: string; email: string; password: string; codes: string; twoFactor: string; createdBy?: string; createdByAvatar?: string | null };
+function ServiceLogo({ entry }: { entry: Entry }) {
+  const [failedUrl, setFailedUrl] = useState('');
+  let icon = '';
+  try {
+    const website = new URL(entry.url);
+    if (['https:', 'http:'].includes(website.protocol)) icon = `${website.origin}/favicon.ico`;
+  } catch { /* Keep the service initial when no valid website is saved. */ }
+  return <span className="vault-avatar" aria-hidden="true">{icon && failedUrl !== icon ? <img src={icon} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedUrl(icon)} /> : entry.name.charAt(0).toUpperCase()}</span>;
+}
+
 function CreatorBadge({ entry }: { entry: Entry }) {
   const [failed, setFailed] = useState(false);
   if (!entry.createdBy) return null;
@@ -85,7 +95,7 @@ export function PasswordManager({ onClose, readOnly = false }: { onClose: () => 
         </div> : null}
       </form> : loading ? <p role="status" className="vault-empty" data-ui-copy="copy-1735d30910d7">Loading accounts…</p> : !items.length ? <div className="vault-empty"><KeyRound size={22} /><p data-ui-copy="copy-929616687c13">No saved accounts yet.</p></div> : <div className="vault-list">
         {items.map(item => <button type="button" key={item.id} className="vault-account" onClick={() => { setError(''); setDraft(item); setEditing(false); setShowPassword(false); }}>
-          <span className="vault-avatar">{item.name.charAt(0).toUpperCase()}</span><span className="vault-account-copy"><strong>{item.name}</strong>{item.email && <small>{item.email}</small>}<CreatorBadge entry={item} /></span><ChevronRight size={16} />
+          <ServiceLogo entry={item} /><span className="vault-account-copy"><strong>{item.name}</strong>{item.email && <small>{item.email}</small>}<CreatorBadge entry={item} /></span><ChevronRight size={16} />
         </button>)}
       </div>}
     </div>

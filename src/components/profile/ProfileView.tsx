@@ -111,6 +111,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLDivElement>(null);
   const [bannerCrop, setBannerCrop] = useState<string | null>(null);
+  const [avatarCrop, setAvatarCrop] = useState<string | null>(null);
+  const avatarUploading = useRef(false);
 
   // Logout Modal
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -232,10 +234,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || avatarUploading.current) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setProfileError('Choose a JPEG, PNG or WebP photo.'); return; }
+    if (file.size > 50 * 1024 * 1024) { setProfileError('Choose an image smaller than 50 MB.'); return; }
+    setProfileError('');
+    const reader = new FileReader();
+    reader.onerror = () => setProfileError('This image could not be opened.');
+    reader.onload = () => { if (typeof reader.result === 'string') { setShowAvatarModal(false); setAvatarCrop(reader.result); } };
+    reader.readAsDataURL(file);
+  };
+
+  const applyAvatarCrop = async (image: string) => {
+    if (avatarUploading.current) return;
+    avatarUploading.current = true;
+    setIsSaving(true);
+    setAvatarCrop(null);
+    const bytes = atob(image.split(',')[1]);
+    const array = Uint8Array.from(bytes, character => character.charCodeAt(0));
+    const file = new File([array], 'profile-photo.jpg', { type: 'image/jpeg' });
     const form = new FormData();
     form.append('avatar', file);
     try {
@@ -246,7 +265,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setShowAvatarModal(false);
       setSaveToast('Profile photo updated');
       setTimeout(() => setSaveToast(null), 3000);
-    } catch (error) { setProfileError(error instanceof Error ? error.message : 'Could not update your photo.'); }
+    } catch (error) { setProfileError(error instanceof Error ? error.message : 'Could not update your photo.'); setShowAvatarModal(true); }
+    finally { avatarUploading.current = false; setIsSaving(false); }
   };
 
   const handleChangePasswordSubmit = async (e: React.FormEvent) => {
@@ -284,14 +304,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         type="file"
         ref={fileInputRef}
         onChange={handleFileChange}
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         className="hidden"
       />
       <input
         type="file"
         ref={cameraInputRef}
         onChange={handleFileChange}
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         capture="user"
         className="hidden"
       />
@@ -299,7 +319,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         type="file"
         ref={bannerInputRef}
         onChange={handleBannerFileChange}
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         className="hidden"
       />
 
@@ -618,7 +638,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       ========================================================================== */}
 <AnimatePresence>{bannerCrop && <ToolMotionLayer key="crop" panelSelector=".crop-card"><BannerCrop source={bannerCrop} ratio={coverRef.current ? coverRef.current.clientWidth / coverRef.current.clientHeight : 8} onCancel={() => setBannerCrop(null)} onApply={image => { handleBannerChange(image); setBannerCrop(null); }} /></ToolMotionLayer>}</AnimatePresence>
       <AnimatePresence>{isEditing && (<ToolMotionLayer key="edit" panelSelector=".profile-edit-dialog">
-        <div onClick={event => { if (event.target === event.currentTarget && !isSaving && !showAvatarModal && !bannerCrop) handleCancelEdit(); }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center profile-edit-overlay" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
+        <div onClick={event => { if (event.target === event.currentTarget && !isSaving && !showAvatarModal && !bannerCrop && !avatarCrop) handleCancelEdit(); }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center profile-edit-overlay" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
           <div className="profile-edit-dialog bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/80 pb-3.5">
@@ -861,6 +881,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </ToolMotionLayer>)}</AnimatePresence>
     {showTracker && account && <ActivityTracker onClose={() => setShowTracker(false)} />}
+    <AnimatePresence>{avatarCrop && <ToolMotionLayer key="avatar-crop" panelSelector=".crop-card"><BannerCrop source={avatarCrop} ratio={1} avatar onCancel={() => setAvatarCrop(null)} onApply={image => { void applyAvatarCrop(image); }} /></ToolMotionLayer>}</AnimatePresence>
     </div></MotionConfig>
   );
 };
