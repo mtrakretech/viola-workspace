@@ -229,12 +229,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/workspace/activity/tracker', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'snapshot'])->middleware('throttle:30,1');
     Route::get('/workspace/passwords', function (Request $request) {
         abort_unless($request->user()->is_active && $request->user()->canUsePasswordManager(), 403);
-        $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id)->orderByDesc('id')->get();
-        return response()->json(['items' => $items->map(fn ($item) => ['id' => $item->id] + json_decode(\Illuminate\Support\Facades\Crypt::decryptString($item->encrypted_data), true, 512, JSON_THROW_ON_ERROR))])->header('Cache-Control', 'no-store');
+        $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->leftJoin('users', 'users.id', '=', 'workspace_passwords.user_id')->where('workspace_passwords.is_team_shared', true)->orderByDesc('workspace_passwords.id')->get(['workspace_passwords.*', 'users.name as creator_name']);
+        return response()->json(['items' => $items->map(fn ($item) => ['id' => $item->id, 'createdBy' => $item->creator_name ?? 'Administrator'] + json_decode(\Illuminate\Support\Facades\Crypt::decryptString($item->encrypted_data), true, 512, JSON_THROW_ON_ERROR))])->header('Cache-Control', 'no-store');
     });
 
     Route::post('/workspace/passwords', function (Request $request) {
-        abort_unless($request->user()->is_active && $request->user()->canUsePasswordManager(), 403);
+        abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(), 403);
         $data = $request->validate([
             'id' => ['nullable', 'integer'], 'delete' => ['sometimes', 'boolean'],
             'name' => ['required_unless:delete,true', 'nullable', 'string', 'max:200'],
@@ -242,8 +242,7 @@ Route::middleware('auth')->group(function () {
             'email' => ['nullable', 'string', 'max:320'], 'password' => ['nullable', 'string', 'max:4096'],
             'codes' => ['nullable', 'string', 'max:10000'], 'twoFactor' => ['nullable', 'string', 'max:10000'],
         ]);
-        abort_if(!$request->user()->isSuperAdmin() && !$request->user()->hasPermission('workspace-passwords-manage') && (!empty($data['id']) || !empty($data['delete'])), 403);
-        $query = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('user_id', $request->user()->id);
+        $query = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('is_team_shared', true);
         if (!empty($data['id'])) {
             $query->where('id', $data['id']);
             abort_unless((clone $query)->exists(), 404);
@@ -257,7 +256,7 @@ Route::middleware('auth')->group(function () {
             if (!empty($data['id'])) {
                 $query->update(['encrypted_data' => $encrypted, 'updated_at' => now()]);
             } else {
-                \Illuminate\Support\Facades\DB::table('workspace_passwords')->insert(['user_id' => $request->user()->id, 'encrypted_data' => $encrypted, 'created_at' => now(), 'updated_at' => now()]);
+                \Illuminate\Support\Facades\DB::table('workspace_passwords')->insert(['user_id' => $request->user()->id, 'is_team_shared' => true, 'encrypted_data' => $encrypted, 'created_at' => now(), 'updated_at' => now()]);
             }
         }
         return response()->json(['ok' => true])->header('Cache-Control', 'no-store');

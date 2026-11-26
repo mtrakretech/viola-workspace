@@ -141,7 +141,7 @@ class User extends Authenticatable
 
     public function canUsePasswordManager(): bool
     {
-        return $this->isSuperAdmin() || (!$this->isClient() && ($this->hasRole('viola-staff') || $this->hasRole('manager')) && $this->hasPermission('workspace-passwords-add'));
+        return $this->isSuperAdmin() || (!$this->isClient() && $this->hasRole('viola-staff'));
     }
 
     public function hasWorkspaceOverview(): bool

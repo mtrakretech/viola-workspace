@@ -77,24 +77,30 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->assertSame('completed', $task->fresh()->status);
     }
 
-    public function test_password_management_grant_keeps_accounts_private_and_revokes_immediately(): void
+    public function test_shared_password_vault_is_admin_managed_and_staff_read_only(): void
     {
-        $user = $this->account('viola-staff');
-        $other = $this->account('manager');
-        $this->actingAs($other)->postJson('/workspace/passwords', ['name' => 'Other account'])->assertOk();
-        $otherId = $this->getJson('/workspace/passwords')->json('items.0.id');
-        $this->actingAs($user)->postJson('/workspace/passwords', ['name' => 'Own account'])->assertOk();
-        $id = $this->getJson('/workspace/passwords')->json('items.0.id');
-        $permission = Permission::firstOrCreate(['slug' => 'workspace-passwords-manage'], ['name' => 'Manage own password accounts']);
-        $role = $user->roles()->first();
-        $role->permissions()->attach($permission);
-        $this->postJson('/workspace/passwords', ['id' => $id, 'name' => 'Updated'])->assertOk();
-        $this->postJson('/workspace/passwords', ['id' => $otherId, 'name' => 'Denied'])->assertNotFound();
-        $this->postJson('/workspace/passwords', ['id' => $otherId, 'delete' => true])->assertNotFound();
-        $role->permissions()->detach($permission);
-        $this->postJson('/workspace/passwords', ['id' => $id, 'name' => 'Revoked'])->assertForbidden();
-        $this->postJson('/workspace/passwords', ['id' => $id, 'delete' => true])->assertForbidden();
-        $this->getJson('/workspace/passwords')->assertJsonPath('items.0.name', 'Updated');
+        $admin = $this->account('super-admin');
+        $secondAdmin = $this->account('super-admin');
+        $staff = $this->account('viola-staff');
+        $secondStaff = $this->account('viola-staff');
+        $privateId = DB::table('workspace_passwords')->insertGetId(['user_id' => $staff->id, 'encrypted_data' => \Illuminate\Support\Facades\Crypt::encryptString(json_encode(['name' => 'Private fixture'])), 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($admin)->postJson('/workspace/passwords', ['name' => 'Team fixture', 'email' => 'fixture@example.com', 'password' => 'fixture-secret'])->assertOk();
+        $item = $this->getJson('/workspace/passwords')->assertHeader('Cache-Control', 'no-store, private')->assertJsonCount(1, 'items')->assertJsonPath('items.0.createdBy', $admin->name)->json('items.0');
+        $this->assertStringNotContainsString('fixture-secret', DB::table('workspace_passwords')->where('id', $item['id'])->value('encrypted_data'));
+        foreach ([$staff, $secondStaff] as $reader) {
+            $reader->permissions()->attach(Permission::firstOrCreate(['slug' => 'workspace-passwords-manage'], ['name' => 'Legacy grant']));
+            $this->actingAs($reader)->getJson('/workspace/passwords')->assertJsonPath('items.0.password', 'fixture-secret')->assertJsonCount(1, 'items');
+            $this->postJson('/workspace/passwords', ['name' => 'Denied'])->assertForbidden();
+            $this->postJson('/workspace/passwords', ['id' => $item['id'], 'name' => 'Denied'])->assertForbidden();
+            $this->postJson('/workspace/passwords', ['id' => $item['id'], 'delete' => true])->assertForbidden();
+        }
+        $this->actingAs($secondAdmin)->postJson('/workspace/passwords', ['id' => $item['id'], 'name' => 'Updated team fixture'])->assertOk();
+        $this->getJson('/workspace/passwords')->assertJsonPath('items.0.createdBy', $admin->name);
+        $this->postJson('/workspace/passwords', ['id' => $privateId, 'delete' => true])->assertNotFound();
+        $this->postJson('/workspace/passwords', ['id' => $item['id'], 'delete' => true])->assertOk();
+        $this->actingAs($staff)->getJson('/workspace/passwords')->assertJsonCount(0, 'items');
+        $staff->roles()->detach();
+        $this->getJson('/workspace/passwords')->assertForbidden();
     }
 
     public function test_report_directory_requires_current_permission_and_business_assignment(): void
@@ -453,19 +459,16 @@ class WorkspaceRoleAccessTest extends TestCase
         }
     }
 
-    public function test_staff_password_accounts_are_personal_and_add_only(): void
+    public function test_password_vault_denies_other_roles_and_inactive_accounts(): void
     {
-        foreach (['viola-staff', 'manager'] as $slug) {
+        foreach (['manager', 'designer', 'production-team', 'client'] as $slug) {
             $user = $this->account($slug);
-            $this->actingAs($user)->postJson('/workspace/passwords', ['name' => 'Fixture account', 'password' => 'fixture-secret'])->assertOk();
-            $item = $this->getJson('/workspace/passwords')->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.password', 'fixture-secret')->json('items.0');
-            $stored = DB::table('workspace_passwords')->where('id', $item['id'])->value('encrypted_data');
-            $this->assertStringNotContainsString('fixture-secret', $stored);
-            $this->postJson('/workspace/passwords', ['id' => $item['id'], 'name' => 'Changed'])->assertForbidden();
-            $this->postJson('/workspace/passwords', ['id' => $item['id'], 'delete' => true])->assertForbidden();
-            $this->actingAs($this->account($slug))->getJson('/workspace/passwords')->assertOk()->assertJsonCount(0, 'items');
+            $this->actingAs($user)->getJson('/workspace/passwords')->assertForbidden();
+            $this->postJson('/workspace/passwords', ['name' => 'Denied'])->assertForbidden();
         }
-        $this->actingAs($this->account('client'))->postJson('/workspace/passwords', ['name' => 'Denied'])->assertForbidden();
+        $inactive = $this->account('super-admin');
+        $inactive->update(['is_active' => false]);
+        $this->actingAs($inactive)->getJson('/workspace/passwords')->assertUnauthorized();
     }
 
     public function test_staff_inspiration_is_personal_and_supports_categories_images_and_deletion(): void

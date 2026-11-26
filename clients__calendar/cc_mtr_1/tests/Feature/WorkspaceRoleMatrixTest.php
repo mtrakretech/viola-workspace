@@ -38,7 +38,7 @@ class WorkspaceRoleMatrixTest extends TestCase
             $user = $this->account($slug);
             $user->permissions()->attach($permission);
             $response = $this->actingAs($user)->getJson('/workspace/passwords');
-            in_array($slug, ['viola-staff', 'manager'], true) ? $response->assertOk() : $response->assertForbidden();
+            $slug === 'viola-staff' ? $response->assertOk() : $response->assertForbidden();
         }
     }
 

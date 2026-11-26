@@ -30,10 +30,9 @@ class WorkspaceAssetUploadTest extends TestCase
                     'transfer' => $transfer, 'category' => $category, 'name' => 'original.psd',
                     'relative_path' => 'Artwork/Source/original.psd', 'size' => strlen($original), 'offset' => $offset,
                 ], [], ['file' => UploadedFile::fake()->createWithContent('chunk.bin', $bytes)]);
-                $request->setUserResolver(fn () => new class {
-                    public $id = 1;
-                    public function isSuperAdmin() { return true; }
-                });
+                $request->setUserResolver(fn () => (new class extends \App\Models\User {
+                    public function isSuperAdmin(): bool { return true; }
+                })->forceFill(['id' => 1, 'is_active' => true]));
                 return $controller->store($request, $client);
             };
             $this->assertSame(100, $send(0, substr($original, 0, 100))->getData()->received);

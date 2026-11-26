@@ -3,10 +3,11 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronRight, Eye, EyeOff, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
-type Entry = { id?: number; name: string; url: string; email: string; password: string; codes: string; twoFactor: string };
+type Entry = { id?: number; name: string; url: string; email: string; password: string; codes: string; twoFactor: string; createdBy?: string };
 const empty = (): Entry => ({ name: '', url: '', email: '', password: '', codes: '', twoFactor: '' });
 
-export function PasswordManager({ onClose, addOnly = false }: { onClose: () => void; addOnly?: boolean }) {
+export function PasswordManager({ onClose, readOnly = false }: { onClose: () => void; readOnly?: boolean }) {
+  const [copyNotice, setCopyNotice] = useState('');
   const [items, setItems] = useState<Entry[]>([]);
   const [draft, setDraft] = useState<Entry | null>(null);
   const [error, setError] = useState('');
@@ -15,11 +16,15 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const backToAccounts = () => { setDraft(null); setEditing(false); setShowPassword(false); setError(''); };
+  const backToAccounts = () => { setCopyNotice(''); setDraft(null); setEditing(false); setShowPassword(false); setError(''); };
   async function load() { const data = await workspaceRequest('passwords'); setItems(data.items); }
-  useEffect(() => { load().catch(() => setError('Could not load passwords. Check your connection.')).finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    const refresh = () => { void load().catch(() => setError('Could not load passwords. Check your connection.')).finally(() => setLoading(false)); };
+    refresh(); window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
   async function save(event: React.FormEvent) {
-    event.preventDefault(); if (!draft || busy) return;
+    event.preventDefault(); if (!draft || busy || readOnly) return;
     setBusy(true); setError('');
     try {
       await workspaceRequest('passwords', draft);
@@ -30,7 +35,7 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
     finally { setBusy(false); }
   }
   async function remove(entry: Entry) {
-    if (busy) return;
+    if (busy || readOnly) return;
     setBusy(true); setError('');
     try {
       await workspaceRequest('passwords', { id: entry.id, delete: true });
@@ -50,25 +55,30 @@ export function PasswordManager({ onClose, addOnly = false }: { onClose: () => v
     <div className="vault-shell">
       <header className="vault-header">
         <button type="button" className="vault-back" data-workspace-back aria-label={draft ? 'Back to accounts' : 'Back to workspace'} disabled={busy} onClick={draft ? backToAccounts : onClose}><ArrowLeft size={18} /></button>
-        <div><h2 id="password-manager-title" data-ui-copy="copy-ebefa33a56ed">Password Manager</h2><p>{draft ? 'Saved account' : 'Your saved accounts'}</p></div>
-        {!draft && <button type="button" className="vault-primary" onClick={() => { setError(''); setDraft(empty()); setEditing(true); }}><Plus size={17} /> Add account</button>}
+        <div><h2 id="password-manager-title" data-ui-copy="copy-ebefa33a56ed">Password Manager</h2><p>{draft ? 'Saved account' : 'Shared team accounts'}</p></div>
+        {!draft && !readOnly && <button type="button" className="vault-primary" onClick={() => { setError(''); setDraft(empty()); setEditing(true); }}><Plus size={17} /> Add account</button>}
       </header>
       {error && <p role="alert" className="vault-error">{error}</p>}
       {draft ? <form onSubmit={save} className="vault-editor">
         <header><span className="vault-avatar"><KeyRound size={19} /></span><h3>{draft.id ? draft.name : 'Add account'}</h3>
-          {draft.id && !editing && !addOnly && <div className="vault-header-actions"><button type="button" disabled={busy} className="vault-secondary vault-icon-action" aria-label="Edit account" title="Edit account" onClick={() => setEditing(true)}><Pencil size={17} /></button><button type="button" disabled={busy} className="vault-danger vault-icon-action" aria-label="Delete account" title="Delete account" onClick={() => setDeleteTarget(draft)}><Trash2 size={17} /></button></div>}
+          {draft.id && !editing && !readOnly && <div className="vault-header-actions"><button type="button" disabled={busy} className="vault-secondary vault-icon-action" aria-label="Edit account" title="Edit account" onClick={() => setEditing(true)}><Pencil size={17} /></button><button type="button" disabled={busy} className="vault-danger vault-icon-action" aria-label="Delete account" title="Delete account" onClick={() => setDeleteTarget(draft)}><Trash2 size={17} /></button></div>}
         </header>
         <div className="vault-fields">
-          {field('name', 'Service name')}{field('url', 'Website URL')}{field('email', 'Email or username')}{field('password', 'Password')}
+          {draft.createdBy && <p>Added by {draft.createdBy}</p>}{field('name', 'Service name')}{field('url', 'Website URL')}{field('email', 'Email or username')}{field('password', 'Password')}
         </div>
         <details className="vault-recovery"><summary><ShieldCheck size={16} /> Recovery and two factor details</summary><div className="vault-fields">{field('codes', 'Recovery codes')}{field('twoFactor', '2FA information')}</div></details>
+        {!editing && <div className="vault-actions">{(['url', 'email', 'password', 'codes', 'twoFactor'] as const).filter(key => draft[key]).map(key => <button key={key} type="button" className="vault-secondary" onClick={async () => {
+          try { await navigator.clipboard.writeText(draft[key]); setCopyNotice('Copied to clipboard.'); }
+          catch { setCopyNotice('Copy unavailable. Select the field to copy manually.'); }
+        }}>Copy {{url:'website', email:'username', password:'password', codes:'recovery codes', twoFactor:'2FA information'}[key]}</button>)}</div>}
+        {copyNotice && <p role="status">{copyNotice}</p>}
         {editing ? <div className="vault-actions">
           <button type="button" disabled={busy} className="vault-secondary" onClick={() => { if (draft.id) { setDraft(items.find(item => item.id === draft.id) || null); setEditing(false); setShowPassword(false); } else backToAccounts(); }} data-ui-copy="copy-851048de18a7">Cancel</button>
           <button type="submit" disabled={busy} className="vault-primary">{busy ? 'Saving…' : 'Save account'}</button>
         </div> : null}
       </form> : loading ? <p role="status" className="vault-empty" data-ui-copy="copy-1735d30910d7">Loading accounts…</p> : !items.length ? <div className="vault-empty"><KeyRound size={22} /><p data-ui-copy="copy-929616687c13">No saved accounts yet.</p></div> : <div className="vault-list">
         {items.map(item => <button type="button" key={item.id} className="vault-account" onClick={() => { setError(''); setDraft(item); setEditing(false); setShowPassword(false); }}>
-          <span className="vault-avatar">{item.name.charAt(0).toUpperCase()}</span><span className="vault-account-copy"><strong>{item.name}</strong>{item.email && <small>{item.email}</small>}</span><ChevronRight size={16} />
+          <span className="vault-avatar">{item.name.charAt(0).toUpperCase()}</span><span className="vault-account-copy"><strong>{item.name}</strong>{item.email && <small>{item.email}</small>}{item.createdBy && <small>Added by {item.createdBy}</small>}</span><ChevronRight size={16} />
         </button>)}
       </div>}
     </div>

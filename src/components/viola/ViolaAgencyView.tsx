@@ -393,15 +393,14 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   ];
   const adminToolIds = ['Bio Link', 'tool:font-name', 'tool:brand-presentation'];
   const protectedCards = allCards.filter(card => {
-    if (account?.accountType === 'client' && ['Work Timer', 'Inspiration', 'tool:password-manager'].includes(card.id)) return false;
+    if (account?.accountType === 'client' && ['Work Timer', 'Inspiration'].includes(card.id)) return false;
     if (card.id === 'shortcut:sponsor' && !admin && !account?.roles.includes('manager') && account?.accountType !== 'client') return false;
     const locked = (card.id === 'Notes' && !can('workspace-notes')) ||
       (card.id === 'Client Assets' && !can('workspace-assets-download') && account?.accountType !== 'client' && !account?.roles.includes('viola-staff')) ||
       (card.id === 'Inspiration' && !can('workspace-inspiration')) ||
-      (card.id === 'tool:password-manager' && (!can('workspace-passwords-add') || (!admin && !account?.roles.some(role => ['viola-staff', 'manager'].includes(role))))) ||
       (card.id === 'tool:monthly-report' && !can('workspace-reports-view'));
     return !locked;
-  }).map(card => ({ ...card, title: card.id === 'Bio Link' ? 'Create Bio Link' : card.id === 'tool:font-name' ? 'Font' : card.title, adminOnly: adminToolIds.includes(card.id), accessLocked: adminToolIds.includes(card.id) && !admin, onClick: adminToolIds.includes(card.id) && !admin ? undefined : card.onClick }));
+  }).map(card => ({ ...card, title: card.id === 'Bio Link' ? 'Create Bio Link' : card.id === 'tool:font-name' ? 'Font' : card.title, adminOnly: adminToolIds.includes(card.id), accessLocked: (adminToolIds.includes(card.id) && !admin) || (card.id === 'tool:password-manager' && !admin && (account?.accountType === 'client' || !account?.roles.includes('viola-staff'))), onClick: ((adminToolIds.includes(card.id) && !admin) || (card.id === 'tool:password-manager' && !admin && (account?.accountType === 'client' || !account?.roles.includes('viola-staff')))) ? undefined : card.onClick }));
   const positions = new Map(cardOrder.map((id, index) => [id, index]));
   const fixedAdminOrder = ['tool:brand-presentation', 'tool:font-name', 'Bio Link'];
   const comingSoonOrder = ['shortcut:portfolio', 'shortcut:team', 'shortcut:jobs'];
@@ -523,7 +522,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       </div>
 
       <AnimatePresence mode="wait">{(activeStudioTool || activeModal || newSection) && <ToolMotionLayer key={`${activeStudioTool}-${activeModal}-${newSection}`}>
-      {activeStudioTool === 'password-manager' && <Suspense fallback={<p className="p-6" role="status">Loading Password Manager…</p>}><PasswordManager onClose={closeStudioTool} addOnly={!can('workspace-passwords-manage')} /></Suspense>}
+      {activeStudioTool === 'password-manager' && <Suspense fallback={<p className="p-6" role="status">Loading Password Manager…</p>}><PasswordManager onClose={closeStudioTool} readOnly={!admin} /></Suspense>}
       {selectedStudioTool && selectedStudioTool.id !== 'password-manager' && (
         <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) closeStudioTool(); }}>
           <section style={{ maxWidth: 512 }} role="dialog" aria-modal="true" aria-labelledby="studio-tool-title" className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/15 bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] shadow-2xl flex flex-col">
