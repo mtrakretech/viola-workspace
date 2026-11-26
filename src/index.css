@@ -2746,7 +2746,7 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .ai-conversation-dock[data-open=true] .ai-dock-toggle { background:#f4e8be; color:#19160e; }
 .ai-dock-reveal {
   position:absolute; top:calc(100% + 8px); left:0;
-  width:min(298px, calc(100vw - 32px)); padding:7px;
+  width:min(230px, calc(100vw - 32px)); padding:6px;
   border:1px solid #3b3831; border-radius:17px; background:#191917;
   box-shadow:0 16px 40px #0009;
   opacity:0; visibility:hidden; pointer-events:none;
@@ -2754,7 +2754,7 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
   transition:opacity 160ms ease,transform 220ms ease,visibility 220ms;
 }
 .ai-conversation-dock[data-open=true] .ai-dock-reveal { opacity:1; visibility:visible; pointer-events:auto; transform:none; }
-.ai-dock-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.ai-dock-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; }
 .ai-dock-actions button {
   display:flex; align-items:center; gap:7px; text-align:start; min-height:44px; min-width:0;
   border-radius:10px; padding:7px; font-size:.75rem; line-height:1.25; color:#eeeae1;
@@ -2824,3 +2824,7 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
   background-position: right .65rem center !important;
 }
 .ai-studio-shell select option { background: #202020; color: #f4f4f5; }
+
+@media (max-height: 390px) {
+  .ai-dock-actions button { min-height:36px; padding-block:4px; }
+}

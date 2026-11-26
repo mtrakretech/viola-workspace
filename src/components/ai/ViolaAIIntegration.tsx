@@ -29,8 +29,16 @@ type Revision = { id: string; version: string; createdAt: string };
 type Client = { id: string; name: string; logo?: string };
 type Attachment = { id: string; originalName: string; mimeType: string; processing?: boolean; processingError?: boolean };
 
-async function api(path: string, init?: RequestInit) {
+async function aiFetch(path: string, init?: RequestInit) {
   const response = await fetch(path, init);
+  if (response.status !== 401 || !path.startsWith('/api/') || path.startsWith('/api/auth/') || init?.signal?.aborted) return response;
+  try { await connectWorkspaceAI(); }
+  catch { return response; }
+  return fetch(path, init);
+}
+
+async function api(path: string, init?: RequestInit) {
+  const response = await aiFetch(path, init);
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(body.error || `Request failed (${response.status})`), { status: response.status });
   return body;
@@ -278,8 +286,8 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     setError(''); setBusy(true); if (!editMessageId) setPrompt(''); const editIndex = editMessageId ? messages.findIndex(item => item.id === editMessageId) : -1; const base = editIndex >= 0 ? [...messages.slice(0, editIndex), { ...messages[editIndex], content: text }] : [...messages, { role: 'user', content: text, attachments }]; setMessages([...base, { role: 'assistant', content: '' }]);
     try {
       requestController.current = new AbortController();
-      const response = await fetch('/api/chat', { ...json('POST', { conversationId, message: text, modelId, editMessageId, clientId: workspaceClient ? undefined : clientId || undefined, workspaceContext: workspaceClient ? { id: String(workspaceClient.id), name: workspaceClient.name, description: workspaceClient.description, industry: workspaceClient.industry, location: workspaceClient.location, website: workspaceClient.website, social: workspaceClient.social, brief: workspaceClient.brief } : undefined, attachmentIds: editMessageId ? [] : attachments.map(a => a.id) }), signal: requestController.current.signal });
-      if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error || 'Chat request failed.'); }
+      const response = await aiFetch('/api/chat', { ...json('POST', { conversationId, message: text, modelId, editMessageId, clientId: workspaceClient ? undefined : clientId || undefined, workspaceContext: workspaceClient ? { id: String(workspaceClient.id), name: workspaceClient.name, description: workspaceClient.description, industry: workspaceClient.industry, location: workspaceClient.location, website: workspaceClient.website, social: workspaceClient.social, brief: workspaceClient.brief } : undefined, attachmentIds: editMessageId ? [] : attachments.map(a => a.id) }), signal: requestController.current.signal });
+      if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(response.status === 401 ? 'Viola AI could not reconnect. Refresh Workspace and try again.' : data.error || 'Chat request failed.'); }
       if (!response.body) throw new Error('No response stream.');
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = ''; let output = ''; let finished = false; let generatedAttachments: ChatAttachment[] = [];
       while (true) {
