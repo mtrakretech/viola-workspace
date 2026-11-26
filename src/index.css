@@ -2746,7 +2746,7 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .ai-conversation-dock[data-open=true] .ai-dock-toggle { background:#f4e8be; color:#19160e; }
 .ai-dock-reveal {
   position:absolute; top:calc(100% + 8px); left:0;
-  width:min(230px, calc(100vw - 32px)); padding:6px;
+  width:56px; padding:5px; border-radius:28px;
   border:1px solid #3b3831; border-radius:17px; background:#191917;
   box-shadow:0 16px 40px #0009;
   opacity:0; visibility:hidden; pointer-events:none;
@@ -2756,8 +2756,8 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .ai-conversation-dock[data-open=true] .ai-dock-reveal { opacity:1; visibility:visible; pointer-events:auto; transform:none; }
 .ai-dock-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; }
 .ai-dock-actions button {
-  display:flex; align-items:center; gap:7px; text-align:start; min-height:44px; min-width:0;
-  border-radius:10px; padding:7px; font-size:.75rem; line-height:1.25; color:#eeeae1;
+  display:grid; place-items:center; min-height:44px; min-width:0;
+  border-radius:50%; padding:0; color:#eeeae1;
 }
 .ai-dock-actions button svg { flex:none; }
 .ai-dock-actions button:hover { background:#ffffff0d; }
@@ -2827,4 +2827,46 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 
 @media (max-height: 390px) {
   .ai-dock-actions button { min-height:36px; padding-block:4px; }
+}
+
+/* One continuous capsule, with the toggle and actions in the same rail. */
+.ai-conversation-dock {
+  display: grid;
+  width: 54px;
+  height: auto;
+  gap: 0;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid #34332f;
+  border-radius: 999px;
+  background: #111110;
+  box-shadow: 0 10px 24px #0005;
+}
+.ai-conversation-dock .ai-dock-toggle,
+.ai-conversation-dock[data-open=true] .ai-dock-toggle {
+  border: 0;
+  border-radius: 50%;
+  background: #f4e8be;
+  color: #19160e;
+}
+.ai-conversation-dock .ai-dock-reveal {
+  position: static;
+  display: grid;
+  grid-template-rows: 0fr;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: grid-template-rows 260ms ease, opacity 160ms ease, visibility 260ms;
+}
+.ai-conversation-dock[data-open=true] .ai-dock-reveal { grid-template-rows: 1fr; }
+.ai-conversation-dock .ai-dock-clip { min-height: 0; overflow: clip; }
+.ai-conversation-dock .ai-dock-actions { gap: 3px; padding-top: 3px; }
+.ai-conversation-dock .ai-dock-actions button { background: #222223; }
+.ai-conversation-dock .ai-dock-actions button:hover { background: #323234; }
+.ai-conversation-dock .ai-dock-actions button[aria-pressed=true] { background: #c6bc98; color: #19160e; }
+@media (prefers-reduced-motion: reduce) {
+  .ai-conversation-dock .ai-dock-reveal { transition: none; }
 }

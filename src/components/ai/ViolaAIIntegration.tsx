@@ -354,9 +354,9 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
       </button>
       <div className="ai-dock-reveal" id="ai-dock-actions" inert={!dockOpen}>
         <div className="ai-dock-clip"><div className="ai-dock-actions">
-          <button type="button" aria-label="New conversation" onClick={() => { newChat(); setDockOpen(false); dockToggle.current?.focus(); }}><Plus size={19}/><span>New chat</span></button>
+          <button type="button" aria-label="New conversation" title="New conversation" onClick={() => { newChat(); setDockOpen(false); dockToggle.current?.focus(); }}><Plus size={19}/></button>
           {([{ id: 'chat', label: 'Current conversation', icon: MessageSquare }, { id: 'recent', label: 'Recent conversations', icon: History }, ...(canUseMemory ? [{ id: 'memory', label: 'Memory', icon: Brain }] : []), ...(canUseDeveloper ? [{ id: 'developer', label: 'Developer access', icon: Code2 }] : []), ...(session.user.role === 'SUPER_ADMIN' ? [{ id: 'admin', label: 'AI administration', icon: ShieldCheck }] : [])] as const).map(({ id, label, icon: Icon }) =>
-            <button key={id} type="button" aria-label={label} aria-pressed={section === id} onClick={() => { setSection(id as typeof section); setDockOpen(false); dockToggle.current?.focus(); }}><Icon size={19}/><span>{label}</span></button>)}
+            <button key={id} type="button" aria-label={label} title={label} aria-pressed={section === id} onClick={() => { setSection(id as typeof section); setDockOpen(false); dockToggle.current?.focus(); }}><Icon size={19}/></button>)}
         </div></div>
       </div>
     </nav>
