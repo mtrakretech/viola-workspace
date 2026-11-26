@@ -2870,3 +2870,29 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 @media (prefers-reduced-motion: reduce) {
   .ai-conversation-dock .ai-dock-reveal { transition: none; }
 }
+
+/* Give the last action its full row, even in a short keyboard viewport. */
+.ai-conversation-dock {
+  --ai-dock-top: max(12px, env(safe-area-inset-top));
+  --ai-dock-available: calc(var(--ai-visible-height, 100dvh) - var(--ai-dock-top) - max(12px, env(safe-area-inset-bottom)));
+  --ai-dock-icon-size: clamp(24px, calc((var(--ai-dock-available) - 28px) / 7), 44px);
+  top: var(--ai-dock-top);
+  width: calc(var(--ai-dock-icon-size) + 10px);
+}
+.ai-conversation-dock .ai-dock-toggle,
+.ai-conversation-dock .ai-dock-actions button {
+  box-sizing: border-box;
+  width: var(--ai-dock-icon-size);
+  height: var(--ai-dock-icon-size);
+  min-height: 0;
+  padding: 0;
+}
+.ai-conversation-dock .ai-dock-actions {
+  display: flex;
+  flex-direction: column;
+}
+.ai-conversation-dock .ai-dock-actions button { flex: none; }
+.ai-conversation-dock .ai-dock-clip { overflow: hidden; }
+@supports (overflow: clip) {
+  .ai-conversation-dock .ai-dock-clip { overflow: clip; }
+}
