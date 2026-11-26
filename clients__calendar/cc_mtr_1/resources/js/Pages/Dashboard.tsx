@@ -1,3 +1,4 @@
+import { notificationSounds, playNotificationSound, unlockNotificationAudio, type NotificationSound } from '../../../../../src/notifications/sounds';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import CountUp from '@/Components/CountUp';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -13,17 +14,19 @@ import {
 import { PageProps, Task } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
-import { AlarmClock, PenTool, Video, Layers } from 'lucide-react';
+import { AlarmClock, PenTool, Video, Layers, Volume2 } from 'lucide-react';
 import DashboardWeather from '@/Components/DashboardWeather';
 import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
 
 interface DashboardProps extends PageProps {
+    dashboardDate: string;
     calendarReminders: CalendarReminder[];
     reminderDates: { yesterday: string; today: string; tomorrow: string };
     todayTasks: Task[];
     yesterdayTasks: Task[];
     tomorrowTasks: Task[];
     stats: {
+        posts_today: number; reels_today: number; posts_completed_today: number; reels_completed_today: number;
         total_today: number;
         completed_today: number;
         pending_today: number;
@@ -35,8 +38,8 @@ interface DashboardProps extends PageProps {
 }
 
 export default function Dashboard() {
-    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings, calendarReminders = [], reminderDates } = usePage<DashboardProps>().props;
-    const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: "Here's your work overview.", dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
+    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings, calendarReminders = [], reminderDates, dashboardDate } = usePage<DashboardProps>().props;
+    const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: 'The latest updates across Viola Workspace.', dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
     useEffect(() => {
         let active = true;
         const update = (event: Event) => setWelcome(current => ({...current, ...(event as CustomEvent).detail}));
@@ -55,6 +58,30 @@ export default function Dashboard() {
     const [actionTask, setActionTask] = useState<Task | null>(null);
     const [actionType, setActionType] = useState<TaskActionType | null>(null);
     const [actionNotes, setActionNotes] = useState('');
+
+    const [reminderSound, setReminderSound] = useState<NotificationSound>(() => {
+        try { const value = localStorage.getItem(`viola-reminder-sound-${auth.user.id}`); return value && value in notificationSounds ? value as NotificationSound : 'bell'; } catch { return 'bell'; }
+    });
+    const [soundError, setSoundError] = useState('');
+    const previewSound = async (sound: NotificationSound) => {
+        setSoundError('');
+        if (sound === 'silent') return;
+        try { await unlockNotificationAudio(); playNotificationSound(sound); } catch { setSoundError('Sound is unavailable in this browser.'); }
+    };
+    useEffect(() => {
+        const refresh = () => {
+            if (document.hidden || actionTask) return;
+            router.reload({ only: ['stats', 'todayTasks', 'yesterdayTasks', 'tomorrowTasks', 'calendarReminders', 'reminderDates', 'dashboardDate'] });
+        };
+        const timer = window.setInterval(refresh, 60000);
+        const onVisible = () => {
+            const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+            const date = ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value).join('-');
+            if (date !== dashboardDate) refresh();
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+    }, [dashboardDate, actionTask]);
 
     const openActionModal = (task: Task, type: TaskActionType) => {
         setActionTask(task);
@@ -112,22 +139,24 @@ export default function Dashboard() {
                 </div>
                 <div>
                     <h1 className="dashboard-greeting" style={{color:welcome.dashboard_use_primary === '1' ? welcome.primary_color : welcome.dashboard_title_color}}>{welcome.dashboard_title.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</h1>
-                    <p className="dashboard-subtitle" style={{color:welcome.dashboard_subtitle_color}}>{welcome.dashboard_subtitle.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</p>
+                    <p className="dashboard-subtitle" style={{color:welcome.dashboard_subtitle_color}}>The latest updates across Viola Workspace.</p>
                 </div>
+                <div className="dashboard-reminder-tools"><details className="dashboard-sound-picker"><summary aria-label="Reminder sound options" title="Reminder sound options"><Volume2 size={18} /></summary><label>Reminder sound<select aria-label="Reminder sound" value={reminderSound} onChange={event => { const sound = event.target.value as NotificationSound; setReminderSound(sound); try { localStorage.setItem(`viola-reminder-sound-${auth.user.id}`, sound); } catch { /* Keep the selection for this visit. */ } void previewSound(sound); }}>{Object.entries(notificationSounds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><button type="button" onClick={() => { void previewSound(reminderSound); }}>Preview</button>{soundError && <span role="status">{soundError}</span>}</label></details>
                 <button type="button" className={'dashboard-reminder-jump' + (calendarReminders.length ? ' is-active' : '')} disabled={!calendarReminders.length} aria-label={calendarReminders.length ? `${calendarReminders.length} active reminders. Show reminders` : 'No active reminders'} title={calendarReminders.length ? 'Show reminders' : 'No active reminders'} onClick={() => {
+                    void previewSound(reminderSound);
                     const section = document.querySelector<HTMLElement>('.workspace-dashboard .calendar-reminders');
                     section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
                     section?.focus({ preventScroll: true });
-                }}><AlarmClock size={21} aria-hidden="true" />{calendarReminders.length > 0 && <span>{calendarReminders.length}</span>}</button>
+                }}><AlarmClock size={21} aria-hidden="true" />{calendarReminders.length > 0 && <span>{calendarReminders.length}</span>}</button></div>
             </div>
 
             <DashboardWeather />
 
             <div className="stats-grid">
-                <StatCard label="Today's Tasks" value={stats.total_today} />
-                <StatCard label="Completed" value={stats.completed_today} />
-                <StatCard label="Pending" value={stats.pending_today} />
-                <StatCard label="Monthly posts" value={stats.total_month} />
+                <StatCard label="Today’s posts" value={stats.posts_today} />
+                <StatCard label="Today’s reels" value={stats.reels_today} />
+                <StatCard label="Posts completed" value={stats.posts_completed_today} />
+                <StatCard label="Reels completed" value={stats.reels_completed_today} />
             </div>
 
 

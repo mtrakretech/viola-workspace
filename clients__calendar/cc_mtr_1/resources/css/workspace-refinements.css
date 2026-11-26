@@ -2673,3 +2673,14 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 .dashboard-work-type-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; margin-left: auto; color: #b5b5bd; }
 .dashboard-work-type-icon.is-design { color: #facc15; }
 .dashboard-work-type-icon.is-video { color: #fb4b55; }
+
+.workspace-dashboard .dashboard-work-type-icon { border-radius: 50%; border: 1px solid #ffffff26; background: #ffffff0d; }
+.workspace-dashboard .dashboard-work-type-icon.is-design { background: #facc1514; border-color: #facc1540; }
+.workspace-dashboard .dashboard-work-type-icon.is-video { background: #fb4b5514; border-color: #fb4b5540; }
+.workspace-dashboard .dashboard-columns > .card > .card-header > .badge { display: inline-grid; place-items: center; width: 30px; height: 30px; min-width: 30px; flex: none; padding: 0; border-radius: 50%; }
+.dashboard-reminder-tools { display:flex; align-items:center; gap:10px; margin-left:auto; }
+.dashboard-sound-picker { position:relative; }
+.dashboard-sound-picker summary { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; border:1px solid #ffffff20; color:#bdb9ad; cursor:pointer; list-style:none; }
+.dashboard-sound-picker summary::-webkit-details-marker { display:none; }
+.dashboard-sound-picker > label { position:absolute; right:0; top:calc(100% + 8px); width:min(240px,calc(100vw - 48px)); display:grid; gap:10px; padding:16px; border:1px solid #ffffff26; border-radius:14px; background:#202124; color:#eee; z-index:30; font-size:13px; }
+.dashboard-sound-picker select,.dashboard-sound-picker button { color:#eee; background:#303136; border:1px solid #ffffff26; border-radius:8px; padding:8px; }

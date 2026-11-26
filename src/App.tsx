@@ -431,6 +431,9 @@ export default function App() {
   const handleMarkAllNotificationsRead = async () => {
     try {
       await workspaceRequest('notifications/read-all', {});
+      const readAt = new Date().toISOString();
+      setNotifications(current => current.map(item => ({ ...item, readAt: item.readAt || readAt })));
+      setUnreadAnnouncements(0);
       setNotificationError('');
       setNoticeBanner(undefined);
       window.dispatchEvent(new Event('viola:refresh-notifications'));
@@ -439,7 +442,11 @@ export default function App() {
 
   const handleSelectNotification = async (notif: ViolaNotification) => {
     try {
-      if (!notif.readAt) await workspaceRequest('notifications/read', { id: Number(notif.id.slice('announcement-'.length)) });
+      if (!notif.readAt) {
+        await workspaceRequest('notifications/read', { id: Number(notif.id.slice('announcement-'.length)) });
+        setNotifications(current => current.map(item => item.id === notif.id ? { ...item, readAt: new Date().toISOString() } : item));
+        setUnreadAnnouncements(count => Math.max(0, count - 1));
+      }
       setNoticeBanner(current => current?.id === notif.id ? undefined : current);
       window.dispatchEvent(new Event('viola:refresh-notifications'));
       setNotificationError('');

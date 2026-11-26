@@ -58,7 +58,17 @@ class DashboardController extends Controller
             ->selectRaw('COUNT(DISTINCT DATE(scheduled_date)) as count')
             ->value('count');
 
+        // Posting totals use the posting date, independently of preparation/production dates.
+        $todayPosts = $todayTasks->filter(fn (Task $task) => $task->scheduled_date?->isSameDay($today)
+            && in_array($task->workType?->slug, ['post', 'over-post'], true));
+        $todayReels = $todayTasks->filter(fn (Task $task) => $task->scheduled_date?->isSameDay($today)
+            && in_array($task->workType?->slug, ['reel', 'over-reel'], true));
+
         $stats = [
+            'posts_today' => $todayPosts->count(),
+            'reels_today' => $todayReels->count(),
+            'posts_completed_today' => $todayPosts->filter->isCompleted()->count(),
+            'reels_completed_today' => $todayReels->filter->isCompleted()->count(),
             'total_today' => $todayTasks->count(),
             'completed_today' => $todayTasks->filter->isEffectivelyCompleted()->count(),
             'pending_today' => $todayTasks->reject->isEffectivelyCompleted()->count(),
@@ -75,6 +85,7 @@ class DashboardController extends Controller
         });
 
         return Inertia::render('Dashboard', [
+            'dashboardDate' => $today->toDateString(),
             'todayTasks' => $this->serializeTasks($todayTasks, $hidePrivateFields),
             'yesterdayTasks' => $this->serializeTasks($yesterdayTasks, $hidePrivateFields),
             'tomorrowTasks' => $this->serializeTasks($tomorrowTasks, $hidePrivateFields),
