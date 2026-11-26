@@ -1,4 +1,4 @@
-import { notificationSounds, playNotificationSound, unlockNotificationAudio, type NotificationSound } from '../../../../../src/notifications/sounds';
+import { playNotificationSound, unlockNotificationAudio } from '../../../../../src/notifications/sounds';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import CountUp from '@/Components/CountUp';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -14,7 +14,7 @@ import {
 import { PageProps, Task } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
-import { AlarmClock, PenTool, Video, Layers, Volume2 } from 'lucide-react';
+import { AlarmClock, Palette, Video, Layers } from 'lucide-react';
 import DashboardWeather from '@/Components/DashboardWeather';
 import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
 
@@ -59,15 +59,7 @@ export default function Dashboard() {
     const [actionType, setActionType] = useState<TaskActionType | null>(null);
     const [actionNotes, setActionNotes] = useState('');
 
-    const [reminderSound, setReminderSound] = useState<NotificationSound>(() => {
-        try { const value = localStorage.getItem(`viola-reminder-sound-${auth.user.id}`); return value && value in notificationSounds ? value as NotificationSound : 'bell'; } catch { return 'bell'; }
-    });
-    const [soundError, setSoundError] = useState('');
-    const previewSound = async (sound: NotificationSound) => {
-        setSoundError('');
-        if (sound === 'silent') return;
-        try { await unlockNotificationAudio(); playNotificationSound(sound); } catch { setSoundError('Sound is unavailable in this browser.'); }
-    };
+    const playReminderSound = async () => { try { await unlockNotificationAudio(); playNotificationSound('bell'); } catch { /* Audio unavailable; keep reminders accessible. */ } };
     useEffect(() => {
         const refresh = () => {
             if (document.hidden || actionTask) return;
@@ -141,9 +133,9 @@ export default function Dashboard() {
                     <h1 className="dashboard-greeting" style={{color:welcome.dashboard_use_primary === '1' ? welcome.primary_color : welcome.dashboard_title_color}}>{welcome.dashboard_title.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</h1>
                     <p className="dashboard-subtitle" style={{color:welcome.dashboard_subtitle_color}}>The latest updates across Viola Workspace.</p>
                 </div>
-                <div className="dashboard-reminder-tools"><details className="dashboard-sound-picker"><summary aria-label="Reminder sound options" title="Reminder sound options"><Volume2 size={18} /></summary><label>Reminder sound<select aria-label="Reminder sound" value={reminderSound} onChange={event => { const sound = event.target.value as NotificationSound; setReminderSound(sound); try { localStorage.setItem(`viola-reminder-sound-${auth.user.id}`, sound); } catch { /* Keep the selection for this visit. */ } void previewSound(sound); }}>{Object.entries(notificationSounds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><button type="button" onClick={() => { void previewSound(reminderSound); }}>Preview</button>{soundError && <span role="status">{soundError}</span>}</label></details>
+                <div className="dashboard-reminder-tools">
                 <button type="button" className={'dashboard-reminder-jump' + (calendarReminders.length ? ' is-active' : '')} disabled={!calendarReminders.length} aria-label={calendarReminders.length ? `${calendarReminders.length} active reminders. Show reminders` : 'No active reminders'} title={calendarReminders.length ? 'Show reminders' : 'No active reminders'} onClick={() => {
-                    void previewSound(reminderSound);
+                    void playReminderSound();
                     const section = document.querySelector<HTMLElement>('.workspace-dashboard .calendar-reminders');
                     section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
                     section?.focus({ preventScroll: true });
@@ -301,7 +293,7 @@ function TaskRow({
                     const type = `${task.work_type.slug} ${task.work_type.name}`.toLowerCase();
                     const video = /reel|video/.test(type);
                     const design = /design|post/.test(type);
-                    const WorkIcon = video ? Video : design ? PenTool : Layers;
+                    const WorkIcon = video ? Video : design ? Palette : Layers;
                     return <span className={`dashboard-work-type-icon ${video ? 'is-video' : design ? 'is-design' : ''}`} role="img" aria-label={task.work_type.name} title={task.work_type.name}><WorkIcon size={19} aria-hidden="true" /></span>;
                 })()}
 
