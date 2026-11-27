@@ -2911,9 +2911,38 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .notification-controls { display:flex; align-items:center; justify-content:flex-end; gap:4px; padding:4px 8px; flex:none; }
 .notification-controls .notification-icon-button { width:36px; height:36px; }
 .notification-controls .notification-icon-button[aria-label="Back to notifications"] { margin-right:auto; }
-.notification-center-panel .notification-row[data-read="true"] { background:#292a2d; color:#aeb0b6; }
-.notification-center-panel .notification-row[data-read="true"] .notification-row-title { color:#b8bac0; font-weight:500; }
-.notification-center-panel .notification-row[data-read="true"] .notification-kind-icon { color:#a3a5ac; background:#ffffff0a; }
-.notification-center-panel .notification-row[data-read="false"] { background:#181b22; color:#fafafa; box-shadow:inset 3px 0 #e9dfb7; }
-.notification-center-panel .notification-row[data-read="true"]:hover { background:#343539; }
+.notification-center-panel .notification-row {
+  --notice-row-muted: #a6a6a6;
+  background: #1b1b1b;
+  color: var(--notice-row-muted);
+}
+.notification-center-panel .notification-row[data-read="true"] .notification-row-title { font-weight: 500; }
+.notification-center-panel .notification-row[data-read="false"] {
+  background: #202020;
+  color: #bfbfbf;
+}
+.notification-center-panel .notification-row:hover { background: #272727; }
+.notification-center-panel .notification-row .notification-kind-icon {
+  background: #252525;
+  color: var(--notice-row-muted);
+}
+.notification-center-panel .notification-row[data-read="true"] .notification-kind-icon {
+  color: #858585;
+  background: #232323;
+}
+.notification-center-panel .notification-row[data-read="true"] .notification-kind-icon svg {
+  color: inherit;
+  stroke: currentColor;
+}
+.notification-center-panel .notification-row .notification-kind-icon img {
+  filter: grayscale(1) brightness(.8);
+}
+.notification-center-panel .notification-row .notification-preview,
+.notification-center-panel .notification-row .notification-row-meta time {
+  color: var(--notice-row-muted);
+}
+.notification-center-panel .notification-unread-dot {
+  background: transparent;
+  border: 1px solid var(--notice-row-muted);
+}
 @media(max-width:480px) { .notification-overlay { padding-inline:24px; } .notification-row { padding:12px 8px; } .notification-row-title { font-size:13px; } }

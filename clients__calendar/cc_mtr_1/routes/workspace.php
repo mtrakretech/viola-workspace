@@ -13,7 +13,7 @@ Route::get('/workspace/session', function (Request $request) {
     if (!$user && $request->session()->has('workspace_pending_user')) {
         $pending = \App\Models\User::find($request->session()->get('workspace_pending_user'));
         if ($pending && $pending->is_active && $pending->email_verified_at) {
-            Auth::login($pending);
+            Auth::login($pending, true);
             $request->session()->forget('workspace_pending_user');
             $request->session()->regenerate();
             $user = $pending;

@@ -131,7 +131,12 @@ export default function Dashboard() {
                 </div>
                 <div>
                     <h1 className="dashboard-greeting" style={{color:welcome.dashboard_use_primary === '1' ? welcome.primary_color : welcome.dashboard_title_color}}>{welcome.dashboard_title.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</h1>
-                    <p className="dashboard-subtitle" style={{color:welcome.dashboard_subtitle_color}}>The latest updates across Viola Workspace.</p>
+                    <p className="dashboard-subtitle dashboard-subtitle-rotating" style={{color:welcome.dashboard_subtitle_color}}>
+                        <span className="sr-only">Your workspace at a glance.</span>
+                        {['Your workspace at a glance.', 'See what’s happening today.', 'Keep your ideas moving.'].map(message => (
+                            <span key={message} aria-hidden="true">{message}</span>
+                        ))}
+                    </p>
                 </div>
                 <div className="dashboard-reminder-tools">
                 <button type="button" className={'dashboard-reminder-jump' + (calendarReminders.length ? ' is-active' : '')} disabled={!calendarReminders.length} aria-label={calendarReminders.length ? `${calendarReminders.length} active reminders. Show reminders` : 'No active reminders'} title={calendarReminders.length ? 'Show reminders' : 'No active reminders'} onClick={() => {

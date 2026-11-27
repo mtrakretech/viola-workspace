@@ -551,7 +551,7 @@ export default function App() {
   return (
     <>
       <AppearanceRuntime section={({feed:'dashboard',viola:'workspace','logo-brief':'logo-brief','social-brief':'social-brief','google-maps-review':'reviews','branding-presentation':'branding','monthly-report':'monthly-report','bio-link':'bio-link','font-studio':'font-studio',ai:'ai',assets:'assets',profile:'profile',inspiration:'inspiration',calendar:'calendar',production:'production','activity-log':'activity','telegram-settings':'telegram',users:'users',roles:'roles','calendar-settings':'calendar'} as Record<string,Section>)[activeTab] || 'workspace'} />
-    <WorkspaceAuth><WorkspaceActivityHeartbeat account={account} />
+    <WorkspaceAuth onEnterDashboard={() => setActiveTab('feed')}><WorkspaceActivityHeartbeat account={account} />
       <div className="workspace-app-canvas dark h-[100dvh] w-full flex flex-col overflow-hidden">
         <ScrollEnhancer />
         {extraTaskOpen && <OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} />}

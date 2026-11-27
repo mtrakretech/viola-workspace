@@ -1,0 +1,1 @@
+import React from "react"; import {createRoot} from "react-dom/client"; import {WorkspaceIntro} from "./src/components/calendar/WorkspaceIntro"; createRoot(document.getElementById("root")).render(<WorkspaceIntro signedIn={false} loading={false} onContinue={()=>location.href="https://workspace.violakrd.com/"}/>);
