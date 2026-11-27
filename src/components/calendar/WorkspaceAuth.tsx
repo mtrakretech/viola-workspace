@@ -48,12 +48,21 @@ async function connectWorkspaceAIOnce() {
 }
 
 const returningAccountKey = 'viola_has_used_account';
+const introSeenKey = 'viola_intro_seen_at';
+const introInterval = 12 * 60 * 60 * 1000;
+function introIsDue() {
+  try { return Date.now() - Number(localStorage.getItem(introSeenKey) || 0) >= introInterval; }
+  catch { return true; }
+}
 const sessionUnavailable = 'Calendar service is unavailable. Start the Calendar backend and database.';
 
 export function WorkspaceAuth({ children, onEnterDashboard }: { children: React.ReactNode; onEnterDashboard: () => void }) {
   const [user, setUser] = useState<{ id: number; name: string; avatar_url?: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(() => {
+    try { return localStorage.getItem(returningAccountKey) !== '1' || introIsDue(); }
+    catch { return true; }
+  });
   const [returning, setReturning] = useState(() => {
     try { return localStorage.getItem(returningAccountKey) === '1'; }
     catch { return false; }
@@ -102,7 +111,7 @@ export function WorkspaceAuth({ children, onEnterDashboard }: { children: React.
   const refreshSession = useCallback(async (wasSignedIn = false) => {
     if (checkingSession.current) return;
     checkingSession.current = true;
-    setLoading(true);
+    if (!wasSignedIn) setLoading(true);
     try {
       const session = await workspaceRequest('session');
       const awaitingApproval = Boolean(session.pending || (session.user && sessionStorage.getItem('viola_waiting_approval') === '1'));
@@ -128,19 +137,23 @@ export function WorkspaceAuth({ children, onEnterDashboard }: { children: React.
 
   useEffect(() => {
     const showOnReturn = () => {
-      setShowIntro(true);
+      if (introIsDue()) setShowIntro(true);
       if (user && !loading) void refreshSession(true);
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') showOnReturn();
-      else if (user) setShowIntro(true);
+
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) showOnReturn();
     };
+    const timer = window.setInterval(() => {
+      if (user && document.visibilityState === 'visible' && introIsDue()) setShowIntro(true);
+    }, 60000);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pageshow', onPageShow);
     return () => {
+      window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pageshow', onPageShow);
     };
@@ -206,6 +219,10 @@ export function WorkspaceAuth({ children, onEnterDashboard }: { children: React.
     return () => window.removeEventListener('message', signout);
   }, []);
   const hasAccount = Boolean(user || pending || returning);
+  useEffect(() => {
+    if (!showIntro || !hasAccount || loading) return;
+    try { localStorage.setItem(introSeenKey, String(Date.now())); } catch {}
+  }, [showIntro, hasAccount, loading]);
   const intro = showIntro && <WorkspaceIntro
     returning={hasAccount}
     loading={loading}

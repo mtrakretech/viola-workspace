@@ -427,3 +427,23 @@
     .dashboard-subtitle-rotating > [aria-hidden="true"] { animation: none; }
     .dashboard-subtitle-rotating > [aria-hidden="true"]:nth-child(n+3) { display: none; }
 }
+
+.workspace-dashboard .dashboard-welcome {
+  display: grid;
+  grid-template-columns: clamp(40px, 8vw, 64px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.workspace-dashboard .dashboard-welcome .dashboard-reminder-tools {
+  grid-column: 3;
+  grid-row: 1;
+  margin: 0;
+  align-self: center;
+}
+.workspace-dashboard .dashboard-welcome .dashboard-profile-avatar { width: 100%; height: auto; aspect-ratio: 1; }
+
+.workspace-dashboard .stats-grid .stat-card.stat-completed {
+  background: linear-gradient(135deg, #20362b 0%, #17251e 55%, #171b18 100%);
+  border-color: #53735e55;
+}
+.workspace-dashboard .stat-completed .stat-value { color: #c6e6ce; }

@@ -62,17 +62,18 @@ export default function Dashboard() {
     const playReminderSound = async () => { try { await unlockNotificationAudio(); playNotificationSound('bell'); } catch { /* Audio unavailable; keep reminders accessible. */ } };
     useEffect(() => {
         const refresh = () => {
-            if (document.hidden || actionTask) return;
+            if (document.hidden || document.documentElement.dataset.workspaceActive === 'false' || actionTask) return;
             router.reload({ only: ['stats', 'todayTasks', 'yesterdayTasks', 'tomorrowTasks', 'calendarReminders', 'reminderDates', 'dashboardDate'] });
         };
         const timer = window.setInterval(refresh, 60000);
+        window.addEventListener('workspace:resume', refresh);
         const onVisible = () => {
             const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
             const date = ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value).join('-');
             if (date !== dashboardDate) refresh();
         };
         document.addEventListener('visibilitychange', onVisible);
-        return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+        return () => { window.clearInterval(timer); window.removeEventListener('workspace:resume', refresh); document.removeEventListener('visibilitychange', onVisible); };
     }, [dashboardDate, actionTask]);
 
     const openActionModal = (task: Task, type: TaskActionType) => {
@@ -200,7 +201,7 @@ export default function Dashboard() {
 
 function StatCard({ label, value }: { label: string; value: number }) {
     return (
-        <div className={`stat-card ${label === "Completed" ? "stat-completed" : label === "Pending" ? "stat-pending" : ""}`}>
+        <div className={`stat-card ${label.toLowerCase().includes("completed") ? "stat-completed" : label === "Pending" ? "stat-pending" : ""}`}>
             <div>
                 <div className="stat-value"><CountUp value={value} /></div>
                 <div className="stat-label">{label}</div>

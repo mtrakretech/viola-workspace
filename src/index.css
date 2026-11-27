@@ -2946,3 +2946,40 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
   border: 1px solid var(--notice-row-muted);
 }
 @media(max-width:480px) { .notification-overlay { padding-inline:24px; } .notification-row { padding:12px 8px; } .notification-row-title { font-size:13px; } }
+
+
+.notification-center-panel .notification-row[data-read="true"] .notification-kind-icon svg,
+.notification-center-panel .notification-row[data-read="true"] .notification-kind-icon svg * {
+  color: #858585 !important;
+  stroke: #858585 !important;
+}
+.notification-center-panel .notification-row[data-read="false"] .notification-kind-icon { color: var(--notice-accent); }
+
+.ai-studio-shell .ai-composer-box {
+  min-height: 60px;
+  padding: 9px;
+  border-radius: 32px;
+  background: linear-gradient(155deg, #242421, #191a18);
+  border: 1px solid #ffffff1c;
+  box-shadow: 0 6px 24px #00000024;
+}
+.ai-studio-shell .ai-composer-controls {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.ai-studio-shell .ai-composer-controls textarea {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 40px;
+  padding: 10px 4px;
+  line-height: 20px;
+  font-size: 16px;
+}
+.ai-studio-shell .ai-composer-controls > button {
+  grid-row: 1;
+  align-self: center;
+}
+.ai-studio-shell .ai-composer-controls > button:first-of-type { grid-column: 1; }
+.ai-studio-shell .ai-composer-controls > button:last-child { grid-column: 3; }

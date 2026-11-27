@@ -29,7 +29,8 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
-import { ViolaAgencyView, OverTaskModal } from './components/viola/ViolaAgencyView';
+const ViolaAgencyView = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.ViolaAgencyView })));
+const OverTaskModal = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.OverTaskModal })));
 import { WorkspaceActivityHeartbeat } from './components/viola/WorkspaceActivityHeartbeat';
 import { ViolaAIAuthWrapper } from './components/ai/ViolaAIAuthWrapper';
 import { ProductionTeamView } from './components/production/ProductionTeamView';
@@ -92,6 +93,14 @@ export default function App() {
     return () => window.removeEventListener('message', receive);
   }, []);
   const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['notes', 'feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard']);
+  const [visitedCalendarTabs, setVisitedCalendarTabs] = useState<string[]>([]);
+  useEffect(() => {
+    if (activeTab === 'feed' || activeTab === 'calendar') {
+      setVisitedCalendarTabs(tabs => tabs.includes(activeTab) ? tabs : [...tabs, activeTab]);
+    }
+  }, [activeTab]);
+  const [toolsVisited, setToolsVisited] = useState(activeTab === 'viola');
+  useEffect(() => { if (activeTab === 'viola') setToolsVisited(true); }, [activeTab]);
   const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
   useEffect(() => { if (activeTab === 'ai') setAiVisited(true); }, [activeTab]);
   const isDark = true;
@@ -470,7 +479,7 @@ export default function App() {
     if (activeTab === 'google-maps-review') return <div className="flex flex-col flex-1 min-h-0">
       <WorkspaceFrame onBack={() => setActiveTab("viola")} title="Review Google Maps" src="/review-google-maps/index.html" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-613950e400,#f5eabe)]" data-ui-title="copy-2ebd1fd4617f" />
     </div>;
-    if (activeTab === 'calendar') return <ClientsCalendarIntegration key={sectionResets.calendar} section={calendarView} />;
+    if (activeTab === 'calendar') return null;
     if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab('viola')} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
     if (activeTab === 'social-brief') return <div className="flex flex-col flex-1 min-h-0">
@@ -483,9 +492,7 @@ export default function App() {
     if (activeTab === 'notes') return <NotesView onClose={() => setActiveTab('viola')} />;
 
     if (activeTab === 'feed') {
-      return (
-        <ClientsCalendarIntegration key={sectionResets.feed} section="dashboard" />
-      );
+      return null;
     }
 
     if (activeTab === 'ai') return null;
@@ -554,10 +561,10 @@ export default function App() {
     <WorkspaceAuth onEnterDashboard={() => setActiveTab('feed')}><WorkspaceActivityHeartbeat account={account} />
       <div className="workspace-app-canvas dark h-[100dvh] w-full flex flex-col overflow-hidden">
         <ScrollEnhancer />
-        {extraTaskOpen && <OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} />}
+        {extraTaskOpen && <Suspense fallback={<DeferredLoading />}><OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} /></Suspense>}
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && !(activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
+      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && !(activeTab === 'ai' || activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
@@ -567,7 +574,13 @@ export default function App() {
       <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className="workspace-page-canvas flex-1 min-h-0 overflow-hidden relative flex flex-col text-zinc-100">
         {['social-brief','logo-brief'].includes(activeTab) && <ToolHeader iconOnly={['logo-brief','social-brief'].includes(activeTab)} title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
-        <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
+        {account && ['feed', 'calendar'].filter(tab => access.canOpenTab(tab as TabType) && (visitedCalendarTabs.includes(tab) || activeTab === tab)).map(tab => (
+          <div key={tab + account.id} className={activeTab === tab ? 'flex min-h-0 flex-1 flex-col' : 'hidden'} inert={activeTab !== tab}>
+            <ClientsCalendarIntegration key={sectionResets[tab as TabType]} section={tab === 'feed' ? 'dashboard' : calendarView} active={activeTab === tab} />
+          </div>
+        ))}
+
+        {(toolsVisited || activeTab === 'viola') && account && <div className={activeTab === 'viola' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}><Suspense fallback={<DeferredLoading />}>
           <ViolaAgencyView
             key={sectionResets.viola}
             account={account}
@@ -592,7 +605,7 @@ export default function App() {
             onOpenNotes={() => setActiveTab('notes')}
             onOpenNotificationsDashboard={() => setActiveTab('notifications-dashboard')}
           />
-        </div>
+        </Suspense></div>}
         {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration clientAccount={access.client} resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
       </main>
 

@@ -18,9 +18,9 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
     const [error, setError] = useState('');
     const [revealed, setRevealed] = useState<number | null>(null);
     const swipeStart = useRef<{x:number;y:number} | null>(null);
-    useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
+    useEffect(() => { const timer = window.setInterval(() => { if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false') setNow(Date.now()); }, 1000); return () => window.clearInterval(timer); }, []);
     useEffect(() => {
-        const refresh = () => { if (!document.hidden) router.reload({ only: ['calendarReminders', 'reminderTaskIds', 'taskReminderTimes'] }); };
+        const refresh = () => { if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false') router.reload({ only: ['calendarReminders', 'reminderTaskIds', 'taskReminderTimes'] }); };
         const timer = window.setInterval(refresh, 15000);
         window.addEventListener('focus', refresh);
         return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };

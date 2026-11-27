@@ -1,12 +1,24 @@
 import { WorkspaceFrame } from '../common/WorkspaceFrame';
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 const sections: Record<string, string> = {
   calendar: 'calendar', spaces: 'spaces', dashboard: 'dashboard', production: 'production-team',
   reports: 'reports', clients: 'clients', 'activity-log': 'activity-logs', 'telegram-settings': 'settings/telegram', users: 'users', roles: 'roles', 'calendar-settings': 'settings',
 };
 
-export function ClientsCalendarIntegration({ section = 'calendar', toolTitle, onBack }: { section?: string; toolTitle?: string; onBack?: () => void }) {
+export function ClientsCalendarIntegration({ section = 'calendar', toolTitle, onBack, active = true }: { active?: boolean; section?: string; toolTitle?: string; onBack?: () => void }) {
+  const container = useRef<HTMLDivElement>(null);
+  const syncActivity = () => {
+    const frame = container.current?.querySelector('iframe');
+    try {
+      const doc = frame?.contentDocument;
+      if (!doc) return;
+      const previous = doc.documentElement.dataset.workspaceActive;
+      doc.documentElement.dataset.workspaceActive = String(active);
+      if (active && previous === 'false') doc.defaultView?.dispatchEvent(new Event('workspace:resume'));
+    } catch { /* Cross-origin frames manage their own activity. */ }
+  };
+  useEffect(syncActivity, [active]);
   const lastSection = useRef(section);
   const initialPath = useRef<string | null>(null);
   if (lastSection.current !== section) { lastSection.current = section; initialPath.current = null; }
@@ -17,7 +29,7 @@ export function ClientsCalendarIntegration({ section = 'calendar', toolTitle, on
       initialPath.current = path && (path === prefix || path.startsWith(prefix + '/') || path.startsWith(prefix + '?') || path.startsWith(prefix + '#')) ? path : prefix;
     } catch { initialPath.current = prefix; }
   }
-  return <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-    <WorkspaceFrame onLoad={event => { try { const win = event.currentTarget.contentWindow; if (win && win.location.origin === window.location.origin && win.location.pathname.startsWith('/clients-calendar/')) sessionStorage.setItem('viola_calendar_current_path', win.location.pathname + win.location.search + win.location.hash); } catch {} }} key={section} title={toolTitle || "Clients Calendar"} onBack={onBack} src={initialPath.current}
+  return <div ref={container} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+    <WorkspaceFrame onLoad={event => { syncActivity(); try { const win = event.currentTarget.contentWindow; if (win && win.location.origin === window.location.origin && win.location.pathname.startsWith('/clients-calendar/')) sessionStorage.setItem('viola_calendar_current_path', win.location.pathname + win.location.search + win.location.hash); } catch {} }} key={section} title={toolTitle || "Clients Calendar"} onBack={onBack} src={initialPath.current}
     className="h-full min-h-0 w-full flex-1 border-0 bg-[#0c0c0c]" data-ui-title="copy-0ab6c6ee0cc0" /></div>;
 }

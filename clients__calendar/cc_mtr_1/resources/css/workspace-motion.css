@@ -76,3 +76,22 @@
         border-color: #efe7bc55;
     }
 }
+
+html[data-workspace-active="false"] *,
+html[data-workspace-active="false"] *::before,
+html[data-workspace-active="false"] *::after { animation-play-state: paused !important; }
+
+/* Keep navigation content visible immediately while retaining a short arrival. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .workspace-dashboard :is(.dashboard-profile-avatar, .dashboard-subtitle, .weather-current, .weather-forecast),
+  .workspace-dashboard .stats-grid > .stat-card,
+  .workspace-dashboard .dashboard-columns > .card,
+  .workspace-dashboard .dashboard-columns .task-card,
+  .calendar-redesign-page :is(.calendar-redesign-header, .calendar-day-card) {
+    animation-duration: 180ms;
+    animation-delay: 0ms;
+  }
+  .workspace-dashboard .dashboard-greeting {
+    animation: none;
+  }
+}

@@ -151,7 +151,13 @@ export function AppearanceRuntime({section}:{section:Section}) {
           if (!frameObservers.has(doc)) {
             const observer = new doc.defaultView!.MutationObserver(records => {
               if (records.every(record => (record.target.nodeType === 1 ? record.target as Element : record.target.parentElement)?.closest('#section-appearance'))) return;
-              scheduleApply();
+              const themed = '[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description],.dashboard-greeting,.dashboard-subtitle';
+              const relevant = records.some(record => {
+                const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement;
+                if (target?.closest(themed) || record.type === 'attributes') return true;
+                return [...record.addedNodes].some(node => node.nodeType === 1 && ((node as Element).matches(themed) || (node as Element).querySelector(themed)));
+              });
+              if (relevant) scheduleApply();
             });
             observer.observe(doc.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-appearance-shell','data-appearance-owner','placeholder','aria-label','title','data-ui-copy','data-ui-label','data-ui-label-key','data-ui-placeholder','data-ui-aria-label','data-ui-title']}); frameObservers.set(doc,observer);
           }
