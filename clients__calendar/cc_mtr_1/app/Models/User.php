@@ -126,7 +126,7 @@ class User extends Authenticatable
 
     public function isProductionOnly(): bool
     {
-        return !$this->isSuperAdmin() && $this->hasRole('production-team');
+        return $this->hasRole('production-team') && !$this->roles()->where('slug', '!=', 'production-team')->exists();
     }
 
     public function isDesigner(): bool

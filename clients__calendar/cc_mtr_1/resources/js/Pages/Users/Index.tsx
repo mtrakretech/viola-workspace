@@ -43,7 +43,6 @@ export default function UsersIndex() {
     const [editUser, setEditUser] = useState<User | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
     const clientRoleId = roles.find(role => role.slug === 'client')?.id ?? null;
-    const productionRoleId = roles.find(role => role.slug === 'production-team')?.id ?? null;
 
     const form = useForm<UserFormData>({
         name: '',
@@ -110,7 +109,7 @@ export default function UsersIndex() {
                     telegram_usernames: data.telegram_usernames.split(/[\s,]+/).filter(Boolean).map(value => value.startsWith('@') ? value : `@${value}`),
                 };
 
-                if (!payload.password) {
+                if (editUser || !payload.password) {
                     delete payload.password;
                 }
 
@@ -161,11 +160,6 @@ export default function UsersIndex() {
     const toggleRole = (roleId: number) => {
         const current = form.data.roles;
 
-        if (roleId === productionRoleId) {
-            form.setData({ ...form.data, roles: current.includes(roleId) ? [] : [roleId], client_id: '' });
-            return;
-        }
-
         if (clientRoleId !== null && roleId === clientRoleId) {
             const nextRoles = current.includes(roleId)
                 ? current.filter(id => id !== roleId)
@@ -182,7 +176,7 @@ export default function UsersIndex() {
 
         const nextRoles = current.includes(roleId)
             ? current.filter(id => id !== roleId)
-            : [...current.filter(id => id !== clientRoleId && id !== productionRoleId), roleId];
+            : [...current.filter(id => id !== clientRoleId), roleId];
 
         const removedClientRole = clientRoleId !== null
             && current.includes(clientRoleId)
@@ -318,7 +312,7 @@ export default function UsersIndex() {
             {showModal && (
                 <div className="modal-backdrop user-editor-backdrop" onClick={() => setShowModal(false)}>
                     <div className="modal workspace-user-modal" role="dialog" aria-modal="true" aria-label={editUser ? "Edit account" : "New account"} onClick={e => e.stopPropagation()}>
-                        <header className="user-editor-header"><div><span className="user-editor-eyebrow">ACCOUNT SETTINGS</span><h3 className="modal-title">{editUser ? "Edit account" : "New account"}</h3><p>Manage profile, roles and access.</p></div>{editUser && !editUser.roles?.some(role => role.slug === 'super-admin') && <button type="button" className="btn users-delete-button" onClick={() => { setShowModal(false); handleDelete(editUser.id); }} aria-label="Delete account" title="Delete account"><Icon name="trash" /></button>}<button type="submit" form="user-editor-form" className="btn btn-primary user-editor-save" disabled={form.processing}>{form.processing ? "Saving..." : editUser ? "Update" : "Create"}</button><button type="button" className="user-editor-close" aria-label="Close account editor" onClick={() => setShowModal(false)}><Icon name="close" /></button></header>
+                        <header className="user-editor-header"><div><h3 className="modal-title">{editUser ? "Edit account" : "New account"}</h3></div><div className="user-editor-actions">{editUser && !editUser.roles?.some(role => role.slug === 'super-admin') && <button type="button" className="btn users-delete-button" onClick={() => { setShowModal(false); handleDelete(editUser.id); }} aria-label="Delete account" title="Delete account"><Icon name="trash" /></button>}<button type="submit" form="user-editor-form" className="btn btn-primary user-editor-save" disabled={form.processing}>{form.processing ? "Saving..." : editUser ? "Update" : "Create"}</button><button type="button" className="user-editor-close" aria-label="Close account editor" onClick={() => setShowModal(false)}><Icon name="close" /></button></div></header>
                         <form id="user-editor-form" onSubmit={handleSubmit}>
                             {isPendingApproval && <p className="batch-task-help" role="note">For staff, choose a staff role, verify the employee link and enable account access.</p>}
 
@@ -361,8 +355,8 @@ export default function UsersIndex() {
                                 {isClientRoleSelected && form.data.attendance_employee_id && <p className="form-error">Client accounts cannot be linked to attendance. Choose a staff role or select Not linked.</p>}
                                 {form.errors.attendance_employee_id && <div className="form-error">{form.errors.attendance_employee_id}</div>}
                             </div>}
-                            {editUser && auth.isSuperAdmin && <MetaAdsPageAssignments key={editUser.id} userId={editUser.id} />}
-                            {(!editUser || !editUser.roles?.some(role => role.slug === 'super-admin')) && <div className="form-group user-password-reset">
+                            {editUser && auth.isSuperAdmin && <MetaAdsPageAssignments key={editUser.id} userId={editUser.id} clients={clients} />}
+                            {!editUser && <div className="form-group user-password-reset">
                                 <label className="form-label" htmlFor="user-new-password">{editUser ? 'Reset password' : 'Password'}</label>
                                 <input id="user-new-password" autoComplete="new-password" type="password" className="form-input" value={form.data.password}
                                     onChange={e => form.setData('password', e.target.value)}
@@ -376,7 +370,7 @@ export default function UsersIndex() {
                                 <div className="management-role-picker">
                                     {roles.filter(role => role.slug !== 'employee').map(role => (
                                         <button type="button" key={role.id}
-                                            className={`btn btn-sm ${form.data.roles.includes(role.id) ? 'btn-primary' : 'btn-secondary'}`}
+                                            aria-pressed={form.data.roles.includes(role.id)} className={`btn btn-sm ${form.data.roles.includes(role.id) ? 'btn-primary' : 'btn-secondary'}`}
                                             onClick={() => toggleRole(role.id)}
                                         >
                                             {role.name}

@@ -67,10 +67,6 @@ class UserController extends Controller
         $avatar = $validated['avatar'] ?? null;
         $updateData = collect($validated)->except(['password', 'roles', 'avatar', 'assigned_client_ids'])->toArray();
 
-        if (!empty($validated['password'])) {
-            $updateData['password'] = bcrypt($validated['password']);
-        }
-
         if (array_key_exists('email', $validated) && $validated['email'] !== $user->email) {
             $updateData['email_verified_at'] = now();
         }
@@ -127,7 +123,7 @@ class UserController extends Controller
                 'email',
                 Rule::unique('users', 'email')->ignore($user?->id),
             ],
-            'password' => [$user ? 'nullable' : 'required', 'string', 'min:6'],
+            'password' => $user ? ['prohibited'] : ['required', 'string', 'min:6'],
             'is_active' => 'boolean',
             'roles' => 'nullable|array',
             'roles.*' => 'exists:roles,id',
@@ -163,10 +159,6 @@ class UserController extends Controller
             : Role::whereIn('id', $roleIds)->get(['id', 'slug']);
 
         $hasClientRole = $selectedRoles->contains(fn (Role $role) => $role->slug === 'client');
-        $hasProductionRole = $selectedRoles->contains(fn (Role $role) => $role->slug === 'production-team');
-        if ($hasProductionRole && $selectedRoles->count() > 1) {
-            throw ValidationException::withMessages(['roles' => 'Production Team is an exclusive role and cannot be combined with other roles.']);
-        }
         $linkedClientId = array_key_exists('client_id', $validated)
             ? $validated['client_id']
             : $user?->client_id;

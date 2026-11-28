@@ -2683,3 +2683,17 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
     .workspace-dashboard .dashboard-welcome { display:grid; grid-template-columns:40px minmax(0,1fr) auto; align-items:center; gap:12px; }
     .workspace-dashboard .dashboard-reminder-tools { grid-column:3; grid-row:1; justify-self:end; margin-left:0; }
 }
+
+.workspace-user-modal .user-editor-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.workspace-user-modal .user-editor-header > div:first-child { flex: 1 1 140px; }
+.workspace-user-modal .user-editor-header > .user-editor-actions { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.workspace-user-modal .user-editor-header .modal-title { margin: 0; font-size: 20px; }
+.user-meta-assignments summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; padding: 4px 0; }
+.user-meta-assignments summary::before { content: '›'; }
+.user-meta-assignments[open] summary::before { content: '⌄'; }
+.user-meta-assignments summary span { margin-left: auto; color: #a6a6a6; font-size: 12px; }
+.user-meta-options { display: grid; gap: 6px; max-height: 240px; overflow: auto; margin: 14px 0; }
+.user-meta-options label { display: flex; align-items: center; gap: 10px; padding: 8px; }
+.user-meta-options img { width: 30px; height: 30px; object-fit: contain; border-radius: 8px; }
+.user-meta-options label span { min-width: 0; overflow-wrap: anywhere; }
+.user-meta-options small { display: block; color: #a6a6a6; font-size: 12px; }

@@ -343,11 +343,14 @@ class ProductionTeamTest extends TestCase
         $this->actingAs($user)->get('/production-team')->assertForbidden();
     }
 
-    public function test_production_role_cannot_be_combined_with_other_roles(): void
+    public function test_production_role_can_be_combined_with_staff_roles(): void
     {
         $team = $this->team();
         $admin = $this->admin();
-        $this->actingAs($admin)->put('/users/'.$team->id, ['roles' => [Role::where('slug', 'production-team')->value('id'), Role::where('slug', 'super-admin')->value('id')]])->assertSessionHasErrors('roles');
+        $staff = Role::firstOrCreate(['slug' => 'viola-staff'], ['name' => 'Viola Staff']);
+        $this->actingAs($admin)->put('/users/'.$team->id, ['roles' => [Role::where('slug', 'production-team')->value('id'), $staff->id]])->assertSessionHasNoErrors();
+        $this->assertCount(2, $team->fresh()->roles);
+        $this->assertFalse($team->fresh()->isProductionOnly());
     }
 
     public function test_large_plans_are_paginated(): void

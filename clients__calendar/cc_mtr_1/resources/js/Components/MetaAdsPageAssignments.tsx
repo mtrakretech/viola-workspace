@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-export default function MetaAdsPageAssignments({ userId }: { userId: number }) {
+export default function MetaAdsPageAssignments({ userId, clients }: { userId: number; clients: { name: string; main_logo_url?: string | null }[] }) {
     const [pages, setPages] = useState<{page_id: string; page: string; instagram: string}[]>([]);
     const [selected, setSelected] = useState<string[]>([]);
     const [busy, setBusy] = useState(true);
@@ -25,5 +25,20 @@ export default function MetaAdsPageAssignments({ userId }: { userId: number }) {
         } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save Pages'); setFailed(true); }
         finally {setBusy(false);}
     }
-    return <section className="form-group"><label>Live Sponsor · Meta Ads Pages</label><div style={{maxHeight: 180, overflow: 'auto'}}>{pages.filter(page => page.page_id).map(page => <label key={page.page_id} style={{display: 'flex', gap: 8, padding: 6}}><input type="checkbox" disabled={busy} checked={selected.includes(String(page.page_id))} onChange={event => setSelected(current => event.target.checked ? [...current, String(page.page_id)] : current.filter(id => id !== String(page.page_id)))}/>{page.page || page.instagram} {page.instagram}</label>)}</div><button className="btn" type="button" disabled={busy || !pages.length} onClick={save}>{busy ? 'Loading…' : 'Save Meta Ads Pages'}</button>{message && <p role={failed ? 'alert' : 'status'}>{message}</p>}</section>;
+    return <details className="form-group user-meta-assignments">
+        <summary>Meta Ads Pages <span>{selected.length} selected</span></summary>
+        <div className="user-meta-options">
+            {pages.filter(page => page.page_id).map(page => {
+                const client = clients.find(client => client.name.toLowerCase() === page.page?.toLowerCase());
+                return <label key={page.page_id}>
+                    <input type="checkbox" disabled={busy} checked={selected.includes(String(page.page_id))}
+                        onChange={event => setSelected(current => event.target.checked ? [...current, String(page.page_id)] : current.filter(id => id !== String(page.page_id)))} />
+                    {client?.main_logo_url && <img src={client.main_logo_url} alt="" loading="lazy" />}
+                    <span>{page.page || page.instagram || 'Page'}{page.instagram && <small>{page.instagram}</small>}</span>
+                </label>;
+            })}
+        </div>
+        <button className="btn" type="button" disabled={busy || !pages.length} onClick={save}>{busy ? 'Loading…' : 'Save Pages'}</button>
+        {message && <p role={failed ? 'alert' : 'status'}>{message}</p>}
+    </details>;
 }

@@ -3042,3 +3042,29 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-reference-welcome) > div:fi
   padding-inline: 8px;
 }
 .ai-studio-shell .ai-composer-controls[data-multiline="true"] > button { grid-row: 2; }
+
+/* Let vault controls wrap within the card at narrow widths and larger text sizes. */
+.vault-shell,
+.vault-editor,
+.vault-editor > *,
+.vault-fields,
+.vault-recovery { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.vault-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.vault-actions > button {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.vault-field :is(input, textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.vault-header > div { min-width: 0; flex: 1; }
+.vault-header h2 { overflow-wrap: anywhere; }
+.vault-editor header { flex-wrap: wrap; }
+.vault-recovery summary { overflow-wrap: anywhere; }
+.vault-recovery summary > svg { flex: none; }
+.vault-recovery summary::after { flex: none; padding-inline-start: 8px; }
+@media (max-width: 480px) {
+  .vault-fields, .vault-list { grid-template-columns: minmax(0, 1fr); }
+}
