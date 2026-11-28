@@ -160,13 +160,17 @@ class ReportController extends Controller
         }
         $packageTasks = Task::whereIn('client_id', $visibleClients)->with('workType:id,slug')->whereBetween('scheduled_date', [$startDate, $endDate])->get()->groupBy('client_id');
         $targets = \App\Models\ClientMonthlyTarget::whereIn('month', $packageMonths)->get()->groupBy('client_id');
-        $packageProgress = Client::whereIn('id', $visibleClients)->where('is_active', true)->when($request->filled('client_id'), fn ($q) => $q->where('id', $request->integer('client_id')))->orderBy('name')->get()->map(function ($client) use ($packageTasks, $targets, $packageMonths) {
+        $request->merge(['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')]);
+        $productionReport = app(ProductionReportController::class)->data($request);
+        $productionByClient = $productionReport['summary']->keyBy('id');
+        $packageProgress = Client::whereIn('id', $visibleClients)->where('is_active', true)->when($request->filled('client_id'), fn ($q) => $q->where('id', $request->integer('client_id')))->orderBy('name')->get()->map(function ($client) use ($packageTasks, $targets, $packageMonths, $productionByClient) {
             $clientTargets = $targets->get($client->id, collect())->keyBy('month');
             $tasks = $packageTasks->get($client->id, collect());
             $counts = [];
             foreach (['posts' => 'post', 'reels' => 'reel', 'stories' => 'story'] as $key => $slug) {
                 $quota = collect($packageMonths)->sum(fn ($month) => max(0, (int) ($clientTargets->get($month)?->{$key} ?? $client->{'monthly_'.$key})));
                 $scheduled = $tasks->filter(fn ($task) => in_array($task->workType?->slug, [$slug, $key], true))->count();
+                if ($key === 'reels') $scheduled = max($scheduled, $productionByClient->get($client->id)['saved'] ?? 0);
                 $counts[$key] = ['quota' => $quota, 'scheduled' => $scheduled];
             }
             $total = collect($counts)->sum('quota');
@@ -176,8 +180,6 @@ class ReportController extends Controller
         $designTasks = $tasks->filter(fn ($task) => in_array($task->workType?->slug, ['post', 'over-post'], true));
         $designCompleted = $designTasks->filter->isEffectivelyCompleted()->count();
 
-        $request->merge(['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')]);
-        $productionReport = app(ProductionReportController::class)->data($request);
         return Inertia::render('Reports/Index', [
             'reelSummary' => [
                 'scheduled' => $productionReport['totals']['planned'],

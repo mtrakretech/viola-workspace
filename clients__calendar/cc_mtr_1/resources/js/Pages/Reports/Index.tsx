@@ -373,7 +373,7 @@ export default function ReportsIndex() {
             </div>
 
             <section className="card reports-packages">
-                <h2>Client packages</h2><p>{packageMonth} · Scheduled coverage</p>
+                <h2>Client packages</h2><p>{packageMonth} · Scheduled work and saved reels</p>
                 <div className="reports-package-grid">{[...packageProgress].sort((a,b) => Number(b.hasPackage && b.progress === 100) - Number(a.hasPackage && a.progress === 100) || b.progress - a.progress || a.name.localeCompare(b.name)).map(client => <article key={client.id} className={client.hasPackage && client.progress === 100 ? 'is-covered' : ''}>
                     <PackageProgressRing client={client} />
                     <h3>{client.name}</h3><p>{!client.hasPackage ? 'No package set' : client.progress === 100 ? 'Package covered' : client.progress + '% of the way'}</p>
