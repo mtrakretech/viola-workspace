@@ -175,6 +175,16 @@ export default function App() {
   useEffect(() => {
     if (adminToolBlocked) setActiveTab('viola');
   }, [adminToolBlocked, setActiveTab]);
+  useEffect(() => {
+    if (!account || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const warm = () => {
+      if (document.visibilityState !== 'visible') return;
+      void import('./components/profile/ProfileView').catch(() => {});
+      void import('./components/viola/ViolaAgencyView').catch(() => {});
+    };
+    const timer = window.setTimeout(warm, 2000);
+    return () => window.clearTimeout(timer);
+  }, [account?.id]);
   const calendarView = access.canOpenCalendar(calendarSection) ? calendarSection : 'calendar';
   const [sectionResets, setSectionResets] = useState<Partial<Record<TabType, number>>>({});
   const resetSection = (tab: TabType, section = 'calendar') => {
