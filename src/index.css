@@ -2983,3 +2983,24 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 }
 .ai-studio-shell .ai-composer-controls > button:first-of-type { grid-column: 1; }
 .ai-studio-shell .ai-composer-controls > button:last-child { grid-column: 3; }
+
+.ai-studio-shell .ai-composer-box,
+.ai-studio-shell .ai-composer-box:focus-within {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+.ai-studio-shell .ai-composer-box::after { content: none; }
+.ai-studio-shell .viola-bot-stage-v2 { zoom: 1; }
+@media (max-width: 900px) { .ai-studio-shell .viola-bot-stage-v2 { zoom: .9; } }
+@media (max-width: 600px) { .ai-studio-shell .viola-bot-stage-v2 { zoom: .8; } }
+html[data-ai-keyboard=open] .ai-studio-shell .viola-bot-stage-v2 { zoom: .62; }
+
+/* Keep the composer close to the visible keyboard viewport. */
+html[data-ai-keyboard=open] .ai-studio-shell .ai-chat-content .ai-studio-composer {
+  margin-bottom: 0;
+  padding-bottom: 4px;
+}
+html[data-ai-keyboard=open] .ai-studio-shell .ai-composer-box {
+  padding: 6px 9px;
+}

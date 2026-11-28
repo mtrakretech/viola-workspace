@@ -421,7 +421,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
                     {isImg && (file.previewUrl || file.thumbnailUrl) ? (
                       <img
                         src={file.previewUrl || file.thumbnailUrl}
-                        alt={file.name}
+                        alt={isImg ? "Image" : file.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         referrerPolicy="no-referrer"
                       />
@@ -450,8 +450,8 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
 
                   {/* File Info */}
                   <div className="space-y-1">
-                    <h4 className="font-bold text-xs text-zinc-950 dark:text-white truncate" title={file.name}>
-                      {file.name}
+                    <h4 className="font-bold text-xs text-zinc-950 dark:text-white truncate" title={isImg ? undefined : file.name}>
+                      {isImg ? "Image" : file.name}
                     </h4>
 
                     <div className="flex items-center justify-between text-[11px] text-zinc-500">
@@ -460,7 +460,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
                     </div>
 
                     <div className="pt-2 border-t border-zinc-100 dark:border-white/5 flex items-center justify-between text-[10px] text-zinc-400">
-                      <span>{new Date(file.updatedAt).toLocaleDateString()}</span>
+                      {!isImg && <span>{new Date(file.updatedAt).toLocaleDateString()}</span>}
                       <span className="text-violet-600 dark:text-violet-400 font-bold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
                         <span data-ui-copy="copy-9520cb24d230">Details</span>
                         <ChevronRight size={11} />
@@ -493,7 +493,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
 
                     <div className="min-w-0">
                       <h4 className="font-bold text-xs text-zinc-950 dark:text-white truncate group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
-                        {file.name}
+                        {isImg ? "Image" : file.name}
                       </h4>
                       <p className="text-[11px] text-zinc-500 flex items-center gap-2 mt-0.5">
                         <span className="font-mono">{file.size}</span>
