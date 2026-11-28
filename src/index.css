@@ -3004,3 +3004,41 @@ html[data-ai-keyboard=open] .ai-studio-shell .ai-chat-content .ai-studio-compose
 html[data-ai-keyboard=open] .ai-studio-shell .ai-composer-box {
   padding: 6px 9px;
 }
+
+/* Bound composer growth and reserve a stable bottom row for its controls. */
+.ai-studio-shell .ai-composer-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 0;
+  max-height: min(260px, 60dvh);
+}
+.ai-studio-shell .ai-composer-attachments {
+  flex: none;
+  min-height: 0;
+  max-height: 100px;
+  overflow: auto;
+  padding: 5px 5px 0;
+  align-items: flex-start;
+}
+.ai-studio-shell .ai-composer-controls { flex: none; align-items: end; }
+.ai-studio-shell .ai-composer-controls textarea {
+  field-sizing: fixed;
+  min-height: 40px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.ai-studio-shell .ai-composer-controls > button { align-self: end; }
+.ai-studio-shell .ai-attachment-preview { flex: 0 0 auto; align-self: flex-start; }
+.ai-studio-shell .ai-attachment-preview img { display: block; width: 64px; height: 64px; object-fit: contain; }
+html[data-ai-keyboard=open] .ai-chat-content:has(.ai-reference-welcome) > div:first-child {
+  visibility: hidden;
+}
+
+.ai-studio-shell .ai-composer-controls[data-multiline="true"] textarea {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  padding-inline: 8px;
+}
+.ai-studio-shell .ai-composer-controls[data-multiline="true"] > button { grid-row: 2; }
