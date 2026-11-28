@@ -12,6 +12,7 @@ type Saved = Partial<Record<Section,Palette>>;
 export const initialPalette: Palette = {background:'#0e0e0e',surface:'#181818',text:'#f5f5f5',muted:'#a6a6a6',border:'#373737',accent:'#f4e8be',accent_text:'#191919',opacity:100,title:'',description:''};
 let saved: Saved = {};
 let revision=0;
+let lastAppearanceLoad = 0;
 const labelEntries = Object.entries(labelDefaults);
 const listeners = new Set<() => void>();
 const publish = (values: Saved) => { revision++; saved=values; appearanceState.saved=values; listeners.forEach(listener=>listener()); };
@@ -164,7 +165,14 @@ export function AppearanceRuntime({section}:{section:Section}) {
         } catch { /* External client content is not themed. */ }
       });
     };
-    const load=()=>{const startedAt=revision;return workspaceRequest('appearance').then(data=>{if(active && revision===startedAt)publish(data.sections);}).catch(()=>{});};
+    const load=()=>{
+      if (Date.now() - lastAppearanceLoad < 30000) return Promise.resolve();
+      lastAppearanceLoad = Date.now();
+      const startedAt=revision;
+      return workspaceRequest('appearance').then(data=>{
+        if(revision===startedAt)publish(data.sections);
+      }).catch(()=>{lastAppearanceLoad=0;});
+    };
     const frameObservers = new Map<Document, MutationObserver>();
     const observer=new MutationObserver(records=>{if(records.some(record=>((record.target.nodeType===1 ? record.target as Element : record.target.parentElement)?.matches('[data-appearance-shell],[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]')) || [...record.addedNodes,...record.removedNodes].some(node=>node instanceof Element && (node.matches('[data-appearance-shell],iframe,[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]') || node.querySelector('[data-appearance-shell],iframe,[data-ui-copy],[data-ui-label],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title],[data-section-title],[data-section-description]')))))scheduleApply();});
     observer.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-appearance-shell','data-appearance-owner','placeholder','aria-label','title','data-ui-copy','data-ui-label','data-ui-label-key','data-ui-placeholder','data-ui-aria-label','data-ui-title']});

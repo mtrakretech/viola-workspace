@@ -22,14 +22,14 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil((async () => {
     const url = event.notification.data?.url;
-    if (typeof url === 'string' && url.startsWith('/clients-calendar/') && !url.startsWith('//')) return self.clients.openWindow(url);
+    const destination = typeof url === 'string' && (url.startsWith('/clients-calendar/') || url === '/?approvals=1') ? url : null;
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
       if (new URL(client.url).pathname !== '/' || !('focus' in client)) continue;
       await client.focus();
-      client.postMessage({ type: 'viola:open-notifications' });
+      client.postMessage(destination ? { type: 'viola:notification-destination', url: destination } : { type: 'viola:open-notifications' });
       return;
     }
-    return self.clients.openWindow('/?notifications=1');
+    return self.clients.openWindow(destination ? '/?destination=' + encodeURIComponent(destination) : '/?notifications=1');
   })());
 });

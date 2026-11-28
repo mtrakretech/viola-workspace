@@ -101,6 +101,40 @@ export default function App() {
   }, [activeTab]);
   const [toolsVisited, setToolsVisited] = useState(activeTab === 'viola');
   useEffect(() => { if (activeTab === 'viola') setToolsVisited(true); }, [activeTab]);
+  const [notificationDestination, setNotificationDestination] = useState<{ tab: TabType; url: string } | null>(null);
+  useEffect(() => {
+    setNotificationDestination(current => current && current.tab !== activeTab ? null : current);
+  }, [activeTab]);
+  const openNotificationDestination = (value?: string) => {
+    if (!value) return false;
+    let url: URL;
+    try { url = new URL(value, window.location.origin); } catch { return false; }
+    if (url.origin !== window.location.origin) return false;
+    if (url.pathname === '/' && url.searchParams.get('approvals') === '1') {
+      url = new URL('/clients-calendar/users?approvals=1', window.location.origin);
+    }
+    if (!url.pathname.startsWith('/clients-calendar/')) return false;
+    const section = url.pathname.slice('/clients-calendar/'.length).split('/')[0];
+    const tab: TabType = ({ users: 'users', roles: 'roles', dashboard: 'feed', 'production-team': 'production', reports: 'calendar' } as Record<string, TabType>)[section] || 'calendar';
+    setNotificationDestination({ tab, url: url.pathname + url.search + url.hash });
+    setActiveTab(tab);
+    setShowNotificationCenter(false);
+    return true;
+  };
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const destination = url.searchParams.get('destination') || (url.searchParams.get('approvals') === '1' ? '/?approvals=1' : undefined);
+    if (destination && openNotificationDestination(destination)) {
+      url.searchParams.delete('destination');
+      url.searchParams.delete('approvals');
+      window.history.replaceState(window.history.state, '', url);
+    }
+    const receive = (event: MessageEvent) => {
+      if (event.source === navigator.serviceWorker?.controller && event.data?.type === 'viola:notification-destination') openNotificationDestination(event.data.url);
+    };
+    navigator.serviceWorker?.addEventListener('message', receive);
+    return () => navigator.serviceWorker?.removeEventListener('message', receive);
+  }, []);
   const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
   useEffect(() => { if (activeTab === 'ai') setAiVisited(true); }, [activeTab]);
   const isDark = true;
@@ -144,6 +178,7 @@ export default function App() {
   const calendarView = access.canOpenCalendar(calendarSection) ? calendarSection : 'calendar';
   const [sectionResets, setSectionResets] = useState<Partial<Record<TabType, number>>>({});
   const resetSection = (tab: TabType, section = 'calendar') => {
+    setNotificationDestination(null);
     if (!access.canOpenTab(tab) || (tab === 'calendar' && !access.canOpenCalendar(section))) return;
     try {
       if (tab === 'profile') sessionStorage.removeItem('viola_profile_section');
@@ -450,6 +485,7 @@ export default function App() {
   };
 
   const handleSelectNotification = async (notif: ViolaNotification) => {
+    openNotificationDestination(notif.actionUrl);
     try {
       if (!notif.readAt) {
         await workspaceRequest('notifications/read', { id: Number(notif.id.slice('announcement-'.length)) });
@@ -466,6 +502,8 @@ export default function App() {
   const renderTabContent = () => {
     if (!account || adminToolBlocked) return null;
     if (!access.canOpenTab(activeTab)) return <div role="status" className="m-auto p-6 text-center">This area is restricted. Ask your admin for access.</div>;
+    if (notificationDestination?.tab === activeTab) return <WorkspaceFrame title="Notification destination" src={notificationDestination.url} className="h-full min-h-0 w-full flex-1 border-0" />;
+
     if (activeTab === 'bio-link') return <div className="flex flex-col flex-1 min-h-0">
       <WorkspaceFrame onBack={() => setActiveTab("viola")} title="Bio Link" src={import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:3006/admin` : '/bio-link/admin'} className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-5f41adf328b3" />
     </div>;
@@ -575,7 +613,7 @@ export default function App() {
         {['social-brief','logo-brief'].includes(activeTab) && <ToolHeader iconOnly={['logo-brief','social-brief'].includes(activeTab)} title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         {account && ['feed', 'calendar'].filter(tab => access.canOpenTab(tab as TabType) && (visitedCalendarTabs.includes(tab) || activeTab === tab)).map(tab => (
-          <div key={tab + account.id} className={activeTab === tab ? 'flex min-h-0 flex-1 flex-col' : 'hidden'} inert={activeTab !== tab}>
+          <div key={tab + account.id} className={activeTab === tab && notificationDestination?.tab !== tab ? 'flex min-h-0 flex-1 flex-col' : 'hidden'} inert={activeTab !== tab || notificationDestination?.tab === tab}>
             <ClientsCalendarIntegration key={sectionResets[tab as TabType]} section={tab === 'feed' ? 'dashboard' : calendarView} active={activeTab === tab} />
           </div>
         ))}
@@ -610,9 +648,10 @@ export default function App() {
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}
-      {activeTab !== 'notes' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={setCalendarSection} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
+      {activeTab !== 'notes' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
           activeTab={activeTab}
           onTabChange={(tab) => {
+            setNotificationDestination(null);
             if (tab === 'calendar') setCalendarSection('calendar');
             setActiveTab(tab);
           }}

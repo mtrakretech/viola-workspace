@@ -127,7 +127,7 @@ export function NotificationCenterModal({
               key={notification.id} onClick={event => {
                 lastRow.current = event.currentTarget;
                 listScroll.current = list.current?.scrollTop ?? 0;
-                setSelected(notification);
+                if (!notification.actionUrl?.startsWith('/clients-calendar/') && notification.actionUrl !== '/?approvals=1') setSelected(notification);
                 onSelectNotification(notification);
               }}>
               <NotificationIcon notification={notification} />

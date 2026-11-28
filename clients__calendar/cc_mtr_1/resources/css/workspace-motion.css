@@ -101,9 +101,9 @@ html[data-workspace-active="false"] *::after { animation-play-state: paused !imp
   .workspace-dashboard .stats-grid > .stat-card:nth-child(4),
   .workspace-dashboard .dashboard-columns > .card:nth-child(3) { animation-delay: 75ms; }
 }
-body:has(.spaces-page, .space-shell) *,
-body:has(.spaces-page, .space-shell) *::before,
-body:has(.spaces-page, .space-shell) *::after {
+body:has(.spaces-page) *,
+body:has(.spaces-page) *::before,
+body:has(.spaces-page) *::after {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;

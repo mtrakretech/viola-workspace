@@ -470,3 +470,5 @@ Route::get('/workspace/seo-image/{file}', function (string $file) {
 })->where('file', '[a-f0-9]{64}[.](png|jpg|webp)');
 
 Route::post('/workspace/profile/email-code', [\App\Http\Controllers\ProfileController::class, 'emailCode'])->middleware(['auth', 'throttle:3,1']);
+
+Route::get('/workspace/storage', [\App\Http\Controllers\WorkspaceStorageController::class, 'index'])->middleware(['auth', 'throttle:6,1']);

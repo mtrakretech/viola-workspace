@@ -37,7 +37,7 @@ function CharacterAvatar({ variant, duration, delay }: { variant: number; durati
         <svg className="viola-face-sequence" viewBox={`0 ${top} 150 ${height}`}>
           <defs><clipPath id={clipId}><rect x="0" y={top} width="150" height={height} /></clipPath></defs>
           <g clipPath={`url(#${clipId})`}>
-          <image href="/images/intro/happy-sequence.png" x="-179" width="971" height="1619">
+          <image href="/images/intro/happy-sequence.webp" x="-179" width="971" height="1619">
             <animate attributeName="x" values={[...frames, frames[0]].map(frame => -frameColumns[frame]).join(";")}
               keyTimes={keyTimes.join(";")}
               dur={`${duration}s`} begin={`${delay}s`}

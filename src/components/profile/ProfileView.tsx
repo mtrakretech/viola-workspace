@@ -1,3 +1,4 @@
+import { WorkspaceStorage } from './WorkspaceStorage';
 import { ActivityTracker } from '../viola/ActivityTracker';
 import { WorkspaceSeo } from "./WorkspaceSeo";
 import { DeviceAlerts, type useDeviceAlerts } from '../overlays/DeviceAlerts';
@@ -432,6 +433,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <ProfileAction icon={Shield} title="Roles" description="Manage roles and permissions" onClick={() => onOpenWorkspaceAdmin('roles')} />
                 <ProfileAction icon={Clock} title="Activity log" description="Review sign-ins and workspace activity" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
               </div>
+              <WorkspaceStorage />
               <WorkspaceSeo />
 
             </section>}
