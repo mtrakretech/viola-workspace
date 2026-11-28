@@ -31,6 +31,17 @@ class ProductionReportTest extends TestCase
         return $user;
     }
 
+    public function test_reel_cards_use_production_data_without_calendar_tasks(): void
+    {
+        $admin = $this->admin();
+        $plan = $this->plan($admin);
+        $this->actingAs($admin)->get('/reports?start_date=2026-11-01&end_date=2026-11-30&client_id='.$plan->client_id)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('reelSummary.scheduled', 10)
+                ->where('reelSummary.completed', 1)
+                ->where('reelSummary.pending', 9));
+    }
+
     public function test_removed_tasks_page_redirects_to_calendar(): void
     {
         $this->actingAs($this->admin())->get('/tasks')->assertRedirect(route('calendar.index'));
@@ -148,6 +159,6 @@ class ProductionReportTest extends TestCase
         }
         $this->actingAs($admin)->get('/reports?start_date=2026-11-01&end_date=2026-11-30')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('designSummary.scheduled', 2)->where('designSummary.completed', 1)->where('designSummary.pending', 1)
-            ->where('reelSummary.scheduled', 2)->where('reelSummary.completed', 1)->where('reelSummary.pending', 1));
+            ->where('reelSummary.scheduled', 0)->where('reelSummary.completed', 0)->where('reelSummary.pending', 0));
     }
 }

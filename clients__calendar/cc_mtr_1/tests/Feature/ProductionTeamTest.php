@@ -130,9 +130,9 @@ class ProductionTeamTest extends TestCase
         $plan->entries()->create(['position' => 2, 'recorded_at' => '2026-10-12', 'posted' => false]);
         $plan->entries()->create(['position' => 3, 'recorded_at' => '2026-10-12', 'posted' => true]);
         $this->actingAs($this->admin())->get('/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page
-            ->where('clients.0.row_count', 2)->where('clients.0.saved_count', 1)->where('clients.0.posted_count', 1));
+            ->where('clients.0.row_count', 2)->where('clients.0.saved_count', 1)->where('clients.0.posted_count', 0));
         $plan->entries()->where('position', 2)->update(['posted' => true]);
-        $this->get('/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page->where('clients.0.posted_count', 2));
+        $this->get('/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page->where('clients.0.posted_count', 1));
         $plan->entries()->where('position', 2)->update(['recorded_at' => null]);
         $this->get('/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page->where('clients.0.saved_count', 0));
     }

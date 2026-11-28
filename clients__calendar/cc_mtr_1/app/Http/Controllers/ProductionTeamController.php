@@ -96,10 +96,9 @@ class ProductionTeamController extends Controller
                         'editor_name' => $entry->editor?->name,
                     ]);
             })->sortBy('recorded_at')->values();
-            $dated = $planInfo->sum(fn ($info) => $info['active_entries']->count());
-            $posted = $plans->sum(fn ($plan) => $plan->entries->filter(fn ($entry) => $entry->posted
-                && $entry->recorded_at && $entry->recorded_at->toDateString() >= $startDate
-                && $entry->recorded_at->toDateString() <= $endDate)->count());
+            $dated = $planInfo->sum(fn ($info) => $info['active_entries']->filter(fn ($entry) => !$entry->cancelled)->count());
+            $posted = $planInfo->sum(fn ($info) => $info['active_entries']
+                ->filter(fn ($entry) => $entry->posted && !$entry->cancelled)->count());
             $needsEditing = $recordings->filter(fn ($entry) => ! $entry['editing'] && ! $entry['cancelled'] && ! $entry['archived'])->map(fn ($entry) => [
                 'month' => $entry['month'], 'position' => $entry['position'], 'date' => $entry['recorded_at'],
                 'recording_name' => $entry['recording_name'], 'xam_changed_at' => $entry['xam_changed_at'],
