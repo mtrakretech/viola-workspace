@@ -1,0 +1,17 @@
+.report-filter-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.viola-print-report { display:none; }
+@media (max-width:700px) { .report-filter-actions { grid-column:1/-1; } }
+@page viola-report { size:A4 portrait; margin:14mm; }
+@media print {
+ body:has(.viola-print-report) :is(.app-layout,.main-content,main.page-content,#app) { display:block!important; height:auto!important; overflow:visible!important; margin:0!important; padding:0!important; background:white!important; }
+ body:has(.viola-print-report) main.page-content > :not(.viola-print-report),
+ body:has(.viola-print-report) .app-layout > :not(.main-content),
+ body:has(.viola-print-report) .main-content > :not(main.page-content) { display:none!important; }
+ .viola-print-report { page:viola-report; display:block; color:#191919; background:white; font:11pt system-ui,sans-serif; }
+ .viola-print-report header { border-bottom:3px solid #9b7d42; padding-bottom:5mm; margin-bottom:5mm; }
+ .viola-print-report h1 { font-size:25pt; margin:2mm 0; }
+ .viola-print-report table { border-collapse:collapse; width:100%; font-size:9pt; }
+ .viola-print-report :is(th,td) { text-align:left; padding:2mm; border-bottom:1px solid #ccc; }
+ .viola-print-report tr { break-inside:avoid; }
+ .viola-print-report footer { margin-top:5mm; font-size:9pt; }
+}

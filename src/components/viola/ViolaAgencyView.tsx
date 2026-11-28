@@ -606,7 +606,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
         </div>
       )}
 
-      {newSection === 'Live Sponsor' && <MetaAdsDashboard admin={Boolean(admin)} onClose={() => setNewSection('')} />}
+      {newSection === 'Live Sponsor' && account && <MetaAdsDashboard key={account.id} scope={JSON.stringify([account.id, account.accountType, account.roles])} admin={Boolean(admin)} onClose={() => setNewSection('')} />}
       {newSection && newSection !== 'Live Sponsor' && <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setNewSection('')}>
         <div role="dialog" aria-modal="true" aria-labelledby="new-section-title" className="over-task-dialog" onClick={e => e.stopPropagation()}>
           <div className="over-task-header"><h3 id="new-section-title" className="text-lg font-bold">{newSection}</h3><ToolBackButton onClick={() => setNewSection('')} /></div>

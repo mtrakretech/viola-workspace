@@ -161,7 +161,7 @@ class ReportController extends Controller
         $packageTasks = Task::whereIn('client_id', $visibleClients)->with('workType:id,slug')->whereBetween('scheduled_date', [$startDate, $endDate])->get()->groupBy('client_id');
         $targets = \App\Models\ClientMonthlyTarget::whereIn('month', $packageMonths)->get()->groupBy('client_id');
         $request->merge(['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')]);
-        $productionReport = app(ProductionReportController::class)->data($request);
+        $productionReport = app(ProductionReportController::class)->data($request, includeEntries: false);
         $productionByClient = $productionReport['summary']->keyBy('id');
         $packageProgress = Client::whereIn('id', $visibleClients)->where('is_active', true)->when($request->filled('client_id'), fn ($q) => $q->where('id', $request->integer('client_id')))->orderBy('name')->get()->map(function ($client) use ($packageTasks, $targets, $packageMonths, $productionByClient) {
             $clientTargets = $targets->get($client->id, collect())->keyBy('month');

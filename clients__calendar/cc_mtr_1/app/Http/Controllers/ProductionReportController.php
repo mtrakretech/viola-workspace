@@ -52,7 +52,7 @@ class ProductionReportController extends Controller
         return redirect()->route('reports.index', $request->query());
     }
 
-    public function data(Request $request): array
+    public function data(Request $request, bool $includeEntries = true): array
     {
         $filters = $this->filters($request);
         $clients = Client::query()->when($request->user()->isClient(), fn ($q) => $q->whereIn('id', $request->user()->workspaceClients()->select('id')))->orderBy('name')->get(['id', 'name', 'monthly_reels', 'main_logo_path']);
@@ -94,7 +94,7 @@ class ProductionReportController extends Controller
         $totals = collect(['planned', 'saved', 'editing', 'posted', 'unsaved', 'pending', 'archived'])->mapWithKeys(fn ($key) => [$key => $summary->sum($key)])->all();
         return [
             'filters' => $filters, 'clients' => $clients->map(fn ($client) => ['id' => $client->id, 'name' => $client->name, 'logo_url' => $client->main_logo_url]), 'summary' => $summary, 'totals' => $totals,
-            'entries' => $this->entries($filters)->paginate(20)->withQueryString()->through(function ($entry) {
+            'entries' => !$includeEntries ? null : $this->entries($filters)->paginate(20)->withQueryString()->through(function ($entry) {
                 $entry->editor_avatar = $entry->editor_avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($entry->editor_avatar_path) : null;
                 unset($entry->editor_avatar_path);
                 return $entry;

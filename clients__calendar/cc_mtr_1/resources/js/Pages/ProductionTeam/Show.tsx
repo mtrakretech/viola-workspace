@@ -29,8 +29,6 @@ export default function ProductionClientPage() {
     const props = usePage<Props>().props;
     const { client, month, rows, allXams, page, pageCount, canFill, auth } = props;
     const url = `/clients-calendar/production-team/${client.id}`;
-    const postedXams = allXams.filter(xam => xam.posted && !xam.cancelled);
-    const otherXams = allXams.filter(xam => !xam.posted || xam.cancelled);
     const activeXams = allXams.filter(xam => !xam.archived && !xam.cancelled);
     const progressRef = useRef<HTMLElement>(null);
     const pendingXams = activeXams.filter(xam => !xam.posted && xam.recorded_at && xam.recording_name.trim());
@@ -76,15 +74,6 @@ export default function ProductionClientPage() {
             </div>)}
             {finishedXam && <XamProgress xam={finishedXam} />}
         </section>}
-        <section className="card production-client-xam-other" aria-labelledby="client-xam-history-title">
-            <div className="production-needs-editing-heading">
-                <div><h2 id="client-xam-history-title">All XAM recordings</h2><p className="batch-task-help">Every saved recording across all plan months.</p></div>
-                <strong>{allXams.length}</strong>
-            </div>
-            {allXams.length === 0 && <p>No saved recordings yet.</p>}
-            {postedXams.length > 0 && <details open><summary>Posted recordings ({postedXams.length})</summary>{renderXams(postedXams)}</details>}
-            {otherXams.length > 0 && renderXams(otherXams)}
-        </section>
         <p className="production-tracking-help" data-ui-copy="copy-ade0a0c56feb">Editing and POSTED are production tracking fields only; they do not change calendar task statuses. Dates and times use Asia/Baghdad.</p>
         {!canFill && <p className="production-tracking-help" data-ui-copy="copy-4c526dc0505d">Read-only access. Ask an admin for Fill Production Team Forms permission to edit.</p>}
         {rows.length === 0 && <div className="empty-state"><Icon name="film" size={36} /><h2 className="empty-state-title" data-ui-copy="copy-dd3fe78d92a0">No production rows planned</h2><p className="empty-state-text">{auth.isSuperAdmin ? <span data-ui-copy="copy-1ca3fb893cd5">{"Set the client’s monthly Reels target or enter a monthly override above."}</span> : <span data-ui-copy="copy-cc6d31475826">{"An admin needs to set this client’s monthly Reels target or monthly override."}</span>}</p></div>}

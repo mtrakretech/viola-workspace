@@ -1,0 +1,10 @@
+@page { size:A4 portrait; margin:14mm; }
+html, body { margin:0; padding:0; }
+.viola-print-report { color:#191919; font:10pt system-ui,sans-serif; }
+header { border-bottom:3px solid #9b7d42; padding-bottom:4mm; margin-bottom:4mm; }
+h1 { font-size:25pt; margin:2mm 0; }
+table { border-collapse:collapse; width:100%; font-size:9pt; }
+thead { display:table-header-group; }
+th, td { text-align:left; padding:1.6mm 2mm; border-bottom:1px solid #ccc; }
+tr { break-inside:avoid; }
+footer { margin-top:4mm; font-size:9pt; }

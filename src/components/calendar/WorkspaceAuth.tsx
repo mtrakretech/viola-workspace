@@ -20,7 +20,7 @@ export async function workspaceRequest(path: string, body?: object) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const firstError = Object.values(data.errors || {}).flat().find(value => typeof value === 'string');
-    throw new Error((firstError as string | undefined) || data.message || 'Unable to complete the request.');
+    throw Object.assign(new Error((firstError as string | undefined) || data.message || 'Unable to complete the request.'), { status: response.status });
   }
   return data;
 }
