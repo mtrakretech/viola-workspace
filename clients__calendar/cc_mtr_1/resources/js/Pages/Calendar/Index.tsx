@@ -359,14 +359,14 @@ export default function CalendarIndex() {
 
                         <div className="calendar-desktop-grid">
                             {calendarDays.map((day, index) => {
+                                if (!day.isCurrentMonth) return null;
                                 const occurrences = calendarOccurrencesByDate[day.key] || [];
-                                const canOpen = day.isCurrentMonth && ((auth.isSuperAdmin && !isClientPreview) || occurrences.length > 0);
+                                const canOpen = (auth.isSuperAdmin && !isClientPreview) || occurrences.length > 0;
                                 const isToday = day.key === todayStr;
                                 const columns = Math.ceil(Math.sqrt(occurrences.length || 1));
                                 const rows = Math.ceil(occurrences.length / columns) || 1;
                                 const badgeClassName = [
                                     'calendar-date-badge',
-                                    !day.isCurrentMonth ? 'calendar-date-badge-muted' : '',
                                     isToday ? 'calendar-date-badge-today' : '',
                                 ].filter(Boolean).join(' ');
 
@@ -374,7 +374,8 @@ export default function CalendarIndex() {
                                     <button
                                         key={day.key}
                                         type="button"
-                                        className={['calendar-day-card', day.isCurrentMonth ? '' : 'calendar-day-card-muted', isToday ? 'calendar-day-card-today' : '', index % 7 === 5 ? 'calendar-day-card-friday' : ''].filter(Boolean).join(' ')}
+                                        className={['calendar-day-card', isToday ? 'calendar-day-card-today' : '', index % 7 === 5 ? 'calendar-day-card-friday' : ''].filter(Boolean).join(' ')}
+                                        style={day.date === 1 ? { gridColumnStart: index % 7 + 1 } : undefined}
                                         onClick={() => canOpen && setSelectedDate(day.key)}
                                         disabled={!canOpen}
                                     >

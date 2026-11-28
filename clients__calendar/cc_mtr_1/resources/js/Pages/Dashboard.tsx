@@ -139,13 +139,13 @@ export default function Dashboard() {
                         ))}
                     </p>
                 </div>
-                <div className="dashboard-reminder-tools">
-                <button type="button" className={'dashboard-reminder-jump' + (calendarReminders.length ? ' is-active' : '')} disabled={!calendarReminders.length} aria-label={calendarReminders.length ? `${calendarReminders.length} active reminders. Show reminders` : 'No active reminders'} title={calendarReminders.length ? 'Show reminders' : 'No active reminders'} onClick={() => {
+                {calendarReminders.length > 0 && <div className="dashboard-reminder-tools">
+                <button type="button" className="dashboard-reminder-jump is-active" aria-label={`${calendarReminders.length} active reminders. Show reminders`} title="Show reminders" onClick={() => {
                     void playReminderSound();
                     const section = document.querySelector<HTMLElement>('.workspace-dashboard .calendar-reminders');
                     section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
                     section?.focus({ preventScroll: true });
-                }}><AlarmClock size={21} aria-hidden="true" />{calendarReminders.length > 0 && <span>{calendarReminders.length}</span>}</button></div>
+                }}><AlarmClock size={21} aria-hidden="true" /><span>{calendarReminders.length}</span></button></div>}
             </div>
 
             <DashboardWeather />
@@ -163,7 +163,7 @@ export default function Dashboard() {
                 <DayColumn reminders={calendarReminders.filter(item => item.remind_at.startsWith(reminderDates?.today))} title="Today" tasks={todayTasks} count={stats.total_today} emptyText="No tasks today" highlight onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-919bebf2613d" />
                 <DayColumn reminders={calendarReminders.filter(item => item.remind_at.startsWith(reminderDates?.tomorrow))} title="Tomorrow" tasks={tomorrowTasks} count={stats.total_tomorrow} emptyText="No tasks tomorrow" onAction={openActionModal} canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} data-ui-title="copy-89f3f12c9f97" />
             </div>
-            <CalendarReminders reminders={calendarReminders} showEmpty withClock />
+            <CalendarReminders reminders={calendarReminders} withClock />
 
             {canManageTaskPhases && showNotesModal && actionTask && actionType && (
                 <div className="modal-backdrop" onClick={closeActionModal}>

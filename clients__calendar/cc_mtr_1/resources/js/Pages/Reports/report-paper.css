@@ -8,3 +8,19 @@ thead { display:table-header-group; }
 th, td { text-align:left; padding:1.6mm 2mm; border-bottom:1px solid #ccc; }
 tr { break-inside:avoid; }
 footer { margin-top:4mm; font-size:9pt; }
+
+
+/* Zero vertical page margins suppress Chromium's automatic print metadata.
+   Repeating table groups keep the rows away from the paper edges. */
+@page viola-packages { size: A4 portrait; margin: 0 14mm; }
+.reports-package-sheet { page: viola-packages; }
+.reports-package-summary-heading { padding-top: 12mm; }
+.reports-package-summary-heading h1 { font-size: 20pt; margin: 0; }
+.reports-package-summary-heading p { margin: 2mm 0 0; }
+.reports-package-targets thead th { padding-top: 10mm; }
+.reports-package-targets tfoot { display: table-footer-group; }
+.reports-package-targets tfoot td { height: 12mm; padding: 0; border: 0; }
+.reports-package-targets :is(th, td):nth-child(n+2) { text-align: center; width: 18%; }
+.reports-package-client { display: flex; align-items: center; gap: 2mm; }
+.reports-package-logo { display: grid; place-items: center; flex: 0 0 9mm; width: 9mm; height: 9mm; }
+.reports-package-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }

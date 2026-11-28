@@ -100,15 +100,17 @@ export default function ReportsIndex() {
 
     const { designSummary, reelSummary, productionReport, packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
 
-    const [showCharts, setShowCharts] = useState(false);
+    const packageSummary = React.useRef<HTMLElement>(null);
+    const fullReport = React.useRef<HTMLElement>(null);
     const [filterStart, setFilterStart] = useState(startDate);
     const [filterEnd, setFilterEnd] = useState(endDate);
     const [filterClient, setFilterClient] = useState(String(productionReport.filters.client_id || ''));
 
     const handleFilter = (e: React.FormEvent) => {
         e.preventDefault();
-        const printing = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'print';
-        router.get('/clients-calendar/reports', { ...Object.fromEntries(new URLSearchParams(window.location.search)), start_date: filterStart, end_date: filterEnd, month: filterStart.slice(0, 7), client_id:filterClient, status:'all', page: 1 }, { preserveState: true, onSuccess: () => { if (printing) requestAnimationFrame(() => requestAnimationFrame(printReport)); } });
+        const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
+        const printTarget = action === 'print-packages' ? packageSummary : action === 'print-report' ? fullReport : null;
+        router.get('/clients-calendar/reports', { ...Object.fromEntries(new URLSearchParams(window.location.search)), start_date: filterStart, end_date: filterEnd, month: filterStart.slice(0, 7), client_id:filterClient, status:'all', page: 1 }, { preserveState: true, onSuccess: () => { if (printTarget) requestAnimationFrame(() => requestAnimationFrame(() => void printReport(printTarget.current))); } });
     };
 
     const chartColor = (token:string, fallback:string) => { void themeVersion; return getComputedStyle(document.body).getPropertyValue(token).trim() || fallback; };
@@ -256,7 +258,7 @@ export default function ReportsIndex() {
     };
 
     return (
-        <AuthenticatedLayout title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a">
+        <AuthenticatedLayout chrome={false} title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a">
             <Head title="Reports & Analytics" data-ui-title="copy-b80fe9a6705a" />
 
 
@@ -276,7 +278,11 @@ export default function ReportsIndex() {
                         <label className="reports-date-field"><span data-ui-copy="copy-2af57c925907"><Icon name="calendar" size={13} /> Through</span><input type="date" aria-label="Report end date" className="form-input reports-filter-input" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} required data-ui-aria-label="copy-f9c983a9606b" /></label>
                         <div className="reports-date-field"><span><Icon name="building" size={13} /> Client</span><AvatarSelect logo label="All clients" value={filterClient} items={[{id:0,name:'All clients'},...productionReport.clients.map(client=>({...client,image:client.logo_url}))]} onChange={value=>setFilterClient(value === '0' ? '' : value)} /></div>
 
-                        <div className="report-filter-actions"><button type="submit" className="btn btn-primary btn-sm" data-ui-copy="copy-7d7a8e5e43b1"><Icon name="check" size={15} /> Apply</button><button type="submit" value="print" className="btn btn-secondary btn-sm">Print</button></div>
+                        <div className="report-filter-actions">
+                            <button type="submit" className="btn btn-primary btn-sm" data-ui-copy="copy-7d7a8e5e43b1"><Icon name="check" size={15} /> Apply</button>
+                            <button type="submit" value="print-report" className="btn btn-secondary btn-sm"><Icon name="printer" size={14} /> Print Data</button>
+                            <button type="submit" value="print-packages" className="btn btn-secondary btn-sm"><Icon name="printer" size={14} /> Print Packages</button>
+                        </div>
                     </form>
 
                 </div>
@@ -316,10 +322,9 @@ export default function ReportsIndex() {
             </section>
 
             {/* Charts Grid */}
-            <button type="button" className="btn btn-secondary" aria-expanded={showCharts} onClick={() => setShowCharts(!showCharts)}>{showCharts ? 'Hide charts' : 'Show charts'}</button>
-            {showCharts && <div className="reports-chart-grid">
+            <div className="reports-chart-grid">
                 <div className="card reports-chart-card">
-                    <h3 className="reports-chart-title">Video / XAM by client</h3>
+                    <h3 className="reports-chart-title">XAM</h3>
                     <p className="text-sm text-muted">Saved, named recordings within the selected dates</p>
                     <div className="reports-chart-canvas"><Bar plugins={[chartArrival]} options={commonOptions} data={{labels:stats.recordings.map(row=>row.name),datasets:[
                         {label:'Recorded',data:stats.recordings.map(row=>Number(row.total)),backgroundColor:primary},
@@ -375,17 +380,44 @@ export default function ReportsIndex() {
                     </div>
                 </div>
 
-            </div>}
+            </div>
 
             <section className="card reports-packages">
-                <h2>Client packages</h2><p>{packageMonth} · Scheduled work and saved reels</p>
+                <h2>Clients Data</h2><p>{packageMonth} · Scheduled work and saved reels</p>
                 <div className="reports-package-grid">{[...packageProgress].sort((a,b) => Number(b.hasPackage && b.progress === 100) - Number(a.hasPackage && a.progress === 100) || b.progress - a.progress || a.name.localeCompare(b.name)).map(client => <article key={client.id} className={client.hasPackage && client.progress === 100 ? 'is-covered' : ''}>
                     <PackageProgressRing client={client} />
                     <h3>{client.name}</h3><p>{!client.hasPackage ? 'No package set' : client.progress === 100 ? 'Package covered' : client.progress + '% of the way'}</p>
                     <dl>{Object.entries(client.counts).map(([type,count]) => <div key={type}><dt>{type === 'posts' ? 'Designs' : type === 'reels' ? 'Reels' : 'Stories'}</dt><dd>{count.scheduled} / {count.quota}</dd></div>)}</dl>
                 </article>)}</div>
             </section>
-            <article className="viola-print-report">
+            <section ref={packageSummary} className="reports-package-sheet" aria-labelledby="package-summary-title">
+                <header className="reports-package-summary-heading">
+                    <h1 id="package-summary-title">Viola Client package</h1>
+                    <p>{packageMonth}</p>
+                </header>
+                {packageProgress.length > 0 ? (
+                    <table className="reports-package-targets">
+                        <thead><tr><th scope="col">Client</th><th scope="col">Designs</th><th scope="col">Reels</th></tr></thead>
+                        <tbody>{packageProgress.map(client => (
+                            <tr key={client.id}>
+                                <th scope="row">
+                                    <span className="reports-package-client">
+                                        <span className="reports-package-logo" aria-hidden="true">
+                                            {client.logo ? <img src={client.logo} alt="" width={32} height={32} /> : client.name.slice(0, 2).toUpperCase()}
+                                        </span>
+                                        <span>{client.name}</span>
+                                    </span>
+                                </th>
+                                <td>{client.counts.posts.quota}</td>
+                                <td>{client.counts.reels.quota}</td>
+                            </tr>
+                        ))}</tbody>
+                        <tfoot aria-hidden="true"><tr><td colSpan={3} /></tr></tfoot>
+                    </table>
+                ) : <p>No active clients match these filters.</p>}
+            </section>
+
+            <article ref={fullReport} className="viola-print-report">
                 <header><small>VIOLA WORKSPACE / CLIENT REPORT</small><h1>Design &amp; Video Report</h1><p>{packageMonth}</p></header>
                 <p>Designs: {designSummary.completed} completed / {designSummary.scheduled} total · Reels: {reelSummary.completed} posted / {reelSummary.scheduled} planned</p>
                 <h2>Client breakdown</h2>

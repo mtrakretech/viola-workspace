@@ -1,7 +1,6 @@
 import styles from './report-paper.css?inline';
 
-export function printReport() {
-    const report = document.querySelector<HTMLElement>('.viola-print-report');
+export async function printReport(report: HTMLElement | null) {
     if (!report) return;
     const frame = document.createElement('iframe');
     frame.title = 'Report print document';
@@ -11,11 +10,13 @@ export function printReport() {
     const doc = frame.contentDocument;
     const view = frame.contentWindow;
     if (!doc || !view) { frame.remove(); return; }
-    doc.title = 'Viola Workspace – Design & Video Report';
     const sheet = doc.createElement('style');
     sheet.textContent = styles;
     doc.head.append(sheet);
-    doc.body.append(doc.importNode(report, true));
+    const content = doc.importNode(report, true);
+    content.classList.add('viola-print-report');
+    doc.body.append(content);
+    await Promise.all(Array.from(content.querySelectorAll('img'), image => image.decode().catch(() => {})));
     view.addEventListener('afterprint', () => frame.remove(), { once: true });
     view.print();
 }

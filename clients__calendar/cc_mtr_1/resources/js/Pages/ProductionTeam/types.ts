@@ -24,3 +24,5 @@ export type ProductionRow = {
     editor_name?: string | null;
     saved_at?: string | null;
 };
+
+export type RecordingCredit = { name: string; avatar: string | null };

@@ -16,6 +16,38 @@ use Inertia\Inertia;
 
 class ProductionTeamController extends Controller
 {
+    private function recordingCredits($entries): array
+    {
+        $named = $entries->filter(fn ($entry) => trim((string) $entry->recording_name) !== '')->keyBy('id');
+        if ($named->isEmpty()) return [];
+
+        $registrations = DB::table('production_entry_changes')->whereIn('production_entry_id', $named->keys())
+            ->whereNotNull('changes->recording_name')->orderByDesc('created_at')->orderByDesc('id')
+            ->get(['production_entry_id', 'actor_id', 'actor', 'changes'])
+            ->groupBy('production_entry_id')->mapWithKeys(function ($changes, $id) use ($named) {
+                $name = trim($named[$id]->recording_name);
+                foreach ($changes as $event) {
+                    $change = data_get(json_decode($event->changes, true), 'recording_name');
+                    if (trim((string) ($change['after'] ?? '')) !== $name) break;
+                    $name = trim((string) ($change['before'] ?? ''));
+                    if ($name === '') return [$id => $event];
+                }
+
+                return [];
+            });
+        $people = User::whereIn('id', $registrations->pluck('actor_id')->filter())
+            ->orWhereIn('name', $registrations->whereNull('actor_id')->pluck('actor'))
+            ->get(['id', 'name', 'avatar']);
+        $byId = $people->keyBy('id');
+        $byName = $people->groupBy('name');
+
+        return $registrations->mapWithKeys(function ($change, $id) use ($byId, $byName) {
+            $matches = $byName->get($change->actor);
+            $person = $change->actor_id ? $byId->get($change->actor_id) : ($matches?->count() === 1 ? $matches->first() : null);
+            return [$id => ['name' => $person?->name ?? $change->actor, 'avatar' => $person?->avatar_url]];
+        })->all();
+    }
+
     public function index(Request $request)
     {
         $request->validate([
@@ -44,11 +76,14 @@ class ProductionTeamController extends Controller
         $allClients = Client::query()->orderBy('name')->get()->keyBy('id');
         $pendingEntries = fn ($query) => $query->where('editing', false)->where('cancelled', false)
             ->whereNotNull('recording_name')->where('recording_name', '!=', '');
-        $pendingPlans = ProductionPlan::query()->whereHas('entries', $pendingEntries)->with(['entries' => $pendingEntries])->get();
+        $pendingPlans = ProductionPlan::query()->whereHas('entries', $pendingEntries)->with(['entries' => fn ($query) => $pendingEntries($query)->with('editor:id,name,avatar')])->get();
+        $recordingCredits = $this->recordingCredits($pendingPlans->flatMap->entries->concat(
+            $plansByClient->flatten(1)->flatMap->entries
+        ));
         $allTargets = ClientMonthlyTarget::query()->whereIn('client_id', $pendingPlans->pluck('client_id')->unique())
             ->whereIn('month', $pendingPlans->pluck('month')->unique())->get()->groupBy('client_id');
         $logoUrls = $allClients->map(fn ($client) => $client->main_logo_url);
-        $pendingEditing = $pendingPlans->flatMap(function ($plan) use ($allClients, $allTargets, $logoUrls) {
+        $pendingEditing = $pendingPlans->flatMap(function ($plan) use ($allClients, $allTargets, $logoUrls, $recordingCredits) {
                 $client = $allClients->get($plan->client_id);
                 if (! $client) return collect();
                 $rowCount = $plan->override_count ?? $plan->source_count
@@ -56,6 +91,7 @@ class ProductionTeamController extends Controller
                 return $plan->entries->filter(fn ($entry) => $entry->position <= $rowCount && trim((string) $entry->recording_name) !== '')
                     ->map(fn ($entry) => [
                         'editor_name' => $entry->editor?->name, 'editor_avatar' => $entry->editor?->avatar_url,
+                        'recorded_by' => $recordingCredits[$entry->id] ?? null,
                         'client_id' => $client->id, 'client_name' => $client->name, 'logo_url' => $logoUrls->get($client->id),
                         'month' => $plan->month, 'position' => $entry->position,
                         'date' => $entry->recorded_at?->toDateString(), 'recording_name' => $entry->recording_name, 'notes' => $entry->notes,
@@ -66,7 +102,7 @@ class ProductionTeamController extends Controller
         $cursor = $start->copy()->startOfMonth();
         $last = $end->copy()->startOfMonth();
         while ($cursor <= $last) { $planMonths->push($cursor->format('Y-m')); $cursor->addMonth(); }
-        $clientRows = $allClients->map(function ($client) use ($plansByClient, $targets, $startDate, $endDate, $logoUrls, $planMonths) {
+        $clientRows = $allClients->map(function ($client) use ($plansByClient, $targets, $startDate, $endDate, $logoUrls, $planMonths, $recordingCredits) {
             $plans = $plansByClient->get($client->id, collect());
             $planInfo = $plans->map(function ($plan) use ($client, $targets, $startDate, $endDate) {
                 $target = $targets->get($client->id, collect())->firstWhere('month', $plan->month);
@@ -81,7 +117,7 @@ class ProductionTeamController extends Controller
                 if ($plan) return $plan->rowCount();
                 return $targets->get($client->id, collect())->firstWhere('month', $month)?->reels ?? $client->monthly_reels;
             });
-            $recordings = $planInfo->flatMap(function ($info) {
+            $recordings = $planInfo->flatMap(function ($info) use ($recordingCredits) {
                 return $info['entries']->filter(fn ($entry) => trim((string) $entry->recording_name) !== '')
                     ->map(fn ($entry) => [
                         'month' => $info['plan']->month, 'position' => $entry->position,
@@ -94,6 +130,7 @@ class ProductionTeamController extends Controller
                         'editing_at' => $entry->editing_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
                         'posted_at' => $entry->posted_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
                         'editor_name' => $entry->editor?->name,
+                        'recorded_by' => $recordingCredits[$entry->id] ?? null,
                     ]);
             })->sortBy('recorded_at')->values();
             $dated = $planInfo->sum(fn ($info) => $info['active_entries']->filter(fn ($entry) => !$entry->cancelled)->count());
@@ -126,14 +163,16 @@ class ProductionTeamController extends Controller
     public function show(Request $request, Client $client)
     {
         $month = $this->month($request);
-        $allXams = ProductionPlan::query()->where('client_id', $client->id)
-            ->with('entries.editor:id,name,avatar')->get()->flatMap(function ($plan) {
+        $clientPlans = ProductionPlan::query()->where('client_id', $client->id)
+            ->with('entries.editor:id,name,avatar')->get();
+        $recordingCredits = $this->recordingCredits($clientPlans->flatMap->entries);
+        $allXams = $clientPlans->flatMap(function ($plan) use ($recordingCredits) {
                 $rowCount = $plan->rowCount();
                 $archivedIndexes = $plan->entries->filter(fn ($entry) => $entry->position > $rowCount)
                     ->sortBy('position')->values()->mapWithKeys(fn ($entry, $index) => [$entry->id => $index]);
 
                 return $plan->entries->filter(fn ($entry) => trim((string) $entry->recording_name) !== '')
-                    ->map(function ($entry) use ($plan, $rowCount, $archivedIndexes) {
+                    ->map(function ($entry) use ($plan, $rowCount, $archivedIndexes, $recordingCredits) {
                         if ($entry->position <= $rowCount) {
                             $page = intdiv($entry->position - 1, 20) + 1;
                         } else {
@@ -156,6 +195,7 @@ class ProductionTeamController extends Controller
                             'cancelled' => (bool) $entry->cancelled,
                             'archived' => $entry->position > $rowCount,
                             'editor_name' => $entry->editor?->name,
+                            'recorded_by' => $recordingCredits[$entry->id] ?? null,
                         ];
                     });
             })->sortBy(fn ($entry) => ($entry['recorded_at'] ?? '0000-00-00').' '.$entry['month'].' '.$entry['position'])->values();
@@ -209,7 +249,8 @@ class ProductionTeamController extends Controller
                 'activity' => $entry ? ($changes->get($entry->id) ?? collect())->map(function ($item) use ($people) {
                     $matches = $item->actor_id ? $people->where('id', $item->actor_id) : $people->where('name', $item->actor);
                     $person = $matches->count() === 1 ? $matches->first() : null;
-                    return ['actor_id' => $person?->id, 'actor' => $person?->name ?? $item->actor, 'avatar' => $person?->avatar_url, 'changes' => json_decode($item->changes, true) ?: []];
+                    return ['actor_id' => $person?->id, 'actor' => $person?->name ?? $item->actor,
+                        'avatar' => $person?->avatar_url, 'changes' => json_decode($item->changes, true) ?: []];
                 })->all() : [],
                 'saved_at' => $entry?->updated_at?->format('Y-m-d H:i'),
             ];

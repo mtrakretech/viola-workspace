@@ -1,6 +1,23 @@
 .report-filter-actions { display:flex; gap:8px; flex-wrap:wrap; }
-.viola-print-report { display:none; }
-@media (max-width:700px) { .report-filter-actions { grid-column:1/-1; } }
+.viola-print-report, .reports-package-sheet { display:none; }
+.reports-filter-form .report-filter-actions > .btn {
+    box-sizing: border-box;
+    inline-size: 95px;
+    block-size: 44px;
+    min-block-size: 44px;
+    padding-inline: 4px;
+    justify-content: center;
+    white-space: nowrap;
+}
+.reports-filter-form .report-filter-actions > .btn-secondary {
+    inline-size: 110px;
+    gap: 4px;
+}
+.reports-filter-form .report-filter-actions > [value="print-packages"] { inline-size: 130px; }
+.reports-filter-form .report-filter-actions > .btn-secondary svg { flex: none; }
+@media (max-width: 900px) {
+    .report-filter-actions { grid-column: 1 / -1; }
+}
 @page viola-report { size:A4 portrait; margin:14mm; }
 @media print {
  body:has(.viola-print-report) :is(.app-layout,.main-content,main.page-content,#app) { display:block!important; height:auto!important; overflow:visible!important; margin:0!important; padding:0!important; background:white!important; }

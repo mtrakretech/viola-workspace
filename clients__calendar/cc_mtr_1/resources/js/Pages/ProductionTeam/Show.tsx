@@ -1,3 +1,4 @@
+import type { RecordingCredit } from './types';
 import SatisfyingDeleteModal from '../../../../../../src/components/common/SatisfyingDeleteModal';
 import { closeOverlay } from '../Calendar/closeOverlay';
 import { useProductionMotion } from './useProductionMotion';
@@ -18,7 +19,7 @@ interface Props extends PageProps {
     sourceCount: number;
     overrideCount: number | null;
     rows: ProductionRow[];
-    allXams: { month: string; position: number; page: number; recording_name: string; recorded_at: string | null; editing: boolean; posted: boolean; cancelled: boolean; archived: boolean; editor_name: string | null }[];
+    allXams: { month: string; position: number; page: number; recording_name: string; recorded_at: string | null; editing: boolean; posted: boolean; cancelled: boolean; archived: boolean; editor_name: string | null; recorded_by: RecordingCredit | null }[];
     page: number;
     pageCount: number;
     canFill: boolean;
@@ -56,7 +57,7 @@ export default function ProductionClientPage() {
     const renderXams = (xams: Props['allXams']) => <div className="production-client-xam-list">{xams.map(xam => <Link className="production-client-xam-item" key={`${xam.month}-${xam.position}`} href={`${url}?month=${xam.month}&page=${xam.page}#production-row-${xam.position}`} aria-label={`Go to ${xam.recording_name}, plan ${xam.month}, row ${xam.position}`}>
         <strong>{xam.recording_name}</strong><span>{xam.recorded_at ? new Date(`${xam.recorded_at}T12:00:00`).toLocaleDateString() : <span data-ui-copy="copy-97201abdb41d">{"No recording date"}</span>}</span><span><span data-ui-copy="copy-46a137c3308b">Plan </span>{xam.month}<span data-ui-copy="copy-35cb085e3470">· row </span>{xam.position}</span><span className={`production-client-xam-status${!xam.cancelled && !xam.posted && !xam.editing ? ' is-waiting' : ''}`}>{xam.cancelled ? <span data-ui-copy="copy-c64551d6e13a">{"Canceled"}</span> : xam.posted ? <span data-ui-copy="copy-1fc5b3eb6031">{"Posted"}</span> : xam.editing ? <span data-ui-copy="copy-80466be4729b">{"Edited"}</span> : <span data-ui-copy="copy-28fbeca6d70d">{"Waiting"}</span>}</span>
     </Link>)}</div>;
-    return <UnsavedChangesGuard><AuthenticatedLayout title="Production Team" data-ui-title="copy-6f82541e382a"><div className="production-client-page">
+    return <UnsavedChangesGuard><AuthenticatedLayout chrome={false} title="Production Team" data-ui-title="copy-6f82541e382a"><div className="production-client-page">
         <Head title={`${client.name} - Production Team`} />
         <Link className="btn btn-ghost production-back" href={`/clients-calendar/production-team?month=${month}`} aria-label="All production clients" title="All production clients">←</Link>
 <header className="production-client-header">

@@ -2431,7 +2431,7 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
   max-height:min(280px,45dvh); overflow-y:auto; box-shadow:0 12px 30px #0006;
 }
 .app-layout .reports-hero .avatar-select-options label { min-height:42px; padding:8px 10px; }
-@media(max-width:760px) {
+@media(max-width:900px) {
  .app-layout .reports-hero .reports-filter-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .app-layout .reports-hero .reports-filter-form > .reports-date-field:has(.avatar-select),
  .app-layout .reports-hero .reports-filter-form > button { grid-column:1/-1; }
@@ -2543,11 +2543,12 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 }
 
 /* Summary totals stay beside each other on phones as well as desktops. */
-.app-layout .report-summary-group .reports-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.app-layout .report-summary-group .reports-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.app-layout .report-summary-group .reports-stat-grid > .reports-stat-card { grid-column: auto; }
 @media(max-width:600px){
  .app-layout .report-summary-group .reports-stat-grid{gap:8px}
  .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone]{padding:12px 9px;min-height:100px;border-radius:14px;grid-template-rows:minmax(32px,auto) auto;gap:8px}
- .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] .reports-stat-label{font-size:11px;line-height:15px;min-height:32px;overflow-wrap:normal}
+ .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] .reports-stat-label{font-size:clamp(10px,2.8vw,11px);line-height:15px;min-height:32px;overflow-wrap:anywhere}
  .app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] .reports-stat-value{font-size:clamp(23px,6vw,28px);line-height:1.15}
 }
 

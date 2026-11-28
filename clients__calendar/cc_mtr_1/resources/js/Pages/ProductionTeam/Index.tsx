@@ -1,3 +1,4 @@
+import type { RecordingCredit } from './types';
 import { useProductionMotion } from './useProductionMotion';
 import Icon from '@/Components/Icon';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -9,13 +10,13 @@ import { type CSSProperties, useEffect, useState } from 'react';
 type Recording = {
     month: string; position: number; recording_name: string; recorded_at: string;
     editing: boolean; posted: boolean; cancelled: boolean; xam_changed_at: string | null; editor_name: string | null;
-    editing_at: string | null; posted_at: string | null; archived: boolean;
+    editing_at: string | null; posted_at: string | null; archived: boolean; recorded_by: RecordingCredit | null;
 };
 type ClientSummary = ProductionClient & {
     reel_target: number; row_count: number; saved_count: number; posted_count: number; recordings: Recording[]; primary_color: string | null;
     needs_editing: { month: string; position: number; date: string; recording_name: string; xam_changed_at: string | null }[];
 };
-type PendingEditing = { client_id: number; client_name: string; editor_name?: string | null; editor_avatar?: string | null; logo_url: string | null; month: string; position: number; date: string | null; recording_name: string; notes: string | null; xam_changed_at: string | null };
+type PendingEditing = { recorded_by: RecordingCredit | null; client_id: number; client_name: string; logo_url: string | null; month: string; position: number; date: string | null; recording_name: string; notes: string | null; xam_changed_at: string | null };
 interface Props extends PageProps { startDate: string; endDate: string; clients: ClientSummary[]; pendingEditing: PendingEditing[] }
 
 const prettyDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -33,7 +34,7 @@ export default function ProductionTeamIndex() {
         }
     };
 
-    return <AuthenticatedLayout title="Production Team" data-ui-title="copy-8d99f23a4a01">
+    return <AuthenticatedLayout chrome={false} title="Production Team" data-ui-title="copy-8d99f23a4a01">
         <Head title="Production Team" data-ui-title="copy-8d99f23a4a01" />
         <header className="production-page-header">
             <div className="production-header-copy"><h1 className="production-page-title"><span data-ui-copy="copy-b83f4140ddf4">Production Team</span></h1><p>Track recordings and editing.</p></div>
@@ -49,7 +50,7 @@ export default function ProductionTeamIndex() {
                 {pendingEditing.map((entry, index) => <Link key={`${entry.client_id}-${entry.month}-${entry.position}`} className={`production-needs-editing-item${index === 0 && entry.date ? ' production-needs-editing-oldest' : ''}`} href={`/clients-calendar/production-team/${entry.client_id}?month=${entry.month}&page=${Math.floor((entry.position - 1) / 20) + 1}#production-row-${entry.position}`}>
                     {index === 0 && entry.date && <svg className="production-comet" aria-hidden="true"><rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /><rect className="production-comet-head" x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /></svg>}
                     {entry.logo_url ? <img className="production-needs-editing-logo" src={entry.logo_url} alt="" decoding="async" /> : <span className="production-needs-editing-logo production-needs-editing-logo-fallback"><Icon name="film" size={20} /></span>}
-                    <span className="production-needs-editing-client">{entry.client_name}</span><span className="production-needs-editing-date">{entry.date ? prettyDate(entry.date) : 'No recording date'}</span>{(entry.notes?.trim() || entry.recording_name?.trim()) && <span className="production-needs-editing-note" dir="auto">{entry.recording_name}{entry.notes?.trim() && entry.notes.trim() !== entry.recording_name.trim() && <><br />{entry.notes}</>}</span>} {entry.editor_name && <span className="production-entry-person" title="Last updated by"><img src={entry.editor_avatar || '/clients-calendar/images/user-placeholder.svg'} alt=""/>{entry.editor_name}</span>}<span className="production-needs-editing-arrow"  data-ui-copy="copy-f1fbf80004cd">→</span>
+                    <span className="production-needs-editing-client">{entry.client_name}</span><span className="production-needs-editing-date">{entry.date ? prettyDate(entry.date) : 'No recording date'}</span>{(entry.notes?.trim() || entry.recording_name?.trim()) && <span className="production-needs-editing-note" dir="auto">{entry.recording_name}{entry.notes?.trim() && entry.notes.trim() !== entry.recording_name.trim() && <><br />{entry.notes}</>}</span>} {entry.recorded_by && <span className="production-entry-person" title="Recorded by"><img src={entry.recorded_by.avatar || '/clients-calendar/images/user-placeholder.svg'} alt="" />{entry.recorded_by.name}</span>}<span className="production-needs-editing-arrow"  data-ui-copy="copy-f1fbf80004cd">→</span>
                 </Link>)}
             </div>
         </section>}
@@ -58,6 +59,7 @@ export default function ProductionTeamIndex() {
                 {client.logo_url ? <img className="production-client-logo" src={client.logo_url} alt={`${client.name} logo`} decoding="async" /> : <div className="production-client-logo production-logo-fallback"><Icon name="film" size={36} /></div>}
                 <div><h2>{client.name}</h2><dl className="production-client-summary">
                     <div><dt>Client Package</dt><dd>{client.reel_target}</dd></div>
+                    <div><dt>Video XAM</dt><dd>{client.saved_count}</dd></div>
                     <div><dt>Video Edited</dt><dd>{client.recordings.filter(recording => recording.editing && !recording.archived && !recording.cancelled).length}</dd></div>
                     <div><dt>Video Posted</dt><dd>{client.posted_count}</dd></div>
                 </dl>{client.row_count > 0 && client.posted_count >= client.row_count && <span className="badge badge-success" data-ui-copy="copy-88b054358c73">All posted</span>}{client.needs_editing.length > 0 && <span className="production-client-pending">{client.needs_editing.length}<span data-ui-copy="copy-8f7930d7eec6"> to edit</span></span>}</div>

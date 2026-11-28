@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -67,6 +68,29 @@ class ProductionTeamTest extends TestCase
             ->where('rows.0.activity.0.actor', $user->name)
             ->where('rows.0.activity.0.changes.recording_name.after', 'Recording A')
             ->where('rows.0.activity.0.changes.editing.after', true));
+    }
+
+    public function test_recording_credit_survives_renames_and_a_missing_last_editor(): void
+    {
+        $client = $this->client();
+        $recorder = $this->team();
+        $this->actingAs($recorder)->put('/production-team/'.$client->id.'/entries/1',
+            $this->entry(['editing' => false]))->assertSessionHasNoErrors();
+        $editor = $this->admin();
+        $this->actingAs($editor)->put('/production-team/'.$client->id.'/entries/1',
+            $this->entry(['recording_name' => 'Renamed recording', 'editing' => false, 'version' => 1]))
+            ->assertSessionHasNoErrors();
+        $this->get('/production-team?month=2026-10')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('pendingEditing.0.editor_name', $editor->name)
+            ->where('pendingEditing.0.recorded_by.name', $recorder->name));
+        DB::table('production_entries')->where('updated_by', $editor->id)->update(['updated_by' => null]);
+
+        $this->get('/production-team?month=2026-10')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('pendingEditing.0.editor_name', null)
+            ->where('pendingEditing.0.recorded_by.name', $recorder->name)
+            ->where('clients.0.recordings.0.recorded_by.name', $recorder->name));
+        $this->get('/production-team/'.$client->id.'?month=2026-10')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('allXams.0.recorded_by.name', $recorder->name));
     }
 
     public function test_production_notification_is_explicit_scoped_and_links_to_the_saved_row(): void
