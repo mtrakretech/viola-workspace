@@ -17,7 +17,7 @@ export default function ApprovalNotice({ onReview }: { onReview: () => void }) {
       {user.avatar_url && <img src={user.avatar_url} alt="" onError={event => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute('hidden'); }} />}
       <span hidden={Boolean(user.avatar_url)}><UserRound size={17} /></span>
     </span>
-    <span><strong className="notification-row-title">{user.name}</strong><span className="notification-preview">Awaiting approval</span></span>
+    <span><strong className="notification-row-title text-start" dir="auto">{user.name}</strong><span className="notification-preview">Awaiting approval</span></span>
     <ArrowUpRight size={16} className="notification-approval-arrow" aria-hidden="true" />
   </button>)}</>;
 }

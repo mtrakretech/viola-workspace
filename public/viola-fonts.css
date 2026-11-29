@@ -1,4 +1,22 @@
 @font-face {
+  font-family: "Viola Krd";
+  src: url("/fonts/ViolaKrd-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF, U+10EC0-10EFF;
+}
+
+@font-face {
+  font-family: "Viola Krd";
+  src: url("/fonts/ViolaKrd-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF, U+10EC0-10EFF;
+}
+
+@font-face {
   font-family: "Viola Eng";
   src: url("/fonts/ViolaEng-Thin.ttf") format("truetype");
   font-style: normal;
@@ -69,4 +87,4 @@
   font-weight: 900;
   font-display: block;
 }
-html, body, body *, body *::before, body *::after { font-family: "Viola Eng", sans-serif !important; }
+html, body, body *, body *::before, body *::after { font-family: "Viola Krd", "Viola Eng", sans-serif !important; }

@@ -1152,7 +1152,7 @@ select.form-select:not([multiple]):not([size]) {
 .spaces-client-card .space-delete { width: 36px; height: 36px; min-width: 36px; min-height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(248,113,113,.28); border-radius: 50%; color: #fecaca; background: linear-gradient(145deg,#7f1d1d,#3b1115) !important; }
 
 /* Shared Viola typography for the calendar and all workspace screens. */
-html, body, body :is(button,input,select,textarea) { font-family:'ViolaEng','Viola Eng',sans-serif !important; }
+html, body, body :is(button,input,select,textarea) { font-family:'Viola Krd','ViolaEng','Viola Eng',sans-serif !important; }
 
 /* Match the space-delete action's pill curve, retaining equal responsive widths. */
 body:has(.spaces-page) .workspace-confirm-modal > div:last-child { width:min(324px,100%) !important; }

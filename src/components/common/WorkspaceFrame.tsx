@@ -10,6 +10,12 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
       cleanup.current?.();
       const doc = event.currentTarget.contentDocument;
       if (doc?.head) {
+        const fonts = doc.querySelector('link[href="/viola-fonts.css"]') ? null : doc.createElement('link');
+        if (fonts) {
+          fonts.rel = 'stylesheet';
+          fonts.href = '/viola-fonts.css';
+          doc.head.append(fonts);
+        }
         const canvas = doc.createElement('style');
         canvas.textContent = '@media screen{html,body{background:#0c0c0c!important;color-scheme:only dark;overscroll-behavior-y:none}body{--color-bg-primary:#0c0c0c;--dash-bg:#0c0c0c}#app,#root,#__next,.app-shell,.app-layout,.workspace-embedded-layout,.main-content,.workspace,main.page-content,.spaces-page,.space-shell,.space-viewport,.dashboard,.dashboard-main,.dashboard-content,.workspace-embedded,body>main{background:#0c0c0c!important}}';
         doc.head.append(canvas);
@@ -20,6 +26,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
         doc.defaultView?.addEventListener('pageshow', restoreAfterNavigation);
         cleanup.current = () => {
           canvas.remove();
+          fonts?.remove();
           doc.defaultView?.removeEventListener('pagehide', hideDuringNavigation);
           doc.defaultView?.removeEventListener('pageshow', restoreAfterNavigation);
         };

@@ -1,6 +1,6 @@
 import { ToolHeader } from '../common/ToolHeader';
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Bell, CheckCircle2, Clock3, Send, Users, UserRound, Building2, Volume2, X } from 'lucide-react';
+import { ChevronDown, Send, Volume2 } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { notificationSounds, playNotificationSound, unlockNotificationAudio, type NotificationSound } from '../../notifications/sounds';
 
@@ -93,72 +93,104 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
     } finally { setSending(false); }
   };
 
-  return <div className="calendar-notification-dashboard flex-1 min-h-0 overflow-y-auto px-[var(--workspace-gutter)] pt-24 pb-28 space-y-5">
+  const canCompose = Boolean(title.trim() && message.trim() && !sending);
+  const sentCount = campaigns.filter(item => item.status === 'Sent').length;
+  const draftCount = campaigns.length - sentCount;
+  const panel = 'rounded-2xl border border-white/10';
+  const field = 'mt-1.5 block w-full min-w-0 rounded-xl border border-white/15 px-3 py-2.5 text-sm';
+  const label = 'block min-w-0 text-sm font-medium';
+  const secondaryButton = 'rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium disabled:opacity-40';
+  const primaryButton = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50';
+  const disclosure = 'flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-5 [&::-webkit-details-marker]:hidden';
+
+  return <div className="calendar-notification-dashboard flex-1 min-h-0 overflow-y-auto px-[var(--workspace-gutter)] pt-24 pb-28">
     <ToolHeader title="Notifications" onBack={onExit} />
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      {[
-        { label: 'Audience groups', value: '3', icon: Users, detail: 'Employees · clients · everyone' },
-        { label: 'Delivery channels', value: 'Web + PWA', icon: Send, detail: 'Inbox active · device alerts opt-in' },
-        { label: 'Drafts', value: String(campaigns.filter(item => item.status !== 'Sent').length), icon: Clock3, detail: 'Saved in this browser' },
-      ].map(item => <section key={item.label} className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-4">
-        <div className="flex items-center justify-between text-zinc-500"><span className="text-xs">{item.label}</span><item.icon size={17} /></div>
-        <div className="mt-2 text-2xl font-semibold">{item.value}</div><p className="mt-1 text-[11px] text-zinc-500">{item.detail}</p>
-      </section>)}
-    </div>
-
-    <section className="rounded-2xl border border-rose-300/20 bg-rose-300/5 p-5 space-y-4">
-      <div><h2 className="font-semibold">Reminder notifications</h2><p className="mt-1 text-xs text-zinc-400">Configure what the assigned user receives. Inbox delivery is always enabled. Device alerts require each device’s permission.</p></div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="text-xs space-y-2">Notification title<input className="block w-full rounded-xl border border-white/15 bg-transparent p-3" maxLength={120} value={reminderSettings.title} onChange={e => setReminderSettings(s => ({ ...s, title: e.target.value }))} /></label>
-        <label className="text-xs space-y-2">Sound<select className="block w-full rounded-xl border border-white/15 bg-zinc-900 p-3" value={reminderSettings.sound} onChange={e => setReminderSettings(s => ({ ...s, sound: e.target.value }))}>{Object.entries(notificationSounds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      </div>
-      <label className="block text-xs space-y-2">Message template<textarea className="block w-full rounded-xl border border-white/15 bg-transparent p-3" maxLength={1000} rows={2} value={reminderSettings.message} onChange={e => setReminderSettings(s => ({ ...s, message: e.target.value }))} /></label>
-      <p className="text-xs text-zinc-400">Available fields: {'{client}, {note}, {employee}, {date}, {time}'}. Reminders disappear five minutes after delivery.</p>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reminderSettings.push} onChange={e => setReminderSettings(s => ({ ...s, push: e.target.checked }))} /> Send to all subscribed devices belonging to the assigned user</label>
-      <button type="button" disabled={!reminderSettingsReady || savingReminderSettings} className="rounded-xl bg-[var(--workspace-primary,#f4e8be)] px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50" onClick={async () => { setSavingReminderSettings(true); setReminderStatus(''); try { setReminderSettings(await workspaceRequest('notifications/reminder-settings', reminderSettings)); setReminderStatus('Reminder settings saved.'); } catch (error) { setReminderStatus(error instanceof Error ? error.message : 'Could not save settings.'); } finally { setSavingReminderSettings(false); } }}>{savingReminderSettings ? 'Saving…' : 'Save reminder settings'}</button>
-      {reminderStatus && <p role="status" className="text-xs text-zinc-300">{reminderStatus}</p>}
-    </section>
-
-    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,.7fr)] gap-5">
-      <section className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-5 sm:p-6">
-        <div className="flex items-center gap-3 mb-5"><span className="w-10 h-10 rounded-xl bg-amber-200/10 text-amber-200 flex items-center justify-center"><Bell size={19} /></span><div><h2 className="font-semibold">Create announcement</h2><p className="text-xs text-zinc-500">Prepare a message for Viola Workspace accounts</p></div></div>
-        <label className="block text-xs font-medium text-zinc-500 mb-2" htmlFor="notice-audience">Send to</label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
-          {(['everyone', 'employees', 'clients'] as Audience[]).map((option) => <button key={option} type="button" onClick={() => setAudience(option)} aria-pressed={audience === option} className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm transition-colors ${audience === option ? 'border-amber-200/60 bg-amber-200/10 text-amber-100' : 'border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-white/5'}`}><span className="text-amber-200">{option === 'everyone' ? <Users size={16}/> : option === 'employees' ? <UserRound size={16}/> : <Building2 size={16}/>}</span>{audienceLabels[option]}</button>)}
+    <div className="mx-auto max-w-3xl space-y-3">
+      <section className={`${panel} space-y-4 p-4 sm:p-5`}>
+        <h2 className="text-base font-semibold">Create announcement</h2>
+        <label className={label}>
+          Send to
+          <select className={field} value={audience} onChange={event => setAudience(event.target.value as Audience)}>
+            {Object.entries(audienceLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+          </select>
+        </label>
+        <label className={label}>
+          Title
+          <input dir="auto" className={`${field} text-start`} value={title} onChange={event => { setTitle(event.target.value); setSavedMessage(''); }} maxLength={120} />
+        </label>
+        <div>
+          <label className={label} htmlFor="notice-message">Message</label>
+          <textarea id="notice-message" dir="auto" className={`${field} resize-y text-start`} value={message} onChange={event => { setMessage(event.target.value); setSavedMessage(''); }} maxLength={2000} rows={4} />
         </div>
-        <label className="block text-xs font-medium text-zinc-500 mb-2" htmlFor="notice-title">Title</label>
-        <input id="notice-title" value={title} onChange={e => { setTitle(e.target.value); setSavedMessage(''); }} maxLength={120} placeholder="What should users know?" className="w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-transparent px-3 py-3 text-sm outline-none focus:border-amber-200/60 mb-4" />
-        <label className="block text-xs font-medium text-zinc-500 mb-2" htmlFor="notice-message">Message</label>
-        <textarea id="notice-message" value={message} onChange={e => { setMessage(e.target.value); setSavedMessage(''); }} maxLength={2000} rows={5} placeholder="Write the announcement…" className="w-full resize-y rounded-xl border border-zinc-200 dark:border-white/10 bg-transparent px-3 py-3 text-sm outline-none focus:border-amber-200/60" />
-        <div className="mt-4">
-          <label className="mb-2 block text-xs font-medium text-zinc-500" htmlFor="notice-sound">Workspace sound</label>
-          <div className="flex flex-wrap items-center gap-2">
-            <select id="notice-sound" value={sound} onChange={e => { setSound(e.target.value as NotificationSound); setSoundError(''); }} aria-describedby="notice-sound-help" className="min-w-36 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-zinc-900">
-              {Object.entries(notificationSounds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <div className="flex flex-wrap items-end gap-2">
+          <label className={`${label} flex-1 basis-36`}>
+            Workspace sound
+            <select className={field} value={sound} onChange={event => { setSound(event.target.value as NotificationSound); setSoundError(''); }}>
+              {Object.entries(notificationSounds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
             </select>
-            <button type="button" disabled={sound === 'silent'} onClick={() => void previewSound()} className="flex items-center gap-2 rounded-xl border border-zinc-200 px-3 py-2.5 text-sm font-semibold disabled:opacity-40 dark:border-white/15"><Volume2 size={16} /> Preview sound</button>
-          </div>
-          <p id="notice-sound-help" className="mt-2 text-xs text-zinc-500">Plays in an open workspace after the user interacts with it. Lock-screen alerts use the device’s sound settings.</p>
-          {soundError && <p role="status" className="mt-1 text-xs text-rose-500">{soundError}</p>}
+          </label>
+          <button type="button" disabled={sound === 'silent'} onClick={() => void previewSound()} className={`${secondaryButton} inline-flex items-center gap-2`}><Volume2 size={16} aria-hidden="true" /> Preview sound</button>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-4"><span className="text-[11px] text-zinc-500">{message.length}/2000 characters</span><div className="flex flex-wrap items-center gap-2"><button type="button" onClick={saveDraft} disabled={!title.trim() || !message.trim() || sending} className="rounded-xl border border-zinc-200 dark:border-white/15 px-4 py-2.5 text-sm font-medium disabled:opacity-40">Save draft</button><button type="button" onClick={sendAnnouncement} disabled={!ready || !title.trim() || !message.trim() || sending} className="flex items-center gap-2 rounded-xl bg-amber-200 px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50"><Send size={15}/>{sending ? 'Sending…' : 'Send announcement'}</button></div></div>
-        {savedMessage && <p role={failed ? 'alert' : 'status'} className={`mt-3 text-xs ${failed ? 'text-rose-500' : 'text-emerald-500'}`}>{savedMessage}</p>}
+        {soundError && <p role="status" className="text-xs text-rose-400">{soundError}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={saveDraft} disabled={!canCompose} className={secondaryButton}>Save draft</button>
+          <button type="button" onClick={sendAnnouncement} disabled={!ready || !canCompose} className={primaryButton}><Send size={15} aria-hidden="true" />{sending ? 'Sending…' : 'Send announcement'}</button>
+        </div>
+        {savedMessage && <p role={failed ? 'alert' : 'status'} className={`text-sm ${failed ? 'text-rose-400' : 'text-emerald-400'}`}>{savedMessage}</p>}
       </section>
 
-      <aside className="space-y-5">
-        <section className="rounded-2xl border border-amber-300/20 bg-amber-200/[0.06] p-5">
-          <div className="flex gap-3"><AlertCircle size={18} className="mt-0.5 shrink-0 text-amber-200"/><div><h2 className="text-sm font-semibold">How announcements reach users</h2><p className="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">Everyone in the selected audience gets the announcement in their workspace inbox. It also appears on screen when they have the workspace open.</p><p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">Users who enable device alerts can also receive notifications on their lock screen.</p></div></div>
-        </section>
-        <section className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-5">
-          <h2 className="font-semibold">Delivery preview</h2><p className="mt-1 text-xs text-zinc-500">This is the announcement users will receive.</p>
-          <div className="mt-4 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-black/20 p-4"><div className="flex items-center gap-2 text-[11px] text-zinc-500"><Bell size={14}/> Viola Workspace <span className="ml-auto">now</span></div><h3 className="mt-3 text-sm font-semibold">{title || 'Announcement title'}</h3><p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-zinc-400">{message || 'Your message preview appears here.'}</p><div className="mt-4 border-t border-zinc-200 dark:border-white/10 pt-3 text-[11px] text-zinc-500">Audience: {audienceLabels[audience]}</div></div>
-        </section>
-      </aside>
-    </div>
+      <section className={panel}>
+        <details className="group">
+          <summary className={disclosure}>
+            <span className="text-sm font-semibold">Recent announcements</span>
+            <span className="flex shrink-0 items-center gap-2 text-xs text-zinc-400">
+              {ready && `${sentCount} sent`}{ready && draftCount > 0 && ' · '}{draftCount > 0 && `${draftCount} drafts`}
+              <ChevronDown size={17} aria-hidden="true" className="group-open:rotate-180" />
+            </span>
+          </summary>
+          <div className="border-t border-white/10 px-4 sm:px-5">
+            {campaigns.length ? <div className="divide-y divide-white/10">{campaigns.map(item => <article key={item.id} className="space-y-1 py-3">
+              <h3 dir="auto" className="text-start text-sm font-medium">{item.title}</h3>
+              <p dir="auto" className="whitespace-pre-wrap text-start text-sm text-zinc-300">{item.message || item.body}</p>
+              <p className="text-xs text-zinc-400">{audienceLabels[item.audience]} · {item.status || 'Draft'}{item.recipient_count ? ` · ${item.recipient_count} users` : ''}</p>
+            </article>)}</div> : <p className="py-3 text-sm text-zinc-400">{ready ? 'No announcements yet.' : failed ? 'Could not load announcements.' : 'Loading announcements…'}</p>}
+          </div>
+        </details>
+      </section>
 
-    <section className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-5">
-      <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Recent announcements</h2><p className="mt-1 text-xs text-zinc-500">Sent announcements and local drafts.</p></div><span className="flex items-center gap-1.5 rounded-full bg-zinc-100 dark:bg-white/5 px-2.5 py-1 text-[11px] text-zinc-500"><CheckCircle2 size={13}/> {campaigns.filter(item => item.status === 'Sent').length} sent</span></div>
-      {campaigns.length ? <div className="mt-4 divide-y divide-zinc-200 dark:divide-white/10">{campaigns.map(item => <article key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div className="min-w-0"><h3 className="truncate text-sm font-medium">{item.title}</h3><p className="mt-1 truncate text-xs text-zinc-500">{item.message || item.body}</p></div><span className="text-xs text-zinc-500">{audienceLabels[item.audience]} · {item.status || 'Draft'}{item.recipient_count ? ` · ${item.recipient_count} users` : ''} · {notificationSounds[item.sound ?? 'silent']}</span></article>)}</div> : <p className="mt-4 text-sm text-zinc-500">No announcements yet.</p>}
-    </section>
+      <section className={panel}>
+        <details className="group">
+          <summary className={disclosure}>
+            <span className="text-sm font-semibold">Reminder settings</span>
+            <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-zinc-400 group-open:rotate-180" />
+          </summary>
+          <div className="space-y-4 border-t border-white/10 p-4 sm:p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={label}>Notification title<input dir="auto" className={`${field} text-start`} maxLength={120} value={reminderSettings.title} onChange={event => setReminderSettings(settings => ({ ...settings, title: event.target.value }))} /></label>
+              <label className={label}>Sound<select className={field} value={reminderSettings.sound} onChange={event => setReminderSettings(settings => ({ ...settings, sound: event.target.value }))}>{Object.entries(notificationSounds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+            </div>
+            <div>
+              <label className={label} htmlFor="notice-reminder-message">Message template</label>
+              <textarea id="notice-reminder-message" dir="auto" className={`${field} text-start`} maxLength={1000} rows={2} value={reminderSettings.message} onChange={event => setReminderSettings(settings => ({ ...settings, message: event.target.value }))} />
+            </div>
+            <p className="text-xs text-zinc-400">Template fields {'{client}, {note}, {employee}, {date}, {time}'}</p>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reminderSettings.push} onChange={event => setReminderSettings(settings => ({ ...settings, push: event.target.checked }))} /> Send device alerts to the assigned user</label>
+            <button type="button" disabled={!reminderSettingsReady || savingReminderSettings} className={secondaryButton} onClick={async () => {
+              setSavingReminderSettings(true);
+              setReminderStatus('');
+              try {
+                setReminderSettings(await workspaceRequest('notifications/reminder-settings', reminderSettings));
+                setReminderStatus('Reminder settings saved.');
+              } catch (error) {
+                setReminderStatus(error instanceof Error ? error.message : 'Could not save settings.');
+              } finally {
+                setSavingReminderSettings(false);
+              }
+            }}>{savingReminderSettings ? 'Saving…' : 'Save reminder settings'}</button>
+            {reminderStatus && <p role="status" className="text-xs text-zinc-300">{reminderStatus}</p>}
+          </div>
+        </details>
+      </section>
+    </div>
   </div>;
 }

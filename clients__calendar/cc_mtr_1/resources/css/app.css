@@ -4392,7 +4392,7 @@ tr:hover td {
         overflow: hidden;
         page-break-inside: avoid;
         break-inside: avoid;
-        font-family: 'ViolaEng', sans-serif;
+        font-family: 'Viola Krd', 'ViolaEng', sans-serif;
         padding: 3.8mm 4.2mm 3.2mm;
     }
 
@@ -4710,14 +4710,14 @@ tr:hover td {
         break-inside: avoid;
         page-break-after: avoid;
         break-after: avoid;
-        font-family: 'ViolaEng', 'Viola Eng', sans-serif;
+        font-family: 'Viola Krd', 'ViolaEng', 'Viola Eng', sans-serif;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
 
     .portrait-print-page,
     .portrait-print-page * {
-        font-family: 'ViolaEng', 'Viola Eng', sans-serif !important;
+        font-family: 'Viola Krd', 'ViolaEng', 'Viola Eng', sans-serif !important;
     }
 
     .portrait-print-sheet {

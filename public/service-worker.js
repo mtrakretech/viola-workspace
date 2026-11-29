@@ -6,6 +6,7 @@ self.addEventListener('push', event => {
   try { notice = event.data?.json() || {}; } catch { /* Show a generic notice for an unreadable payload. */ }
   event.waitUntil(Promise.all([
     self.registration.showNotification(notice.title || 'Viola Workspace', {
+      dir: 'auto',
       body: notice.body || 'Open Viola Workspace to view your notifications.',
       icon: '/viola-app-192-v2.png',
       silent: notice.silent === true,
