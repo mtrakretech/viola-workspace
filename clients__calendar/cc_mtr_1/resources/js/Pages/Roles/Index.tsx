@@ -1,7 +1,8 @@
+import { useWorkspaceDialog } from "../../../../../../src/lib/useWorkspaceDialog";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { PageProps, Role, Permission } from '@/types';
-import { useState, FormEvent } from 'react';
+import { useRef, useState, FormEvent } from 'react';
 import ConfirmModal from '@/Components/ConfirmModal';
 
 interface RolesProps extends PageProps {
@@ -12,6 +13,8 @@ interface RolesProps extends PageProps {
 export default function RolesIndex() {
     const { roles, permissions } = usePage<RolesProps>().props;
     const [showModal, setShowModal] = useState(false);
+    const editorPanel = useRef<HTMLDivElement>(null);
+    useWorkspaceDialog(editorPanel, showModal, () => setShowModal(false));
     const [editRole, setEditRole] = useState<Role | null>(null);
     const [expandedRole, setExpandedRole] = useState<number | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
@@ -144,9 +147,9 @@ export default function RolesIndex() {
 
             {/* Create/Edit Modal */}
             {showModal && (
-                <div className="modal-backdrop" onClick={() => setShowModal(false)}>
-                    <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '640px' }}>
-                        <h3 className="modal-title"><Icon name={editRole ? 'edit' : 'plus'} /> {editRole ? <span data-ui-copy="copy-920c08f89a30">{"Edit Role"}</span> : <span data-ui-copy="copy-0cbff597b24c">{"New Role"}</span>}</h3>
+                <div className="modal-backdrop workspace-centered-overlay" onClick={() => setShowModal(false)}>
+                    <div ref={editorPanel} className="modal workspace-role-modal workspace-centered-panel glass-surface composer-glass" role="dialog" aria-modal="true" aria-labelledby="role-editor-title" onClick={e => e.stopPropagation()}>
+                        <header className="workspace-editor-heading"><h3 id="role-editor-title" className="modal-title"><Icon name={editRole ? 'edit' : 'plus'} /> {editRole ? <span data-ui-copy="copy-920c08f89a30">{"Edit Role"}</span> : <span data-ui-copy="copy-0cbff597b24c">{"New Role"}</span>}</h3><button type="button" className="glass-button glass-surface workspace-editor-close" aria-label="Close role editor" onClick={() => setShowModal(false)}>×</button></header>
                         <form onSubmit={handleSubmit}>
                             <div className="roles-modal-grid">
                                 <div className="form-group">
@@ -192,7 +195,7 @@ export default function RolesIndex() {
                             </div>
                             <div className="modal-actions">
                                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} data-ui-copy="copy-d5c91024bf83">Cancel</button>
-                                <button type="submit" className="btn btn-primary" disabled={form.processing}>
+                                <button type="submit" className="btn workspace-editor-primary glass-button glass-surface" disabled={form.processing}>
                                     {form.processing ? <span data-ui-copy="copy-1c51a319485a">{"Saving..."}</span> : editRole ? <span data-ui-copy="copy-7a8ac2f6e76c">{"Update"}</span> : <span data-ui-copy="copy-9664b0839e57">{"Create"}</span>}
                                 </button>
                             </div>

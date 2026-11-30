@@ -51,7 +51,6 @@ body:has(.space-shell) .app-layout,body:has(.space-shell) .main-content,body:has
   .space-task-form :is(input,select,button) { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; }
   .space-task-node { width: 240px; }
   .space-canvas-controls { left: 8px; }
-  .space-empty { max-width: calc(100vw - 100px); }
 }
 .space-task-person img { flex: 0 0 44px; min-width: 44px; display: block; }
 .space-task-client img { border-radius: 0; object-fit: contain; background: transparent; }
@@ -300,3 +299,34 @@ html body .workspace-embedded-layout main.page-content > .spaces-page {
 .space-rename-actions button{padding:10px 16px;border-radius:12px;border:1px solid #ffffff20;background:#ffffff08;color:inherit}
 .space-rename-actions button[type=submit]{background:#f4e8be;color:#171717}
 @media(max-width:480px){.spaces-list-view .spaces-client-card{flex-wrap:wrap;gap:6px}.spaces-list-view .spaces-client-card>strong{flex-basis:100%}}
+
+/* Inset the interactive viewport while keeping the board coordinate system intact. */
+.workspace-embedded-layout .space-shell > .space-viewport {
+    inset: var(--dashboard-page-top) var(--dashboard-page-right)
+        var(--dashboard-embedded-bottom) var(--dashboard-page-left);
+}
+/* Paint the same board surface across the shell, including the safe gutters. */
+.workspace-embedded-layout .space-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle, rgba(210,210,220,.08) .7px, transparent 1px) 0 0 /
+            var(--space-grid-size,24px) var(--space-grid-size,24px),
+        linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%);
+}
+body .workspace-embedded-layout .space-shell > .space-viewport {
+    background: transparent !important;
+}
+body .workspace-embedded-layout .space-shell > .space-viewport::before {
+    content: none;
+}
+.space-viewport > .space-empty {
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    padding: 8px clamp(32px, 7vw, 64px);
+    pointer-events: none;
+}

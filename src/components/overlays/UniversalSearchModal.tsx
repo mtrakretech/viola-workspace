@@ -140,15 +140,15 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   }, [allSearchItems, query, category]);
 
   return (
-    <div ref={root} data-appearance-shell="search" className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] sm:pt-[15vh]">
+    <div ref={root} data-appearance-shell="search" className="fixed inset-0 z-50 flex items-start justify-center">
       <button
         type="button"
         aria-label="Close search"
         onClick={close}
         className="workspace-overlay-backdrop absolute inset-0" data-ui-aria-label="copy-f5f588d83485"
       />
-      <div data-motion-panel className="relative z-10 w-full max-w-[min(92vw,520px)] animate-in fade-in zoom-in-[0.98] duration-200 text-white">
-        <div className="relative flex h-12 items-center gap-3 rounded-full border border-white/15 bg-zinc-950/55 px-4 shadow-[0_12px_36px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-150">
+      <div data-motion-panel className="workspace-glass-search relative z-10 w-full animate-in fade-in zoom-in-[0.98] duration-200 text-white">
+        <div className="glass-surface composer-glass relative flex h-12 items-center gap-3 rounded-full border border-white/15 bg-zinc-950/55 px-4 shadow-[0_12px_36px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-150">
           <Search size={18} className="shrink-0 text-zinc-400" aria-hidden="true" />
           <input
             type="text"
@@ -170,7 +170,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
           )}
         </div>
 
-        {query.trim() && <div className="mt-2 max-h-[62vh] overflow-hidden rounded-2xl border border-white/10 bg-[var(--ui-color-b6fcb153e3,#131313)]/90 shadow-2xl backdrop-blur-2xl">
+        {query.trim() && <div className="glass-surface composer-glass mt-2 max-h-[62vh] overflow-hidden rounded-2xl border border-white/10 bg-[var(--ui-color-b6fcb153e3,#131313)]/90 shadow-2xl backdrop-blur-2xl">
         <div className="grid grid-cols-4 gap-1 border-b border-white/[0.07] px-3 py-2">
           {CATEGORY_TABS.map((cat) => (
             <button

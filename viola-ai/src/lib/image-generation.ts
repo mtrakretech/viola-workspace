@@ -94,9 +94,12 @@ export async function generateImageFile(userId: string, prompt: string, signal: 
         continue;
       }
       // Provider headers and b64 responses can label JPEG/WebP output as PNG.
-      const metadata = await sharp(image, { limitInputPixels: MAX_IMAGE_PIXELS }).metadata();
-      imageMime = ({ png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' } as Record<string, string>)[metadata.format || ''];
-      if (!imageMime) throw new Error('Image provider returned an unsupported image format.');
+      const metadata = await sharp(image, { limitInputPixels: MAX_IMAGE_PIXELS }).metadata().catch(() => null);
+      imageMime = ({ png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' } as Record<string, string>)[metadata?.format || ''];
+      if (!imageMime) {
+        lastError = 'Image provider returned an unreadable or unsupported image.';
+        continue;
+      }
       const extension = imageMime === 'image/jpeg' ? 'jpg' : imageMime === 'image/webp' ? 'webp' : 'png';
       const file = new File([new Uint8Array(image)], 'generated-image.' + extension, { type: imageMime });
       const saved = await storeUpload(userId, file, { ...await getUploadSettings(prisma), allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'] }, true);

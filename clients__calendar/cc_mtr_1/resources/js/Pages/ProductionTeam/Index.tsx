@@ -14,7 +14,6 @@ type Recording = {
 };
 type ClientSummary = ProductionClient & {
     reel_target: number; row_count: number; saved_count: number; posted_count: number; recordings: Recording[]; primary_color: string | null;
-    needs_editing: { month: string; position: number; date: string; recording_name: string; xam_changed_at: string | null }[];
 };
 type PendingEditing = { recorded_by: RecordingCredit | null; client_id: number; client_name: string; logo_url: string | null; month: string; position: number; date: string | null; recording_name: string; notes: string | null; xam_changed_at: string | null };
 interface Props extends PageProps { startDate: string; endDate: string; clients: ClientSummary[]; pendingEditing: PendingEditing[] }
@@ -24,7 +23,7 @@ const prettyDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateSt
 export default function ProductionTeamIndex() {
     useProductionMotion();
     const { clients, startDate, endDate, pendingEditing } = usePage<Props>().props;
-    const filtered = clients;
+    const activeClients = clients.filter(client => client.is_active);
     const [range, setRange] = useState({ start: startDate, end: endDate });
     useEffect(() => { setRange({ start: startDate, end: endDate }); }, [startDate, endDate]);
     const selectRange = (nextStart: string, nextEnd: string) => {
@@ -45,27 +44,33 @@ export default function ProductionTeamIndex() {
             </div>
         </header>
         {pendingEditing.length > 0 && <section className="production-needs-editing" aria-labelledby="production-needs-editing-title">
-            <div className="production-needs-editing-heading"><div><h2 id="production-needs-editing-title" data-ui-copy="copy-8e6dcc5206b7">XAM recordings waiting for editing</h2></div><strong>{pendingEditing.length}</strong></div>
+            <div className="production-needs-editing-heading"><div><h2 id="production-needs-editing-title" data-ui-copy="copy-8e6dcc5206b7">XAM Waiting for Editing</h2></div><strong>{pendingEditing.length}</strong></div>
             <div className="production-needs-editing-list">
                 {pendingEditing.map((entry, index) => <Link key={`${entry.client_id}-${entry.month}-${entry.position}`} className={`production-needs-editing-item${index === 0 && entry.date ? ' production-needs-editing-oldest' : ''}`} href={`/clients-calendar/production-team/${entry.client_id}?month=${entry.month}&page=${Math.floor((entry.position - 1) / 20) + 1}#production-row-${entry.position}`}>
                     {index === 0 && entry.date && <svg className="production-comet" aria-hidden="true"><rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /><rect className="production-comet-head" x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /></svg>}
                     {entry.logo_url ? <img className="production-needs-editing-logo" src={entry.logo_url} alt="" decoding="async" /> : <span className="production-needs-editing-logo production-needs-editing-logo-fallback"><Icon name="film" size={20} /></span>}
-                    <span className="production-needs-editing-client">{entry.client_name}</span><span className="production-needs-editing-date">{entry.date ? prettyDate(entry.date) : 'No recording date'}</span>{(entry.notes?.trim() || entry.recording_name?.trim()) && <span className="production-needs-editing-note" dir="auto">{entry.recording_name}{entry.notes?.trim() && entry.notes.trim() !== entry.recording_name.trim() && <><br />{entry.notes}</>}</span>} {entry.recorded_by && <span className="production-entry-person" title="Recorded by"><img src={entry.recorded_by.avatar || '/clients-calendar/images/user-placeholder.svg'} alt="" />{entry.recorded_by.name}</span>}<span className="production-needs-editing-arrow"  data-ui-copy="copy-f1fbf80004cd">→</span>
+                    <span className="production-needs-editing-client">{entry.client_name}</span><span className="production-needs-editing-date">{entry.date ? prettyDate(entry.date) : 'No recording date'}</span>{(entry.notes?.trim() || entry.recording_name?.trim()) && <span className="production-needs-editing-note" dir="auto">{entry.recording_name}{entry.notes?.trim() && entry.notes.trim() !== entry.recording_name.trim() && <><br />{entry.notes}</>}</span>}
+                    {entry.recorded_by
+                        ? <img className="production-needs-editing-avatar" src={entry.recorded_by.avatar || '/clients-calendar/images/user-placeholder.svg'} alt={`Recorded by ${entry.recorded_by.name}`} title={entry.recorded_by.name} onError={event => {
+                            const image = event.currentTarget;
+                            const fallback = '/clients-calendar/images/user-placeholder.svg';
+                            if (!image.src.endsWith(fallback)) image.src = fallback;
+                        }} />
+                        : <span className="production-needs-editing-arrow" aria-hidden="true">→</span>}
                 </Link>)}
             </div>
         </section>}
         <div className="production-clients-grid">
-                {filtered.map(client => <Link key={client.id} className={`card production-client-card ${client.row_count > 0 && client.posted_count === client.row_count ? 'production-client-complete' : ''}`} style={{ '--client-hover-color': /^#[0-9a-f]{6}$/i.test(client.primary_color ?? '') ? client.primary_color : '#a6a6a6' } as CSSProperties} href={`/clients-calendar/production-team/${client.id}?month=${startDate.slice(0, 7)}`}>
+                {activeClients.map(client => <Link key={client.id} className={`card production-client-card ${client.row_count > 0 && client.posted_count === client.row_count ? 'production-client-complete' : ''}`} style={{ '--client-hover-color': /^#[0-9a-f]{6}$/i.test(client.primary_color ?? '') ? client.primary_color : '#a6a6a6' } as CSSProperties} href={`/clients-calendar/production-team/${client.id}?month=${startDate.slice(0, 7)}`}>
                 {client.logo_url ? <img className="production-client-logo" src={client.logo_url} alt={`${client.name} logo`} decoding="async" /> : <div className="production-client-logo production-logo-fallback"><Icon name="film" size={36} /></div>}
-                <div><h2>{client.name}</h2><dl className="production-client-summary">
+                <div className="production-client-details"><h2>{client.name}</h2><dl className="production-client-summary">
                     <div><dt>Client Package</dt><dd>{client.reel_target}</dd></div>
                     <div><dt>Video XAM</dt><dd>{client.saved_count}</dd></div>
                     <div><dt>Video Edited</dt><dd>{client.recordings.filter(recording => recording.editing && !recording.archived && !recording.cancelled).length}</dd></div>
                     <div><dt>Video Posted</dt><dd>{client.posted_count}</dd></div>
-                </dl>{client.row_count > 0 && client.posted_count >= client.row_count && <span className="badge badge-success" data-ui-copy="copy-88b054358c73">All posted</span>}{client.needs_editing.length > 0 && <span className="production-client-pending">{client.needs_editing.length}<span data-ui-copy="copy-8f7930d7eec6"> to edit</span></span>}</div>
-                {!client.is_active && <span className="badge badge-danger" data-ui-copy="copy-0863504d92b7">Inactive</span>}
+                </dl>{client.row_count > 0 && client.posted_count >= client.row_count && <span className="badge badge-success" data-ui-copy="copy-88b054358c73">All posted</span>}</div>
             </Link>)}
         </div>
-        {filtered.length === 0 && <div className="empty-state"><Icon name="building" size={36} /><h2 className="empty-state-title" data-ui-copy="copy-7e08b978dd33">'No production or recordings in this date range'</h2><p className="empty-state-text" data-ui-copy="copy-c88e9791ec7b">Try a different date range. Existing recordings are matched by their actual recording date, even when editing happens in a later month.</p></div>}
+        {activeClients.length === 0 && <div className="empty-state"><Icon name="building" size={36} /><h2 className="empty-state-title" data-ui-copy="copy-7e08b978dd33">'No production or recordings in this date range'</h2><p className="empty-state-text" data-ui-copy="copy-c88e9791ec7b">Try a different date range. Existing recordings are matched by their actual recording date, even when editing happens in a later month.</p></div>}
     </AuthenticatedLayout>;
 }

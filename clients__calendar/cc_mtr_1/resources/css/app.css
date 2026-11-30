@@ -1,3 +1,6 @@
+@import "../../../../src/workspace-dialog.css";
+@import "../../../../src/workspace-page-spacing.css";
+@import "../../../../src/components/ui/glass-button.css";
 @layer theme, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
@@ -5520,7 +5523,7 @@ input[type="file"]::file-selector-button:hover {
 .calendar-day-sheet .calendar-task-card:hover { border-color: var(--ui-color-0155089fd7, rgba(244,232,190,.2)) !important; background: var(--ui-color-4b50fe62bc, #242424); }
 .calendar-day-sheet .calendar-task-card-top { grid-area: task; align-items: center; padding: 0; }
 .calendar-day-sheet .calendar-task-card-brand { align-items: center; gap: 10px; }
-.calendar-day-sheet .calendar-task-card-logo, .calendar-day-sheet .calendar-task-card-placeholder { width: 42px; height: 42px; border-radius: 11px; background: var(--ui-color-9e2966732c, #141414); }
+.calendar-day-sheet .calendar-task-card-logo, .calendar-day-sheet .calendar-task-card-placeholder { box-sizing: border-box; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: var(--ui-color-9e2966732c, #141414); }
 .calendar-day-sheet .calendar-task-card-title { color: var(--ui-color-0e0609bdd1, #eeeeee); font-size: 13px; font-weight: 700; }
 .calendar-day-sheet .calendar-task-card-copy { gap: 4px; }
 .calendar-day-sheet .calendar-task-card-meta { color: var(--ui-color-6438290eff, #9791a2); font-size: 11px; }
@@ -5537,8 +5540,7 @@ input[type="file"]::file-selector-button:hover {
 .calendar-action-check { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 6px; background: var(--ui-color-7304d11da4, rgba(52,211,153,.12)); font-size: 11px; }
 .modal.task-completion-modal { width: min(480px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--ui-color-b56364a7c7, rgba(255,255,255,.1)); border-radius: 20px; background: var(--ui-color-fce51ff602, #161616); box-shadow: 0 32px 100px var(--ui-color-e1d0b86279, rgba(0,0,0,.55)); }
 .task-completion-heading { display: flex; gap: 13px; align-items: flex-start; margin-bottom: 24px; }
-.task-completion-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border: 1px solid var(--ui-color-5623417848, rgba(52,211,153,.2)); border-radius: 13px; background: linear-gradient(135deg, var(--ui-color-c8a3ba6cdf, rgba(16,185,129,.12)), var(--ui-color-1a088206e4, #181818)); color: var(--ui-color-1b43b3711e, #6ee7b7); font-size: 20px; }
-.task-completion-heading p { color: var(--ui-color-6595872f73, #a69a80); margin: 0 0 5px; font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+.task-completion-icon { display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; border: 1px solid var(--ui-color-5623417848, rgba(52,211,153,.2)); border-radius: 50%; background: linear-gradient(135deg, var(--ui-color-c8a3ba6cdf, rgba(16,185,129,.12)), var(--ui-color-1a088206e4, #181818)); color: var(--ui-color-1b43b3711e, #6ee7b7); font-size: 20px; }
 .task-completion-heading .modal-title { color: var(--ui-color-f98944baf1, #f4f4f4); margin: 0; font-size: 17px; }
 .task-completion-heading > div > span { display: block; color: var(--ui-color-1dac8fb1c8, #9993a4); margin-top: 5px; font-size: 12px; }
 .task-completion-notify { display:flex; align-items:center; gap:12px; margin:16px 0; padding:12px; border:1px solid #eacb7050; border-radius:12px; background:#eacb7010; color:#f4f4f5; font-size:13px; cursor:pointer; }
@@ -5655,7 +5657,7 @@ input[type="file"]::file-selector-button:hover {
 .mail-settings-footer > span { font-size: 11px; color: var(--color-text-secondary); }
 .mail-settings-footer .btn { min-width: 130px; }
 @media(max-width:640px) { .mail-settings-fields { grid-template-columns: minmax(0,1fr); padding: 18px; } .mail-settings-tabs { padding: 12px 12px 0; } .workspace-mail-admin summary { padding: 18px; } }
-.workspace-user-modal { width: min(720px,calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0 !important; border-radius: 22px; border: 1px solid var(--color-border); background: var(--color-bg-card-solid); overflow-y: auto; box-shadow: 0 24px 100px #0006; }
+.workspace-user-modal { width: min(720px,calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border-radius: 22px; border: 1px solid var(--color-border); background: var(--color-bg-card-solid); overflow-y: auto; box-shadow: 0 24px 100px #0006; }
 .workspace-user-modal > h2,.workspace-user-modal > h3,.workspace-user-modal .modal-title { padding: 24px 28px 0; font-size: 19px; letter-spacing: -.03em; }
 .workspace-user-modal form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; padding: 24px 28px 0; }
 .workspace-user-modal .form-group { margin: 0; min-width: 0; }

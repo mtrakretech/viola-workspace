@@ -1,0 +1,71 @@
+/* Search and centered editors use the same horizontal geometry. */
+:root {
+  --workspace-search-width: min(92vw, 520px);
+  --workspace-search-side: 16px;
+  --workspace-search-top: 15vh;
+  --workspace-search-left: max(var(--workspace-search-side), env(safe-area-inset-left));
+  --workspace-search-right: max(var(--workspace-search-side), env(safe-area-inset-right));
+}
+@media (max-width:767px) {
+  :root {
+    --workspace-search-width: 340px;
+    --workspace-search-side: 20px;
+    --workspace-search-top: max(72px, calc(env(safe-area-inset-top) + 56px));
+  }
+}
+.workspace-centered-overlay, dialog.workspace-centered-panel {
+  --dialog-height: var(--modal-viewport-height, 100dvh);
+  --dialog-top: max(env(safe-area-inset-top), min(var(--workspace-search-top), calc(var(--dialog-height) * .24)));
+  --dialog-bottom: max(env(safe-area-inset-bottom), min(var(--workspace-search-top), calc(var(--dialog-height) * .24)));
+}
+html body .workspace-centered-overlay.workspace-centered-overlay {
+  position: fixed;
+  inset: var(--modal-viewport-top, 0px) 0 auto;
+  height: var(--dialog-height);
+  box-sizing: border-box;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: var(--dialog-top) var(--workspace-search-right) var(--dialog-bottom) var(--workspace-search-left);
+  overscroll-behavior: contain;
+}
+.workspace-centered-panel.workspace-centered-panel.workspace-centered-panel {
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: var(--workspace-search-width);
+  max-height: 100%;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #ffffff24;
+  background: linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b61;
+  color:#f6f2ed;
+  box-shadow:inset 0 2px 2px #ffffff14,inset 0 -2px 2px #0005,0 12px 36px #0005;
+  backdrop-filter: blur(4px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+dialog.workspace-centered-panel.workspace-centered-panel[open] {
+  position: fixed;
+  inset: calc(var(--modal-viewport-top, 0px) + var(--dialog-top)) var(--workspace-search-right) auto var(--workspace-search-left);
+  inset-block-end: calc(100dvh - var(--modal-viewport-top, 0px) - var(--dialog-height) + var(--dialog-bottom));
+  width: calc(100% - var(--workspace-search-left) - var(--workspace-search-right));
+  height: fit-content;
+  max-height: calc(var(--dialog-height) - var(--dialog-top) - var(--dialog-bottom));
+  margin: auto;
+}
+.workspace-centered-panel :is(form,fieldset,header,.form-group) { min-width: 0; }
+.workspace-centered-panel :is(input,textarea,select,button,summary) { box-sizing:border-box; max-width:100%; min-width:0; }
+.workspace-centered-panel :is(button,summary,input:not([type=checkbox],[type=radio]),select) { min-height:44px; }
+.workspace-centered-panel :is(.form-input,.form-textarea,.form-select) { background:#151419a6; border-radius:11px; }
+.workspace-centered-panel :focus-visible { outline:2px solid #f6f2ed; outline-offset:2px; }
+.workspace-editor-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.workspace-editor-heading > :first-child { min-width:0; margin:0; }
+.workspace-centered-panel .workspace-editor-close { flex:0 0 44px; width:44px; height:44px; padding:0; border-radius:50%; }
+.workspace-centered-panel .workspace-editor-primary { width:100%; min-height:44px; border-radius:999px; white-space:normal; }
+html:has(.workspace-centered-overlay,dialog.workspace-centered-panel[open]),
+body:has(.workspace-centered-overlay,dialog.workspace-centered-panel[open]),
+.profile-view:has(.workspace-centered-overlay,dialog.workspace-centered-panel[open]),
+.page-content:has(.workspace-centered-overlay) { overflow:hidden; overscroll-behavior:none; }

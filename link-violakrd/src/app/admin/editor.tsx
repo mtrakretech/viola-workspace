@@ -127,22 +127,12 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
   const visibleCount = profile.links.filter(link => link.enabled !== false && link.url.trim()).length;
   const hiddenCount = profile.links.length - visibleCount;
   const selected = navigation.find(item => item.id === section)!;
-  const initialLetter = profile.title.trim().charAt(0).toUpperCase() || "B";
 
   return (
     <main className="dashboard">
-      <aside className="dashboard-sidebar">
-        <Link className="dashboard-brand" href="/" aria-label="Viola Agency dashboard home" data-ui-aria-label="copy-6e9fc5fa4b4a">
-          <span className="dashboard-brand-mark" data-ui-copy="copy-5323bdc0e22e">V</span>
-          <span><strong data-ui-copy="copy-240d66965275">Viola Agency</strong><small data-ui-copy="copy-ef24c926a3ae">YOUR LINK SPACE</small></span>
-        </Link>
 
-        <div className="sidebar-profile">
-          <span className="sidebar-avatar">{initialLetter}</span>
-          <span className="sidebar-profile-copy"><strong>{profile.title || <span data-ui-copy="copy-076a5ac1f523">{"Your profile"}</span>}</strong><small data-ui-copy="copy-13960f51b77f">Personal workspace</small></span>
-          <span className="sidebar-menu" aria-hidden="true" data-ui-copy="copy-33354bcc0ab6">···</span>
-        </div>
 
+      <section className="dashboard-main">
         <nav className="dashboard-nav" aria-label="Dashboard sections" data-ui-aria-label="copy-4e2eb4951665">
           {navigation.map((item, index) => (
             <div key={item.id}>
@@ -155,16 +145,6 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
             </div>
           ))}
         </nav>
-
-        <div className="sidebar-bottom"><span className="help-mark" data-ui-copy="copy-06259e8ea6ee">?</span><span><strong data-ui-copy="copy-89f605769896">Need a hand?</strong><small data-ui-copy="copy-55ef2b9c3d03">Your profile, your rules.</small></span></div>
-
-        <div className="sidebar-user">
-          <span className="user-avatar" data-ui-copy="copy-ffb6f87c6485">A</span>
-          <span className="sidebar-profile-copy"><strong data-ui-copy="copy-cb49d140be80">Administrator</strong><small data-ui-copy="copy-5e56002fdfc6">Profile owner</small></span>
-        </div>
-      </aside>
-
-      <section className="dashboard-main">
         <header className="dashboard-topbar">
           <div className="breadcrumbs"><span data-ui-copy="copy-674705823b5a">Workspace</span><span data-ui-copy="copy-12e0772495a7">/</span><strong>{selected.label}</strong></div>
           <div className="topbar-actions">

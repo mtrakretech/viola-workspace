@@ -1,6 +1,7 @@
-import { ToolBackButton } from '../common/ToolHeader';
+import { GlassButton } from '../ui/glass-button';
+import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { useEffect, useRef, useState } from 'react';
-import { Activity, RefreshCw, X } from 'lucide-react';
+import { Activity, RefreshCw, ArrowLeft } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { formatWorkTimer } from './workTimer';
 import './activity-tracker.css';
@@ -14,6 +15,7 @@ const valueFor = (member: Member, period: Period) => period === 'day' ? member.d
 
 export function ActivityTracker({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useWorkspaceDialog(dialog, true);
   const [period, setPeriod] = useState<Period>('day');
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState('');
@@ -52,11 +54,11 @@ export function ActivityTracker({ onClose }: { onClose: () => void }) {
   const members = snapshot?.items ?? [];
   const max = Math.max(8 * 3600, ...members.map(member => valueFor(member, period)));
 
-  return <dialog ref={dialog} className="activity-tracker" aria-labelledby="activity-tracker-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <dialog ref={dialog} className="activity-tracker workspace-centered-panel glass-surface composer-glass" aria-labelledby="activity-tracker-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <header className="activity-tracker-head">
       <div className="activity-tracker-title-icon"><Activity size={19} aria-hidden="true" /></div>
       <div className="activity-tracker-heading"><h2 id="activity-tracker-title">Activity Tracker</h2><p>Active time in Viola Workspace · visible and recent activity</p></div>
-      <ToolBackButton onClick={onClose} />
+      <GlassButton size="icon" aria-label="Close Activity Tracker" onClick={onClose}><ArrowLeft size={20} /></GlassButton>
     </header>
     <div className="activity-tracker-toolbar">
       <div className="activity-tracker-tabs" role="tablist" aria-label="Activity period">

@@ -1,0 +1,20 @@
+/* Shared by the Workspace shell and the embedded calendar application. */
+:root {
+    --dashboard-content-max-width: 1680px;
+    --dashboard-inner-inline: 32px;
+    --dashboard-inner-top: 32px;
+    --dashboard-header-inset: calc(96px + env(safe-area-inset-top, 0px));
+    --dashboard-page-top: calc(var(--dashboard-header-inset) + var(--dashboard-inner-top));
+    --dashboard-embedded-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+    --workspace-outer-left: max(clamp(12px, 2.4vw, 32px), env(safe-area-inset-left, 0px));
+    --workspace-outer-right: max(clamp(12px, 2.4vw, 32px), env(safe-area-inset-right, 0px));
+    --dashboard-center-slack: max(0px, calc((100% - var(--workspace-outer-left) - var(--workspace-outer-right) - var(--dashboard-content-max-width)) / 2));
+    --dashboard-page-left: calc(var(--workspace-outer-left) + var(--dashboard-center-slack) + var(--dashboard-inner-inline));
+    --dashboard-page-right: calc(var(--workspace-outer-right) + var(--dashboard-center-slack) + var(--dashboard-inner-inline));
+}
+@media (max-width: 600px) {
+    :root {
+        --dashboard-inner-inline: 16px;
+        --dashboard-inner-top: 24px;
+    }
+}

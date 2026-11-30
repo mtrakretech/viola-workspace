@@ -1,6 +1,6 @@
 import { IMAGE_TOOL, generateImageFile } from '@/lib/image-generation';
 import { attachmentPath } from '@/lib/attachment-path';
-import { ARTIFACT_TOOLS, executeArtifactTool } from '@/lib/artifact-tools';
+import { ARTIFACT_TOOLS, executeArtifactTool, generateChatFile } from '@/lib/artifact-tools';
 import { compactChatHistory } from '@/lib/chat-context';
 import { getDefaultModel } from '@/lib/model-defaults';
 import { NextRequest } from 'next/server';
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { conversationId: rawConversationId, message, modelId, attachmentIds = [], clientId, workspaceContext, editMessageId, generateImage = false } = body;
+    const { conversationId: rawConversationId, message, modelId, attachmentIds = [], clientId, workspaceContext, editMessageId, generateImage = false, generateFile } = body;
 
     if (!message || typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_CHARS) {
       return new Response(JSON.stringify({ error: 'Message content cannot be empty' }), {
@@ -50,7 +50,9 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (typeof generateImage !== 'boolean') return Response.json({ error: 'Invalid image generation option.' }, { status: 400 });
+    if (typeof generateImage !== 'boolean' || (generateFile !== undefined && generateFile !== 'file' && generateFile !== 'pdf') || (generateImage && generateFile)) {
+      return Response.json({ error: 'Choose one valid generation option.' }, { status: 400 });
+    }
 
     if (!modelId) {
       return new Response(JSON.stringify({ error: 'modelId is required' }), {
@@ -227,24 +229,36 @@ Always be accurate, direct, and maintain user context. The following JSON is the
     const encoder = new TextEncoder();
     const abortController = new AbortController();
     req.signal.addEventListener('abort', () => abortController.abort(), { once: true });
-    if (generateImage) {
+    if (generateImage || generateFile) {
       const stream = new ReadableStream({
         async start(controller) {
-          const sendEvent = (data: any) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+          const sendEvent = (data: Record<string, unknown>) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
           sendEvent({ type: 'init', conversationId, userMessageId: userMessage.id });
           let storedPath: string | undefined;
           try {
-            const { file, saved } = await generateImageFile(user.id, message.trim(), abortController.signal);
-            storedPath = saved.relativePath;
-            const assistant = await prisma.message.create({ data: { conversationId, role: 'assistant', content: message.trim(), tokenCount: countTokens(message.trim()) } });
-            const attachment = await prisma.attachment.create({ data: { conversationId, userId: user.id, messageId: assistant.id, originalName: file.name, storagePath: saved.relativePath, mimeType: saved.mimeType, sizeBytes: file.size, width: saved.width, height: saved.height, extractedText: null }, select: { id: true, originalName: true, mimeType: true, sizeBytes: true, width: true, height: true } });
-            await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date(), modelId } });
-            sendEvent({ type: 'image', messageId: assistant.id, attachment });
-            sendEvent({ type: 'done', messageId: assistant.id, conversationId, tokens: { prompt: countTokens(message.trim()), completion: 0, total: countTokens(message.trim()), cost: 0 } });
+            let messageId: string;
+            if (generateFile) {
+              const file = await generateChatFile(conversationId, user.id, modelId, llmMessages, generateFile, abortController.signal);
+              const content = `[Download ${file.name}](${file.downloadUrl})`;
+              const assistant = await prisma.message.create({ data: { conversationId, role: 'assistant', content, tokenCount: countTokens(content) } });
+              messageId = assistant.id;
+              sendEvent({ type: 'content', delta: content });
+            } else {
+              const { file, saved } = await generateImageFile(user.id, message.trim(), abortController.signal);
+              storedPath = saved.relativePath;
+              const { assistant, attachment } = await prisma.$transaction(async tx => {
+                const assistant = await tx.message.create({ data: { conversationId, role: 'assistant', content: '', tokenCount: 0 } });
+                const attachment = await tx.attachment.create({ data: { conversationId, userId: user.id, messageId: assistant.id, originalName: file.name, storagePath: saved.relativePath, mimeType: saved.mimeType, sizeBytes: file.size, width: saved.width, height: saved.height, extractedText: null }, select: { id: true, originalName: true, mimeType: true, sizeBytes: true, width: true, height: true } });
+                return { assistant, attachment };
+              });
+              storedPath = undefined;
+              messageId = assistant.id;
+              sendEvent({ type: 'image', messageId, attachment });
+            }
+            sendEvent({ type: 'done', messageId, conversationId });
           } catch (error) {
             if (storedPath) await unlink(attachmentPath(storedPath)).catch(() => {});
-            sendEvent({ type: 'error', error: error instanceof Error ? error.message : 'Image generation failed.' });
-            sendEvent({ type: 'done', conversationId });
+            sendEvent({ type: 'error', error: error instanceof Error ? error.message : 'Generation failed.' });
           } finally { controller.close(); }
         },
       });
@@ -265,6 +279,7 @@ Always be accurate, direct, and maintain user context. The following JSON is the
         let accumulatedAssistantText = '';
         const recordedToolCalls: any[] = [];
         const generatedAttachmentIds: string[] = [];
+        const generatedFiles = new Map<string, string>();
 
         let currentTurnMessages = [...llmMessages];
         let maxIterations = 5; // Guard against infinite tool loops
@@ -272,22 +287,31 @@ Always be accurate, direct, and maintain user context. The following JSON is the
         while (maxIterations > 0) {
           maxIterations--;
 
-          const response = await createNineRouterChatCompletion({
-            model: modelId,
-            messages: currentTurnMessages,
-            tools: model.supportsTools ? [...(clientAccount ? [] : MEMORY_TOOL_DEFINITIONS), ...ARTIFACT_TOOLS, IMAGE_TOOL, ...(user.role === 'SUPER_ADMIN' ? [CLIENT_CREATE_TOOL] : [])] : undefined,
-            stream: true,
-          }, abortController.signal);
-
-          if (!response.ok) {
-            const errText = await response.text();
-            sendEvent({ type: 'error', error: `Upstream error (${response.status}): ${errText}` });
-            controller.close();
-            return;
+          let response: Response | undefined;
+          try {
+            response = await createNineRouterChatCompletion({
+              model: modelId,
+              messages: currentTurnMessages,
+              tools: model.supportsTools ? [...(clientAccount ? [] : MEMORY_TOOL_DEFINITIONS), ...ARTIFACT_TOOLS, IMAGE_TOOL, ...(user.role === 'SUPER_ADMIN' ? [CLIENT_CREATE_TOOL] : [])] : undefined,
+              stream: true,
+            }, abortController.signal);
+          } catch (error) {
+            if (abortController.signal.aborted) { controller.close(); return; }
+            console.error('Viola AI completion connection failed:', error);
           }
 
-          if (!response.body) {
-            sendEvent({ type: 'error', error: 'No response stream received from upstream provider' });
+          if (!response?.ok || !response.body) {
+            // A provider can fail on the follow-up turn after the files have been saved.
+            if (generatedFiles.size || generatedAttachmentIds.length) {
+              const links = [...generatedFiles].map(([name, url]) => `[Download ${name}](${url})`).join('\n');
+              if (links) {
+                const delta = `\n\n${links}`;
+                accumulatedAssistantText += delta;
+                sendEvent({ type: 'content', delta });
+              }
+              break;
+            }
+            sendEvent({ type: 'error', error: response ? `The AI provider could not complete this request (HTTP ${response.status}).` : 'Could not connect to the AI provider. Try again.' });
             controller.close();
             return;
           }
@@ -354,25 +378,18 @@ Always be accurate, direct, and maintain user context. The following JSON is the
           }
 
           // Execute tool calls
-          const executedToolCalls: ToolCall[] = [];
-          const assistantTurnMessage: ChatMessage = {
+          const toolCalls = Array.from(pendingToolCalls.values());
+          currentTurnMessages.push({
             role: 'assistant',
             content: turnContent || null,
-            tool_calls: [],
-          };
-
-          for (const [index, toolCallData] of Array.from(pendingToolCalls.entries())) {
-            const toolCall: ToolCall = {
-              id: toolCallData.id,
+            tool_calls: toolCalls.map(call => ({
+              id: call.id,
               type: 'function',
-              function: {
-                name: toolCallData.name,
-                arguments: toolCallData.arguments,
-              },
-            };
-            assistantTurnMessage.tool_calls!.push(toolCall);
-            executedToolCalls.push(toolCall);
+              function: { name: call.name, arguments: call.arguments },
+            } satisfies ToolCall)),
+          });
 
+          for (const toolCallData of toolCalls) {
             let argsObj: any = {};
             try {
               argsObj = JSON.parse(toolCallData.arguments);
@@ -415,6 +432,9 @@ Always be accurate, direct, and maintain user context. The following JSON is the
               }
             } else if (ARTIFACT_TOOLS.some(tool => tool.function.name === toolCallData.name)) {
               toolResult = await executeArtifactTool(conversationId, user.id, toolCallData.name, argsObj);
+              if (toolCallData.name === 'artifact_save' && toolResult.saved) {
+                generatedFiles.set(toolResult.name, toolResult.downloadUrl);
+              }
             } else if (clientAccount || !MEMORY_TOOL_DEFINITIONS.some(tool => tool.function.name === toolCallData.name)) {
               toolResult = { success: false, error: 'This tool is not available.' };
             } else {
@@ -432,8 +452,6 @@ Always be accurate, direct, and maintain user context. The following JSON is the
               result: toolResult,
             });
 
-            // Append assistant message and tool response message for next loop turn
-            if (index === 0) currentTurnMessages.push(assistantTurnMessage);
             currentTurnMessages.push({
               role: 'tool',
               name: toolCallData.name,

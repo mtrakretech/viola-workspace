@@ -23,7 +23,7 @@ export function PackagesPage({ back }: { back: () => void }) {
       <div className="packages-columns">
         {packages.map((plan, index) => <article key={plan.name} className="packages-plan">
           <h2 className={index === 1 ? 'packages-featured' : ''}>{plan.name}</h2>
-          <div className="packages-deliverables">
+          <div className="packages-deliverables glass-surface">
             <p>Deliverables:</p>
             <ul>{plan.items.map(item => <li key={item}>{item.startsWith('Unlimited') ? <><strong>Unlimited</strong>{item.slice('Unlimited'.length)}</> : item}</li>)}</ul>
           </div>

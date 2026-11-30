@@ -1,9 +1,10 @@
+import { useWorkspaceDialog } from "../../../../../../src/lib/useWorkspaceDialog";
 import MetaAdsPageAssignments from '@/Components/MetaAdsPageAssignments';
 import WorkspaceMailSettings from '@/Components/WorkspaceMailSettings';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { Client, PageProps, Role, User } from '@/types';
-import { useEffect, useMemo, useState, FormEvent } from 'react';
+import { useRef, useEffect, useMemo, useState, FormEvent } from 'react';
 import ConfirmModal from '@/Components/ConfirmModal';
 import Icon from '@/Components/Icon';
 import AvatarSelect from '@/Components/AvatarSelect';
@@ -40,6 +41,8 @@ export default function UsersIndex() {
     const groupedMembers = members.filter(user => memberGroup === 'clients' ? clientMembers.includes(user) : !clientMembers.includes(user));
     const visibleUsers = groupedMembers.filter(user => (category === 'all' || (category === 'active' ? user.is_active : !user.is_active)) && (user.name + ' ' + user.email).toLowerCase().includes(query.toLowerCase()));
     const [showModal, setShowModal] = useState(false);
+    const editorPanel = useRef<HTMLDivElement>(null);
+    useWorkspaceDialog(editorPanel, showModal, () => setShowModal(false));
     const [editUser, setEditUser] = useState<User | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
     const clientRoleId = roles.find(role => role.slug === 'client')?.id ?? null;
@@ -310,9 +313,9 @@ export default function UsersIndex() {
 
             {/* Create/Edit Modal */}
             {showModal && (
-                <div className="modal-backdrop user-editor-backdrop" onClick={() => setShowModal(false)}>
-                    <div className="modal workspace-user-modal" role="dialog" aria-modal="true" aria-label={editUser ? "Edit account" : "New account"} onClick={e => e.stopPropagation()}>
-                        <header className="user-editor-header"><div><h3 className="modal-title">{editUser ? "Edit account" : "New account"}</h3></div><div className="user-editor-actions">{editUser && !editUser.roles?.some(role => role.slug === 'super-admin') && <button type="button" className="btn users-delete-button" onClick={() => { setShowModal(false); handleDelete(editUser.id); }} aria-label="Delete account" title="Delete account"><Icon name="trash" /></button>}<button type="submit" form="user-editor-form" className="btn btn-primary user-editor-save" disabled={form.processing}>{form.processing ? "Saving..." : editUser ? "Update" : "Create"}</button><button type="button" className="user-editor-close" aria-label="Close account editor" onClick={() => setShowModal(false)}><Icon name="close" /></button></div></header>
+                <div className="modal-backdrop user-editor-backdrop workspace-centered-overlay" onClick={() => setShowModal(false)}>
+                    <div ref={editorPanel} className="modal workspace-user-modal workspace-centered-panel glass-surface composer-glass" role="dialog" aria-modal="true" aria-label={editUser ? "Edit account" : "New account"} onClick={e => e.stopPropagation()}>
+                        <header className="user-editor-header"><div><h3 className="modal-title">{editUser ? "Edit account" : "New account"}</h3></div><div className="user-editor-actions">{editUser && !editUser.roles?.some(role => role.slug === 'super-admin') && <button type="button" className="btn users-delete-button" onClick={() => { setShowModal(false); handleDelete(editUser.id); }} aria-label="Delete account" title="Delete account"><Icon name="trash" /></button>}<button type="submit" form="user-editor-form" className="btn user-editor-save workspace-editor-primary glass-surface glass-button" disabled={form.processing}>{form.processing ? "Saving..." : editUser ? "Update" : "Create"}</button><button type="button" className="user-editor-close workspace-editor-close glass-surface glass-button" aria-label="Close account editor" onClick={() => setShowModal(false)}><Icon name="close" /></button></div></header>
                         <form id="user-editor-form" onSubmit={handleSubmit}>
                             {isPendingApproval && <p className="batch-task-help" role="note">For staff, choose a staff role, verify the employee link and enable account access.</p>}
 

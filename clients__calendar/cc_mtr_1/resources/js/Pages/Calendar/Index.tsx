@@ -12,7 +12,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { TaskActionType } from '@/lib/taskMode';
 import { Client, PageProps, Task, WorkType } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { type CSSProperties, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import CalendarLogoTile from './CalendarLogoTile';
@@ -125,6 +125,19 @@ export default function CalendarIndex() {
     const [pendingAction, setPendingAction] = useState<{ task: Task; phase: TaskActionType } | null>(null);
     const [notifyRoles, setNotifyRoles] = useState(false);
     const [actionNotes, setActionNotes] = useState('');
+
+    const taskDialog = useRef<HTMLDivElement>(null);
+    const [submittingAction, setSubmittingAction] = useState(false);
+
+    useEffect(() => {
+        const dialog = taskDialog.current;
+        if (!pendingAction || !dialog) return;
+        const trigger = document.activeElement;
+        dialog.querySelector('button')?.focus({ preventScroll: true });
+        return () => {
+            if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+        };
+    }, [pendingAction]);
 
     const calendarThemeStyle = useMemo(() => ({
         '--calendar-header-bg-color': settings.calendar_header_bg_color,
@@ -274,13 +287,13 @@ export default function CalendarIndex() {
     const submitPhaseAction = (event: FormEvent) => {
         event.preventDefault();
 
-        if (!pendingAction) {
+        if (!pendingAction || submittingAction) {
             return;
         }
 
         const { task, phase } = pendingAction;
         const payload = { notes: actionNotes, notify_roles: phase === 'post' && notifyRoles };
-        const options = { preserveScroll: true, onSuccess: () => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null)) };
+        const options = { preserveScroll: true, onStart: () => setSubmittingAction(true), onFinish: () => setSubmittingAction(false), onSuccess: () => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null)) };
 
         if (phase === 'prepare') {
             router.post(`/clients-calendar/tasks/${task.id}/prepare`, payload, options);
@@ -474,22 +487,31 @@ export default function CalendarIndex() {
             )}
 
             {canManageTaskPhases && pendingAction && (
-                <div className="modal-backdrop" onClick={() => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null))}>
-                    <div className="modal task-completion-modal" role="dialog" aria-modal="true" aria-labelledby="task-completion-title" onClick={event => event.stopPropagation()}>
-                        <div className="task-completion-heading"><div className="task-completion-icon" data-ui-copy="copy-a47f38d4d0ff">✓</div><div><p data-ui-copy="copy-be7e6d333b5e">TASK UPDATE</p><h3 className="modal-title" id="task-completion-title"><span data-ui-copy="copy-d03a8b78bd75">Mark </span>{pendingAction.phase === 'prepare' ? <span data-ui-copy="copy-10f2f4f615f7">{"Prepare"}</span> : pendingAction.phase === 'production' ? <span data-ui-copy="copy-0a3a97e5adca">{"Production"}</span> : pendingAction.phase === 'cgi' ? <span data-ui-copy="copy-9b857b0363af">{"CGI"}</span> : <span data-ui-copy="copy-95a7907bf9e7">{"Post"}</span>}<span data-ui-copy="copy-4a99df1b2332">Done</span></h3><span>{pendingAction.task.client?.name || <span data-ui-copy="copy-80463c91042e">{"Task"}</span>}</span></div><button type="button" aria-label="Close" onClick={() => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null))} data-ui-copy="copy-754eb8522eed" data-ui-aria-label="copy-efb8913ed898">×</button></div>
+                <div className="modal-backdrop task-completion-backdrop" onClick={() => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null))}>
+                    <div ref={taskDialog} className="modal task-completion-modal glass-surface" onKeyDown={event => {
+                        if (event.key !== 'Tab') return;
+                        const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, input');
+                        const first = controls[0];
+                        const last = controls[controls.length - 1];
+                        if (event.shiftKey ? event.target === first : event.target === last) {
+                            event.preventDefault();
+                            (event.shiftKey ? last : first)?.focus();
+                        }
+                    }} role="dialog" aria-modal="true" aria-labelledby="task-completion-title" onClick={event => event.stopPropagation()}>
+                        <div className="task-completion-heading"><div className="task-completion-icon" data-ui-copy="copy-a47f38d4d0ff">✓</div><div><h3 className="modal-title" id="task-completion-title"><span data-ui-copy="copy-d03a8b78bd75">Mark </span>{pendingAction.phase === 'prepare' ? <span data-ui-copy="copy-10f2f4f615f7">{"Prepare"}</span> : pendingAction.phase === 'production' ? <span data-ui-copy="copy-0a3a97e5adca">{"Production"}</span> : pendingAction.phase === 'cgi' ? <span data-ui-copy="copy-9b857b0363af">{"CGI"}</span> : <span data-ui-copy="copy-95a7907bf9e7">{"Post"}</span>}<span data-ui-copy="copy-4a99df1b2332"> Done</span></h3><span>{pendingAction.task.client?.name || <span data-ui-copy="copy-80463c91042e">{"Task"}</span>}</span></div><button type="button" aria-label="Close" onClick={() => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null))} data-ui-copy="copy-754eb8522eed" data-ui-aria-label="copy-efb8913ed898">×</button></div>
 
                         <form onSubmit={submitPhaseAction}>
                             {!auth.postOnly && <div className="form-group">
                                 <label className="form-label" htmlFor="completion-notes"><span data-ui-copy="copy-2947662ac167">Notes </span><span data-ui-copy="copy-81d5f06db326">optional</span></label>
-                                <textarea id="completion-notes" className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} placeholder="Add a note…" data-ui-placeholder="copy-484bd4bd7430" />
+                                <textarea id="completion-notes" className="form-textarea" value={actionNotes} onChange={event => setActionNotes(event.target.value)} rows={4} maxLength={2000} placeholder="Add a note…" data-ui-placeholder="copy-484bd4bd7430" />
                             </div>}
 
-                            {pendingAction.phase === 'post' && <label className="task-completion-notify"><input type="checkbox" checked={notifyRoles} onChange={event => setNotifyRoles(event.target.checked)} /><span className="task-notify-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></span><span><strong>Notify the team</strong><small>Managers and content writers</small></span></label>}
+                            {pendingAction.phase === 'post' && <label className="task-completion-notify"><input type="checkbox" checked={notifyRoles} onChange={event => setNotifyRoles(event.target.checked)} /><span className="task-notify-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></span><span><strong>Notify content writers</strong><small>Content writers only</small></span></label>}
 
                             <div className="modal-actions">
                                 <button type="button" className="btn btn-secondary" onClick={() => closeOverlay('.modal-backdrop:has(.task-completion-modal)', () => setPendingAction(null))} data-ui-copy="copy-4889a0ce5fb3">Cancel</button>
-                                <button type="submit" className="btn btn-primary" data-ui-copy="copy-63afaa6afb16">
-                                    Confirm
+                                <button type="submit" disabled={submittingAction} className="glass-button glass-surface" data-ui-copy="copy-63afaa6afb16">
+                                    <span className="glass-button-text">Confirm</span>
                                 </button>
                             </div>
                         </form>

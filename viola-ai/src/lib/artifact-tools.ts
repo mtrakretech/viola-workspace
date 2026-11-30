@@ -1,8 +1,8 @@
 import { prisma } from '@/lib/prisma';
-import type { ToolDefinition } from '@/lib/providers/ninerouter';
+import { createNineRouterChatCompletion, type ChatMessage, type ToolDefinition } from '@/lib/providers/ninerouter';
 
 export function validArtifact(name: unknown, content: unknown): boolean {
-  return typeof name === 'string' && /^[a-z0-9][a-z0-9_.-]{0,110}\.(html|css|js|jsx|ts|tsx|py|sql|json|md|txt|csv|tsv|xml|yaml|yml|pdf)$/i.test(name)
+  return typeof name === 'string' && /^[a-z0-9][a-z0-9_.-]{0,110}\.(html|css|js|jsx|ts|tsx|py|sql|json|md|txt|csv|tsv|xml|yaml|yml|svg|ini|toml|rtf|srt|vtt|sh|php|rb|go|java|rs|c|cpp|h|pdf)$/i.test(name)
     && typeof content === 'string' && Buffer.byteLength(content) <= 256 * 1024;
 }
 
@@ -27,4 +27,35 @@ export async function executeArtifactTool(conversationId: string, userId: string
     await prisma.chatArtifact.upsert({where:{conversationId_name:key},create:{...key,content:args.content},update:{content:args.content}});
     return {saved:true,name:key.name,downloadUrl:'/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(key.name)};
   } catch { return {error:'Artifact storage unavailable'}; }
+}
+
+export async function generateChatFile(
+  conversationId: string, userId: string, model: string, messages: ChatMessage[],
+  format: 'file' | 'pdf', signal: AbortSignal,
+) {
+  const instruction = format === 'pdf'
+    ? 'Create a PDF. Use a filename ending in .pdf and plain document text as content.'
+    : 'Create a downloadable file in the requested format. Supported formats are PDF, CSV, TSV, Markdown, plain text, JSON, YAML, XML, HTML, CSS, JavaScript, TypeScript, Python and SQL. Use CSV for a spreadsheet request when no supported format is specified. Use plain document text as content for PDFs.';
+  const response = await createNineRouterChatCompletion({
+    model, stream: false, max_tokens: 12000,
+    messages: [
+      { role: 'system', content: `${messages[0].content}\nFor this turn the server handles saving the file. Do not call tools. ${instruction} Respond with exactly one JSON object with string fields "name" and "content". Include the complete file contents. Use a simple ASCII filename. Never place a link or an explanation outside the JSON.` },
+      ...messages.slice(1),
+    ],
+  }, AbortSignal.any([signal, AbortSignal.timeout(120000)]));
+  if (!response.ok) throw new Error('The selected model could not write the file. Retry or choose another model.');
+  const completion = await response.json();
+  const text = completion.choices?.[0]?.message?.content;
+  let file: unknown;
+  try {
+    if (typeof text === 'string') file = JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ''));
+  } catch { /* A partial or invalid response cannot be saved. */ }
+  if (!file || typeof file !== 'object' || !('name' in file) || !('content' in file)
+    || typeof file.name !== 'string' || typeof file.content !== 'string' || !file.content.trim()
+    || !validArtifact(file.name, file.content) || (format === 'pdf' && !/\.pdf$/i.test(file.name))) {
+    throw new Error('The model did not return a complete file in a supported format. Try a shorter request.');
+  }
+  const saved = await executeArtifactTool(conversationId, userId, 'artifact_save', file);
+  if (!saved.downloadUrl) throw new Error(saved.error || 'The file could not be saved.');
+  return { name: saved.name, downloadUrl: saved.downloadUrl };
 }

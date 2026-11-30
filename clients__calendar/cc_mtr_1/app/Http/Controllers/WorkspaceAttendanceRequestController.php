@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -15,47 +17,119 @@ class WorkspaceAttendanceRequestController extends Controller
         $user = $request->user();
         abort_unless($user->is_active && !$user->isClient(), 403);
         $reviewer = $user->isSuperAdmin() || $user->hasRole('manager');
-        abort_unless($reviewer || $user->hasPermission('workspace-attendance'), 403);
+        abort_unless($reviewer || $user->hasRole('viola-staff') || $user->hasPermission('workspace-attendance'), 403);
         return $reviewer;
+    }
+
+    public function chat(Request $request)
+    {
+        $this->reviewer($request);
+        $before = $request->validate(['before' => ['sometimes', 'integer', 'min:1']])['before'] ?? null;
+        $messages = DB::table('workspace_attendance_chat as m')->join('users as u', 'u.id', '=', 'm.user_id')
+            ->when(app()->environment('local'), fn ($query) => $query->whereNot(fn ($row) => $row->where('m.id', 1)->where('m.user_id', 1)->where('m.created_at', '2026-11-30 16:23:43')->where('m.body', 'hi')))
+            ->when($before !== null, fn ($query) => $query->where('m.id', '<', $before))
+            ->orderByDesc('m.id')->limit(51)->get(['m.id', 'm.user_id', 'm.body', 'm.created_at', 'u.name', 'u.avatar']);
+        $members = $before === null ? User::query()->where('is_active', true)
+            ->whereDoesntHave('roles', fn ($query) => $query->where('slug', 'client'))
+            ->where(fn ($query) => $query
+                ->whereHas('roles', fn ($roles) => $roles->whereIn('slug', ['super-admin', 'manager', 'viola-staff']))
+                ->orWhereHas('permissions', fn ($permissions) => $permissions->where('slug', 'workspace-attendance'))
+                ->orWhereHas('roles.permissions', fn ($permissions) => $permissions->where('slug', 'workspace-attendance')))
+            ->orderBy('name')->get(['id', 'name', 'avatar'])
+            ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->name, 'avatar' => $user->avatar_url]) : null;
+
+        return response()->json([
+            'members' => $members,
+            'messages' => $messages->take(50)->reverse()->values()->map(function ($message) {
+                $message->avatar = $message->avatar ? Storage::disk('public')->url($message->avatar) : null;
+                return $message;
+            }),
+            'has_older' => $messages->count() > 50,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function postChat(Request $request)
+    {
+        $this->reviewer($request);
+        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+        $id = DB::table('workspace_attendance_chat')->insertGetId([
+            'user_id' => $request->user()->id, 'body' => $data['body'], 'created_at' => now(),
+        ]);
+        return response()->json(['id' => $id], 201);
     }
 
     public function index(Request $request)
     {
         $reviewer = $this->reviewer($request);
-        $query = DB::table('workspace_attendance_requests as r')->join('users as u', 'u.id', '=', 'r.user_id');
+        $query = DB::table('workspace_attendance_requests as r')->join('users as u', 'u.id', '=', 'r.user_id')
+            ->leftJoin('users as reviewer', 'reviewer.id', '=', 'r.reviewer_id');
+        // Local screenshot fixtures only; preserve real requests and stored records.
+        if (app()->environment('local')) {
+            $query->where('u.email', '!=', 'attendance-demo-viola-staff@example.invalid')
+                ->where('r.id', '!=', '3d52ede9-5cb7-4dc3-8ca2-67addf3ef0b9');
+        }
         if (!$reviewer) $query->where('r.user_id', $request->user()->id);
+        $disk = Storage::disk('local');
+        $items = $query->orderByRaw("CASE WHEN r.status IN ('pending', 'recording') THEN 0 ELSE 1 END")
+            ->orderByDesc('r.created_at')->paginate(30, ['r.id', 'r.user_id', 'u.name', 'r.kind', 'r.status', 'r.start_date', 'r.end_date', 'r.punch_at', 'r.created_at', 'r.updated_at as reviewed_at', 'reviewer.name as reviewer_name', 'reviewer.avatar as reviewer_avatar'])
+            ->through(function ($item) use ($disk) {
+                $path = $this->proofPath($item->id);
+                $item->has_photo = $disk->exists($path) && in_array($disk->mimeType($path), ['image/jpeg', 'image/png', 'image/webp'], true);
+                $item->approval = $item->status === 'approved' && $item->reviewer_name ? [
+                    'name' => $item->reviewer_name,
+                    'avatar' => $item->reviewer_avatar ? Storage::disk('public')->url($item->reviewer_avatar) : null,
+                    'at' => \Illuminate\Support\Carbon::parse($item->reviewed_at, 'Asia/Baghdad')->toIso8601String(),
+                ] : null;
+                unset($item->reviewer_name, $item->reviewer_avatar, $item->reviewed_at);
+                return $item;
+            });
         return response()->json([
             'reviewer' => $reviewer,
-            'items' => $query->orderByRaw("CASE WHEN r.status IN ('pending', 'recording') THEN 0 ELSE 1 END")
-                ->orderByDesc('r.created_at')->paginate(30, ['r.id', 'r.user_id', 'u.name', 'r.kind', 'r.status', 'r.start_date', 'r.end_date', 'r.punch_at']),
+            'items' => $items,
         ])->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request)
     {
         $this->reviewer($request);
+        $submittedAt = now('Asia/Baghdad');
+        if (!$request->has('start_date')) {
+            $request->merge(['start_date' => $submittedAt->toDateString()]);
+        }
         $data = $request->validate([
             'kind' => ['required', Rule::in(['hours', 'time_off', 'check_in', 'check_out'])],
             'start_date' => ['required', 'date_format:Y-m-d'],
             'end_date' => ['exclude_unless:kind,time_off', 'required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-            'time' => ['exclude_unless:kind,check_in,check_out', 'required', 'date_format:H:i'],
+            'time' => ['exclude_unless:kind,check_in,check_out', 'sometimes', 'required', 'date_format:H:i'],
+            'proof' => ['prohibited_if:kind,time_off', 'required_unless:kind,time_off', 'file', 'mimes:jpg,jpeg', 'max:10240'],
             'body' => ['required', 'string', 'max:2000'],
         ]);
         $user = $request->user();
-        $punch = isset($data['time']) ? $data['start_date'].'T'.$data['time'].':00' : null;
-        if ($punch && (!$user->attendance_employee_id || $punch > now('Asia/Baghdad')->format('Y-m-d\TH:i:s'))) {
+        $punch = in_array($data['kind'], ['check_in', 'check_out'], true)
+            ? $data['start_date'].'T'.(isset($data['time']) ? $data['time'].':00' : $submittedAt->format('H:i:s'))
+            : null;
+        if ($punch && (!$user->attendance_employee_id || $punch > $submittedAt->format('Y-m-d\TH:i:s'))) {
             abort(422, 'A linked attendance account and a time in the past are required.');
         }
         $id = (string) Str::uuid();
-        DB::transaction(function () use ($id, $user, $data, $punch) {
-            DB::table('workspace_attendance_requests')->insert([
-                'id' => $id, 'user_id' => $user->id, 'kind' => $data['kind'],
-                'start_date' => $data['start_date'], 'end_date' => $data['end_date'] ?? null,
-                'punch_at' => $punch, 'employee_id' => $punch ? $user->attendance_employee_id : null,
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
-            $this->addMessage($id, $user->id, $data['body']);
-        });
+        $proofPath = $this->proofPath($id);
+        if (isset($data['proof'])) {
+            abort_unless(Storage::disk('local')->putFileAs('attendance-proofs', $data['proof'], $id), 500, 'Proof could not be saved.');
+        }
+        try {
+            DB::transaction(function () use ($id, $user, $data, $punch) {
+                DB::table('workspace_attendance_requests')->insert([
+                    'id' => $id, 'user_id' => $user->id, 'kind' => $data['kind'],
+                    'start_date' => $data['start_date'], 'end_date' => $data['end_date'] ?? null,
+                    'punch_at' => $punch, 'employee_id' => $punch ? $user->attendance_employee_id : null,
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $this->addMessage($id, $user->id, $data['body']);
+            });
+        } catch (\Throwable $error) {
+            if (isset($data['proof'])) Storage::disk('local')->delete($proofPath);
+            throw $error;
+        }
         return response()->json(['id' => $id], 201);
     }
 
@@ -66,10 +140,37 @@ class WorkspaceAttendanceRequestController extends Controller
         return $item;
     }
 
+    private function proofPath(string $id): string
+    {
+        return 'attendance-proofs/' . $id;
+    }
+
+    public function proof(Request $request, string $id)
+    {
+        $this->find($request, $id, $this->reviewer($request));
+        $disk = Storage::disk('local');
+        $path = $this->proofPath($id);
+        abort_unless($disk->exists($path), 404);
+        $extension = match ($disk->mimeType($path)) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'application/pdf' => 'pdf',
+            default => 'bin',
+        };
+        $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+        if ($request->boolean('preview')) {
+            abort_unless(in_array($extension, ['jpg', 'png', 'webp'], true), 404);
+            return $disk->response($path, 'attendance-proof.' . $extension, $headers);
+        }
+        return $disk->download($path, 'attendance-proof.' . $extension, $headers);
+    }
+
     public function messages(Request $request, string $id)
     {
         $item = $this->find($request, $id, $this->reviewer($request));
         return response()->json([
+            'has_proof' => Storage::disk('local')->exists($this->proofPath($id)),
             'status' => $item->status,
             'messages' => DB::table('workspace_attendance_messages as m')->join('users as u', 'u.id', '=', 'm.user_id')
                 ->where('m.request_id', $id)->orderBy('m.id')->get(['m.id', 'm.body', 'u.name']),

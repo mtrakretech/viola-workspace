@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FileCard } from './FileCard';
 
 export function ChatFiles({ conversationId, busy }: { conversationId: string; busy: boolean }) {
   const [files, setFiles] = useState<{ name: string }[]>([]);
@@ -14,7 +15,6 @@ export function ChatFiles({ conversationId, busy }: { conversationId: string; bu
   }, [conversationId, busy]);
   if (!files.length) return null;
   return <div className="flex flex-wrap gap-2" aria-label="Chat files">
-    {files.map(file => <a key={file.name} download href={'/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(file.name)}
-      className="rounded-xl border border-white/15 px-3 py-2 text-sm text-amber-100">Download {file.name}</a>)}
+    {files.map(file => <FileCard key={file.name} name={file.name} url={'/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(file.name)} />)}
   </div>;
 }

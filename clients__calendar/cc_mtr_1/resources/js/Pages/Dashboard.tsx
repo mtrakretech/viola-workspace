@@ -272,13 +272,14 @@ function TaskRow({
     canShowPrivateTaskDetails: boolean;
 }) {
     const [expanded, setExpanded] = useState(false);
+    const canExpandNotes = canShowPrivateTaskDetails && Boolean(task.notes?.trim());
     const mode = getTaskMode(task);
 
     return (
         <div
             className={`task-card ${isTaskEffectivelyCompleted(task) ? 'completed' : ''}`}
             style={{ cursor: canShowPrivateTaskDetails ? 'pointer' : 'default', flexDirection: 'column', alignItems: 'stretch' }}
-            onClick={() => canShowPrivateTaskDetails && setExpanded(value => !value)}
+            onClick={canExpandNotes ? () => setExpanded(value => !value) : undefined}
         >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
                 <ClientPrimaryLogo client={task.client} size="sm" />
@@ -309,7 +310,7 @@ function TaskRow({
 
             </div>
 
-            {canShowPrivateTaskDetails && expanded && (
+            {canExpandNotes && expanded && (
                 <div className="dashboard-task-notes" style={{
                     marginTop: compact ? '10px' : '12px',
                     padding: '12px',
@@ -317,11 +318,10 @@ function TaskRow({
                     borderRadius: '8px',
                     fontSize: '13px',
                     border: '1px solid var(--color-border-light)',
-                    color: task.notes ? 'var(--color-text-secondary)' : 'var(--color-text-muted)',
-                    fontStyle: task.notes ? 'normal' : 'italic',
+                    color: 'var(--color-text-secondary)',
                     whiteSpace: 'pre-wrap',
                 }}>
-                    {task.notes || <span data-ui-copy="copy-fc7dfa96cdbe">{"No notes provided for this task."}</span>}
+                    {task.notes}
                 </div>
             )}
         </div>

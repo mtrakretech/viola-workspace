@@ -77,7 +77,7 @@ export function NotificationCenterModal({
     <div ref={root} data-appearance-shell="notifications" className="notification-overlay fixed inset-0 z-[1200] flex items-center justify-center">
       <button type="button" aria-label="Dismiss agency notices" tabIndex={-1} onClick={close} className="workspace-overlay-backdrop absolute inset-0" />
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} data-motion-panel
-        className="notification-center-panel relative z-10 flex min-h-0 w-full flex-col overflow-hidden"
+        className="notification-center-panel glass-surface composer-glass relative z-10 flex min-h-0 w-full flex-col overflow-hidden"
         onKeyDown={event => {
           if (event.key === 'Escape') {
             event.stopPropagation();

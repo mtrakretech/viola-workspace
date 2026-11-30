@@ -24,6 +24,7 @@ export async function GET(req: Request) {
     // Fetch the provider catalogue on each request so the picker reflects live availability.
     const liveModels = await listNineRouterModels();
     const liveIds = liveModels.map((model) => model.id.trim());
+    const defaultModel = await getDefaultModel(user);
     if (user.role === 'SUPER_ADMIN') {
       // Keep administrator names and access settings intact while registering new models.
       await Promise.all(liveModels.map((model) => {
@@ -31,8 +32,10 @@ export async function GET(req: Request) {
         const name = (id.split('/').pop() || id).replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
         return prisma.model.upsert({ where: { id }, update: {}, create: { id, name, contextSize: model.context_length || 128000, isActive: true, supportsTools: true } });
       }));
-      const allModels = await prisma.model.findMany({ where: { id: { in: liveIds } }, orderBy: { id: 'asc' } });
-      return NextResponse.json({ models: allModels.map((m) => ({ modelId: m.id, displayName: m.name || m.id, contextSize: m.contextSize, supportsTools: m.supportsTools })) });
+      const allModels = await prisma.model.findMany({ where: { id: { in: liveIds }, isActive: true }, orderBy: { id: 'asc' } });
+      const recommended = allModels.find(model => model.id === defaultModel?.id);
+      const orderedModels = recommended ? [recommended, ...allModels.filter(model => model.id !== recommended.id)] : allModels;
+      return NextResponse.json({ models: orderedModels.map((m) => ({ modelId: m.id, displayName: m.name || m.id, contextSize: m.contextSize, supportsTools: m.supportsTools })) });
     }
 
     // Return staff user's granted models when the designated model is unavailable.
@@ -57,7 +60,6 @@ export async function GET(req: Request) {
       supportsTools: g.model.supportsTools,
     }));
 
-    const defaultModel = await getDefaultModel(user);
     if (defaultModel && liveIds.includes(defaultModel.id) && !userModels.some(model => model.modelId === defaultModel.id)) {
       userModels.unshift({ modelId: defaultModel.id, displayName: defaultModel.name || defaultModel.id, contextSize: defaultModel.contextSize, supportsTools: defaultModel.supportsTools });
     }

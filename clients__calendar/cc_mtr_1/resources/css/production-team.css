@@ -448,7 +448,7 @@
 
 .production-entry-person { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #b6b6b6; min-width: 0; overflow-wrap: anywhere; }
 .production-entry-person img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-.production-needs-editing-item .production-entry-person { grid-column: 2; }
+.production-needs-editing-avatar { grid-column:3; grid-row:1; justify-self:end; align-self:start; width:26px; height:26px; object-fit:cover; border-radius:50%; }
 
 .production-row-activity,.report-employee-people { display: flex; flex-wrap: wrap; gap: 8px 14px; min-width: 0; margin-block: 10px; }
 .production-row-activity .production-entry-person { gap:8px; padding:6px 10px 6px 6px; border:1px solid #ffffff14; border-radius:24px; background:#ffffff08; }
@@ -487,13 +487,13 @@
   .production-needs-editing-heading h2 { font-size: 14px; line-height: 1.5; }
   .app-layout .production-needs-editing-heading strong { width: 28px; height: 28px; box-shadow: none; font-size: 12px; }
   .app-layout .production-needs-editing-list { gap: 10px; align-items: stretch; }
-  .app-layout .production-needs-editing-item { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 15px; background: #181818; border: 1px solid #ffffff10; border-radius: 18px; min-width: 0; text-decoration: none; }
+  .app-layout .production-needs-editing-item { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; background: #181818; border: 1px solid #ffffff10; border-radius: 18px; min-width: 0; text-decoration: none; }
   .app-layout .production-needs-editing-item::after { display: none; }
-  .app-layout .production-needs-editing-item .production-needs-editing-logo { width: 60px; height: 54px; padding: 0; border: 0; object-fit: contain; }
+  .app-layout .production-needs-editing-item .production-needs-editing-logo { width: min(52px, calc(100% - 38px)); height: 40px; padding: 0; border: 0; object-fit: contain; }
   .app-layout .production-needs-editing-client { font-size: 14px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
   .app-layout .production-needs-editing-date { font-size: 11px; font-weight: 500; color: #a6a6a6; }
   .app-layout .production-needs-editing-note { font-size: 11px; line-height: 1.5; margin: 0; color: #a6a6a6; }
-  .app-layout .production-needs-editing-item .production-entry-person { display: flex; flex-wrap: wrap; justify-content: flex-start; font-size: 10px; margin-top: auto; padding-top: 4px; }
+  .app-layout .production-needs-editing-avatar { position:absolute; inset-block-start:12px; inset-inline-end:12px; }
   .app-layout .production-needs-editing-arrow { display: none; }
 }
 
@@ -512,7 +512,7 @@
 @media(min-width:641px) {
   .production-needs-editing-item .production-needs-editing-logo,
   .production-needs-editing-item .production-needs-editing-arrow { grid-row: 1 / -1; align-self: center; }
-  .production-needs-editing-item { grid-template-rows: repeat(4,auto); }
+  .production-needs-editing-item { grid-template-rows: repeat(3,auto); }
 }
 
 /* Compact production rows with clear fields and status actions on their own line. */

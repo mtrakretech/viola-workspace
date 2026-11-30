@@ -1,3 +1,4 @@
+import { useWorkspaceDialog } from "../../lib/useWorkspaceDialog";
 import { WorkspaceStorage } from './WorkspaceStorage';
 import { ActivityTracker } from '../viola/ActivityTracker';
 import { WorkspaceSeo } from "./WorkspaceSeo";
@@ -16,7 +17,7 @@ import { BannerCrop } from './BannerCrop';
 import React, { useState, useRef, useEffect } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
-import { Activity, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRoundPen, ArrowLeft, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, Send, ChevronDown, type LucideIcon } from 'lucide-react';
+import { Activity, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRoundPen, ArrowLeft, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
 
 interface ProfileViewProps {
   deviceAlerts: ReturnType<typeof useDeviceAlerts>;
@@ -298,8 +299,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
 
+  const editorPanel = useRef<HTMLDivElement>(null);
+  useWorkspaceDialog(editorPanel, isEditing, () => {
+    if (!isSaving && !showAvatarModal && !bannerCrop && !avatarCrop) handleCancelEdit();
+  });
+
   return (
-    <MotionConfig reducedMotion="user"><div ref={root} className="profile-view flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto pb-32 transition-colors">
+    <MotionConfig reducedMotion="user"><div ref={root} className="profile-view flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto transition-colors">
       {/* Hidden file inputs for avatar upload */}
       <input
         type="file"
@@ -368,7 +374,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* MAIN CONTAINER (Responsive Web Desktop Layout) */}
-      <AnimatePresence mode="wait" initial={false}><motion.div key={activeSubScreen || "profile"} {...(reduced ? {} : calendarPanel)} className={`profile-settings-content w-full mx-auto pt-4 space-y-4 ${activeSubScreen ? "profile-settings-narrow" : "max-w-4xl px-4 sm:px-6"}`}>
+      <AnimatePresence mode="wait" initial={false}><motion.div key={activeSubScreen || "profile"} {...(reduced ? {} : calendarPanel)} className={`profile-settings-content w-full mx-auto space-y-4 ${activeSubScreen ? "profile-settings-narrow" : "max-w-4xl"}`}>
 
         {/* =========================================================================
         ========================================================================== */}
@@ -422,8 +428,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <h3 id="profile-super-admin-title" className="profile-group-title">Advanced Features</h3>
               <div className="profile-card-grid">
                 <ProfileAction icon={Activity} title="Tracker" description="Team website activity" onClick={() => setShowTracker(true)} />
-                {account?.accountType === 'super-admin' && <><ProfileAction icon={Megaphone} title="Announcements" description="Manage workspace announcements" onClick={() => onOpenWorkspaceAdmin('notifications-dashboard')} />
-                <ProfileAction icon={Send} title="Telegram" description="Manage production alerts" onClick={() => onOpenWorkspaceAdmin('telegram-settings')} /></>}
+                {account?.accountType === 'super-admin' && <ProfileAction icon={Megaphone} title="Announcements" description="Manage workspace announcements" onClick={() => onOpenWorkspaceAdmin('notifications-dashboard')} />}
               </div>
             </section>}
             {account?.accountType === 'super-admin' && <section aria-labelledby="profile-admin-title" className="space-y-3">
@@ -640,8 +645,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       ========================================================================== */}
 <AnimatePresence>{bannerCrop && <ToolMotionLayer key="crop" panelSelector=".crop-card"><BannerCrop source={bannerCrop} ratio={coverRef.current ? coverRef.current.clientWidth / coverRef.current.clientHeight : 8} onCancel={() => setBannerCrop(null)} onApply={image => { handleBannerChange(image); setBannerCrop(null); }} /></ToolMotionLayer>}</AnimatePresence>
       <AnimatePresence>{isEditing && (<ToolMotionLayer key="edit" panelSelector=".profile-edit-dialog">
-        <div onClick={event => { if (event.target === event.currentTarget && !isSaving && !showAvatarModal && !bannerCrop && !avatarCrop) handleCancelEdit(); }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center profile-edit-overlay" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
-          <div className="profile-edit-dialog bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div onClick={event => { if (event.target === event.currentTarget && !isSaving && !showAvatarModal && !bannerCrop && !avatarCrop) handleCancelEdit(); }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center profile-edit-overlay workspace-centered-overlay" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
+          <div ref={editorPanel} className="profile-edit-dialog workspace-centered-panel glass-surface composer-glass rounded-2xl space-y-5">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/80 pb-3.5">
               <div className="flex items-center gap-3">
@@ -656,7 +661,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button type="submit" form="profile-edit-form" disabled={isSaving} aria-label={isSaving ? 'Saving profile' : 'Save changes'} title="Save changes" className="profile-edit-action bg-[var(--workspace-primary)] text-zinc-950 disabled:opacity-50">
                   {isSaving ? <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" /> : <Check size={18} />}
                 </button>
-                <button type="button" onClick={handleCancelEdit} disabled={isSaving} aria-label="Cancel and close dialog" title="Cancel and close" data-workspace-back className="profile-edit-action text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"><X size={18} /></button>
+                <button type="button" onClick={handleCancelEdit} disabled={isSaving} aria-label="Cancel and close dialog" title="Cancel and close" data-workspace-back className="workspace-editor-close glass-surface glass-button profile-edit-action text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"><X size={18} /></button>
               </div>
             </div>
 

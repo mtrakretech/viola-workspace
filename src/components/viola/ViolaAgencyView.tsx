@@ -1,3 +1,4 @@
+import { GlassButton } from '../ui/glass-button';
 import { PackagesPage } from './PackagesPage';
 import { ServicesPage } from './ServicesPage';
 import { ToolHeader, ToolBackButton } from '../common/ToolHeader';
@@ -199,8 +200,8 @@ export function OverTaskModal({ onClose, initialDate }: { onClose: () => void; i
   };
   const field = 'w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#1d1d1d] px-3 py-2.5 text-sm text-zinc-950 dark:text-white outline-none focus-visible:border-[var(--workspace-primary,#f4e8be)]';
   return <div className="extra-task-sheet-backdrop fixed inset-0 z-50" onClick={onClose}>
-    <form role="dialog" aria-modal="true" aria-labelledby="over-task-title" onSubmit={submit} onClick={e => e.stopPropagation()} className="over-task-dialog calendar-action-sheet">
-      <div className="calendar-action-heading"><h3 id="over-task-title">Extra Task</h3><button type="button" aria-label="Close extra task" onClick={onClose}>×</button></div>
+    <form role="dialog" aria-modal="true" aria-labelledby="over-task-title" onSubmit={submit} onClick={e => e.stopPropagation()} className="over-task-dialog calendar-action-sheet attendance-panel glass-surface RESTYLE2026">
+      <div className="calendar-action-heading"><h3 id="over-task-title">Extra Task</h3><GlassButton size="icon" aria-label="Close extra task" onClick={onClose}>×</GlassButton></div>
       <p className="over-task-description">Log extra work for a client or someone else.</p><label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Name (if not a client)<input type="text" maxLength={255} value={externalName} onChange={e => { setExternalName(e.target.value); if (e.target.value) setClientId(''); }} placeholder="Enter a name" className={field} /></label><div className="over-task-client-picker"><span id="over-task-client-label">Or select a client</span><details ref={clientPicker}><summary aria-labelledby="over-task-client-label over-task-client-value"><span id="over-task-client-value" className="over-task-client-row">{clients.find(client => client.id === clientId)?.logo && <img src={clients.find(client => client.id === clientId)?.logo || ''} alt="" />}<span>{clients.find(client => client.id === clientId)?.name || 'Select client'}</span></span></summary><div className="over-task-client-list" role="group" aria-labelledby="over-task-client-label">{clients.map(client => <label key={client.id} className="over-task-client-row"><input type="radio" name="over-task-client" value={client.id} checked={clientId === client.id} onChange={() => { setClientId(client.id); setExternalName(''); if (clientPicker.current) clientPicker.current.open = false; }} />{client.logo ? <img src={client.logo} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} /> : <span className="over-task-client-placeholder" aria-hidden="true">{client.name.charAt(0)}</span>}<span>{client.name}</span></label>)}</div></details></div>
       <div className="over-task-details">
       <fieldset className="space-y-1.5"><legend className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Type</legend><div className="over-task-types">{(['post', 'reel'] as const).map(option => <button key={option} type="button" aria-pressed={kind === option} onClick={() => setKind(option)} className={'rounded-xl border px-3 py-2.5 text-sm font-semibold capitalize ' + (kind === option ? 'border-transparent bg-[var(--workspace-primary,#f4e8be)] text-zinc-950' : 'border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300')}>{option === 'post' ? 'Extra Design' : 'Extra Reel'}</button>)}</div></fieldset>
@@ -209,7 +210,7 @@ export function OverTaskModal({ onClose, initialDate }: { onClose: () => void; i
       <label className="block space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">Notes<textarea rows={3} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} placeholder="What extra work was requested?" className={field + ' resize-none'} /></label>
       <fieldset className="over-task-images"><legend>Images</legend><label className="over-task-upload">Add images<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const selected = Array.from(e.target.files || []); if (images.length + selected.length > 10 || selected.some(file => file.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) { setStatus({ ok: false, text: 'Choose up to 10 JPEG, PNG or WebP images, each under 10 MB.' }); } else { setImages([...images, ...selected]); setStatus(null); } e.target.value = ''; }} /></label><div className="over-task-image-grid"><AnimatePresence>{images.map((file, index) => <OverTaskImage key={imageKey(file)} file={file} onRemove={() => setImages(images.filter((_, i) => i !== index))} />)}</AnimatePresence></div></fieldset>
       {status && <p role={status.ok ? 'status' : 'alert'} className={'text-xs ' + (status.ok ? 'text-emerald-500' : 'text-rose-400')}>{status.text}</p>}
-      <button type="submit" disabled={busy || (!clientId && !externalName.trim())} className="over-task-submit">{busy ? 'Saving…' : 'Save Extra Task'}</button>
+      <GlassButton type="submit" disabled={busy || (!clientId && !externalName.trim())} className="attendance-panel-submit">{busy ? 'Saving…' : 'Save Extra Task'}</GlassButton>
     </form>
   </div>;
 }
@@ -224,14 +225,10 @@ function OverTaskImage({ file, onRemove }: { file: File; onRemove: () => void })
   return <motion.div layout initial={reduced ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: reduced ? 0 : .15 }} className="over-task-image"><img src={url} alt="Selected over task" /><button type="button" onClick={onRemove} aria-label="Remove image">×</button></motion.div>;
 }
 
-type ToolCategory = 'daily' | 'creative' | 'agency';
-function toolCategory(id: string): ToolCategory {
-  if (['Inspiration', 'tool:font-name', 'tool:logo-branding-brief', 'tool:social-media-brief', 'tool:brand-presentation'].includes(id)) return 'creative';
-  if (id.startsWith('shortcut:') && id !== 'shortcut:over-task' || ['Bio Link', 'tool:google-maps-review'].includes(id)) return 'agency';
-  return 'daily';
-}
-function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, disabled: card.comingSoon || card.adminOnly || card.accessLocked, transition: { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' } });
+const clientToolIds = new Set(['tool:monthly-report', 'shortcut:feedback', 'shortcut:sponsor', 'tool:logo-branding-brief', 'tool:social-media-brief']);
+function toolCategory(id: string) { return clientToolIds.has(id) ? 'clients' : 'daily'; }
+function SortableWorkspaceCard({ card, canReorder = false }: { card: WorkspaceCard; canReorder?: boolean }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, disabled: !canReorder || card.comingSoon || card.adminOnly || card.accessLocked, transition: { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' } });
   const reduced = useReducedMotion();
   const Icon = card.icon;
   const CardElement = card.onClick || card.comingSoon || card.accessLocked ? 'button' : 'div';
@@ -245,7 +242,7 @@ function SortableWorkspaceCard({ card }: { card: WorkspaceCard }) {
         {card.comingSoon && <small className="tool-coming-soon-label">Coming soon</small>}
       </>}
     </CardElement>
-    {!card.comingSoon && !card.adminOnly && <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" className="tool-directory-drag" aria-label={`Reorder ${card.title}`} title="Drag to reorder"><GripVertical size={15} /></button>}
+    {canReorder && !card.comingSoon && !card.adminOnly && !card.accessLocked && <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" className="tool-directory-drag" aria-label={`Reorder ${card.title}`} title="Drag to reorder"><GripVertical size={15} /></button>}
   </div>;
 }
 
@@ -363,7 +360,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
     { title: 'Work Timer', onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: currentAttendance?.state === 'ready' && currentAttendance.estimated, timerUpdatedAt: currentAttendance?.state === 'ready' ? currentAttendance.receivedAt : undefined, timerSeconds: currentAttendance?.state === 'ready' ? currentAttendance.seconds : 0, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Open sessions keep ticking between updates.', icon: TimerIcon },
-    ...(account?.accountType !== 'client' && (canViewAttendance || canViewTeamTime)
+    ...(account?.accountType !== 'client' && (canViewAttendance || canViewTeamTime || account?.roles.includes('viola-staff'))
       ? [{ title: 'Attendance Requests', onClick: () => setShowAttendanceRequests(true), icon: MessagesSquare }]
       : []),
   ];
@@ -375,19 +372,19 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   useEffect(() => {
     let active = true;
     if (!account) return;
-    try { const cached = JSON.parse(sessionStorage.getItem('viola-tool-order:' + account.id) || 'null'); if (Array.isArray(cached)) { setCardOrder(cached); setOrderReady(true); } else setOrderReady(false); } catch { setOrderReady(false); }
+    setOrderReady(false);
+    setCardOrder([]);
     setOrderError('');
     workspaceRequest('card-order').then(data => {
       if (!active) return;
       const order = Array.isArray(data.order) ? data.order : [];
       setCardOrder(order);
-      try { sessionStorage.setItem('viola-tool-order:' + account.id, JSON.stringify(order)); } catch {}
       setOrderReady(true);
-    }).catch(() => { if (active) { setOrderReady(true); setOrderError('Your saved arrangement could not load. Refresh to retry.'); } });
+    }).catch(() => { if (active) { setOrderReady(true); setOrderError('The shared arrangement could not load. Refresh to retry.'); } });
     return () => { active = false; };
   }, [account?.id]);
   const allCards: WorkspaceCard[] = [
-    ...workspaceCards.map(card => ({ ...card, id: card.title })),
+    ...workspaceCards.map(card => ({ ...card, description: card.description ?? "", id: card.title })),
     ...STUDIO_TOOLS.filter(tool => tool.id !== 'post-analysis' && tool.id !== 'google-maps-review').map(tool => ({ ...tool, id: `tool:${tool.id}`, onClick: () => openStudioTool(tool.id) })),
     { id: 'shortcut:portfolio', title: 'Portfolio', description: 'Explore Viola’s work and client brands', icon: LayoutGrid, comingSoon: true },
     { id: 'shortcut:services', title: 'Viola Services', description: 'Services for your brand', icon: PanelsTopLeft, onClick: () => setActiveModal('services') },
@@ -406,8 +403,10 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       (card.id === 'Inspiration' && !can('workspace-inspiration')) ||
       (card.id === 'tool:monthly-report' && !can('workspace-reports-view'));
     return !locked;
-  }).map(card => ({ ...card, title: card.id === 'Bio Link' ? 'Create Bio Link' : card.id === 'tool:font-name' ? 'Font' : card.title, adminOnly: adminToolIds.includes(card.id), accessLocked: (adminToolIds.includes(card.id) && !admin) || (card.id === 'tool:password-manager' && !admin && (account?.accountType === 'client' || !account?.roles.includes('viola-staff'))), onClick: ((adminToolIds.includes(card.id) && !admin) || (card.id === 'tool:password-manager' && !admin && (account?.accountType === 'client' || !account?.roles.includes('viola-staff')))) ? undefined : card.onClick }));
-  const positions = new Map(cardOrder.map((id, index) => [id, index]));
+  }).map(card => ({ ...card, title: card.id === 'Attendance Requests' ? 'Talk with Manager' : card.id === 'Bio Link' ? 'Create Bio Link' : card.id === 'tool:font-name' ? 'Font' : card.title, adminOnly: adminToolIds.includes(card.id), accessLocked: (adminToolIds.includes(card.id) && !admin) || (card.id === 'tool:password-manager' && !admin && (account?.accountType === 'client' || !account?.roles.includes('viola-staff'))), onClick: ((adminToolIds.includes(card.id) && !admin) || (card.id === 'tool:password-manager' && !admin && (account?.accountType === 'client' || !account?.roles.includes('viola-staff')))) ? undefined : card.onClick }));
+  const defaultOrder = ['Work Timer', 'tool:password-manager', 'tool:monthly-report', 'Client Assets', 'Notes', 'Inspiration', 'tool:logo-branding-brief', 'tool:social-media-brief', ...allCards.map(card => card.id)];
+  const sharedOrder = [...new Set([...cardOrder, ...defaultOrder])];
+  const positions = new Map(sharedOrder.map((id, index) => [id, index]));
   const fixedAdminOrder = ['tool:brand-presentation', 'tool:font-name', 'Bio Link'];
   const comingSoonOrder = ['shortcut:portfolio', 'shortcut:team', 'shortcut:jobs'];
   const cardGroup = (card: WorkspaceCard) => card.comingSoon ? 2 : card.adminOnly ? 1 : 0;
@@ -417,19 +416,18 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity)));
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id || !orderReady) return;
+    if (!admin || !over || active.id === over.id || !orderReady) return;
     if ([active.id, over.id].some(id => sortedCards.some(card => card.id === id && (card.adminOnly || card.comingSoon)))) return;
     // Keep inaccessible cards in the saved list, so changing permissions doesn't erase their positions.
-    const fullOrder = [...cardOrder, ...sortedCards.map(card => card.id).filter(id => !cardOrder.includes(id))];
+    const fullOrder = [...sharedOrder];
     const from = fullOrder.indexOf(String(active.id));
     const to = fullOrder.indexOf(String(over.id));
     fullOrder.splice(to, 0, fullOrder.splice(from, 1)[0]);
     setCardOrder(fullOrder);
-    try { sessionStorage.setItem('viola-tool-order:' + account?.id, JSON.stringify(fullOrder)); } catch {}
     setOrderError('');
     saveQueue.current = saveQueue.current.catch(() => {}).then(async () => {
       try { await workspaceRequest('card-order', { order: fullOrder }); }
-      catch { setOrderError('Could not save your card order. Move a card to try again.'); }
+      catch { setOrderError('Could not save the shared card order. Move a card to try again.'); }
     });
   };
   useEffect(() => observeArrival(document.body, '.tool-directory-open, .tool-directory-icon, .tool-directory-name'), []);
@@ -507,23 +505,33 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   if (activeModal === 'packages') return <PackagesPage back={() => setActiveModal(null)} />;
   if (activeModal === 'services') return <ServicesPage back={() => setActiveModal(null)} />;
 
+  if (showAttendanceRequests && account && account.accountType !== 'client') {
+    return <AttendanceRequests accountId={account.id} onClose={() => setShowAttendanceRequests(false)} />;
+  }
+
   return (
-    <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
-      <AnimatePresence>{showAttendanceRequests && account && <ToolMotionLayer key="attendance-requests"><AttendanceRequests accountId={account.id} onClose={() => setShowAttendanceRequests(false)} /></ToolMotionLayer>}</AnimatePresence>
+    <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
       <AnimatePresence>{showTeamTime && canViewTeamTime && <ToolMotionLayer key="timer"><TeamWorkTime onClose={() => setShowTeamTime(false)} /></ToolMotionLayer>}</AnimatePresence>
       <AnimatePresence>{showActivityTracker && account?.accountType === 'super-admin' && <ToolMotionLayer key="activity-tracker"><ActivityTracker onClose={() => setShowActivityTracker(false)} /></ToolMotionLayer>}</AnimatePresence>
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
-      <div inert={Boolean(activeStudioTool || activeModal || newSection || showAttendanceRequests || showTeamTime || showActivityTracker)} className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
+      <div inert={Boolean(activeStudioTool || activeModal || newSection || showTeamTime || showActivityTracker)} className="workspace-tools-content space-y-6 w-full">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
           {!orderReady && <div aria-label="Loading tool arrangement" role="status" className="workspace-tools-grid grid grid-cols-3 gap-4">{Array.from({length:12},(_,i)=><div key={i} className="tool-loading-placeholder" />)}</div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
           {account && orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-            <SortableContext items={sortedCards.map(card => card.id)} strategy={rectSortingStrategy}>
+            <SortableContext items={sortedCards.filter(card => !card.adminOnly && !card.comingSoon).map(card => card.id)} strategy={rectSortingStrategy}>
               <div className="workspace-tools-grid grid grid-cols-3 gap-4">
-                {sortedCards.map(card => <SortableWorkspaceCard key={card.id} card={card} />)}
+                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && !clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard key={card.id} card={card} canReorder={admin} />)}
               </div>
+              <section aria-label="Clients" className="space-y-3 pt-4"><h2 className="font-semibold">Clients</h2><div className="workspace-tools-grid grid grid-cols-3 gap-4">
+                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard key={card.id} card={card} canReorder={admin} />)}
+              </div></section>
             </SortableContext>
           </DndContext>}
+          {account && orderReady && (['Super Admin', 'Coming soon'] as const).map((label, index) => {
+            const cards = sortedCards.filter(card => cardGroup(card) === index + 1);
+            return cards.length ? <section key={label} aria-label={label} className="space-y-3 pt-4"><h2 className="font-semibold">{label}</h2><div className="workspace-tools-grid grid grid-cols-3 gap-4">{cards.map(card => <SortableWorkspaceCard key={card.id} card={card} />)}</div></section> : null;
+          })}
         </section>
 
       </div>
@@ -627,7 +635,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
           <div className={`feedback-page-shell bg-white dark:bg-[var(--ui-color-35023faebc,#161616)] border border-zinc-200 dark:border-white/15 rounded-3xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl transition-colors animate-in fade-in slide-in-from-bottom-3 ${feedbackFeed ? 'is-community' : 'is-compose'}`}>
             {!feedbackFeed && <ToolHeader title={hasRated ? "Edit your rating" : "Share your rating"} onBack={() => {setFeedbackFeed(true);setConfirmFeedbackDelete(false);}}>{hasRated && <button type="button" className="feedback-delete-icon" aria-label="Delete your feedback" onClick={() => setConfirmFeedbackDelete(true)}><Trash2 size={18}/></button>}</ToolHeader>}
 
-            {feedbackFeed ? <div className="feedback-page-content min-h-0 flex-1 overflow-y-auto p-5 sm:p-8"><ToolHeader title="Community feedback" onBack={() => setActiveModal(null)} />{!feedbackLoaded && !feedbackError && <div role="status" className="feedback-loading-state">Loading community feedback…</div>}{feedbackError && <p role="alert" className="mb-4 text-sm text-rose-400">{feedbackError} <button type="button" className="underline" onClick={() => void openFeedbackFeed()}>Retry</button></p>}{feedbackLoaded && !publicFeedback.length && !feedbackError && <p className="py-12 text-center text-sm text-zinc-400">No shared feedback yet. Be the first to share your experience.</p>}{feedbackStackItems.length > 1 && <section className="feedback-spotlight" aria-label="Featured feedback"><CardStack items={feedbackStackItems} depth={3}><CardStack.Viewport className="feedback-stack-viewport"><CardStack.List<typeof feedbackStackItems[number]>>{(item,index,layer) => <CardStack.Card key={item.id} layer={layer} stackIndex={index} className="feedback-stack-card"><header className="flex items-center gap-3 mb-4"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : item.author_name.slice(0,1)}</div><div><p className="font-semibold">{item.author_name}</p><small>{item.author_type === 'client' ? 'Client' : 'Workspace member'}</small></div></header><div className="flex gap-1 mb-3" style={{color:'var(--workspace-primary,#f4e8be)'}}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={15} fill="currentColor" />)}</div><p className="text-sm leading-relaxed">{item.message}</p>{index === 0 && <CardStack.Trigger aria-label="Show next feedback" className="feedback-stack-next">Next feedback <ChevronRight size={16} /></CardStack.Trigger>}</CardStack.Card>}</CardStack.List></CardStack.Viewport></CardStack></section>}<div className="feedback-section-heading feedback-all-heading"><span>Community feedback</span><div className="feedback-heading-actions"><a href="https://g.page/r/CcstW-vvSOsYEBM/review" target="_blank" rel="noopener noreferrer" aria-label="Review Google Maps" title="Review Google Maps" className="feedback-heading-action feedback-maps-action"><MapPin size={18} aria-hidden="true" /></a>{feedbackLoaded && <button type="button" aria-label={hasRated ? "Edit feedback" : "Add feedback"} title={hasRated ? "Edit feedback" : "Add feedback"} className="feedback-heading-action" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={18} aria-hidden="true" /></button>}</div></div><div className="feedback-community-grid">{orderedFeedback.map((item,index) => <article key={index} className="feedback-community-card rounded-2xl border border-white/10 bg-white/[.03] p-5 animate-in fade-in slide-in-from-bottom-2"><header className="mb-4 flex items-center gap-3"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : <span>{item.author_name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span>}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-zinc-100">{item.author_name}</p><p className="text-[10px] text-zinc-500">{item.author_type === 'client' ? 'Client' : 'Workspace member'}</p></div><time className="shrink-0 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></header><div className="mb-3 flex gap-1 text-amber-300" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">{item.message}</p></article>)}</div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">{confirmFeedbackDelete && <div role="alert" className="feedback-delete-confirm"><p>Delete your feedback? This cannot be undone.</p><button type="button" disabled={feedbackBusy} onClick={() => setConfirmFeedbackDelete(false)}>Cancel</button><button type="button" disabled={feedbackBusy} onClick={() => void deleteOwnFeedback()}>{feedbackBusy ? "Deleting…" : "Delete feedback"}</button></div>}
+            {feedbackFeed ? <div className="feedback-page-content min-h-0 flex-1 overflow-y-auto p-5 sm:p-8"><ToolHeader title="Community feedback" onBack={() => setActiveModal(null)} />{!feedbackLoaded && !feedbackError && <div role="status" className="feedback-loading-state">Loading community feedback…</div>}{feedbackError && <p role="alert" className="mb-4 text-sm text-rose-400">{feedbackError} <button type="button" className="underline" onClick={() => void openFeedbackFeed()}>Retry</button></p>}{feedbackLoaded && !publicFeedback.length && !feedbackError && <p className="py-12 text-center text-sm text-zinc-400">No shared feedback yet. Be the first to share your experience.</p>}{feedbackStackItems.length > 1 && <section className="feedback-spotlight" aria-label="Featured feedback"><CardStack items={feedbackStackItems} depth={3}><CardStack.Viewport className="feedback-stack-viewport"><CardStack.List<typeof feedbackStackItems[number]>>{(item,index,layer) => <CardStack.Card key={item.id} layer={layer} stackIndex={index} className="feedback-stack-card">{index === 0 && <CardStack.Trigger full aria-label="Advance featured feedback" className="feedback-card-hit" />}<header className="flex items-center gap-3 mb-4"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : item.author_name.slice(0,1)}</div><div><p className="font-semibold">{item.author_name}</p><small>{item.author_type === 'client' ? 'Client' : 'Workspace member'}</small></div></header><div className="flex gap-1 mb-3" style={{color:'var(--workspace-primary,#f4e8be)'}}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={15} fill="currentColor" />)}</div><p className="text-sm leading-relaxed">{item.message}</p>{index === 0 && <CardStack.Trigger aria-label="Show next feedback" className="feedback-stack-next">Next feedback <ChevronRight size={16} /></CardStack.Trigger>}</CardStack.Card>}</CardStack.List></CardStack.Viewport></CardStack></section>}<div className="feedback-section-heading feedback-all-heading"><span>Community feedback</span><div className="feedback-heading-actions"><a href="https://g.page/r/CcstW-vvSOsYEBM/review" target="_blank" rel="noopener noreferrer" aria-label="Review Google Maps" title="Review Google Maps" className="feedback-heading-action feedback-maps-action"><MapPin size={18} aria-hidden="true" /></a>{feedbackLoaded && <button type="button" aria-label={hasRated ? "Edit feedback" : "Add feedback"} title={hasRated ? "Edit feedback" : "Add feedback"} className="feedback-heading-action" onClick={() => {setFeedbackFeed(false);setFeedbackSent(false);setFeedbackError('');}}><Plus size={18} aria-hidden="true" /></button>}</div></div><div className="feedback-community-grid">{orderedFeedback.map((item,index) => <article key={index} className="feedback-community-card rounded-2xl border border-white/10 bg-white/[.03] p-5 animate-in fade-in slide-in-from-bottom-2"><header className="mb-4 flex items-center gap-3"><div className={`feedback-author-avatar ${item.author_type === 'client' ? 'is-client' : ''}`}>{item.author_image ? <img src={item.author_image} alt="" /> : <span>{item.author_name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span>}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-zinc-100">{item.author_name}</p><p className="text-[10px] text-zinc-500">{item.author_type === 'client' ? 'Client' : 'Workspace member'}</p></div><time className="shrink-0 text-[10px] text-zinc-500">{new Date(item.created_at).toLocaleDateString()}</time></header><div className="mb-3 flex gap-1 text-amber-300" aria-label={`${item.rating} out of 5 stars`}>{Array.from({length:item.rating},(_,i)=><Star key={i} size={14} fill="currentColor" />)}</div><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">{item.message}</p></article>)}</div></div> : <form onSubmit={handleSendFeedback} className="p-5 space-y-4 overflow-y-auto">{confirmFeedbackDelete && <div role="alert" className="feedback-delete-confirm"><p>Delete your feedback? This cannot be undone.</p><button type="button" disabled={feedbackBusy} onClick={() => setConfirmFeedbackDelete(false)}>Cancel</button><button type="button" disabled={feedbackBusy} onClick={() => void deleteOwnFeedback()}>{feedbackBusy ? "Deleting…" : "Delete feedback"}</button></div>}
               <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-center max-w-xs mx-auto" data-ui-copy="copy-9d4402cf38bb">
                 Your continuous feedback fuels our pursuit of perfection. How would you rate your agency interface today?
               </p>

@@ -12,10 +12,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const attachment = await prisma.attachment.findFirst({ where: { id, userId: user.id, conversation: await ownedConversationScope(user) } });
   if (!attachment) return new Response('Not found', { status: 404 });
-   if (new URL(request.url).searchParams.get('meta') === 'true') return Response.json({ attachment: { id: attachment.id, originalName: attachment.originalName, mimeType: attachment.mimeType, sizeBytes: attachment.sizeBytes, extractedText: attachment.extractedText, processing: attachment.extractedText === null, processingError: attachment.extractedText === UPLOAD_PROCESSING_ERROR } });
+  const query = new URL(request.url).searchParams;
+  if (query.get('meta') === 'true') return Response.json({ attachment: { id: attachment.id, originalName: attachment.originalName, mimeType: attachment.mimeType, sizeBytes: attachment.sizeBytes, extractedText: attachment.extractedText, processing: attachment.extractedText === null, processingError: attachment.extractedText === UPLOAD_PROCESSING_ERROR } });
   try {
     const file = await readFile(attachmentPath(attachment.storagePath));
-    return new Response(file, { headers: { 'Content-Type': attachment.mimeType, 'Content-Disposition': `${attachment.mimeType === 'text/plain' ? 'attachment' : 'inline'}; filename="${attachment.originalName.replace(/[^a-zA-Z0-9._-]/g, '_')}"`, 'Cache-Control': 'private, no-store' } });
+    return new Response(file, { headers: { 'Content-Type': attachment.mimeType, 'Content-Disposition': `${query.get('download') === '1' || attachment.mimeType === 'text/plain' ? 'attachment' : 'inline'}; filename="${attachment.originalName.replace(/[^a-zA-Z0-9._-]/g, '_')}"`, 'Cache-Control': 'private, no-store' } });
   } catch { return new Response('Not found', { status: 404 }); }
 }
 

@@ -1,3 +1,4 @@
+import dashboardSpacing from "../../workspace-page-spacing.css?raw";
 import { useEffect, useRef, useState, type IframeHTMLAttributes } from 'react';
 
 /** Keep Safari's initial blank iframe canvas behind the workspace surface. */
@@ -45,6 +46,14 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           heading.append(back, title); doc.body.prepend(heading);
           const style = doc.createElement('style');
           style.textContent = '@media screen{html{background:#0c0c0c!important;color-scheme:dark}body,#app,#app .main-content,.workspace-embedded-layout,.workspace-embedded-layout > .main-content > main.page-content{background:transparent!important}.workspace-embedded-layout > .main-content > main.page-content{padding-top:0!important}body{padding-top:0!important}#app > .main-content > div:first-child{padding-top:0!important}}@media(max-width:480px){.workspace-inline-tool-header{padding:88px 14px 16px!important}}@media print{.workspace-inline-tool-header{display:none!important}}';
+          if (['Users', 'Roles', 'Activity Log', 'Client Assets'].includes(props.title || '')) {
+            style.textContent += '@media screen{html body .workspace-inline-tool-header{box-sizing:border-box;padding:var(--dashboard-page-top) var(--dashboard-page-right) 16px var(--dashboard-page-left)!important}html body #app .workspace-embedded-layout > .main-content > main.page-content{padding-inline:var(--dashboard-page-left) var(--dashboard-page-right);padding-bottom:var(--dashboard-embedded-bottom)}}';
+          }
+          if (props.title === 'Monthly Report' || props.title === 'Branding Presentation') {
+            style.textContent += dashboardSpacing + '@media screen{html body .workspace-inline-tool-header{box-sizing:border-box;padding:var(--dashboard-page-top) var(--dashboard-page-right) 16px var(--dashboard-page-left)!important}}';
+            if (props.title === 'Monthly Report') style.textContent += '@media screen{html body #app > .main-content > div:first-child{padding-inline:var(--dashboard-page-left) var(--dashboard-page-right);padding-top:0;padding-bottom:var(--dashboard-embedded-bottom);max-width:none}html body #clientModal{padding:var(--dashboard-page-top) var(--dashboard-page-right) var(--dashboard-embedded-bottom) var(--dashboard-page-left)}html body #clientModal .client-dialog{max-height:100%;margin:auto}}';
+            else style.textContent += '@media screen{html body.embedded-workspace .workspace{box-sizing:border-box;padding-inline:var(--dashboard-page-left) var(--dashboard-page-right);padding-bottom:var(--dashboard-embedded-bottom)}}';
+          }
           if (props.title === 'Bio Link') {
             style.textContent += '.dashboard{--dash-bg:#0c0c0c!important;--dash-card:#181818!important;--dash-ink:#f4f4f5!important;--dash-muted:#b8bbc4!important;background:transparent!important}.dashboard :is(.dashboard-sidebar,.dashboard-topbar){background:#151515!important}';
           }

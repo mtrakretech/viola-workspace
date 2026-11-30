@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Fingerprint, ScanFace } from 'lucide-react';
+import { Clock, Fingerprint } from 'lucide-react';
 
 type Attendance = {
     state: 'ready' | 'unlinked' | 'missing';
@@ -85,8 +85,8 @@ export default function DashboardAttendance() {
         <div className="dashboard-attendance-details">
             <dl>
                 <div className="dashboard-attendance-shift"><dt>کاتی دەوام</dt><dd><Clock size={18} aria-hidden="true" /><bdi>10 بەیانی</bdi> – <bdi>6 ئێوارە</bdi></dd></div>
-                <div><dt>هاتن</dt><dd><ScanFace size={18} aria-hidden="true" /><bdi>{ready ? punchTime(attendance.arrival) : '—'}</bdi></dd></div>
-                <div><dt>ڕۆیشتن</dt><dd><ScanFace size={18} aria-hidden="true" /><bdi>{ready ? punchTime(attendance.departure) : '—'}</bdi></dd></div>
+                <div><dt>هاتن</dt><dd><Fingerprint size={18} style={{ color: "#86d6a2" }} aria-hidden="true" /><bdi>{ready ? punchTime(attendance.arrival) : '—'}</bdi></dd></div>
+                <div><dt>ڕۆیشتن</dt><dd><Fingerprint size={18} style={{ color: "#ef929e" }} aria-hidden="true" /><bdi>{ready ? punchTime(attendance.departure) : '—'}</bdi></dd></div>
             </dl>
         </div>
     </section>;

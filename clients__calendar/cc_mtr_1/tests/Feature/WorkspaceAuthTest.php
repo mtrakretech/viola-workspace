@@ -68,15 +68,21 @@ class WorkspaceAuthTest extends TestCase
         $user = User::factory()->create(['is_active' => false]);
         $this->actingAs($user)->getJson($this->endpoint('session'))->assertUnauthorized();
     }
-    public function test_card_order_is_saved_per_account(): void
+    public function test_only_super_admins_can_set_the_shared_card_order(): void
     {
-        $first = User::factory()->create(['is_active' => true]);
-        $second = User::factory()->create(['is_active' => true]);
-        $this->getJson($this->endpoint('card-order'))->assertUnauthorized();
-        $this->actingAs($first)->postJson($this->endpoint('card-order'), ['order' => ['tool:font-name', 'Inspiration']])->assertOk();
-        $this->actingAs($first)->getJson($this->endpoint('card-order'))->assertJsonPath('order.0', 'tool:font-name');
-        $this->actingAs($second)->getJson($this->endpoint('card-order'))->assertJsonPath('order', []);
-        $this->actingAs($first)->postJson($this->endpoint('card-order'), ['order' => ['Inspiration', 'Inspiration']])->assertUnprocessable();
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->roles()->attach(\App\Models\Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
+        $staff = User::factory()->create(['is_active' => true]);
+        $url = $this->endpoint('card-order');
+        $this->getJson($url)->assertUnauthorized();
+        $this->actingAs($admin)->getJson($url)->assertJsonPath('order', []);
+        $this->postJson($url, ['order' => ['Notes', 'Inspiration']])->assertOk();
+        $this->actingAs($staff)->getJson($url)->assertJsonPath('order', ['Notes', 'Inspiration']);
+        $this->postJson($url, ['order' => []])->assertForbidden();
+        $this->actingAs($admin)->postJson($url, ['order' => ['Notes', 'Notes']])->assertUnprocessable();
+        $this->postJson($url, ['order' => []])->assertOk();
+        $this->actingAs($staff)->getJson($url)->assertJsonPath('order', []);
     }
 
 }

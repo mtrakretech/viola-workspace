@@ -63,7 +63,7 @@ export default function ProductionClientPage() {
 <header className="production-client-header">
             {client.logo_url ? <img className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}
             <div className="production-client-heading"><h1>{client.name}</h1>
-                {!client.is_active && <span className="badge badge-danger" data-ui-copy="copy-de14805daada">Inactive client</span>}</div>
+                </div>
         </header>
         {(pendingXams.length > 0 || finishedXam) && <section ref={progressRef} className="production-needs-editing" aria-labelledby="client-pending-xams-title">
             <div className="production-needs-editing-heading"><div><h2 id="client-pending-xams-title">XAMs in progress</h2><p className="batch-task-help">XAM recordings by month</p></div><strong>{pendingXams.length}</strong></div>

@@ -1,3 +1,4 @@
+import { GlassButton } from "../ui/glass-button";
 import { ToolHeader } from '../common/ToolHeader';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Send, Volume2 } from 'lucide-react';
@@ -96,16 +97,16 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
   const canCompose = Boolean(title.trim() && message.trim() && !sending);
   const sentCount = campaigns.filter(item => item.status === 'Sent').length;
   const draftCount = campaigns.length - sentCount;
-  const panel = 'rounded-2xl border border-white/10';
+  const panel = 'glass-surface composer-glass rounded-2xl border border-white/10';
   const field = 'mt-1.5 block w-full min-w-0 rounded-xl border border-white/15 px-3 py-2.5 text-sm';
   const label = 'block min-w-0 text-sm font-medium';
   const secondaryButton = 'rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium disabled:opacity-40';
   const primaryButton = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50';
   const disclosure = 'flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-5 [&::-webkit-details-marker]:hidden';
 
-  return <div className="calendar-notification-dashboard flex-1 min-h-0 overflow-y-auto px-[var(--workspace-gutter)] pt-24 pb-28">
+  return <div className="calendar-notification-dashboard workspace-dashboard-spacing flex-1 min-h-0 overflow-y-auto">
     <ToolHeader title="Notifications" onBack={onExit} />
-    <div className="mx-auto max-w-3xl space-y-3">
+    <div className="mx-auto w-full max-w-3xl space-y-3">
       <section className={`${panel} space-y-4 p-4 sm:p-5`}>
         <h2 className="text-base font-semibold">Create announcement</h2>
         <label className={label}>
@@ -134,7 +135,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
         {soundError && <p role="status" className="text-xs text-rose-400">{soundError}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" onClick={saveDraft} disabled={!canCompose} className={secondaryButton}>Save draft</button>
-          <button type="button" onClick={sendAnnouncement} disabled={!ready || !canCompose} className={primaryButton}><Send size={15} aria-hidden="true" />{sending ? 'Sending…' : 'Send announcement'}</button>
+          <GlassButton type="button" onClick={sendAnnouncement} disabled={!ready || !canCompose} className="announcement-submit"><span className="inline-flex items-center gap-2"><Send size={15} aria-hidden="true" />{sending ? 'Sending…' : 'Send announcement'}</span></GlassButton>
         </div>
         {savedMessage && <p role={failed ? 'alert' : 'status'} className={`text-sm ${failed ? 'text-rose-400' : 'text-emerald-400'}`}>{savedMessage}</p>}
       </section>

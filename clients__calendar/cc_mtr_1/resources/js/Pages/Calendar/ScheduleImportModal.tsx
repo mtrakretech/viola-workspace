@@ -69,8 +69,8 @@ export default function ScheduleImportModal({
     const [schedule, setSchedule] = useState<{ pageCount: number; rows: EditableScheduleRow[] } | null>(null);
     const [targetMonth, setTargetMonth] = useState(defaultTargetMonth);
     const [employeeIds, setEmployeeIds] = useState<Record<ScheduleOwner, string>>(() => ({
-        deyar: String(employees.find(employee => normalize(employee.name) === 'deyar')?.id || ''),
-        bejar: String(employees.find(employee => normalize(employee.name) === 'bejar')?.id || ''),
+        deyar: findEmployee(employees, ['deyar', 'dyr']),
+        bejar: findEmployee(employees, ['bejar']),
     }));
     const [clientIds, setClientIds] = useState<Record<string, string>>({});
     const [isParsing, setIsParsing] = useState(false);
@@ -81,9 +81,6 @@ export default function ScheduleImportModal({
     const [error, setError] = useState('');
 
     const postWorkType = workTypes.find(workType => workType.slug === 'post');
-
-    const unmatchedTaskCount = (schedule?.rows || []).reduce((count, row) => count +
-        [...row.deyarClients, ...row.bejarClients].filter(alias => alias.trim() && !getClient(alias, clients, clientIds)).length, 0);
 
     const previewRows = useMemo(() => {
         if (!schedule) return [];
@@ -102,9 +99,15 @@ export default function ScheduleImportModal({
         });
     }, [schedule, targetMonth, clients, clientIds]);
 
-    const totalTasks = previewRows.reduce((sum, row) => sum + row.deyarTasks.length + row.bejarTasks.length, 0);
-    const deyarCount = previewRows.reduce((sum, row) => sum + row.deyarTasks.length, 0);
-    const bejarCount = previewRows.reduce((sum, row) => sum + row.bejarTasks.length, 0);
+    const firstColumnTasks = previewRows.flatMap(row => row.deyarTasks).filter(task => task.alias.trim());
+    const secondColumnTasks = previewRows.flatMap(row => row.bejarTasks).filter(task => task.alias.trim());
+    const deyarCount = firstColumnTasks.length;
+    const bejarCount = secondColumnTasks.length;
+    const totalTasks = deyarCount + bejarCount;
+    const unmatchedTaskCount = [...firstColumnTasks, ...secondColumnTasks].filter(task => !task.client).length;
+    const hasEmployeeAssignments = (!deyarCount || employeeIds.deyar)
+        && (!bejarCount || employeeIds.bejar)
+        && (!deyarCount || !bejarCount || employeeIds.deyar !== employeeIds.bejar);
     const deyarName = employees.find(employee => String(employee.id) === employeeIds.deyar)?.name || 'First column';
     const bejarName = employees.find(employee => String(employee.id) === employeeIds.bejar)?.name || 'Second column';
     const hasInvalidDates = previewRows.some(row => !row.targetDate);
@@ -116,9 +119,7 @@ export default function ScheduleImportModal({
         && !unmatchedTaskCount
         && !hasInvalidDates
         && !outOfMonthRows.length
-        && employeeIds.deyar
-        && employeeIds.bejar
-        && employeeIds.deyar !== employeeIds.bejar
+        && hasEmployeeAssignments
         && postWorkType
         && !isParsing
         && !isDeleting
@@ -139,14 +140,6 @@ export default function ScheduleImportModal({
         try {
             const { parseTeamSchedulePdf } = await import('@/lib/teamSchedulePdf');
             const parsed = await parseTeamSchedulePdf(file);
-            const nextClientIds: Record<string, string> = {};
-
-            for (const alias of new Set(parsed.rows.flatMap(row => [...row.deyarClients, ...row.bejarClients]).filter(value => value.trim()))) {
-                const match = getClient(alias, clients, {});
-                if (match) nextClientIds[normalize(alias)] = String(match.id);
-            }
-
-            setClientIds(nextClientIds);
             setSchedule({
                 pageCount: parsed.pageCount,
                 rows: parsed.rows.map((row, index) => ({
@@ -177,15 +170,7 @@ export default function ScheduleImportModal({
         const row = schedule?.rows.find(item => item.id === rowId);
         if (!row) return;
         const list = owner === 'deyar' ? [...row.deyarClients] : [...row.bejarClients];
-        const priorAlias = list[index];
         list[index] = value;
-        if (normalize(priorAlias) !== normalize(value)) {
-            setClientIds(current => {
-                const next = { ...current };
-                delete next[normalize(priorAlias)];
-                return next;
-            });
-        }
         updateRow(rowId, owner === 'deyar' ? { deyarClients: list } : { bejarClients: list });
     };
 
@@ -258,7 +243,7 @@ export default function ScheduleImportModal({
         }, {
             preserveScroll: true,
             onSuccess: () => setCurrentImportId(importId),
-            onError: () => setError('The schedule was not imported. Check that every task row has a client match and both employee assignments are different.'),
+            onError: errors => setError(Object.values(errors)[0] || 'The schedule was not imported.'),
             onFinish: () => setIsSubmitting(false),
         });
     };
@@ -432,7 +417,7 @@ export default function ScheduleImportModal({
                                     ? `${unmatchedTaskCount} task${unmatchedTaskCount === 1 ? '' : 's'} still need a client match. `
                                     : ''}<span data-ui-copy="copy-862798a97d8d">Nothing is added until you confirm. </span><strong>{totalTasks}</strong><span data-ui-copy="copy-1e911bab7d59">task</span>{totalTasks === 1 ? '' : 's'}<span data-ui-copy="copy-f97ad11fe003">across</span>{' '}
                                 <strong>{previewRows.length}</strong><span data-ui-copy="copy-b6608c9df755">date</span>{previewRows.length === 1 ? '' : 's'}<span data-ui-copy="copy-607b5de6fe74">in </span>{formatMonth(targetMonth)}<span data-ui-copy="copy-d4411fd1cb16">for</span>{' '}
-                                <strong>{deyarName}</strong><span data-ui-copy="copy-c292cabd34ae">and </span><strong>{bejarName}</strong>.
+                                {deyarCount > 0 && <strong>{deyarName}</strong>}{deyarCount > 0 && bejarCount > 0 && <span data-ui-copy="copy-c292cabd34ae">and </span>}{bejarCount > 0 && <strong>{bejarName}</strong>}.
                             </p>
                         ) : <span data-ui-copy="copy-3c92956e821c">{"Your PDF stays in this browser while you review it."}</span>}
                     </div>
@@ -544,19 +529,42 @@ function ScheduleDraftRow({
 }
 
 function normalize(value: string) {
-    return value.toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
+    return value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function findEmployee(employees: EmployeeOption[], names: string[]) {
+    const exact = employees.filter(employee => names.includes(normalize(employee.name)));
+    const matches = exact.length ? exact : employees.filter(employee =>
+        names.includes(normalize(employee.name.trim().split(/\s+/)[0])),
+    );
+    return matches.length === 1 ? String(matches[0].id) : '';
 }
 
 function getClient(alias: string, clients: Pick<Client, 'id' | 'name'>[], mappings: Record<string, string>) {
-    const mappedId = mappings[normalize(alias)];
-    if (mappedId) {
+    const key = normalize(alias);
+    if (!key) return null;
+
+    const mappedId = Object.hasOwn(mappings, key) ? mappings[key] : undefined;
+    if (mappedId !== undefined) {
         return clients.find(client => String(client.id) === mappedId) || null;
     }
 
-    const matchName = CLIENT_MATCH_NAMES[normalize(alias)];
-    if (!matchName) return null;
+    const exact = clients.filter(client => normalize(client.name) === key);
+    if (exact.length) return exact.length === 1 ? exact[0] : null;
 
-    return clients.find(client => normalize(client.name) === normalize(matchName)) || null;
+    const matchName = Object.hasOwn(CLIENT_MATCH_NAMES, key) ? CLIENT_MATCH_NAMES[key] : undefined;
+    if (matchName) {
+        const known = clients.filter(client => normalize(client.name) === normalize(matchName));
+        return known.length === 1 ? known[0] : null;
+    }
+
+    // Allow shortened PDF labels when only one active client fits.
+    if (key.length < 6) return null;
+    const candidates = clients.filter(client => {
+        const name = normalize(client.name);
+        return name.startsWith(key) && !/\d$/.test(key) && !/^\d/.test(name.slice(key.length));
+    });
+    return candidates.length === 1 ? candidates[0] : null;
 }
 
 function makeTargetDate(monthValue: string, day: number) {

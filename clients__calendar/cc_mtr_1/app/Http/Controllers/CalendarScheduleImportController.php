@@ -22,7 +22,7 @@ class CalendarScheduleImportController extends Controller
             'import_id' => ['required', 'uuid', 'unique:calendar_schedule_imports,id'],
             'source_filename' => ['required', 'string', 'max:255'],
             'target_month' => ['required', 'date_format:Y-m'],
-            'tasks' => ['required', 'array', 'min:1', 'max:200'],
+            'tasks' => ['required', 'array', 'min:1', 'max:500'],
             'tasks.*.user_id' => ['required', 'integer', 'exists:users,id'],
             'tasks.*.client_id' => ['required', 'integer', 'exists:clients,id'],
             'tasks.*.work_type_id' => ['required', 'integer', 'exists:work_types,id'],
@@ -49,9 +49,9 @@ class CalendarScheduleImportController extends Controller
 
         $validated = $validator->validate();
         $userIds = collect($validated['tasks'])->pluck('user_id')->unique()->values();
-        if ($userIds->count() !== 2) {
+        if ($userIds->count() > 2) {
             throw ValidationException::withMessages([
-                'tasks' => 'Choose two different active employees for the two PDF columns.',
+                'tasks' => 'Assign the PDF tasks to at most two active employees.',
             ]);
         }
 

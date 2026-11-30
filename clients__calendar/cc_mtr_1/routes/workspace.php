@@ -225,8 +225,11 @@ Route::middleware('auth')->group(function () {
     Route::prefix('/workspace/attendance/requests')->middleware('throttle:30,1')->controller(\App\Http\Controllers\WorkspaceAttendanceRequestController::class)->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'store');
+        Route::get('/chat', 'chat');
+        Route::post('/chat', 'postChat');
         Route::get('/{id}/messages', 'messages')->whereUuid('id');
         Route::post('/{id}/messages', 'reply')->whereUuid('id');
+        Route::get('/{id}/proof', 'proof')->whereUuid('id');
         Route::post('/{id}/decision', 'decide')->whereUuid('id');
     });
     Route::get('/workspace/attendance/today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'today'])->middleware('throttle:30,1');
@@ -364,16 +367,20 @@ Route::middleware('auth')->group(function () {
     })->middleware('throttle:30,1');
     Route::get('/workspace/card-order', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
-        return response()->json(['order' => $request->user()->workspace_card_order ?? []]);
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        $path = 'workspace-tool-order.json';
+        return response()->json(['order' => $disk->exists($path) ? $disk->json($path) : []])->header('Cache-Control', 'private, no-store');
     });
 
     Route::post('/workspace/card-order', function (Request $request) {
-        abort_unless($request->user()->is_active, 403);
+        abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(), 403);
         $validated = $request->validate([
-            'order' => ['required', 'array', 'max:100'],
+            'order' => ['present', 'array', 'max:100'],
             'order.*' => ['required', 'string', 'max:100', 'distinct'],
         ]);
-        $request->user()->forceFill(['workspace_card_order' => $validated['order']])->save();
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        // Write atomically so concurrent readers never see a partially written order.
+        \Illuminate\Support\Facades\File::replace($disk->path('workspace-tool-order.json'), json_encode(array_values($validated['order']), JSON_THROW_ON_ERROR));
         return response()->json(['order' => $validated['order']]);
     });
 });

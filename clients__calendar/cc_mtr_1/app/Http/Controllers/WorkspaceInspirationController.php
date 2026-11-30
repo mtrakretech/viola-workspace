@@ -7,26 +7,35 @@ use Illuminate\Support\Facades\Storage;
 
 class WorkspaceInspirationController extends Controller
 {
+    private function scope(Request $request): string
+    {
+        $user = $request->user();
+        abort_unless($user->is_active && ($user->isSuperAdmin() || (!$user->isClient() && ($user->hasRole('viola-staff') || $user->hasPermission('workspace-inspiration')))), 403);
+        if (!$request->boolean('team')) return (string) $user->id;
+        abort_unless($user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff')), 403);
+        return 'viola-staff-team';
+    }
+
     public function upload(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-inspiration')), 403);
+        $scope = $this->scope($request);
         $request->validate(['image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:204800']]);
-        $path = $request->file('image')->store("workspace-inspiration-images/{$user->id}", 'local');
+        $path = $request->file('image')->store("workspace-inspiration-images/{$scope}", 'local');
         abort_unless($path, 500, 'Could not store the image.');
-        return response()->json(['url' => '/clients-calendar/workspace/inspiration/images/'.basename($path)], 201);
+        return response()->json(['url' => '/clients-calendar/workspace/inspiration/images/'.basename($path).($request->boolean('team') ? '?team=1' : '')], 201);
     }
 
     public function image(Request $request, string $name)
     {
         $user = $request->user();
-        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-inspiration')), 403);
+        $scope = $this->scope($request);
         abort_unless(preg_match('/^[a-zA-Z0-9]+\.(jpg|jpeg|png|gif|webp)$/i', $name), 404);
         $disk = Storage::disk('local');
-        $path = "workspace-inspiration-images/{$user->id}/{$name}";
+        $path = "workspace-inspiration-images/{$scope}/{$name}";
         abort_unless($disk->exists($path), 404);
         if ($request->boolean('thumbnail')) {
-            $thumbnail = "workspace-inspiration-images/{$user->id}/thumbnails/{$name}.jpg";
+            $thumbnail = "workspace-inspiration-images/{$scope}/thumbnails/{$name}.jpg";
             if (! $disk->exists($thumbnail)) {
                 $source = $disk->path($path);
                 $info = @getimagesize($source);
@@ -59,9 +68,9 @@ class WorkspaceInspirationController extends Controller
     public function __invoke(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-inspiration')), 403);
+        $scope = $this->scope($request);
         $disk = Storage::disk('local');
-        $path = "workspace-inspiration/{$user->id}.json";
+        $path = "workspace-inspiration/{$scope}.json";
         if ($request->isMethod('get')) {
             $board = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : null;
             if ($board) {
@@ -96,15 +105,24 @@ class WorkspaceInspirationController extends Controller
             'categories.*.id' => ['required', 'string', 'regex:/^custom-[a-z0-9-]{1,80}$/', 'distinct'],
             'categories.*.name' => ['required', 'string', 'max:60'],
         ]);
-        $previous = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
-        $authors = collect($previous['items'] ?? [])->keyBy('id');
-        foreach ($data['items'] as &$item) {
-            $old = $authors->get($item['id']);
-            $item['author'] = $old ? ($old['author'] ?? null) : ['id' => (string) $user->id, 'name' => $user->name];
-            if (($item['author']['id'] ?? null) == $user->id) $item['author']['avatar'] = $user->avatar_url;
-        }
-        unset($item);
-        abort_unless($disk->put($path, json_encode($data, JSON_THROW_ON_ERROR)), 500);
-        return response()->json(['ok' => true, 'board' => $data])->header('Cache-Control', 'private, no-store');
+        $save = function () use ($disk, $path, $request, $scope, $data, $user) {
+            $previous = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
+            if ($scope === 'viola-staff-team') {
+                abort_unless($request->input('revision', 0) === ($previous['revision'] ?? 0), 409, 'The team board changed. Reload Inspiration before saving again.');
+                $data['revision'] = ($previous['revision'] ?? 0) + 1;
+            }
+            $authors = collect($previous['items'] ?? [])->keyBy('id');
+            foreach ($data['items'] as &$item) {
+                $old = $authors->get($item['id']);
+                $item['author'] = $old ? ($old['author'] ?? null) : ['id' => (string) $user->id, 'name' => $user->name];
+                if (($item['author']['id'] ?? null) == $user->id) $item['author']['avatar'] = $user->avatar_url;
+            }
+            unset($item);
+            abort_unless($disk->put($path, json_encode($data, JSON_THROW_ON_ERROR)), 500);
+            return response()->json(['ok' => true, 'board' => $data])->header('Cache-Control', 'private, no-store');
+        };
+        return $scope === 'viola-staff-team'
+            ? \Illuminate\Support\Facades\Cache::store('file')->lock('workspace-inspiration-team', 30)->block(5, $save)
+            : $save();
     }
 }

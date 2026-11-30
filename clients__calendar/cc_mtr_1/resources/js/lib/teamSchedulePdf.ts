@@ -55,38 +55,7 @@ export async function parseTeamSchedulePdf(file: File): Promise<{
             const content = await page.getTextContent();
             const items = (content.items as unknown[]).filter(isPdfTextItem)
                 .filter(item => item.str.trim().length > 0);
-            const lines = groupIntoLines(items);
-            const cuts = findColumnCuts(items);
-
-            for (const line of lines) {
-                const dateCell = line.items
-                    .filter(item => item.transform[4] < cuts.dateDay)
-                    .map(item => item.str.trim())
-                    .join(' ')
-                    .replace(/\s+/g, ' ');
-                const dateMatch = dateCell.match(DATE_PATTERN);
-
-                if (!dateMatch) {
-                    continue;
-                }
-
-                const weekday = textInColumn(line.items, cuts.dateDay, cuts.dayDeyar);
-                const deyarClientText = textInColumn(line.items, cuts.dayDeyar, cuts.deyarBejar);
-                const bejarClientText = textInColumn(line.items, cuts.deyarBejar, Number.POSITIVE_INFINITY);
-                const day = Number(dateMatch[2]);
-
-                if (!weekday || !deyarClientText || !bejarClientText || day < 1 || day > 31) {
-                    continue;
-                }
-
-                rows.push({
-                    sourceMonth: dateMatch[1],
-                    day,
-                    weekday,
-                    deyarClients: splitClientNames(deyarClientText),
-                    bejarClients: splitClientNames(bejarClientText),
-                });
-            }
+            rows.push(...readSchedulePage(items));
         }
 
         if (rows.length === 0) {
@@ -107,6 +76,56 @@ export async function parseTeamSchedulePdf(file: File): Promise<{
             await loadingTask.destroy();
         }
     }
+}
+
+function readSchedulePage(items: PdfTextItem[]): ParsedTeamScheduleDay[] {
+    const cuts = findColumnCuts(items);
+    const lines = groupIntoLines(items).sort((a, b) => b.y - a.y).map(line => ({
+        y: line.y,
+        height: Math.max(...line.items.map(item => Math.abs(item.transform[3]))),
+        date: textInColumn(line.items, Number.NEGATIVE_INFINITY, cuts.dateDay),
+        weekday: textInColumn(line.items, cuts.dateDay, cuts.dayDeyar),
+        first: textInColumn(line.items, cuts.dayDeyar, cuts.deyarBejar),
+        second: textInColumn(line.items, cuts.deyarBejar, Number.POSITIVE_INFINITY),
+    }));
+    const dates = lines.flatMap(line => {
+        const match = line.date.match(DATE_PATTERN);
+        const day = Number(match?.[2]);
+        if (!match || day < 1 || day > 31) return [];
+        return [{ line, sourceMonth: match[1], day, first: [] as string[], second: [] as string[] }];
+    });
+
+    for (const line of lines) {
+        const datedRow = dates.find(date => date.line === line);
+        if (datedRow) {
+            if (line.first) datedRow.first.push(line.first);
+            if (line.second) datedRow.second.push(line.second);
+            continue;
+        }
+        if (line.date || line.weekday) continue;
+
+        // A wrapped task cell can start above the centered date in its row.
+        let owner: typeof dates[number] | undefined;
+        let nearestDistance = line.height * 1.5;
+        for (const date of dates) {
+            const distance = Math.abs(line.y - date.line.y);
+            if (distance < nearestDistance) {
+                owner = date;
+                nearestDistance = distance;
+            }
+        }
+        if (!owner) continue;
+        if (line.first) owner.first.push(line.first);
+        if (line.second) owner.second.push(line.second);
+    }
+
+    return dates.flatMap(({ line, sourceMonth, day, first, second }) => {
+        const deyarClients = splitClientNames(first.join(' '));
+        const bejarClients = splitClientNames(second.join(' '));
+        return deyarClients.length || bejarClients.length
+            ? [{ sourceMonth, day, weekday: line.weekday, deyarClients, bejarClients }]
+            : [];
+    });
 }
 
 function isPdfTextItem(item: unknown): item is PdfTextItem {
@@ -147,8 +166,8 @@ function findColumnCuts(items: PdfTextItem[]) {
         items.find(item => pattern.test(item.str.trim()))?.transform[4] ?? fallback;
     const dateX = headerX(/^DATE$/i, 61);
     const dayX = headerX(/^DAY$/i, 120);
-    const deyarX = headerX(/DEYAR['’]S\s+TASKS/i, 194);
-    const bejarX = headerX(/BEJAR['’]S\s+TASKS/i, 373);
+    const deyarX = headerX(/^(?:DEYAR|DYR)\b.*\bTASKS\b/i, 194);
+    const bejarX = headerX(/^BEJAR\b.*\bTASKS\b/i, 373);
 
     return {
         dateDay: (dateX + dayX) / 2,
@@ -168,5 +187,5 @@ function textInColumn(items: PdfTextItem[], start: number, end: number) {
 }
 
 function splitClientNames(value: string) {
-    return value.split(',').map(name => name.trim()).filter(Boolean);
+    return value.split(',').map(name => name.trim()).filter(name => name && !/^[-–—]+$/.test(name));
 }

@@ -99,6 +99,7 @@ export default function App() {
       setVisitedCalendarTabs(tabs => tabs.includes(activeTab) ? tabs : [...tabs, activeTab]);
     }
   }, [activeTab]);
+  const [announcementsReturn, setAnnouncementsReturn] = useSessionNavigation<TabType>('viola_announcements_return', 'viola', ['viola', 'profile']);
   const [toolsVisited, setToolsVisited] = useState(activeTab === 'viola');
   useEffect(() => { if (activeTab === 'viola') setToolsVisited(true); }, [activeTab]);
   const [notificationDestination, setNotificationDestination] = useState<{ tab: TabType; url: string } | null>(null);
@@ -295,7 +296,8 @@ export default function App() {
       navigator.serviceWorker?.removeEventListener('message', worker);
     };
   }, [notificationUser]);
-  type InspirationBoard = { items: InspirationItem[]; categories: { id: string; name: string }[] };
+  type InspirationBoard = { revision?: number; items: InspirationItem[]; categories: { id: string; name: string }[] };
+  const teamInspiration = access.admin || (!access.client && Boolean(account?.roles.includes('viola-staff')));
   const [inspirationBoard, setInspirationBoard] = useState<InspirationBoard>({ items: [], categories: [] });
   const [inspirationError, setInspirationError] = useState('');
   const [inspirationReady, setInspirationReady] = useState(false);
@@ -308,9 +310,9 @@ export default function App() {
     setInspirationReady(false);
     setInspirationError('');
     setInspirationBoard({ items: [], categories: [] });
-    if (!account || access.client) return;
+    if (!account || !access.can('workspace-inspiration')) return;
     let mounted = true;
-    workspaceRequest('inspiration').then(({ board }) => {
+    workspaceRequest(teamInspiration ? 'inspiration?team=1' : 'inspiration').then(({ board }) => {
       if (!mounted) return;
       if (generation !== inspirationGeneration.current) return;
       savedInspiration.current = board ?? { items: [], categories: [] };
@@ -318,7 +320,7 @@ export default function App() {
       setInspirationReady(true);
     }).catch(() => { if (mounted) setInspirationError('Could not load the inspiration board.'); });
     return () => { mounted = false; };
-  }, [account?.id, access.client]);
+  }, [account?.id, teamInspiration]);
 
   // Overlay states
   const [showBriefModal, setShowBriefModal] = useState(false);
@@ -355,6 +357,7 @@ export default function App() {
     if (back) { back.click(); return; }
     if (activeTab === 'calendar' && calendarView !== 'calendar') setCalendarSection('calendar');
     else if (['users', 'roles', 'telegram-settings', 'calendar-settings', 'activity-log'].includes(activeTab)) setActiveTab('profile');
+    else if (activeTab === 'notifications-dashboard') setActiveTab(announcementsReturn);
     else if (['font-studio', 'notes', 'logo-brief', 'social-brief', 'branding-presentation', 'monthly-report', 'google-maps-review', 'bio-link', 'assets', 'inspiration', 'notifications-dashboard'].includes(activeTab)) setActiveTab('viola');
     else if (activeTab !== 'feed') setActiveTab('feed');
   });
@@ -457,7 +460,7 @@ export default function App() {
       setInspirationError('');
       try {
         const board = change(savedInspiration.current);
-        const saved = await workspaceRequest('inspiration', board);
+        const saved = await workspaceRequest(teamInspiration ? 'inspiration?team=1' : 'inspiration', board);
         if (generation !== inspirationGeneration.current) return false;
         savedInspiration.current = saved.board;
         setInspirationBoard(saved.board);
@@ -528,7 +531,7 @@ export default function App() {
       <WorkspaceFrame onBack={() => setActiveTab("viola")} title="Review Google Maps" src="/review-google-maps/index.html" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-613950e400,#f5eabe)]" data-ui-title="copy-2ebd1fd4617f" />
     </div>;
     if (activeTab === 'calendar') return null;
-    if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab('viola')} />;
+    if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab(announcementsReturn)} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
     if (activeTab === 'social-brief') return <div className="flex flex-col flex-1 min-h-0">
       <SocialBriefWorkspace superAdmin={access.admin} />
@@ -551,6 +554,7 @@ export default function App() {
         <div className="flex-1 h-full relative overflow-hidden">
           <Suspense fallback={<p className="p-6" role="status">Loading inspiration…</p>}><ClientInspirationModal
             items={inspirationItems}
+            teamBoard={teamInspiration}
             categories={inspirationBoard.categories}
             error={inspirationError}
             onAddCategory={name => saveInspiration(board => ({ ...board, categories: [...board.categories, { id: 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), name }] }))}
@@ -595,7 +599,7 @@ export default function App() {
           key={sectionResets.profile} deviceAlerts={deviceAlerts}
           onLogout={() => window.postMessage({ type: 'viola:signout' }, window.location.origin)}
           onOpenAIAdmin={() => { sessionStorage.setItem('viola_ai_section', 'admin'); setActiveTab('ai'); window.dispatchEvent(new Event('viola:ai-admin')); }}
-          onOpenWorkspaceAdmin={section => setActiveTab(section)}
+          onOpenWorkspaceAdmin={section => { if (section === 'notifications-dashboard') setAnnouncementsReturn('profile'); setActiveTab(section); }}
         />
       );
     }
@@ -612,7 +616,7 @@ export default function App() {
         {extraTaskOpen && <Suspense fallback={<DeferredLoading />}><OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} /></Suspense>}
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && !(activeTab === 'ai' || activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
+      {!showUniversalSearch && !daySheetOpen && !taskEditorOpen && !extraTaskOpen && !(activeTab === 'ai' || activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
@@ -651,14 +655,20 @@ export default function App() {
             onOpenMonthlyReport={() => setActiveTab('monthly-report')}
             onOpenFontStudio={() => setActiveTab('font-studio')}
             onOpenNotes={() => setActiveTab('notes')}
-            onOpenNotificationsDashboard={() => setActiveTab('notifications-dashboard')}
+            onOpenNotificationsDashboard={() => { setAnnouncementsReturn('viola'); setActiveTab('notifications-dashboard'); }}
           />
         </Suspense></div>}
+        {activeTab === 'ai' && <button type="button" className="ai-exit-button" aria-label="Exit Viola AI"
+          onClick={() => {
+            const screen = document.querySelector('main[data-appearance-section="ai"]');
+            if (screen?.querySelector('.ai-reference-composer') || !screen?.querySelector('.ai-studio-shell')) setActiveTab('feed');
+            else resetSection('ai');
+          }}><ArrowLeft size={20} aria-hidden="true" /></button>}
         {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration clientAccount={access.client} resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}
-      {activeTab !== 'notes' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
+      {!showUniversalSearch && !daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'notes' && activeTab !== 'ai' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
           activeTab={activeTab}
           onTabChange={(tab) => {
             setNotificationDestination(null);

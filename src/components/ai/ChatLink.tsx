@@ -4,7 +4,10 @@ import { chatLink } from '../../lib/chat-link';
 export function ChatLink({ href, children }: { href?: string; children: ReactNode }) {
   const [playing, setPlaying] = useState<string | null>(null);
   if (href && /^\/api\/conversations\/[^/?#]+\/artifacts\?/.test(href)) {
-    return <a href={href} download className="underline">{children}</a>;
+    const query = new URLSearchParams(href.slice(href.indexOf('?') + 1));
+    if (query.get('download') === '1' && query.has('name')) {
+      return <a href={href} download={query.get('name') || undefined} className="underline">{children}</a>;
+    }
   }
   const link = chatLink(href);
   if (!link) return <>{children}</>;

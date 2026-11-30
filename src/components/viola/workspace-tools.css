@@ -74,3 +74,9 @@
 
 /* Layer presence owns opening/closing, avoiding competing legacy entry animations. */
 .tool-motion-layer .animate-in { animation: none; }
+
+/* Consistent category colors; retain the Work Timer styling. */
+.tool-directory .tool-directory-card:not([data-tool="Work Timer"]) { --tool-accent: #5089a0; }
+.tool-directory .tool-directory-card[data-category="clients"] { --tool-accent: #b79450; }
+.tool-directory .tool-directory-card[data-admin-only="true"] { --tool-accent: #ce8793; }
+.tool-directory .tool-directory-card.is-coming-soon { --tool-accent: #777980; }

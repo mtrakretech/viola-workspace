@@ -461,9 +461,14 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
 
     const sectionAssets = assets.filter(asset => asset.category === section);
     const canDownload = authCanDownload;
-    const fileLink = (url: string, name: string, hideName = false) => canDownload ? (
-        <a className="client-download-card" href={url} download aria-label={`Download ${name}`}
-            onContextMenu={event => { event.preventDefault(); event.currentTarget.click(); }}>
+    const fileLink = (url: string, name: string, filename: string, hideName = false) => canDownload ? (
+        <a className="client-download-card" href={url} target="_top" aria-label={`Download ${name}`} onClick={event => {
+            const host = window.parent as Window & { __violaSaveUrl?: (url: string, name: string) => Promise<void> };
+            if (document.referrer && new URL(document.referrer).origin !== window.location.origin) return;
+            if (!host.__violaSaveUrl) return;
+            event.preventDefault();
+            void host.__violaSaveUrl(event.currentTarget.href, filename).catch(() => window.alert('Download failed. Please try again.'));
+        }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
             <span className={hideName ? 'client-image-filename' : undefined}>{name}</span>
         </a>
@@ -480,7 +485,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
             {section ? <section className="client-folder-section" tabIndex={0}>
                 <button type="button" className="client-folder-back" onClick={() => setSection(null)} data-ui-copy="copy-258bb65a90f0">← Back to folders</button>
                 <header className="client-assets-heading"><div><h1>{section}</h1><p>{sectionAssets.length} {isEntryFolder ? (sectionAssets.length === 1 ? 'item' : 'items') : (sectionAssets.length === 1 ? 'file' : 'files')}</p></div><Icon name="layers" size={28} /></header>
-                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} />{fileLink(`/clients-calendar/clients/${client.id}/assets/original-logo`, `${client.name} main logo`)}</div>
+                {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} />{fileLink(`/clients-calendar/clients/${client.id}/assets/original-logo`, `${client.name} main logo`, client.main_logo_path?.split('/').pop() || `${client.name} logo`)}</div>
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
                     : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">{isEntryFolder ? `No ${section.toLowerCase()} yet.` : 'No files added yet.'}</div>}
                 <ul className={`client-file-grid${isEntryFolder ? ' client-entry-grid' : ''}`}>{sectionAssets.map(asset => {
@@ -497,7 +502,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                             {!image && <span className="client-document-name">{asset.relative_path || asset.name}</span>}
                         </>}
                         <div className="client-asset-actions">
-                        {!asset.is_entry && fileLink(url, asset.relative_path || asset.name, true)}
+                        {!asset.is_entry && fileLink(url, asset.relative_path || asset.name, asset.name, true)}
                         {canEdit && <button aria-label={`Delete ${asset.name}`} title="Delete" className="btn btn-ghost client-asset-delete" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}><Icon name="trash" size={18} /></button>}
                         </div>
                     </li>;

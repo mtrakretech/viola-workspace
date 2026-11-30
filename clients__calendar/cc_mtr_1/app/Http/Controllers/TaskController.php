@@ -304,7 +304,7 @@ class TaskController extends Controller
             $name = $task->client?->name ?? $task->external_name ?? 'Task';
             $date = $task->scheduled_date?->format('Y-m-d');
             $url = '/clients-calendar/calendar?'.http_build_query(['year' => $task->scheduled_date?->year, 'month' => $task->scheduled_date?->month, 'date' => $date, 'user_id' => $task->user_id]);
-            RoleTaskNotification::send($request->user(), 'Post completed', $request->user()->name.' · '.$name, $url);
+            RoleTaskNotification::send($request->user(), 'Post completed', $request->user()->name.' · '.$name, $url, ['content-writer']);
         });
 
         return back();

@@ -18,6 +18,7 @@ interface InspirationFormModalProps {
   editingItem?: InspirationItem | null;
   defaultClientId?: string;
   defaultIndustryType?: string;
+  teamBoard?: boolean;
   currentUser: {
     id: string;
     displayName: string;
@@ -34,6 +35,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   editingItem,
   defaultClientId = 'pl_restaurant',
   defaultIndustryType = 'restaurant_food',
+  teamBoard = false,
   currentUser
 }) => {
   const [imageUrl, setImageUrl] = useState('');
@@ -137,7 +139,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
       if (imageFile) {
         const data = new FormData();
         data.append('image', imageFile);
-        const uploaded = await workspaceRequest('inspiration/images', data);
+        const uploaded = await workspaceRequest(teamBoard ? 'inspiration/images?team=1' : 'inspiration/images', data);
         newItem.images = [uploaded.url];
         setImageFile(null);
         setImageUrl(uploaded.url);

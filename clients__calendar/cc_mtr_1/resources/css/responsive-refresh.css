@@ -30,7 +30,7 @@
     .reports-toolbar > .btn { width: 100%; }
     .reports-filter-form { grid-column: 1 / -1; grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; }
     .reports-filter-separator { display: none; }
-    .reports-filter-form .btn { grid-column: 1 / -1; }
+    .reports-filter-form > .btn { grid-column: 1 / -1; }
     .reports-hero { gap: 20px; padding: 20px; }
     .reports-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .reports-stat-card:last-child { grid-column: 1 / -1; }

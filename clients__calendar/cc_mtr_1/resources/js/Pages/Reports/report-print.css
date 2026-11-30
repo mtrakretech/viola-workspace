@@ -1,22 +1,23 @@
-.report-filter-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.report-filter-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .viola-print-report, .reports-package-sheet { display:none; }
 .reports-filter-form .report-filter-actions > .btn {
     box-sizing: border-box;
-    inline-size: 95px;
-    block-size: 44px;
+    inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: 44px;
-    padding-inline: 4px;
+    padding: 6px 4px;
     justify-content: center;
-    white-space: nowrap;
+    white-space: normal;
 }
 .reports-filter-form .report-filter-actions > .btn-secondary {
-    inline-size: 110px;
     gap: 4px;
 }
-.reports-filter-form .report-filter-actions > [value="print-packages"] { inline-size: 130px; }
 .reports-filter-form .report-filter-actions > .btn-secondary svg { flex: none; }
 @media (max-width: 900px) {
     .report-filter-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 440px) {
+    .report-filter-actions { grid-template-columns: minmax(0,1fr); }
 }
 @page viola-report { size:A4 portrait; margin:14mm; }
 @media print {

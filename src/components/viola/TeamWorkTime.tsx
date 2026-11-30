@@ -1,4 +1,6 @@
-import { ToolHeader } from '../common/ToolHeader';
+import { GlassButton } from '../ui/glass-button';
+import { ArrowLeft } from 'lucide-react';
+import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { useEffect, useRef, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { elapsedWorkSeconds, formatWorkTimer } from './workTimer';
@@ -15,6 +17,7 @@ function punchLabel(timestamp?: string | null) {
 }
 export function TeamWorkTime({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useWorkspaceDialog(dialog, true);
   const [items, setItems] = useState<Member[]>([]);
   const [date, setDate] = useState('');
   const [error, setError] = useState('');
@@ -46,12 +49,12 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, [items]);
-  return <dialog ref={dialog} className="team-work-time" aria-label="Team work time" onCancel={event => { event.preventDefault(); onClose(); }} tabIndex={-1} onClick={event => {
+  return <dialog ref={dialog} className="team-work-time workspace-centered-panel glass-surface" aria-label="Team work time" onCancel={event => { event.preventDefault(); onClose(); }} tabIndex={-1} onClick={event => {
     if (event.target !== event.currentTarget) return;
     const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
     if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) onClose();
   }}>
-    <ToolHeader title="Team work time" onBack={onClose} />
+    <header className="workspace-editor-heading"><GlassButton size="icon" aria-label="Close team work time" onClick={onClose}><ArrowLeft size={20} /></GlassButton><h2>Team work time</h2></header>
     {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table>
       <thead><tr><th scope="col">Name</th><th scope="col">Arrival</th><th scope="col">Departure</th><th scope="col">Total</th></tr></thead>
       <tbody>{items.map(member => {

@@ -1,3 +1,4 @@
+import { GlassButton } from "../ui/glass-button";
 import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronRight, Eye, EyeOff, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
@@ -76,7 +77,7 @@ export function PasswordManager({ onClose, readOnly = false }: { onClose: () => 
         {!draft && !readOnly && <button type="button" className="vault-primary" onClick={() => { setError(''); setDraft(empty()); setEditing(true); }}><Plus size={17} /> Add account</button>}
       </header>
       {error && <p role="alert" className="vault-error">{error}</p>}
-      {draft ? <form onSubmit={save} className="vault-editor">
+      {draft ? <form onSubmit={save} className="vault-editor glass-surface">
         <header><span className="vault-avatar"><KeyRound size={19} /></span><h3>{draft.id ? draft.name : 'Add account'}</h3>
           {draft.id && !editing && !readOnly && <div className="vault-header-actions"><button type="button" disabled={busy} className="vault-secondary vault-icon-action" aria-label="Edit account" title="Edit account" onClick={() => setEditing(true)}><Pencil size={17} /></button><button type="button" disabled={busy} className="vault-danger vault-icon-action" aria-label="Delete account" title="Delete account" onClick={() => setDeleteTarget(draft)}><Trash2 size={17} /></button></div>}
         </header>
@@ -91,7 +92,7 @@ export function PasswordManager({ onClose, readOnly = false }: { onClose: () => 
         {copyNotice && <p role="status">{copyNotice}</p>}
         {editing ? <div className="vault-actions">
           <button type="button" disabled={busy} className="vault-secondary" onClick={() => { if (draft.id) { setDraft(items.find(item => item.id === draft.id) || null); setEditing(false); setShowPassword(false); } else backToAccounts(); }} data-ui-copy="copy-851048de18a7">Cancel</button>
-          <button type="submit" disabled={busy} className="vault-primary">{busy ? 'Saving…' : 'Save account'}</button>
+          <GlassButton type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save account'}</GlassButton>
         </div> : null}
       </form> : loading ? <p role="status" className="vault-empty" data-ui-copy="copy-1735d30910d7">Loading accounts…</p> : !items.length ? <div className="vault-empty"><KeyRound size={22} /><p data-ui-copy="copy-929616687c13">No saved accounts yet.</p></div> : <div className="vault-list">
         {items.map(item => <button type="button" key={item.id} className="vault-account" onClick={() => { setError(''); setDraft(item); setEditing(false); setShowPassword(false); }}>

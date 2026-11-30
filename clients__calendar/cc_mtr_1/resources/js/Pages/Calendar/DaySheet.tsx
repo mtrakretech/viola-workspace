@@ -1,3 +1,5 @@
+import { GlassButton } from '../../../../../../src/components/ui/glass-button';
+import { createPortal } from 'react-dom';
 import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
 import Icon from '@/Components/Icon';
 import { AlarmClock, CalendarPlus } from 'lucide-react';
@@ -64,8 +66,8 @@ export function DaySheet({
         return () => { window.parent.postMessage({type:'viola:day-sheet',open:false}, window.location.origin); previous?.focus(); };
     }, []);
     return (
-        <div className="calendar-day-sheet-backdrop" onClick={onClose}>
-            <div ref={dialogRef} className="calendar-day-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onClick={event => event.stopPropagation()} onKeyDown={event => {
+        <div className="calendar-day-sheet-backdrop" style={{ alignItems: "center", paddingBlock: "max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom))" }} onClick={onClose}>
+            <div ref={dialogRef} className="calendar-day-sheet glass-surface RESTYLE2026" role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onClick={event => event.stopPropagation()} onKeyDown={event => {
                 if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
                 if (event.key !== 'Tab') return;
                 const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')).filter(element => element.getClientRects().length);
@@ -76,7 +78,7 @@ export function DaySheet({
                 <div className="calendar-day-sheet-header">
                     <div>
                         <div className="calendar-day-sheet-kicker" data-ui-copy="copy-d6eb9db855b7">Day Overview</div>
-                        <h3 id="calendar-day-title" className="calendar-day-sheet-title">{formatDateNice(dateKey)}</h3>
+                        <h3 id="calendar-day-title" className="calendar-day-sheet-title" title={formatDateNice(dateKey)}>{formatDateNice(dateKey)}</h3>
                     </div>
 
                     <div className="calendar-day-sheet-header-actions">
@@ -89,7 +91,7 @@ export function DaySheet({
                 </div>
 
                 <div className={`calendar-day-sheet-sections${sections.length === 1 ? ' calendar-day-sheet-sections-single' : ''}`}>
-                    {addingReminder && <div className="calendar-reminder-sheet-backdrop" onClick={() => setAddingReminder(false)}><form role="dialog" aria-modal="true" aria-label="Add reminder" onClick={event => event.stopPropagation()} className="calendar-reminder-form calendar-action-sheet" onSubmit={event => {
+                    {addingReminder && createPortal(<div className="calendar-reminder-sheet-backdrop" onClick={() => setAddingReminder(false)}><form role="dialog" aria-modal="true" aria-label="Add reminder" onClick={event => event.stopPropagation()} className="calendar-reminder-form calendar-action-sheet attendance-panel glass-surface RESTYLE2026" onSubmit={event => {
                         event.preventDefault();
                         setReminderError(''); setSavingReminder(true);
                         router.post('/clients-calendar/calendar/reminders', { client_id: reminderClient, user_id: reminderUser, note: reminderNote, date: reminderDate, time: reminderTime }, {
@@ -99,16 +101,16 @@ export function DaySheet({
                             onFinish: () => setSavingReminder(false),
                         });
                     }}>
-                        <div className="calendar-action-heading"><strong>Add Reminder</strong><button type="button" aria-label="Close reminder" onClick={() => setAddingReminder(false)}>×</button></div>
+                        <div className="calendar-action-heading"><strong>Add Reminder</strong><GlassButton size="icon" aria-label="Close reminder" onClick={() => setAddingReminder(false)}>×</GlassButton></div>
                         <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />
                         {canCreateTasks && <CalendarPersonPicker label="Employee" value={reminderUser} onChange={setReminderUser} options={[{ id: '', name: 'Select employee' }, ...employees.map(e => ({ id: String(e.id), name: e.name, image: e.avatar_url }))]} />}
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
                         <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
                         <label>Time<input type="time" required value={reminderTime} onChange={event => setReminderTime(event.target.value)} /></label>
-                        <small>Baghdad time · The selected employee will be notified.</small>
+
                         {reminderError && <p role="alert">{reminderError}</p>}
-                        <button type="submit" className="btn calendar-add-button" disabled={savingReminder}>{savingReminder ? 'Saving…' : 'Schedule Reminder'}</button>
-                    </form></div>}
+                        <GlassButton type="submit" className="attendance-panel-submit" disabled={savingReminder}>{savingReminder ? 'Saving…' : 'Schedule Reminder'}</GlassButton>
+                    </form></div>, document.body)}
                     <CalendarReminders reminders={reminders} canDelete />
                     {sections.map(section => (
                         <DayPhaseSection
@@ -250,29 +252,19 @@ function DayTaskCard({
                     </div>
                 </div>
 
-                <div className="calendar-task-card-status">
-                    <span className={'badge task-status-badge ' + (phaseDone ? 'task-status-done' : 'task-status-pending')}>
-                        {phaseDone ? <span data-ui-copy="copy-53e702c856b5">{"Done"}</span> : <span data-ui-copy="copy-e8e047db99fc">{"Pending"}</span>}
-                    </span>
-                    {canExpand && <span className="calendar-task-card-chevron">{expanded ? '−' : '+'}</span>}
-                </div>
             </button>
 
             {!!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references" data-ui-aria-label="copy-ff8a644dbe70">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
 
-            <div className="calendar-task-card-actions">
+            <div className="calendar-task-card-actions" data-completed={phaseDone}>
                 {canManageTaskPhases && (task.can_complete_phases?.includes(phase) ?? isSuperAdmin) && !phaseDone && (
                     <button
                         type="button"
-                        className="btn btn-sm calendar-phase-action-button"
+                        className="btn btn-sm calendar-phase-action-button" aria-label={"Mark " + phase + " done"} title={"Mark " + phase + " done"}
                         onClick={() => onAction(task, phase)}
                         style={{ background: accentColor, borderColor: accentColor, color: "var(--ui-color-e08de71387,#fff)" }}
                     >
                         <span aria-hidden="true" className="calendar-action-check" data-ui-copy="copy-6b620a886a12">✓</span>
-                        {phase === 'prepare' && <span data-ui-copy="copy-2b505e5b32c9">{"Mark Prepare Done"}</span>}
-                        {phase === 'post' && <span data-ui-copy="copy-b8e20cdc0ed1">{"Mark Post Done"}</span>}
-                        {phase === 'production' && <span data-ui-copy="copy-ad69440326b2">{"Mark Production Done"}</span>}
-                        {phase === 'cgi' && <span data-ui-copy="copy-036471ba1da4">{"Mark CGI Done"}</span>}
                     </button>
                 )}
 
@@ -285,18 +277,11 @@ function DayTaskCard({
 
             {canExpand && expanded && (
                 <div className="calendar-task-card-expand">
-                    <div className="calendar-task-card-notes">
-                        {task.notes || <span data-ui-copy="copy-f8de45c5b939">{"No notes provided for this task."}</span>}
-                    </div>
+                    {task.notes && <div className="calendar-task-card-notes">{task.notes}</div>}
                     {!!task.references?.length && <div className="calendar-task-references"><strong data-ui-copy="copy-eab583cc9262">References</strong>{task.references.map(reference => <a key={reference.id} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.kind === 'file' ? '↓' : '↗'} {reference.name}</a>)}</div>}
                     {!!(task as Task & { space_nodes?: { id: number; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; kind: string; name: string; url: string }[] }[] }).space_nodes?.length && <div className="calendar-task-references"><strong>Space ideas</strong>{(task as Task & { space_nodes: { id: number; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; kind: string; name: string; url: string }[] }[] }).space_nodes.map(node => <div key={node.id}>{node.kind === 'text' ? <p style={{ whiteSpace: 'pre-wrap' }}>{node.content}</p> : <>{node.url && (node.kind === 'file' && isImageFile(node.file_name) ? <a className="calendar-space-image" href={node.url} target="_blank" rel="noopener noreferrer" aria-label="Open uploaded image"><img src={node.url} alt="Uploaded reference" loading="lazy" /></a> : <a href={node.url} target="_blank" rel="noopener noreferrer">↗ {node.file_name || node.content}</a>)}{node.assets?.map(asset => asset.kind === 'file' && isImageFile(asset.name) ? <a key={asset.id} className="calendar-space-image" href={asset.url} target="_blank" rel="noopener noreferrer" aria-label="Open uploaded image"><img src={asset.url} alt="Uploaded reference" loading="lazy" /></a> : <a key={asset.id} href={asset.url} target="_blank" rel="noopener noreferrer">↗ {asset.name}</a>)}{node.kind === 'reference' && node.content && <a href={node.content} target="_blank" rel="noopener noreferrer">↗ {node.content}</a>}</>}</div>)}</div>}
 
-                    {(isSuperAdmin || task.can_edit) && (
-                        <div className="calendar-task-card-admin">
-                            <button type="button" className="btn btn-secondary btn-sm calendar-task-edit" onClick={() => onEdit(task)}><Icon name="edit" size={14} /><span data-ui-copy="copy-10e4eb038c9d">Edit</span></button>
-                            {isSuperAdmin && <button type="button" className="btn btn-secondary btn-sm calendar-task-delete" onClick={() => onDelete(task)}><Icon name="trash" size={14} /><span data-ui-copy="copy-a256d0def79e">Delete</span></button>}
-                        </div>
-                    )}
+
                 </div>
             )}
         </div>
@@ -326,7 +311,7 @@ export function MobileFilterSheet({
     const [draftClientId, setDraftClientId] = useState(filterClientId);
 
     return (
-        <div className="calendar-day-sheet-backdrop" onClick={onClose}>
+        <div className="calendar-day-sheet-backdrop" style={{ alignItems: "center", paddingBlock: "max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom))" }} onClick={onClose}>
             <div className="calendar-filter-sheet" onClick={event => event.stopPropagation()}>
                 <div className="calendar-day-sheet-header">
                     <div>

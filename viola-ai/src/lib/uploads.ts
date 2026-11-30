@@ -45,7 +45,7 @@ export async function getUploadSettings(prisma: { systemSetting: any }): Promise
 
 export async function storeUpload(userId: string, file: File, settings: UploadSettings, asyncOcr = false) {
   if (file.size === 0 || file.size > settings.maxBytes) throw new Error(`File must be between 1 byte and ${Math.floor(settings.maxBytes / 1024 / 1024)} MB.`);
-  const textExtension = /\.(txt|md|markdown|csv|tsv|json|jsonl|yaml|yml|xml|html|css|js|jsx|ts|tsx|py|sql|log)$/i.test(file.name);
+  const textExtension = /\.(txt|md|markdown|csv|tsv|json|jsonl|yaml|yml|xml|html|css|js|jsx|ts|tsx|py|sql|log|svg|ini|toml|rtf|srt|vtt|sh|php|rb|go|java|rs|c|cpp|h)$/i.test(file.name);
   const extensionType = /\.png$/i.test(file.name) ? 'image/png' : /\.jpe?g$/i.test(file.name) ? 'image/jpeg' : /\.webp$/i.test(file.name) ? 'image/webp' : /\.gif$/i.test(file.name) ? 'image/gif' : /\.pdf$/i.test(file.name) ? 'application/pdf' : textExtension ? 'text/plain' : '';
   const declaredType = settings.allowedMimeTypes.includes(file.type) && file.type !== 'text/plain' ? file.type : extensionType || (file.type === 'text/plain' ? 'text/plain' : '');
   if (!settings.allowedMimeTypes.includes(declaredType)) throw new Error('Supported files: JPEG, PNG, WebP, GIF, PDF and UTF-8 text, code, CSV or JSON.');

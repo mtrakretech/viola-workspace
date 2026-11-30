@@ -2,13 +2,13 @@
 .embedded-dashboard-layout > .sidebar, .embedded-dashboard-layout > .mobile-overlay, .embedded-dashboard-layout > .main-content > .topbar, .embedded-dashboard-layout > .main-content > .app-footer { display: none; }
 .embedded-dashboard-layout > .main-content, .embedded-dashboard-layout > .main-content.sidebar-collapsed { margin-left: 0; width: 100%; }
 .embedded-dashboard-layout > .main-content > .page-content { max-width: none; padding: 0; }
-.workspace-dashboard { max-width: 1680px; margin: 0 auto; padding: 32px; color: var(--ui-color-a04c6fedaf, #f0f0f0); }
+.workspace-dashboard { --dashboard-card-gap: 16px; max-width: var(--dashboard-content-max-width); margin: 0 auto; padding: var(--dashboard-inner-top) var(--dashboard-inner-inline) 32px; color: var(--ui-color-a04c6fedaf, #f0f0f0); }
 .embedded-dashboard-layout { background: var(--ui-color-b1b2e18351, #0b0b0b); }
-.workspace-dashboard .dashboard-welcome { gap: 20px; margin-bottom: 32px; }
+.workspace-dashboard .dashboard-welcome { gap: 20px; margin-bottom: var(--dashboard-card-gap); }
 .workspace-dashboard .dashboard-profile-avatar { width: 64px; height: 64px; flex-basis: 64px; background: var(--ui-color-24afd39ef2, #f4e8be); color: var(--ui-color-2ab6a0abdf, #3a3020); }
 .workspace-dashboard .dashboard-greeting { font-size: clamp(26px, 3vw, 48px); line-height: 1.1; background: none; -webkit-text-fill-color: initial; color: var(--ui-color-f8e175950d, #fbbf24); animation: none; }
 .workspace-dashboard .dashboard-subtitle { margin: 8px 0 0; font-size: 18px; color: var(--ui-color-b5e2bc59ff, #a6a6a6); }
-.workspace-dashboard .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px; }
+.workspace-dashboard .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dashboard-card-gap); margin-bottom: var(--dashboard-card-gap); }
 .workspace-dashboard .stat-card { min-height: 128px; padding: 24px; border: 1px solid var(--ui-color-0d923d3819, rgba(255,255,255,.07)); border-radius: 24px; background: var(--ui-color-1a088206e4, #181818); }
 .workspace-dashboard .stat-value { font-size: 36px; color: var(--ui-color-4702b16c05, #f5f5f5); }
 .workspace-dashboard .stat-label { font-size: 13px; color: var(--ui-color-b5e2bc59ff, #a6a6a6); }
@@ -16,12 +16,12 @@
 .workspace-dashboard .stat-completed .stat-value { color: var(--ui-color-1b43b3711e, #6ee7b7); }
 .workspace-dashboard .stat-pending { border-color: var(--ui-color-292e7ee179, rgba(248,113,113,.2)); background: linear-gradient(135deg, var(--ui-color-c8c0e729ba, rgba(239,68,68,.12)), var(--ui-color-1a088206e4, #181818)); }
 .workspace-dashboard .stat-pending .stat-value { color: var(--ui-color-42705fa9a6, #fca5a5); }
-.workspace-dashboard .dashboard-columns { gap: 20px; }
+.workspace-dashboard .dashboard-columns { gap: var(--dashboard-card-gap); margin-bottom: var(--dashboard-card-gap); }
 .workspace-dashboard .card { border: 1px solid var(--ui-color-0d923d3819, rgba(255,255,255,.07)); border-radius: 24px; background: var(--ui-color-1a088206e4, #181818); padding: 24px; }
 .workspace-dashboard .task-card { margin: 0; border: 1px solid var(--ui-color-0d923d3819, rgba(255,255,255,.07)); border-radius: 16px; background: var(--ui-color-1e0db969c0, #1d1d1d); }
 .workspace-dashboard .card-title { font-size: 20px; }
 @media (max-width: 1200px) { .workspace-dashboard .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } .workspace-dashboard .dashboard-columns { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .workspace-dashboard { padding: 24px 16px 110px; } .workspace-dashboard .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; } .workspace-dashboard .stat-card { min-height: 96px; padding: 16px; } .workspace-dashboard .stat-label { font-size: 10px; } .workspace-dashboard .dashboard-profile-avatar { width: 56px; height: 56px; flex-basis: 56px; } .workspace-dashboard .card { padding: 16px; } }
+@media (max-width: 600px) { .workspace-dashboard { --dashboard-card-gap: 12px; padding-bottom: 110px; } .workspace-dashboard .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } .workspace-dashboard .stat-card { min-height: 96px; padding: 16px; } .workspace-dashboard .stat-label { font-size: 10px; } .workspace-dashboard .dashboard-profile-avatar { width: 56px; height: 56px; flex-basis: 56px; } .workspace-dashboard .card { padding: 16px; } }
 
 .embedded-activity-layout > .sidebar, .embedded-activity-layout > .mobile-overlay, .embedded-activity-layout > .main-content > .topbar, .embedded-activity-layout > .main-content > .app-footer { display: none; }
 .embedded-activity-layout > .main-content, .embedded-activity-layout > .main-content.sidebar-collapsed { margin-left: 0; width: 100%; }
@@ -43,7 +43,7 @@
 .embedded-work-area > .main-content > .app-footer { display: none; }
 .embedded-work-area .report-section-nav { margin: 48px 0 96px; padding: 14px; width: fit-content; max-width: 100%; gap: 8px; border-radius: 999px; border: 1px solid var(--ui-color-b56364a7c7, rgba(255,255,255,.1)); background: var(--ui-color-dd15e6f7d4, #1c1c1c); }
 .embedded-work-area .report-section-nav .btn { border-radius: 999px; min-height: 44px; padding: 10px 20px; }
-.dashboard-weather { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0 0 24px; color: #e8f0f7; }
+.dashboard-weather { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--dashboard-card-gap); margin: 0 0 var(--dashboard-card-gap); color: #e8f0f7; }
 .weather-current, .weather-forecast { min-width: 0; border: 1px solid #ffffff1c; border-radius: 24px; background: linear-gradient(145deg, #26333e, #1c242a 70%); box-shadow: 0 12px 30px #0002; padding: 26px; }
 .weather-current { position: relative; display: flex; flex-direction: column; }
 .calendar-reminders { grid-column: 1 / -1; margin-top: 12px; display: grid; gap: 8px; }
@@ -123,11 +123,10 @@
 .weather-credit { display: inline-block; margin-top: 12px; color: #9aabb8; font-size: 11px; }
 .weather-forecast-empty { color: #a6b5c0; }
 @keyframes weather-float { 50% { transform: translateY(-5px); } }
-@media (max-width: 800px) { .dashboard-weather { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .weather-hero-icon, .weather-tomorrow-icon, .weather-animated-icon, .weather-cloud, .weather-sun, .weather-drop, .weather-lightning, .weather-moon, .weather-mist, .weather-snow, .weather-hail { animation: none; } .weather-refresh { transition: none; } }
 
 /* Compact weather cards share the dashboard's surfaces and stay side by side. */
-.dashboard-weather { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 16px; color: var(--ui-color-4702b16c05, #f5f5f5); }
+.dashboard-weather { color: var(--ui-color-4702b16c05, #f5f5f5); }
 .dashboard-weather { width: 100%; min-width: 0; }
 .weather-current, .weather-forecast { animation: weather-card-enter .7s cubic-bezier(.22, 1, .36, 1) both; }
 .weather-forecast { animation-delay: .08s; }
@@ -166,9 +165,7 @@
 .weather-day-temp { font-size: 13px; }
 .weather-day-temp small { font-size: 11px; color: var(--ui-color-b5e2bc59ff, #a6a6a6); }
 .weather-credit { margin-top: 12px; font-size: 10px; color: var(--ui-color-b5e2bc59ff, #a6a6a6); }
-@media (max-width: 800px) { .dashboard-weather { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 600px) {
-    .dashboard-weather { gap: 8px; }
     .weather-current, .weather-forecast { padding: 12px; border-radius: 18px; }
     .weather-current { min-height: 190px; }
     .weather-refresh { top: 9px; right: 8px; width: 30px; height: 30px; }
@@ -185,7 +182,6 @@
     .weather-credit { font-size: 9px; }
 }
 @media (max-width: 360px) {
-    .dashboard-weather { gap: 6px; }
     .weather-current, .weather-forecast { padding: 10px 8px; }
     .weather-details { font-size: 9px; }
     .weather-day { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); }
@@ -460,7 +456,7 @@
 .workspace-dashboard .stat-completed .stat-value { color: #c6e6ce; }
 
 .dashboard-attendance {
-    margin-block-end: 16px;
+    margin-block-end: var(--dashboard-card-gap);
     border: 1px solid var(--ui-color-0d923d3819, #ffffff12);
     border-radius: 18px;
     background: var(--ui-color-1a088206e4, #181818);

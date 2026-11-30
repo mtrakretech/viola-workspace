@@ -1,8 +1,9 @@
+import { useWorkspaceDialog } from "../../../../../../src/lib/useWorkspaceDialog";
 import FolderFloat from '@/Components/FolderFloat';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { PageProps, Client } from '@/types';
-import { useEffect, useState, FormEvent, ChangeEvent, type CSSProperties } from 'react';
+import { useRef, useEffect, useState, FormEvent, ChangeEvent, type CSSProperties } from 'react';
 import SatisfyingDeleteModal from '../../../../../../src/components/common/SatisfyingDeleteModal';
 import Icon from '@/Components/Icon';
 
@@ -15,6 +16,8 @@ interface ClientsProps extends PageProps {
 export default function ClientsIndex() {
     const { clients, auth, folderAssets, canDownloadFolderAssets } = usePage<ClientsProps>().props;
     const [showModal, setShowModal] = useState(false);
+    const editorPanel = useRef<HTMLDivElement>(null);
+    useWorkspaceDialog(editorPanel, showModal, () => setShowModal(false));
     const [openMenu, setOpenMenu] = useState<number | null>(null);
     const [openFolderId, setOpenFolderId] = useState<number | null>(null);
     useEffect(() => {
@@ -215,9 +218,9 @@ export default function ClientsIndex() {
 
             {/* Create/Edit Modal */}
             {showModal && (
-                <div className="modal-backdrop" onClick={() => setShowModal(false)}>
-                    <div className="modal client-editor-modal" role="dialog" aria-modal="true" aria-labelledby="client-editor-title" onClick={e => e.stopPropagation()}>
-                        <header className="client-editor-header"><div className="client-editor-heading"><span className="client-editor-icon"><Icon name={editClient ? 'edit' : 'plus'} /></span><div><span className="client-editor-eyebrow" data-ui-copy="copy-2b0636da1a49">CLIENT FOLDER</span><h3 className="modal-title" id="client-editor-title">{editClient ? <span data-ui-copy="copy-717e6e792830">{"Edit client"}</span> : <span data-ui-copy="copy-135d125fce47">{"New client"}</span>}</h3><p>{editClient ? <span data-ui-copy="copy-f2053bdb4a84">{"Update client details and print settings."}</span> : <span data-ui-copy="copy-8e500c83c684">{"Add a client to your workspace."}</span>}</p></div></div><button type="button" className="client-editor-close" aria-label="Close" onClick={() => setShowModal(false)} data-ui-copy="copy-7858a7ecb033" data-ui-aria-label="copy-33e399f6a4c4">×</button></header>
+                <div className="modal-backdrop workspace-centered-overlay" onClick={() => setShowModal(false)}>
+                    <div ref={editorPanel} className="modal client-editor-modal workspace-centered-panel glass-surface" role="dialog" aria-modal="true" aria-labelledby="client-editor-title" onClick={e => e.stopPropagation()}>
+                        <header className="client-editor-header"><div className="client-editor-heading"><span className="client-editor-icon"><Icon name={editClient ? 'edit' : 'plus'} /></span><div><span className="client-editor-eyebrow" data-ui-copy="copy-2b0636da1a49">CLIENT FOLDER</span><h3 className="modal-title" id="client-editor-title">{editClient ? <span data-ui-copy="copy-717e6e792830">{"Edit client"}</span> : <span data-ui-copy="copy-135d125fce47">{"New client"}</span>}</h3><p>{editClient ? <span data-ui-copy="copy-f2053bdb4a84">{"Update client details and print settings."}</span> : <span data-ui-copy="copy-8e500c83c684">{"Add a client to your workspace."}</span>}</p></div></div><button type="button" className="client-editor-close workspace-editor-close glass-surface glass-button" aria-label="Close" onClick={() => setShowModal(false)} data-ui-copy="copy-7858a7ecb033" data-ui-aria-label="copy-33e399f6a4c4">×</button></header>
                         
                         <div className="modal-tabs" aria-label="Client editor sections">
                             <button 
@@ -343,7 +346,7 @@ export default function ClientsIndex() {
 
                             <div className="modal-actions" style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
                                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} data-ui-copy="copy-3b22633d56a2">Cancel</button>
-                                <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                                <button type="submit" className="btn workspace-editor-primary glass-surface glass-button" disabled={isSubmitting}>
                                     {isSubmitting ? <span data-ui-copy="copy-8334f91410a1">{"Saving..."}</span> : editClient ? <span data-ui-copy="copy-452e19cf0c9d">{"Save Changes"}</span> : <span data-ui-copy="copy-7e58d1984e4d">{"Create Client"}</span>}
                                 </button>
                             </div>

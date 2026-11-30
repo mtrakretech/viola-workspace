@@ -1,3 +1,4 @@
+import { GlassButton } from "../ui/glass-button";
 import { ToolBackButton } from '../common/ToolHeader';
 import React, { useEffect, useState, useMemo } from 'react';
 import { 
@@ -57,6 +58,7 @@ interface ClientInspirationModalProps {
   onDeleteItem: (itemId: string) => void;
   onTogglePin?: (itemId: string) => void;
   onToggleLike?: (itemId: string) => void;
+  teamBoard?: boolean;
   currentUser: {
     id: string;
     displayName: string;
@@ -77,6 +79,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   onAddItem,
   onUpdateItem,
   onDeleteItem,
+  teamBoard = false,
   currentUser,
   embedded = false,
 }) => {
@@ -233,7 +236,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               </div>
             </div>
 
-            {onAddCategory && categoryFormOpen && <form className="inspiration-category-form" onSubmit={async event => {
+            {onAddCategory && categoryFormOpen && <form className="inspiration-category-form glass-surface" onSubmit={async event => {
               event.preventDefault();
               const name = categoryName.trim();
               if (!name || categoryBusy) return;
@@ -248,7 +251,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             }}>
               <label htmlFor="inspiration-category">New category</label>
               <input id="inspiration-category" autoFocus placeholder="Category name" maxLength={60} required value={categoryName} onChange={event => { setCategoryName(event.target.value); setCategoryError(''); }} onKeyDown={event => { if (event.key === 'Escape') { setCategoryFormOpen(false); setCategoryError(''); } }} />
-              <button type="submit" disabled={!categoryName.trim() || categoryBusy}><Plus size={16} />{categoryBusy ? 'Adding…' : 'Add category'}</button>
+              <GlassButton type="submit" disabled={!categoryName.trim() || categoryBusy}><Plus size={16} />{categoryBusy ? 'Adding…' : 'Add category'}</GlassButton>
               {categoryError && <p role="alert">{categoryError}</p>}
             </form>}
             {/* Grid */}
@@ -414,6 +417,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
           }}
           defaultClientId={activePlaylist?.clientId || 'pl_restaurant'}
           defaultIndustryType={playlistIndustryTypeMap[activePlaylist?.id || 'pl_restaurant'] || 'restaurant_food'}
+          teamBoard={teamBoard}
           currentUser={currentUser}
         />
 

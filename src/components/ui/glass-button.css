@@ -1,0 +1,208 @@
+@property --glass-rim-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: -75deg;
+}
+
+@property --glass-shine-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: -45deg;
+}
+
+.glass-surface {
+  --glass-ink: var(--foreground, #f6f2ed);
+  --glass-bg: var(--background, #18171b);
+  --glass-ease: cubic-bezier(.25, 1, .5, 1);
+
+  isolation: isolate;
+
+  color: var(--glass-ink);
+  background: linear-gradient(-75deg, #ffffff08, #ffffff20, #ffffff08),
+    color-mix(in oklab, var(--glass-bg) 38%, transparent);
+  box-shadow: inset 0 2px 2px #ffffff14, inset 0 -2px 2px #0005, 0 3px 4px -2px #0006;
+  backdrop-filter: blur(4px);
+}
+
+.glass-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(from var(--glass-rim-angle), #ffffff70, transparent 5% 40%, #ffffff70 50%, transparent 60% 95%, #ffffff70), linear-gradient(#ffffff20, #ffffff10);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: --glass-rim-angle .5s ease;
+}
+
+.glass-button-wrap {
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+  transform-style: preserve-3d;
+  transition: transform .4s cubic-bezier(.25, 1, .5, 1);
+}
+
+.glass-button-wrap:has(.glass-button:enabled:active) { transform: rotateX(25deg); }
+
+.glass-button {
+  position: relative;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .4s var(--glass-ease), backdrop-filter .4s var(--glass-ease), box-shadow .4s var(--glass-ease);
+}
+
+.glass-button:disabled { cursor: default; }
+.glass-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.glass-button-text {
+  user-select: none;
+  text-shadow: 0 .25em .05em #ffffff10;
+}
+
+.glass-button-text::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(var(--glass-shine-angle), transparent 40%, #ffffff24 46% 50%, transparent 55%);
+  background-size: 200% 200%;
+  background-position: 0 0;
+  mix-blend-mode: screen;
+  transition: background-position .5s var(--glass-ease), --glass-shine-angle .5s var(--glass-ease);
+}
+
+.glass-button-shadow {
+  position: absolute;
+  z-index: -1;
+  inset: 12% 4% -10% 8%;
+  border-radius: 999px;
+  background: #0004;
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .glass-button:enabled:hover { transform: scale(.975); backdrop-filter: blur(1px); }
+  .glass-button:enabled:hover::after { --glass-rim-angle: -125deg; }
+  .glass-button:enabled:hover .glass-button-text::after { background-position: 25% 0; }
+  .glass-button:enabled:active .glass-button-text::after {
+    --glass-shine-angle: -15deg;
+    background-position: 50% 15%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-button-wrap, .glass-button, .glass-surface::after, .glass-button-text::after { transition: none; }
+  .glass-button-wrap:has(.glass-button:enabled:active), .glass-button:enabled:hover { transform: none; }
+}
+
+/* Opt-in composer finish: no dimensions, positioning or corner shape changes. */
+.glass-surface.composer-glass,
+.dark .glass-surface.composer-glass {
+  --glass-ink: #f6f2ed;
+  --glass-bg: #18171b;
+  color: #f6f2ed;
+  background: linear-gradient(-75deg, #ffffff08, #ffffff20, #ffffff08), #18171b61;
+  border: 1px solid #f6f2ed26;
+  box-shadow: inset 0 2px 2px #ffffff14, inset 0 -2px 2px #0005, 0 3px 4px -2px #0006;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.glass-surface.composer-glass::before { content: none; }
+.glass-surface.composer-glass::after {
+  inset: 0;
+  width: auto;
+  height: auto;
+  opacity: 1;
+  border: 0;
+  filter: none;
+  box-shadow: none;
+  background: conic-gradient(from var(--glass-rim-angle), #ffffff70, transparent 5% 40%, #ffffff70 50%, transparent 60% 95%, #ffffff70), linear-gradient(#ffffff20, #ffffff10);
+}
+
+/* The attendance panel finish is independent of overlay geometry. */
+body .attendance-panel.glass-surface {
+ padding: 20px;
+ border: 1px solid #ffffff30;
+ border-radius: 20px;
+ background: linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b99;
+ color: #f6f2ed;
+ backdrop-filter: blur(16px);
+ box-shadow: inset 0 2px 2px #ffffff14,inset 0 -2px 2px #0005,0 3px 4px -2px #0006;
+ font-family: "Viola Eng", "ViolaEng", sans-serif;
+}
+.attendance-panel .calendar-action-heading {
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.attendance-panel .calendar-action-heading :is(h3,strong) {
+ font-size:clamp(17px,2vw,23px);font-weight:700;line-height:1.25;letter-spacing:normal;
+}
+body .attendance-panel :is(input:not([type=radio],[type=file]),textarea,summary,.calendar-person-trigger) {
+ background:#131820;
+ color:#f6f2ed;
+ border:1px solid #ffffff30;
+ border-radius:11px;
+ min-height:44px;
+ font-family:inherit;
+}
+.attendance-panel .glass-button-wrap { flex-shrink:0; }
+body .attendance-panel .glass-button { padding:0; border:0; border-radius:999px; }
+.attendance-panel-submit { width:100%; }
+.attendance-panel-submit > button { width:100%;min-height:44px; }
+.attendance-panel .glass-button-text { font-family:inherit; }
+body .attendance-panel .attendance-panel-submit > button.glass-button {
+ width:100%;
+ min-height:44px;
+ padding:0;
+ border-radius:999px;
+ color:#f6f2ed;
+ background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b61;
+ box-shadow:inset 0 2px 2px #ffffff14,inset 0 -2px 2px #0005,0 3px 4px -2px #0006;
+}
+body .attendance-panel .attendance-panel-submit { display:flex;grid-column:1 / -1; }
+body .attendance-panel .attendance-panel-submit .glass-button-text { padding:12px 20px; }
+/* RESTYLE2026 is the shared attendance-dialog design. */
+body .RESTYLE2026 {
+ box-sizing:border-box;
+ padding:20px !important;
+ border:1px solid #ffffff30 !important;
+ border-radius:20px !important;
+ background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b99 !important;
+ color:#f6f2ed;
+ -webkit-backdrop-filter:blur(16px) !important;
+ backdrop-filter:blur(16px) !important;
+ box-shadow:inset 0 2px 2px #ffffff14,inset 0 -2px 2px #0005,0 3px 4px -2px #0006 !important;
+}
+body .RESTYLE2026 :is(input:not([type=radio],[type=file]),textarea,summary,.calendar-person-trigger) {
+ background:#131820 !important;
+ border:1px solid #ffffff30 !important;
+ border-radius:11px !important;
+ color:#f6f2ed;
+ min-height:44px;
+}
+body .RESTYLE2026 .attendance-panel-submit {
+ display:flex; width:100%; grid-column:1 / -1;
+}
+body .RESTYLE2026 .attendance-panel-submit > .glass-button {
+ width:100%; min-height:44px; padding:0 !important;
+ border-radius:999px !important;
+ background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b61 !important;
+ color:#f6f2ed !important;
+ border:0 !important;
+ box-shadow:inset 0 2px 2px #ffffff14,inset 0 -2px 2px #0005,0 3px 4px -2px #0006 !important;
+}
+body .attendance-panel .calendar-action-heading > .glass-button-wrap { flex: none; }
+body .attendance-panel .calendar-action-heading > .glass-button-wrap > .glass-button {
+ box-sizing: border-box; width:44px; height:44px; min-width:44px; min-height:44px; padding:0; border-radius:50% !important;
+}
+body .RESTYLE2026 .calendar-action-heading { margin-bottom:16px; }
+body .RESTYLE2026 .calendar-task-card { border-radius:14px; }

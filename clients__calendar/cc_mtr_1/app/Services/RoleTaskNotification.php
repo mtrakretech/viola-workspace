@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 
 class RoleTaskNotification
 {
-    public static function send(User $sender, string $title, string $body, string $url): void
+    public static function send(User $sender, string $title, string $body, string $url, array $recipientRoles = ['manager', 'content-writer']): void
     {
-        $recipients = User::where('is_active', true)->whereHas('roles', fn ($roles) => $roles->whereIn('slug', ['manager', 'content-writer']))->pluck('id');
+        $recipients = User::where('is_active', true)->whereHas('roles', fn ($roles) => $roles->whereIn('slug', $recipientRoles))->pluck('id');
         if ($recipients->isEmpty()) return;
         $now = now();
         $id = DB::table('workspace_announcements')->insertGetId([

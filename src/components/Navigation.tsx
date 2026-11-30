@@ -200,7 +200,7 @@ export const BottomTabBar: React.FC<{
       className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[1000] max-w-[98vw] pointer-events-auto select-none" data-ui-aria-label="copy-a59c839b3fb2"
     >
       {/* Floating Liquid Glassmorphism Capsule Bar */}
-      <div ref={capsule} className="liquid-navigation-glass relative isolate rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
+      <div ref={capsule} className="liquid-navigation-glass glass-surface composer-glass relative isolate rounded-full p-1 sm:p-1.5 md:p-2 flex items-center gap-1 sm:gap-1.5 md:gap-2 transition-colors">
         <span ref={highlight} aria-hidden="true" className={'navigation-selection' + (activeTab === 'calendar' ? '' : ' navigation-selection-main')} />
         
         {activeTab === 'calendar' ? [
