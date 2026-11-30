@@ -1,6 +1,6 @@
 import { Listbox } from '@headlessui/react';
 import { useEffect, useId, useState } from 'react';
-import { CalendarDays, ChevronDown, MapPin, Check } from 'lucide-react';
+import { CalendarDays, ChevronDown, MapPin, Check, CloudOff, Wind } from 'lucide-react';
 import { readWeatherCache, weatherCacheKey, WEATHER_TTL } from './weatherCache';
 
 type Weather = {
@@ -16,14 +16,32 @@ const cities = {
 } as const;
 type City = keyof typeof cities;
 
+const additionalAppleConditions: Record<string, { code: number; icon: string; label: string }> = {
+    Haze: { code: 100, icon: '🌫️', label: 'Hazy' },
+    Smoky: { code: 101, icon: '🌫️', label: 'Smoky' },
+    BlowingDust: { code: 102, icon: '🌫️', label: 'Blowing dust' },
+    Breezy: { code: 103, icon: 'wind', label: 'Breezy' },
+    Windy: { code: 104, icon: 'wind', label: 'Windy' },
+    Frigid: { code: 105, icon: '🌨️', label: 'Frigid' },
+    Hot: { code: 106, icon: '☀️', label: 'Hot' },
+    TropicalStorm: { code: 107, icon: '⛈️', label: 'Tropical storm' },
+    Hurricane: { code: 108, icon: '⛈️', label: 'Hurricane' },
+};
+
+const additionalWeatherInfo = new Map(
+    Object.values(additionalAppleConditions).map(({ code, icon, label }) => [code, { icon, label }] as const),
+);
+
 const weatherInfo = (code: number, day = true) => {
     if (code === 0) return { icon: day ? '☀️' : '🌙', label: 'Clear sky' };
     if (code === 1 || code === 2) return { icon: day ? '🌤️' : '☁️', label: 'Partly cloudy' };
     if (code === 3) return { icon: '☁️', label: 'Cloudy' };
     if (code === 45 || code === 48) return { icon: '🌫️', label: 'Foggy' };
-    if (code >= 99) return { icon: '⛈️', label: 'Thunderstorm with heavy hail' };
-    if (code >= 96) return { icon: '⛈️', label: 'Thunderstorm with hail' };
-    if (code >= 95) return { icon: '⛈️', label: 'Thunderstorms' };
+    const additional = additionalWeatherInfo.get(code);
+    if (additional) return additional;
+    if (code === 99) return { icon: '⛈️', label: 'Thunderstorm with heavy hail' };
+    if (code === 96) return { icon: '⛈️', label: 'Thunderstorm with hail' };
+    if (code === 95) return { icon: '⛈️', label: 'Thunderstorms' };
     if (code >= 71 && code <= 77 || code >= 85 && code <= 86) return { icon: '🌨️', label: 'Snow' };
     if ([51, 53, 55].includes(code)) return { icon: '🌧️', label: 'Drizzle' };
     if ([56, 57, 66, 67].includes(code)) return { icon: '🌧️', label: 'Freezing rain' };
@@ -31,7 +49,7 @@ const weatherInfo = (code: number, day = true) => {
     if (code === 63) return { icon: '🌧️', label: 'Rain' };
     if (code === 65) return { icon: '🌧️', label: 'Heavy rain' };
     if ([80, 81, 82].includes(code)) return { icon: '🌧️', label: 'Rain showers' };
-    return { icon: '❔', label: 'Weather unavailable' };
+    return { icon: 'unavailable', label: 'Weather condition unavailable' };
 };
 
 type AppleDay = {
@@ -46,10 +64,14 @@ const appleConditionCodes: Record<string, number> = {
     Clear: 0, MostlyClear: 1, PartlyCloudy: 2, MostlyCloudy: 3, Cloudy: 3,
     Foggy: 45, Drizzle: 51, FreezingDrizzle: 56, Rain: 63, HeavyRain: 65,
     FreezingRain: 66, Flurries: 71, Snow: 73, HeavySnow: 75, Blizzard: 75,
-    BlowingSnow: 71, Sleet: 66, WintryMix: 71, SunShowers: 80, ScatteredShowers: 80,
+    BlowingSnow: 71, Sleet: 66, WintryMix: 71, SunShowers: 80, ScatteredShowers: 80, Showers: 80,
     Thunderstorms: 95, IsolatedThunderstorms: 95, ScatteredThunderstorms: 95,
     StrongStorms: 95, SunThunderstorms: 95, Hail: 96,
 };
+
+function appleWeatherCode(condition: string) {
+    return additionalAppleConditions[condition]?.code ?? appleConditionCodes[condition] ?? -1;
+}
 
 function fromAppleWeather(data: {
     current: { temperature: number; conditionCode: string; daylight: boolean };
@@ -64,12 +86,12 @@ function fromAppleWeather(data: {
         attribution: data.attribution,
         current: {
             temperature_2m: data.current.temperature,
-            weather_code: appleConditionCodes[data.current.conditionCode] ?? -1,
+            weather_code: appleWeatherCode(data.current.conditionCode),
             is_day: Number(data.current.daylight),
         },
         daily: {
             time: days.map(day => localDate.format(new Date(day.forecastStart))),
-            weather_code: days.map(day => appleConditionCodes[day.conditionCode] ?? -1),
+            weather_code: days.map(day => appleWeatherCode(day.conditionCode)),
             temperature_2m_max: days.map(day => day.temperatureMax),
             temperature_2m_min: days.map(day => day.temperatureMin),
             precipitation_probability_max: days.map(day => Math.round(day.precipitationChance * 100)),
@@ -81,6 +103,8 @@ const dateFormat = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl
 
 function WeatherIcon({ icon, rain = false }: { icon: string; rain?: boolean }) {
     const id = useId().replace(/:/g, '');
+    if (icon === 'wind') return <Wind className="weather-rain-icon weather-wind-icon" aria-hidden="true" />;
+    if (icon === 'unavailable') return <CloudOff className="weather-rain-icon" aria-hidden="true" />;
     const storm = icon === '⛈️' || icon === '⚡' || icon === '🌩️';
     if (['☀️', '🌙', '☁️', '🌫️', '🌨️'].includes(icon)) return <svg className="weather-rain-icon" viewBox="0 0 150 150" aria-hidden="true">
         <defs><linearGradient id={`${id}-weather-soft-cloud`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#dee9f0" /><stop offset="1" stopColor="#8298ab" /></linearGradient><radialGradient id={`${id}-weather-sun-glow`}><stop stopColor="#ffe89b" /><stop offset="1" stopColor="#ffb63f" /></radialGradient></defs>
@@ -189,7 +213,7 @@ export default function DashboardWeather() {
                 try { setWeather(readWeatherCache(sessionStorage, Date.now(), weatherCacheKey(next))?.data ?? null); } catch { setWeather(null); }
                 setError(false);
                 setCity(next);
-            }}><div className="weather-city-glass"><Listbox.Button className="weather-city-trigger" aria-label="Weather city"><span>{city}</span><ChevronDown size={14} aria-hidden="true" /></Listbox.Button><Listbox.Options transition className="weather-city-options">{(Object.keys(cities) as City[]).map(name => <Listbox.Option key={name} value={name} className={({ active, selected }) => 'weather-city-option' + (active ? ' is-focused' : '') + (selected ? ' is-selected' : '')}>{({ selected }) => <><MapPin size={16}/><span>{name}</span>{selected && <Check size={16}/>}</>}</Listbox.Option>)}</Listbox.Options></div></Listbox></div><div><CalendarDays size={20} /> {dateFormat(now, { day: 'numeric', month: 'short', year: 'numeric' })} <strong>{dateFormat(now, { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()}</strong></div></div>
+            }}><div className="weather-city-glass"><Listbox.Button className="weather-city-trigger" aria-label="Weather city"><span>{city}</span><ChevronDown size={14} aria-hidden="true" /></Listbox.Button><Listbox.Options anchor={{ to: 'bottom start', gap: 8, padding: 12 }} modal={false} transition className="weather-city-options">{(Object.keys(cities) as City[]).map(name => <Listbox.Option key={name} value={name} className={({ active, selected }) => 'weather-city-option' + (active ? ' is-focused' : '') + (selected ? ' is-selected' : '')}>{({ selected }) => <><MapPin size={16}/><span>{name}</span>{selected && <Check size={16}/>}</>}</Listbox.Option>)}</Listbox.Options></div></Listbox></div><div><CalendarDays size={20} /> {dateFormat(now, { day: 'numeric', month: 'short', year: 'numeric' })} <strong>{dateFormat(now, { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()}</strong></div></div>
         </div>
         <div className="weather-forecast">
             <div className="weather-forecast-heading">

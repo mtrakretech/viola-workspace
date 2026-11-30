@@ -72,6 +72,17 @@
 .weather-sun-full { transform-origin: 75px 75px; }
 .weather-moon { animation: weather-float 5s ease-in-out infinite; }
 .weather-mist { animation: weather-cloud-drift 4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .weather-wind-icon path { animation: weather-wind-gust 2.4s ease-in-out infinite; }
+    .weather-wind-icon path:nth-of-type(2) { animation-delay: -.8s; }
+    .weather-wind-icon path:nth-of-type(3) { animation-delay: -1.6s; }
+}
+
+@keyframes weather-wind-gust {
+    0%, 100% { transform: translateX(-1px); opacity: .65; }
+    50% { transform: translateX(1.5px); opacity: 1; }
+}
 .weather-snow { animation: weather-rain 2.4s ease-in-out infinite; }
 .weather-snow-1 { animation-delay: -.5s; }
 .weather-snow-2 { animation-delay: -1s; }
