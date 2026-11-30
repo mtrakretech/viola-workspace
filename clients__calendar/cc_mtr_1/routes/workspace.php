@@ -222,6 +222,13 @@ Route::middleware('auth')->group(function () {
         return back()->with('success', 'Report link saved.');
     });
 
+    Route::prefix('/workspace/attendance/requests')->middleware('throttle:30,1')->controller(\App\Http\Controllers\WorkspaceAttendanceRequestController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('/{id}/messages', 'messages')->whereUuid('id');
+        Route::post('/{id}/messages', 'reply')->whereUuid('id');
+        Route::post('/{id}/decision', 'decide')->whereUuid('id');
+    });
     Route::get('/workspace/attendance/today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'today'])->middleware('throttle:30,1');
     Route::get('/workspace/attendance/team-today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'teamToday'])->middleware('throttle:30,1');
     Route::get('/workspace/attendance/employees', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'employees'])->middleware('throttle:30,1');

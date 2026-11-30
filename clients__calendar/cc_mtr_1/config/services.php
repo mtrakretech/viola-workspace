@@ -8,7 +8,7 @@ return [
         'key' => env('WEATHERKIT_KEY_ID'),
         'private_key_path' => env('WEATHERKIT_PRIVATE_KEY_PATH'),
     ],
-    'attendance' => ['token' => env('ATTENDANCE_API_TOKEN')],
+    'attendance' => ['token' => env('ATTENDANCE_API_TOKEN'), 'punch_token' => env('ATTENDANCE_PUNCH_TOKEN')],
 
     /*
     |--------------------------------------------------------------------------

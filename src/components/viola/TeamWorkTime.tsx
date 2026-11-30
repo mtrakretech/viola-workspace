@@ -3,7 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { elapsedWorkSeconds, formatWorkTimer } from './workTimer';
 
-type Member = { id: number | string; name: string; avatar: string | null; seconds: number | null; estimated: boolean };
+type Member = { id: number | string; name: string; avatar: string | null; seconds: number | null; estimated: boolean; arrival?: string | null; departure?: string | null };
+
+const punchClock = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Baghdad',
+});
+
+function punchLabel(timestamp?: string | null) {
+  const date = timestamp ? new Date(timestamp + '+03:00') : null;
+  return date && Number.isFinite(date.getTime()) ? punchClock.format(date) : '—';
+}
 export function TeamWorkTime({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState<Member[]>([]);
@@ -43,10 +52,23 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
     if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) onClose();
   }}>
     <ToolHeader title="Team work time" onBack={onClose} />
-    {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table><thead className="sr-only"><tr><th scope="col">Photo</th><th scope="col">Name</th><th scope="col">Time</th></tr></thead><tbody>{items.map(member => {
-      const seconds = member.seconds === null ? null : elapsedWorkSeconds(member.seconds, member.estimated, receivedAt, now) ?? member.seconds;
-      return <tr key={member.id}><td>{member.avatar ? <img src={member.avatar} alt="" /> : <span className="team-time-avatar">{member.name.slice(0,1)}</span>}</td><th scope="row">{member.name}</th><td>{seconds === null ? <span className="team-time-not-recorded">Not recorded</span> : formatWorkTimer(seconds)}</td></tr>;
-    })}</tbody></table>}
+    {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table>
+      <thead><tr><th scope="col">Name</th><th scope="col">Arrival</th><th scope="col">Departure</th><th scope="col">Total</th></tr></thead>
+      <tbody>{items.map(member => {
+        const seconds = member.seconds === null ? null : elapsedWorkSeconds(member.seconds, member.estimated, receivedAt, now) ?? member.seconds;
+        return <tr key={member.id}>
+          <th scope="row">
+            <span className="team-time-member">
+              {member.avatar ? <img src={member.avatar} alt="" /> : <span className="team-time-avatar" aria-hidden="true">{member.name.slice(0, 1)}</span>}
+              <span>{member.name}</span>
+            </span>
+          </th>
+          <td>{punchLabel(member.arrival)}</td>
+          <td>{punchLabel(member.departure)}</td>
+          <td>{seconds === null ? <span className="team-time-not-recorded">—</span> : formatWorkTimer(seconds)}</td>
+        </tr>;
+      })}</tbody>
+    </table>}
     {!loading && !error && !items.length && <p>No employees found in the attendance service.</p>}
   </dialog>;
 }

@@ -15,6 +15,7 @@ import { PageProps, Task } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { AlarmClock, Palette, Video, Layers } from 'lucide-react';
+import DashboardAttendance from '@/Components/DashboardAttendance';
 import DashboardWeather from '@/Components/DashboardWeather';
 import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
 
@@ -148,6 +149,9 @@ export default function Dashboard() {
                 }}><AlarmClock size={21} aria-hidden="true" /><span>{calendarReminders.length}</span></button></div>}
             </div>
 
+            {!auth.isClient && (auth.isSuperAdmin || auth.permissions.includes('workspace-attendance')) && (
+                <DashboardAttendance key={auth.user.id} />
+            )}
             <DashboardWeather />
 
             <div className="stats-grid">

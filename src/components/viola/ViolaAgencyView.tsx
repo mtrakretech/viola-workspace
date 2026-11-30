@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ToolMotionLayer } from './ToolMotionLayer';
 import { observeArrival } from '../../lib/observeArrival';
 import './workspace-tools.css';
+import { AttendanceRequests } from './AttendanceRequests';
 import { TeamWorkTime } from './TeamWorkTime';
 import { ActivityTracker } from './ActivityTracker';
 import { workspaceAccess, type WorkspaceAccount } from '../../lib/workspace-access';
@@ -41,6 +42,7 @@ import {
   Upload,
   CheckCircle2,
   HeartHandshake,
+  MessagesSquare,
   Timer as TimerIcon,
   Activity as ActivityIcon,
   KeyRound,
@@ -316,6 +318,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   const [attendance, setAttendance] = useState<AttendanceToday | null>(null);
   const [attendanceError, setAttendanceError] = useState(false);
+  const [showAttendanceRequests, setShowAttendanceRequests] = useState(false);
   const [showTeamTime, setShowTeamTime] = useState(false);
   const [showActivityTracker, setShowActivityTracker] = useState(false);
   const canViewTeamTime = account?.accountType === 'super-admin' || account?.roles.includes('manager');
@@ -360,6 +363,9 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
     { title: 'Work Timer', onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: currentAttendance?.state === 'ready' && currentAttendance.estimated, timerUpdatedAt: currentAttendance?.state === 'ready' ? currentAttendance.receivedAt : undefined, timerSeconds: currentAttendance?.state === 'ready' ? currentAttendance.seconds : 0, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Open sessions keep ticking between updates.', icon: TimerIcon },
+    ...(account?.accountType !== 'client' && (canViewAttendance || canViewTeamTime)
+      ? [{ title: 'Attendance Requests', onClick: () => setShowAttendanceRequests(true), icon: MessagesSquare }]
+      : []),
   ];
   const [cardOrder, setCardOrder] = useState<string[]>([]);
   const [orderReady, setOrderReady] = useState(false);
@@ -503,10 +509,11 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto pb-28 text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
+      <AnimatePresence>{showAttendanceRequests && account && <ToolMotionLayer key="attendance-requests"><AttendanceRequests accountId={account.id} onClose={() => setShowAttendanceRequests(false)} /></ToolMotionLayer>}</AnimatePresence>
       <AnimatePresence>{showTeamTime && canViewTeamTime && <ToolMotionLayer key="timer"><TeamWorkTime onClose={() => setShowTeamTime(false)} /></ToolMotionLayer>}</AnimatePresence>
       <AnimatePresence>{showActivityTracker && account?.accountType === 'super-admin' && <ToolMotionLayer key="activity-tracker"><ActivityTracker onClose={() => setShowActivityTracker(false)} /></ToolMotionLayer>}</AnimatePresence>
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
-      <div inert={Boolean(activeStudioTool || activeModal || newSection || showTeamTime || showActivityTracker)} className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
+      <div inert={Boolean(activeStudioTool || activeModal || newSection || showAttendanceRequests || showTeamTime || showActivityTracker)} className="px-[var(--workspace-gutter)] space-y-6 max-w-6xl lg:max-w-7xl mx-auto w-full pt-3 md:pt-6">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
           {!orderReady && <div aria-label="Loading tool arrangement" role="status" className="workspace-tools-grid grid grid-cols-3 gap-4">{Array.from({length:12},(_,i)=><div key={i} className="tool-loading-placeholder" />)}</div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}

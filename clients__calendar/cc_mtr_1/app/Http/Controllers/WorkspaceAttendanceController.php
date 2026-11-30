@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Attendance;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class WorkspaceAttendanceController extends Controller
 {
@@ -40,9 +41,10 @@ class WorkspaceAttendanceController extends Controller
         $records = collect($data['records'])->filter(fn ($record) => $record['employee_id'] === $user->attendance_employee_id && $record['date'] === $date);
         // Use the attendance provider's calculated daily total, including its corrections.
         $seconds = (int) $records->sum('seconds');
-        $estimated = $records->contains(fn ($record) => in_array($record['status'], ['Checked in', 'Open session — unverified'], true));
-        return response()->json($base + [
-            'state' => 'ready', 'seconds' => $seconds, 'estimated' => $estimated,
+        $punches = $this->punchesByEmployee($data, $date)->get($user->attendance_employee_id, collect());
+
+        return response()->json($base + $this->punchTimes($records, $punches) + [
+            'state' => 'ready', 'seconds' => $seconds,
             'fetchedAt' => now()->toIso8601String(),
         ])->header('Cache-Control', 'no-store');
     }
@@ -55,15 +57,39 @@ class WorkspaceAttendanceController extends Controller
         $date = now('Asia/Baghdad')->toDateString();
         $employees = collect($data['employees'])->keyBy('employee_id');
         $recordsByEmployee = collect($data['records'])->where('date', $date)->groupBy('employee_id');
+        $punchesByEmployee = $this->punchesByEmployee($data, $date);
         $users = \App\Models\User::query()->where('is_active', true)->whereNotNull('attendance_employee_id')->orderBy('name')->get(['id', 'name', 'avatar', 'attendance_employee_id']);
         // Build the team view from local account links. Never infer a person's time
         // from a neighboring attendance row or show an unlinked upstream employee.
-        $items = $users->filter(fn ($member) => $employees->has($member->attendance_employee_id))->map(function ($member) use ($recordsByEmployee) {
+        $items = $users->filter(fn ($member) => $employees->has($member->attendance_employee_id))->map(function ($member) use ($recordsByEmployee, $punchesByEmployee) {
             $records = $recordsByEmployee->get($member->attendance_employee_id, collect());
-            $estimated = $records->contains(fn ($record) => in_array($record['status'], ['Checked in', 'Open session — unverified'], true));
-            return ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar_url, 'seconds' => $records->isEmpty() ? null : (int) $records->sum('seconds'), 'estimated' => $estimated];
+            $punches = $punchesByEmployee->get($member->attendance_employee_id, collect());
+            return [
+                'id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar_url,
+                'seconds' => $records->isEmpty() ? null : (int) $records->sum('seconds'),
+            ] + $this->punchTimes($records, $punches);
         })->values();
         return response()->json(['date' => $date, 'items' => $items])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function punchesByEmployee(array $data, string $date): Collection
+    {
+        return collect($data['punches'] ?? [])
+            ->filter(fn ($punch) => isset($punch['employee_id'], $punch['timestamp']) && str_starts_with($punch['timestamp'], $date . 'T'))
+            ->groupBy('employee_id');
+    }
+
+    private function punchTimes(Collection $records, Collection $punches): array
+    {
+        $estimated = $records->contains(fn ($record) => in_array($record['status'], ['Checked in', 'Open session — unverified'], true));
+        $timestamps = $punches->pluck('timestamp')->unique()->sort();
+        $checkedOut = ! $estimated && $records->contains('status', 'Checked out');
+
+        return [
+            'estimated' => $estimated,
+            'arrival' => $timestamps->first(),
+            'departure' => $checkedOut && $timestamps->count() > 1 ? $timestamps->last() : null,
+        ];
     }
 
     private function unavailable()

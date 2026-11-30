@@ -1925,11 +1925,12 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 .team-work-time button { min-height:44px; min-width:44px; padding:8px; border-radius:12px; background:#ffffff0b; }
 .team-work-time table { width:100%; table-layout:fixed; border-collapse:collapse; text-align:left; font-size:13px; }
 .team-work-time :is(th,td) { padding:10px 5px; border-bottom:1px solid #ffffff12; }
-.team-work-time :is(th,td):first-child { width:46px; }
-.team-work-time th:last-child { width:88px; text-align:right; }
-.team-work-time th[scope="row"] { overflow-wrap:anywhere; }
-.team-work-time td:last-child { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.team-work-time small { display:block; }
+.team-work-time thead th { color:#a1a1aa; font-size:11px; font-weight:600; }
+.team-work-time thead th:not(:first-child) { width:20%; }
+.team-work-time :is(th,td):not(:first-child) { text-align:center; }
+.team-work-time td { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.team-time-member { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
+.team-time-member > :first-child { flex:none; }
 .team-work-time img,.team-time-avatar { width:36px; height:36px; object-fit:cover; border-radius:50%; }
 .team-time-avatar { display:grid; place-items:center; background:#ffffff10; }
 #root main[data-appearance-section="inspiration"],#root main[data-appearance-section="inspiration"] .inspiration-canvas { background:var(--workspace-canvas,#0c0c0c); }
@@ -1957,10 +1958,9 @@ nav[data-appearance-shell=navigation] .liquid-navigation-glass > button { z-inde
 
 .team-work-time header > div { min-width:0; }
 .team-work-time header button { flex-shrink:0; }
-.team-work-time thead.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-.team-work-time .team-time-not-recorded { display:inline-block; padding:4px 9px; border:1px solid #9b4c59; border-radius:999px; color:#ffb6bf; background:linear-gradient(120deg,#351b22,#27151a); font-size:11px; font-weight:600; }
+.team-work-time .team-time-not-recorded { display:inline-block; padding:3px 5px; border:1px solid #9b4c59; border-radius:999px; color:#ffb6bf; background:linear-gradient(120deg,#351b22,#27151a); font-size:11px; font-weight:600; }
 .team-time-avatar { display:flex; align-items:center; justify-content:center; background:#ffffff0b; }
-@media(max-width:480px) { .team-work-time { width:calc(100% - 40px); max-width:calc(100% - 40px); padding:16px; border-radius:20px; } .team-work-time :is(th,td) { padding:9px 4px; } .team-work-time :is(th,td):first-child { width:38px; } .team-work-time img,.team-time-avatar { width:30px; height:30px; } }
+@media(max-width:480px) { .team-work-time { width:calc(100% - 40px); max-width:calc(100% - 40px); padding:16px; border-radius:20px; } .team-work-time :is(th,td) { padding:9px 4px; } .team-work-time table { font-size:11px; } .team-time-member { gap:5px; } .team-work-time img,.team-time-avatar { width:30px; height:30px; } }
 
 .vault-header-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
 .vault-header-actions .vault-icon-action { width:42px; height:42px; min-width:42px; padding:0; border-radius:50%; }
@@ -3061,3 +3061,18 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-reference-welcome) > div:fi
 @media (max-width: 480px) {
   .vault-fields, .vault-list { grid-template-columns: minmax(0, 1fr); }
 }
+
+.attendance-requests form, .attendance-requests label, .attendance-request-summary {
+  display:grid; gap:6px;
+}
+.attendance-requests form { gap:12px; margin-block:12px; }
+.attendance-requests :is(input,select,textarea) {
+  width:100%; padding:9px; border:1px solid #ffffff30; border-radius:9px; background:#141619; color:inherit;
+}
+.attendance-requests label, .attendance-request-summary span, .attendance-request-list span { font-size:12px; }
+.attendance-requests button:disabled { opacity:.45; }
+.attendance-request-actions { display:flex; gap:8px; margin-block-start:10px; }
+.attendance-request-list, .attendance-request-chat { display:grid; gap:8px; margin-block:12px; padding:0; list-style:none; }
+.attendance-request-list button, .attendance-request-chat li { display:grid; gap:4px; width:100%; padding:10px; text-align:start; }
+.attendance-request-chat li { border-radius:10px; background:#ffffff0b; overflow-wrap:anywhere; }
+.attendance-request-chat p { white-space:pre-wrap; }
