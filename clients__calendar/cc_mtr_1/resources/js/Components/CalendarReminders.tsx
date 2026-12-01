@@ -13,12 +13,10 @@ function ReminderImage({ src, name }: { src: string | null; name: string }) {
 
 export function CalendarReminders({ reminders, showEmpty = false, canDelete = false, withClock = false }: { reminders: CalendarReminder[]; showEmpty?: boolean; canDelete?: boolean; withClock?: boolean }) {
     const { auth } = usePage<any>().props;
-    const [now, setNow] = useState(Date.now());
     const [saving, setSaving] = useState<number | null>(null);
     const [error, setError] = useState('');
     const [revealed, setRevealed] = useState<number | null>(null);
     const swipeStart = useRef<{x:number;y:number} | null>(null);
-    useEffect(() => { const timer = window.setInterval(() => { if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false') setNow(Date.now()); }, 1000); return () => window.clearInterval(timer); }, []);
     useEffect(() => {
         const refresh = () => { if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false') router.reload({ only: ['calendarReminders', 'reminderTaskIds', 'taskReminderTimes'] }); };
         const timer = window.setInterval(refresh, 15000);

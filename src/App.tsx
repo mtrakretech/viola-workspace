@@ -157,7 +157,7 @@ export default function App() {
   });
   useEffect(() => {
     let cancelled = false;
-    fetch('/clients-calendar/workspace/clients').then(response => response.ok ? response.json() : null).then(data => {
+    workspaceRequest('clients').then(data => {
       if (!cancelled && Array.isArray(data?.clients)) setClients(data.clients);
     }).catch(() => {});
     return () => { cancelled = true; };
@@ -636,6 +636,7 @@ export default function App() {
           <ViolaAgencyView
             key={sectionResets.viola}
             account={account}
+            active={activeTab === 'viola'}
             onOpenSearch={() => setShowUniversalSearch(true)}
             onOpenNotifications={() => setShowNotificationCenter(true)}
             onOpenSocial={() => setShowSocialModal(true)}

@@ -30,69 +30,77 @@ class DashboardController extends Controller
             'workType:id,name,slug,color,prepare_bg_color,post_bg_color',
         ];
 
-        // Batch related records, as on Production Team; no persistent private cache.
-        $dayTasks = (clone $baseQuery)
-            ->where(function ($q) use ($yesterday, $tomorrow) {
-                $q->whereBetween('scheduled_date', [$yesterday, $tomorrow])
-                    ->orWhereBetween('prepare_date', [$yesterday, $tomorrow])
-                    ->orWhereBetween('production_date', [$yesterday, $tomorrow]);
-            })
-            ->with($eagerLoad)
-            ->when($user->isProductionOnly(), fn ($query) => $query->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$user->id]))
-            ->orderBy('created_at')
-            ->get();
-        $tasksOn = fn ($date) => $dayTasks->filter(fn (Task $task) =>
+        // Resolve task data once, and only when a requested prop needs it.
+        $loadDayTasks = function () use ($baseQuery, $yesterday, $tomorrow, $eagerLoad, $user) {
+            static $tasks;
+            if ($tasks !== null) return $tasks;
+            // Batch related records, as on Production Team; no persistent private cache.
+            $tasks = (clone $baseQuery)
+                ->where(function ($q) use ($yesterday, $tomorrow) {
+                    $q->whereBetween('scheduled_date', [$yesterday, $tomorrow])
+                        ->orWhereBetween('prepare_date', [$yesterday, $tomorrow])
+                        ->orWhereBetween('production_date', [$yesterday, $tomorrow]);
+                })
+                ->with($eagerLoad)
+                ->when($user->isProductionOnly(), fn ($query) => $query->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$user->id]))
+                ->orderBy('created_at')
+                ->get();
+
+            $tasks->each(function ($task) use ($user) {
+                $task->setAttribute('can_complete_phases', collect(['post', 'prepare', 'production', 'cgi'])->filter(fn ($phase) => $user->canCompleteWorkspaceTask($task, $phase))->values()->all());
+            });
+            return $tasks;
+        };
+        $tasksOn = fn ($date) => $loadDayTasks()->filter(fn (Task $task) =>
             $task->scheduled_date?->isSameDay($date)
             || $task->prepare_date?->isSameDay($date)
             || $task->production_date?->isSameDay($date));
-        $yesterdayTasks = $tasksOn($yesterday);
-        $todayTasks = $tasksOn($today);
-        $tomorrowTasks = $tasksOn($tomorrow);
+        $stats = function () use ($tasksOn, $today, $yesterday, $tomorrow, $baseQuery, $user) {
+            $yesterdayTasks = $tasksOn($yesterday);
+            $todayTasks = $tasksOn($today);
+            $tomorrowTasks = $tasksOn($tomorrow);
 
-        $monthStart = $today->copy()->startOfMonth();
-        $monthEnd = $today->copy()->endOfMonth();
+            $monthStart = $today->copy()->startOfMonth();
+            $monthEnd = $today->copy()->endOfMonth();
 
-        $postingCount = (clone $baseQuery)
-            ->whereNotNull('scheduled_date')
-            ->whereBetween('scheduled_date', [$monthStart, $monthEnd])
-            ->selectRaw('COUNT(DISTINCT DATE(scheduled_date)) as count')
-            ->value('count');
+            $postingCount = (clone $baseQuery)
+                ->whereNotNull('scheduled_date')
+                ->whereBetween('scheduled_date', [$monthStart, $monthEnd])
+                ->selectRaw('COUNT(DISTINCT DATE(scheduled_date)) as count')
+                ->value('count');
 
-        // Posting totals use the posting date, independently of preparation/production dates.
-        $todayPosts = $todayTasks->filter(fn (Task $task) => $task->scheduled_date?->isSameDay($today)
-            && in_array($task->workType?->slug, ['post', 'over-post'], true));
-        $todayReels = $todayTasks->filter(fn (Task $task) => $task->scheduled_date?->isSameDay($today)
-            && in_array($task->workType?->slug, ['reel', 'over-reel'], true));
+            // Posting totals use the posting date, independently of preparation/production dates.
+            $todayPosts = $todayTasks->filter(fn (Task $task) => $task->scheduled_date?->isSameDay($today)
+                && in_array($task->workType?->slug, ['post', 'over-post'], true));
+            $todayReels = $todayTasks->filter(fn (Task $task) => $task->scheduled_date?->isSameDay($today)
+                && in_array($task->workType?->slug, ['reel', 'over-reel'], true));
 
-        $stats = [
-            'posts_today' => $todayPosts->count(),
-            'reels_today' => $todayReels->count(),
-            'posts_completed_today' => $todayPosts->filter->isCompleted()->count(),
-            'reels_completed_today' => $todayReels->filter->isCompleted()->count(),
-            'total_today' => $todayTasks->count(),
-            'completed_today' => $todayTasks->filter->isEffectivelyCompleted()->count(),
-            'pending_today' => $todayTasks->reject->isEffectivelyCompleted()->count(),
-            'total_yesterday' => $yesterdayTasks->count(),
-            'total_tomorrow' => $tomorrowTasks->count(),
-            'total_month' => (int) $postingCount,
-            'active_clients' => $user->isProductionOnly() ? Client::where('is_active', true)->count() : $user->workspaceClients()->count(),
-        ];
+            return [
+                'posts_today' => $todayPosts->count(),
+                'reels_today' => $todayReels->count(),
+                'posts_completed_today' => $todayPosts->filter->isCompleted()->count(),
+                'reels_completed_today' => $todayReels->filter->isCompleted()->count(),
+                'total_today' => $todayTasks->count(),
+                'completed_today' => $todayTasks->filter->isEffectivelyCompleted()->count(),
+                'pending_today' => $todayTasks->reject->isEffectivelyCompleted()->count(),
+                'total_yesterday' => $yesterdayTasks->count(),
+                'total_tomorrow' => $tomorrowTasks->count(),
+                'total_month' => (int) $postingCount,
+                'active_clients' => $user->isProductionOnly() ? Client::where('is_active', true)->count() : $user->workspaceClients()->count(),
+            ];
+        };
 
         $hidePrivateFields = $user->isClient();
 
-        $dayTasks->each(function ($task) use ($user) {
-            $task->setAttribute('can_complete_phases', collect(['post', 'prepare', 'production', 'cgi'])->filter(fn ($phase) => $user->canCompleteWorkspaceTask($task, $phase))->values()->all());
-        });
-
         return Inertia::render('Dashboard', [
             'dashboardDate' => $today->toDateString(),
-            'todayTasks' => $this->serializeTasks($todayTasks, $hidePrivateFields),
-            'yesterdayTasks' => $this->serializeTasks($yesterdayTasks, $hidePrivateFields),
-            'tomorrowTasks' => $this->serializeTasks($tomorrowTasks, $hidePrivateFields),
+            'todayTasks' => fn () => $this->serializeTasks($tasksOn($today), $hidePrivateFields),
+            'yesterdayTasks' => fn () => $this->serializeTasks($tasksOn($yesterday), $hidePrivateFields),
+            'tomorrowTasks' => fn () => $this->serializeTasks($tasksOn($tomorrow), $hidePrivateFields),
             'stats' => $stats,
-            'taskReminderTimes' => \Illuminate\Support\Facades\DB::table('task_reminders')->where('user_id', $user->id)->where('remind_at', '>', now())->pluck('remind_at', 'task_id')->all(),
-            'reminderTaskIds' => \Illuminate\Support\Facades\DB::table('task_reminders')->where('user_id', $user->id)->where('remind_at', '>', now())->pluck('task_id')->all(),
-            'calendarReminders' => CalendarReminderController::visible($user, Carbon::today(), Carbon::create(9999, 12, 31), sharedDashboard: true),
+            'taskReminderTimes' => fn () => \Illuminate\Support\Facades\DB::table('task_reminders')->where('user_id', $user->id)->where('remind_at', '>', now())->pluck('remind_at', 'task_id')->all(),
+            'reminderTaskIds' => fn () => \Illuminate\Support\Facades\DB::table('task_reminders')->where('user_id', $user->id)->where('remind_at', '>', now())->pluck('task_id')->all(),
+            'calendarReminders' => fn () => CalendarReminderController::visible($user, Carbon::today(), Carbon::create(9999, 12, 31), sharedDashboard: true),
             'reminderDates' => ['yesterday' => $yesterday->toDateString(), 'today' => $today->toDateString(), 'tomorrow' => $tomorrow->toDateString()],
         ]);
     }

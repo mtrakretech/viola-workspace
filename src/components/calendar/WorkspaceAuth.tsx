@@ -6,24 +6,8 @@ import { BannerCrop } from '../profile/BannerCrop';
 import { ApprovalTrail } from './ApprovalTrail';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-export async function workspaceRequest(path: string, body?: object) {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body) {
-    const csrf = await fetch('/clients-calendar/workspace/csrf', { credentials: 'same-origin', headers }).then(r => r.json());
-    headers['X-CSRF-TOKEN'] = csrf.token;
-    if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
-  }
-  const response = await fetch(`/clients-calendar/workspace/${path}`, {
-    method: body ? 'POST' : 'GET', credentials: 'same-origin', headers,
-    ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const firstError = Object.values(data.errors || {}).flat().find(value => typeof value === 'string');
-    throw Object.assign(new Error((firstError as string | undefined) || data.message || 'Unable to complete the request.'), { status: response.status });
-  }
-  return data;
-}
+import { workspaceRequest } from '../../lib/workspace-request';
+export { workspaceRequest };
 
 let aiConnection: Promise<void> | null = null;
 export function connectWorkspaceAI() {

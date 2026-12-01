@@ -65,6 +65,7 @@ import { elapsedWorkSeconds, formatWorkTimer, workTimerProgress } from './workTi
 const PasswordManager = lazy(() => import('./PasswordManager').then(module => ({ default: module.PasswordManager })));
 
 interface ViolaAgencyViewProps {
+  active?: boolean;
   account?: WorkspaceAccount | null;
   onOpenSearch?: () => void;
   onOpenNotifications: () => void;
@@ -155,13 +156,16 @@ const STUDIO_TOOLS: StudioTool[] = [
 type AttendanceToday = { state: 'ready'; seconds: number; estimated: boolean; date: string; receivedAt: number } | { state: 'unlinked'; date: string } | { state: 'missing'; date: string };
 type WorkspaceCard = { adminOnly?: boolean; accessLocked?: boolean; comingSoon?: boolean; id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void; timerSeconds?: number; timerRunning?: boolean; timerUpdatedAt?: number };
 
-function WorkTimerTile({ card }: { card: WorkspaceCard }) {
+function WorkTimerTile({ card, active }: { card: WorkspaceCard; active: boolean }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    if (!card.timerRunning) return;
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
-  }, [card.timerRunning, card.timerUpdatedAt]);
+    if (!active || !card.timerRunning) return;
+    const update = () => { if (!document.hidden) setNow(Date.now()); };
+    update();
+    const interval = window.setInterval(update, 1000);
+    document.addEventListener('visibilitychange', update);
+    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', update); };
+  }, [active, card.timerRunning, card.timerUpdatedAt]);
   const seconds = elapsedWorkSeconds(card.timerSeconds, Boolean(card.timerRunning), card.timerUpdatedAt ?? now, now) ?? 0;
   const { progress, overtime } = workTimerProgress(seconds);
   const time = formatWorkTimer(seconds);
@@ -227,7 +231,7 @@ function OverTaskImage({ file, onRemove }: { file: File; onRemove: () => void })
 
 const clientToolIds = new Set(['tool:monthly-report', 'shortcut:feedback', 'shortcut:sponsor', 'tool:logo-branding-brief', 'tool:social-media-brief']);
 function toolCategory(id: string) { return clientToolIds.has(id) ? 'clients' : 'daily'; }
-function SortableWorkspaceCard({ card, canReorder = false }: { card: WorkspaceCard; canReorder?: boolean }) {
+function SortableWorkspaceCard({ card, active, canReorder = false }: { card: WorkspaceCard; active: boolean; canReorder?: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, disabled: !canReorder || card.comingSoon || card.adminOnly || card.accessLocked, transition: { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' } });
   const reduced = useReducedMotion();
   const Icon = card.icon;
@@ -235,7 +239,7 @@ function SortableWorkspaceCard({ card, canReorder = false }: { card: WorkspaceCa
   const category = toolCategory(card.id);
   return <div ref={setNodeRef} data-category={category} data-admin-only={card.adminOnly || undefined} data-tool={card.id} data-locked={card.count === 'Locked'} style={{ transform: CSS.Transform.toString(transform), transition: reduced ? 'none' : transition, zIndex: isDragging ? 10 : undefined }} className={`workspace-tool-card tool-directory-card ${isDragging ? 'is-dragging' : ''} ${card.comingSoon ? 'is-coming-soon' : ''}`}>
     <CardElement {...(card.onClick || card.comingSoon || card.accessLocked ? { disabled: card.comingSoon || card.accessLocked, type: 'button' as const, onClick: card.onClick, 'aria-label': card.id === 'Work Timer' ? 'Work Timer, view team work time' : card.title } : { role: 'group', 'aria-label': card.title, title: card.detail })} className="tool-directory-open">
-      {card.id === 'Work Timer' ? <WorkTimerTile card={card} /> : <>
+      {card.id === 'Work Timer' ? <WorkTimerTile card={card} active={active} /> : <>
         <span className="tool-directory-icon"><Icon size={26} aria-hidden="true" /></span>
         <h3 className="tool-directory-name" data-ui-label={card.title}>{card.title}</h3>
         {card.adminOnly && <small className="tool-admin-label">Super Admin only</small>}
@@ -248,6 +252,7 @@ function SortableWorkspaceCard({ card, canReorder = false }: { card: WorkspaceCa
 
 export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   account = null,
+  active: sectionActive = true,
   onOpenSearch,
   onOpenNotifications,
   onOpenSocial,
@@ -321,7 +326,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const canViewTeamTime = account?.accountType === 'super-admin' || account?.roles.includes('manager');
   const canViewAttendance = can('workspace-attendance');
   useEffect(() => {
-    if (!account || !canViewAttendance) return;
+    if (!account || !canViewAttendance || !sectionActive) return;
     let active = true;
     let pending = false;
     const refresh = async () => {
@@ -347,7 +352,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);
     return () => { active = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh); };
-  }, [account?.id, canViewAttendance]);
+  }, [account?.id, canViewAttendance, sectionActive]);
   const todayBaghdad = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const currentAttendance = attendance?.date === todayBaghdad ? attendance : null;
   const attendanceDescription = attendanceError ? 'Attendance unavailable · retrying' : !attendance ? 'Loading attendance…' : attendance.state === 'unlinked' ? 'Ask an admin to link your attendance' : attendance.state === 'missing' ? 'Employee not found · contact admin' : attendance.estimated ? 'Today · excluding breaks · estimated' : 'Today · excluding breaks';
@@ -521,16 +526,16 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
           {account && orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={sortedCards.filter(card => !card.adminOnly && !card.comingSoon).map(card => card.id)} strategy={rectSortingStrategy}>
               <div className="workspace-tools-grid grid grid-cols-3 gap-4">
-                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && !clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard key={card.id} card={card} canReorder={admin} />)}
+                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && !clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard active={sectionActive} key={card.id} card={card} canReorder={admin} />)}
               </div>
               <section aria-label="Clients" className="space-y-3 pt-4"><h2 className="font-semibold">Clients</h2><div className="workspace-tools-grid grid grid-cols-3 gap-4">
-                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard key={card.id} card={card} canReorder={admin} />)}
+                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard active={sectionActive} key={card.id} card={card} canReorder={admin} />)}
               </div></section>
             </SortableContext>
           </DndContext>}
           {account && orderReady && (['Super Admin', 'Coming soon'] as const).map((label, index) => {
             const cards = sortedCards.filter(card => cardGroup(card) === index + 1);
-            return cards.length ? <section key={label} aria-label={label} className="space-y-3 pt-4"><h2 className="font-semibold">{label}</h2><div className="workspace-tools-grid grid grid-cols-3 gap-4">{cards.map(card => <SortableWorkspaceCard key={card.id} card={card} />)}</div></section> : null;
+            return cards.length ? <section key={label} aria-label={label} className="space-y-3 pt-4"><h2 className="font-semibold">{label}</h2><div className="workspace-tools-grid grid grid-cols-3 gap-4">{cards.map(card => <SortableWorkspaceCard active={sectionActive} key={card.id} card={card} />)}</div></section> : null;
           })}
         </section>
 

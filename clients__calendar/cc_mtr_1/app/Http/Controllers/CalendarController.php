@@ -119,40 +119,47 @@ class CalendarController extends Controller
 
         if ($overviewClientId) $query->where('client_id', $overviewClientId);
 
-        $tasks = $query
-            ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) ASC')
-            ->orderBy('created_at')
-            ->get();
+        $loadCalendar = function () use ($query, $hidePrivateFields) {
+            static $calendar;
+            if ($calendar !== null) return $calendar;
 
-        $calendarOccurrencesByDate = [];
-        $dayTasksByDate = [];
-        $allNodes = collect();
-        $connections = collect();
-        $assets = collect();
-        if (! $hidePrivateFields) {
-            $spaceIds = $tasks->flatMap(fn ($task) => $task->spaceNodes->pluck('space_id'))->filter()->unique();
-            if ($spaceIds->isNotEmpty()) {
-                $allNodes = \App\Models\SpaceNode::whereIn('space_id', $spaceIds)->get()->keyBy('id');
-                $connections = DB::table('space_connections')->whereIn('source_id', $allNodes->keys())->get();
-                $assets = DB::table('space_assets')->whereIn('space_node_id', $allNodes->keys())->get()->groupBy('space_node_id');
-            }
-        }
+            $tasks = $query
+                ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) ASC')
+                ->orderBy('created_at')
+                ->get();
 
-        foreach ($tasks as $task) {
-            $taskPayload = $this->serializeTask($task, $hidePrivateFields, $allNodes, $connections, $assets);
-
-            foreach ($this->buildCalendarOccurrences($task, $hidePrivateFields) as $occurrence) {
-                $dateKey = $occurrence['calendar_date'];
-
-                $calendarOccurrencesByDate[$dateKey][] = $occurrence;
-
-                if (! isset($dayTasksByDate[$dateKey])) {
-                    $dayTasksByDate[$dateKey] = $this->emptyDayGroups();
+            $calendarOccurrencesByDate = [];
+            $dayTasksByDate = [];
+            $allNodes = collect();
+            $connections = collect();
+            $assets = collect();
+            if (! $hidePrivateFields) {
+                $spaceIds = $tasks->flatMap(fn ($task) => $task->spaceNodes->pluck('space_id'))->filter()->unique();
+                if ($spaceIds->isNotEmpty()) {
+                    $allNodes = \App\Models\SpaceNode::whereIn('space_id', $spaceIds)->get()->keyBy('id');
+                    $connections = DB::table('space_connections')->whereIn('source_id', $allNodes->keys())->get();
+                    $assets = DB::table('space_assets')->whereIn('space_node_id', $allNodes->keys())->get()->groupBy('space_node_id');
                 }
-
-                $dayTasksByDate[$dateKey][$occurrence['calendar_phase']][] = $taskPayload;
             }
-        }
+
+            foreach ($tasks as $task) {
+                $taskPayload = $this->serializeTask($task, $hidePrivateFields, $allNodes, $connections, $assets);
+
+                foreach ($this->buildCalendarOccurrences($task, $hidePrivateFields) as $occurrence) {
+                    $dateKey = $occurrence['calendar_date'];
+
+                    $calendarOccurrencesByDate[$dateKey][] = $occurrence;
+
+                    if (! isset($dayTasksByDate[$dateKey])) {
+                        $dayTasksByDate[$dateKey] = $this->emptyDayGroups();
+                    }
+
+                    $dayTasksByDate[$dateKey][$occurrence['calendar_phase']][] = $taskPayload;
+                }
+            }
+
+            return $calendar = [$calendarOccurrencesByDate, $dayTasksByDate];
+        };
 
         $canCreateTasks = $user->canCreateCalendarTasks();
         $employees = $canFilterOverview || $canCreateTasks
@@ -165,24 +172,24 @@ class CalendarController extends Controller
             : collect([['id' => $user->id, 'name' => $user->name, 'avatar_url' => $user->avatar_url]]);
 
         $scheduleImportEmployees = $employees;
-        $calendarClientSummary = null;
-        if ($previewClient && $user->isSuperAdmin()) {
+        $calendarClientSummary = function () use ($previewClient, $user, $year, $month, $loadCalendar) {
+            if (!$previewClient || !$user->isSuperAdmin()) return null;
             $monthKey = sprintf('%04d-%02d', $year, $month);
             $clientData = Client::findOrFail($previewClient->id);
             $target = \App\Models\ClientMonthlyTarget::where('client_id', $previewClient->id)->where('month', $monthKey)->first();
             $plan = \App\Models\ProductionPlan::where('client_id', $previewClient->id)->where('month', $monthKey)->with('entries')->first();
             $limit = $plan?->override_count ?? $plan?->source_count ?? $target?->reels ?? $clientData->monthly_reels;
             $entries = $plan ? $plan->entries->filter(fn ($entry) => $entry->position <= $limit && ! $entry->cancelled) : collect();
-            $calendarClientSummary = [
+            return [
                 'posts' => $target?->posts ?? $clientData->monthly_posts,
                 'reels' => $target?->reels ?? $clientData->monthly_reels,
                 'stories' => $target?->stories ?? $clientData->monthly_stories,
                 'xams' => $limit,
                 'posted' => $entries->where('posted', true)->count(),
                 'editing' => $entries->where('editing', true)->count(),
-                'posts_done' => collect($calendarOccurrencesByDate)->flatten(1)->where('calendar_phase', 'post')->where('phase_status', 'completed')->unique('task_id')->count(),
+                'posts_done' => collect($loadCalendar()[0])->flatten(1)->where('calendar_phase', 'post')->where('phase_status', 'completed')->unique('task_id')->count(),
             ];
-        }
+        };
 
         $clientPreviewClients = $canFilterOverview
             ? Client::query()
@@ -219,9 +226,9 @@ class CalendarController extends Controller
         }
 
         return Inertia::render('Calendar/Index', [
-            'calendarOccurrencesByDate' => $calendarOccurrencesByDate,
-            'dayTasksByDate' => $dayTasksByDate,
-            'calendarReminders' => $previewClient ? [] : CalendarReminderController::visible($user, $monthStart, $monthEnd),
+            'calendarOccurrencesByDate' => fn () => $loadCalendar()[0],
+            'dayTasksByDate' => fn () => $loadCalendar()[1],
+            'calendarReminders' => fn () => $previewClient ? [] : CalendarReminderController::visible($user, $monthStart, $monthEnd),
             'month' => $month,
             'year' => $year,
             'selectedUserId' => $userId ? (int) $userId : null,

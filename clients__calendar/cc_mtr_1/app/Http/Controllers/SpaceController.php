@@ -62,12 +62,16 @@ class SpaceController extends Controller
 
     public function show(Request $request, Space $space)
     {
+        $nodes = SpaceNode::where('space_id', $space->id)->get();
+        $assets = DB::table('space_assets')->whereIn('space_node_id', $nodes->modelKeys())
+            ->select('id', 'space_node_id', 'kind', 'name', 'value')->get()->groupBy('space_node_id');
+
         return Inertia::render('Spaces/Show', [
             'client' => $space->only('id', 'name'),
             'clients' => $request->user()->workspaceClients()->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
-            'nodes' => SpaceNode::where('space_id', $space->id)->get()->map(function ($node) {
+            'nodes' => $nodes->map(function ($node) use ($assets) {
                 $data = $node->only('id', 'task_id', 'kind', 'content', 'file_name', 'x', 'y', 'wire_color', 'title');
-                $data['assets'] = DB::table('space_assets')->where('space_node_id', $node->id)->select('id', 'kind', 'name', 'value')->get()->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? '/clients-calendar/spaces/assets/'.$asset->id : $asset->value]);
+                $data['assets'] = $assets->get($node->id, collect())->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? '/clients-calendar/spaces/assets/'.$asset->id : $asset->value]);
                 return $data;
             }),
             'connections' => DB::table('space_connections')->join('space_nodes', 'space_nodes.id', '=', 'space_connections.source_id')->where('space_nodes.space_id', $space->id)->select('space_connections.id', 'source_id', 'target_id')->get(),
