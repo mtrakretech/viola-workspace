@@ -3656,7 +3656,8 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 /* Use Dashboard's shared spacing once for the staff conversation. */
 .workspace-page-canvas .attendance-chat-room {
  width:100%; max-width:none; margin:0; box-sizing:border-box;
- padding:var(--dashboard-page-top) var(--dashboard-page-right) var(--dashboard-embedded-bottom) var(--dashboard-page-left);
+ /* This chat owns its header/composer: reserve only device safe areas. */
+ padding:max(12px, env(safe-area-inset-top)) var(--dashboard-page-right) max(12px, env(safe-area-inset-bottom)) var(--dashboard-page-left);
  height:100%; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
 }
 .workspace-page-canvas .attendance-chat-room > .attendance-chat-top,
