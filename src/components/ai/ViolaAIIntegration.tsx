@@ -170,6 +170,18 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     return () => window.clearTimeout(timer);
   }, [session, error]);
   useEffect(() => {
+    if (session?.user || busy) return;
+    const reconnect = () => {
+      if (!document.hidden && navigator.onLine) void refreshSession().catch(error => setError(error.message));
+    };
+    window.addEventListener('online', reconnect);
+    document.addEventListener('visibilitychange', reconnect);
+    return () => {
+      window.removeEventListener('online', reconnect);
+      document.removeEventListener('visibilitychange', reconnect);
+    };
+  }, [session, busy]);
+  useEffect(() => {
     if (!session?.user) return;
     let cancelled = false;
     const navigationVersion = chatNavigationVersion.current;
@@ -196,7 +208,42 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     try { sessionStorage.setItem('viola_ai_chat_cache', JSON.stringify({ email: session.user.email, id: conversationId, messages, before: historyBefore, modelId })); } catch { /* Chat remains available from the server. */ }
   }, [session?.user?.email, conversationId, messages, historyBefore, modelId, busy]);
   useEffect(() => { if (session?.user && ((section === 'memory' && canUseMemory) || (section === 'admin' && session.user.role === 'SUPER_ADMIN'))) { setMemory(null); setSavedMemory(''); setRevisions([]); setError(''); refreshMemory().catch(e => setError(e.message)); api('/api/clients').then(data => setClients(data.clients || [])).catch(e => setError(e.message)); refreshClients().catch(e => setError(e.message)); } }, [section, session, memoryClientId, canUseMemory]);
-  useEffect(() => { if (section === 'chat' && session?.user) { let cancelled = false; api('/api/models').then(data => { if (!cancelled) { setModels(data.models); setModelId(current => data.models.some((model: Model) => model.modelId === current) ? current : data.models[0]?.modelId || ''); } }).catch(e => { if (!cancelled) setError(e.message); }); refreshClients().catch(e => { if (!cancelled) setError(e.message); }); return () => { cancelled = true; }; } }, [section, session]);
+  useEffect(() => {
+    if (section !== 'chat' || !session?.user) return;
+    let cancelled = false;
+    let pending = false;
+    let modelError: string | null = null;
+    let retry: ReturnType<typeof setTimeout>;
+    const loadModels = async () => {
+      if (cancelled || pending || document.hidden || !navigator.onLine) return;
+      pending = true;
+      clearTimeout(retry);
+      try {
+        const data = await api('/api/models', { signal: AbortSignal.timeout(20000) });
+        if (!cancelled) {
+          setError(current => current === modelError ? '' : current);
+          setModels(data.models);
+          setModelId(current => data.models.some((model: Model) => model.modelId === current) ? current : data.models[0]?.modelId || '');
+        }
+      } catch (error) {
+        if (!cancelled) {
+          modelError = error instanceof Error ? error.message : 'Unable to load AI models.';
+          setError(modelError);
+          retry = setTimeout(() => void loadModels(), 10000);
+        }
+      } finally { pending = false; }
+    };
+    void loadModels();
+    refreshClients().catch(e => { if (!cancelled) setError(e.message); });
+    document.addEventListener('visibilitychange', loadModels);
+    window.addEventListener('online', loadModels);
+    return () => {
+      cancelled = true;
+      clearTimeout(retry);
+      document.removeEventListener('visibilitychange', loadModels);
+      window.removeEventListener('online', loadModels);
+    };
+  }, [section, session]);
   useEffect(() => { if (session?.user && section === 'admin' && session.user.role !== 'SUPER_ADMIN') setSection('chat'); }, [section, session]);
   useLayoutEffect(() => {
     const pane = historyPane.current;

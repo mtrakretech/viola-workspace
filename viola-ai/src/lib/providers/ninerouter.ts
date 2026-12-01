@@ -52,9 +52,11 @@ export async function getNineRouterConfigs(): Promise<RouterEndpoint[]> {
   let apiKey = process.env.NINEROUTER_API_KEY || '';
 
   try {
-    const dbUrl = await prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_BASE_URL' } });
-    const dbKey = await prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_API_KEY' } });
-    const endpoints = await prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_ENDPOINTS' } });
+    const [dbUrl, dbKey, endpoints] = await Promise.all([
+      prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_BASE_URL' } }),
+      prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_API_KEY' } }),
+      prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_ENDPOINTS' } }),
+    ]);
     if (endpoints?.value) {
       const parsed = JSON.parse(endpoints.value) as { baseUrl: string; apiKey: string }[];
       const configured = parsed.map((endpoint) => ({ baseUrl: endpoint.baseUrl.replace(/\/+$/, ''), apiKey: decryptSecret(endpoint.apiKey) || '' })).filter((endpoint) => endpoint.apiKey);
@@ -84,9 +86,13 @@ export async function getNineRouterConfig(): Promise<RouterEndpoint> {
 /**
  * Fetches the list of available models from 9router /v1/models
  */
-export async function listNineRouterModels(): Promise<ModelInfo[]> {
+let modelCatalogCache: { key: string; expires: number; models: ModelInfo[] } | undefined;
+
+export async function listNineRouterModels(refresh = false): Promise<ModelInfo[]> {
   const endpoints = await getNineRouterConfigs();
   const configured = endpoints.filter(endpoint => endpoint.apiKey);
+  const key = JSON.stringify(configured);
+  if (!refresh && modelCatalogCache?.key === key && modelCatalogCache.expires > Date.now()) return modelCatalogCache.models;
   const results = await Promise.allSettled(configured.map(async ({ baseUrl, apiKey }) => {
     const response = await fetch(`${baseUrl}/models`, {
       method: 'GET', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -103,7 +109,9 @@ export async function listNineRouterModels(): Promise<ModelInfo[]> {
   if (successful.length !== configured.length) throw new Error('Some configured 9router endpoints could not be reached. No models were synced; check provider connectivity and retry.');
   const merged = new Map<string, ModelInfo>();
   for (const result of successful) for (const model of result.value) merged.set(model.id.trim(), model);
-  return [...merged.values()];
+  const models = [...merged.values()];
+  modelCatalogCache = { key, expires: Date.now() + 60000, models };
+  return models;
 }
 
 /**

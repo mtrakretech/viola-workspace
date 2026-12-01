@@ -21,17 +21,25 @@ export async function GET(req: Request) {
   }
 
   try {
-    // Fetch the provider catalogue on each request so the picker reflects live availability.
+    // Reuse the short-lived provider catalogue; user access is checked on every request.
     const liveModels = await listNineRouterModels();
     const liveIds = liveModels.map((model) => model.id.trim());
     const defaultModel = await getDefaultModel(user);
     if (user.role === 'SUPER_ADMIN') {
       // Keep administrator names and access settings intact while registering new models.
-      await Promise.all(liveModels.map((model) => {
-        const id = model.id.trim();
-        const name = (id.split('/').pop() || id).replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-        return prisma.model.upsert({ where: { id }, update: {}, create: { id, name, contextSize: model.context_length || 128000, isActive: true, supportsTools: true } });
-      }));
+      const registered = await prisma.model.findMany({ where: { id: { in: liveIds } }, select: { id: true } });
+      const known = new Set(registered.map(model => model.id));
+      const missing = liveModels.filter(model => !known.has(model.id.trim()));
+      if (missing.length) await prisma.model.createMany({
+        data: missing.map(model => ({
+          id: model.id.trim(),
+          name: (model.id.split('/').pop() || model.id).replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+          contextSize: model.context_length || 128000,
+          isActive: true,
+          supportsTools: true,
+        })),
+        skipDuplicates: true,
+      });
       const allModels = await prisma.model.findMany({ where: { id: { in: liveIds }, isActive: true }, orderBy: { id: 'asc' } });
       const recommended = allModels.find(model => model.id === defaultModel?.id);
       const orderedModels = recommended ? [recommended, ...allModels.filter(model => model.id !== recommended.id)] : allModels;
@@ -82,7 +90,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const liveModels = await listNineRouterModels();
+    const liveModels = await listNineRouterModels(true);
 
     let added = 0;
     let updated = 0;

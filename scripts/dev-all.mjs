@@ -72,7 +72,10 @@ async function start(service, attempt = 0) {
     children.delete(service.name);
     if (!stopping) {
       console.error(`[${service.name}] Stopped unexpectedly (${signal || code}).`);
-      if (attempt < 3) setTimeout(() => { if (!stopping) start(service, attempt + 1).catch(error => console.error(error.message)); }, 2000);
+      if (service.name === 'AI' || attempt < 3) {
+        const delay = service.name === 'AI' ? Math.min(30000, 2000 * 2 ** Math.min(attempt, 4)) : 2000;
+        setTimeout(() => { if (!stopping) start(service, attempt + 1).catch(error => console.error(error.message)); }, delay);
+      }
       else console.error(`[${service.name}] Restart limit reached. Other services remain available.`);
     }
     else if (!children.size) process.exit(process.exitCode || 0);

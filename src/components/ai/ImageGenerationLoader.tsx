@@ -65,7 +65,7 @@ export function ImageGenerationLoader({ complete = false }: { complete?: boolean
       <g className="ai-generation-particles">
         {initialParticles.map(({ x, y, dx, dy, delay }, index) => <circle key={index} cx={x} cy={y} r={index % 3 === 0 ? 2.4 : 1.6} style={{ '--particle-x': dx + 'px', '--particle-y': dy + 'px', '--particle-delay': delay + 's' } as React.CSSProperties}/>)}
       </g>
-      <g className="ai-generation-filling-mark" transform="translate(90 70) scale(.27)">
+      <g className="ai-generation-filling-mark" transform="translate(90 73.55) scale(.27)">
         <use href={'#' + mark} fill="none" stroke="#919191" strokeWidth="4" strokeOpacity=".65"/>
         <g clipPath={'url(#' + clip + ')'}>
           <g clipPath={'url(#' + wave + ')'}>
@@ -75,7 +75,7 @@ export function ImageGenerationLoader({ complete = false }: { complete?: boolean
           <use href={'#' + mark} fill={'url(#' + ink + ')'} className="ai-generation-complete-fill"/>
         </g>
       </g>
-      <g className="ai-generation-ready-bot" transform="translate(78.4 49.6) scale(.729)">
+      <g className="ai-generation-ready-bot" transform="translate(78.4 47.62) scale(.729)">
         <g className="ai-generation-ready-idle">
           <use href={'#' + bot}/>
           <g className="ai-generation-ready-eyes">

@@ -27,6 +27,27 @@ export function selectImageModels(models: { id: string }[], configuredModel?: st
   });
 }
 
+const imageCatalogCache = new Map<string, { expires: number; models: string[] }>();
+
+async function imageModels(baseUrl: string, apiKey: string, signal: AbortSignal) {
+  if (process.env.VIOLA_IMAGE_MODEL) return [process.env.VIOLA_IMAGE_MODEL];
+  const key = JSON.stringify([baseUrl, apiKey]);
+  const cached = imageCatalogCache.get(key);
+  if (cached && cached.expires > Date.now()) return cached.models;
+  const response = await fetch(baseUrl + '/models/image', {
+    headers: { Authorization: 'Bearer ' + apiKey },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+  });
+  if (!response.ok) throw new Error('Image model catalogue returned HTTP ' + response.status + '.');
+  const result = await response.json();
+  const models = selectImageModels(Array.isArray(result.data) ? result.data : []);
+  if (models.length) {
+    if (imageCatalogCache.size >= 16) imageCatalogCache.clear();
+    imageCatalogCache.set(key, { expires: Date.now() + 60000, models });
+  }
+  return models;
+}
+
 export async function generateImageFile(userId: string, prompt: string, signal: AbortSignal) {
   if (!prompt.trim() || prompt.length > 20000) throw new Error('Use an image prompt between 1 and 20000 characters.');
   const endpoints = await getNineRouterConfigs();
@@ -36,12 +57,7 @@ export async function generateImageFile(userId: string, prompt: string, signal: 
     if (!endpoint.apiKey) continue;
     let models: string[];
     try {
-      const catalog = await fetch(endpoint.baseUrl + '/models/image', {
-        headers: { Authorization: 'Bearer ' + endpoint.apiKey },
-        signal: AbortSignal.any([requestSignal, AbortSignal.timeout(15000)]),
-      });
-      const result = catalog.ok ? await catalog.json() : {};
-      models = selectImageModels(Array.isArray(result.data) ? result.data : [], process.env.VIOLA_IMAGE_MODEL);
+      models = await imageModels(endpoint.baseUrl, endpoint.apiKey, requestSignal);
       if (!models.length) {
         lastError = 'The AI router has no available image models. Connect an image provider in the router.';
         continue;

@@ -3610,7 +3610,7 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 .ai-markdown .ai-file-card { width: min(100%, 440px); margin-block: 8px; color: #f6f2ed; text-decoration: none; }
 .ai-file-card-name strong { white-space: normal; overflow-wrap: anywhere; }
 .ai-work-duration, .ai-generation-status > span { display: block; margin-bottom: 16px; color: #a1a1aa; font-size: 14px; }
-.ai-image-skeleton { position: relative; display: grid; place-items: center; width: 100%; max-width: 560px; aspect-ratio: 1; padding-bottom: 44px; overflow: hidden; border-radius: 20px; background: #161616; }
+.ai-image-skeleton { position: relative; display: grid; place-items: center; width: 100%; max-width: 560px; aspect-ratio: 1; overflow: hidden; border-radius: 20px; background: #101010; }
 .ai-image-skeleton > span { position: absolute; bottom: 16px; right: 16px; padding: 7px 12px; border: 1px solid #ffffff24; border-radius: 999px; background: #252525d9; color: #d4d4d8; font-size: 13px; }
 .ai-studio-shell .ai-chat-content:has(.ai-chat-floating) > .ai-chat-history { padding-bottom: calc(var(--ai-composer-height, 96px) + 32px + env(safe-area-inset-bottom, 0px)); scroll-padding-bottom: calc(var(--ai-composer-height, 96px) + 32px); }
 .ai-jump-latest { position: absolute; z-index: 9; bottom: calc(var(--ai-composer-height, 96px) + 12px + env(safe-area-inset-bottom, 0px)); left: calc(50% - 22px); }
