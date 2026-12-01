@@ -5,51 +5,55 @@
   user-select: none;
 }
 .ai-generation-loader-art { display: block; width: 100%; height: auto; overflow: hidden; }
-.ai-generation-aura { animation: ai-image-aura 3.2s ease-in-out infinite; transform-origin: 160px 136px; }
 .ai-generation-particles circle {
-  fill: #e8ddba;
+  fill: #939393;
   opacity: .2;
-  animation: ai-image-converge 3.2s cubic-bezier(.4, 0, .2, 1) infinite;
+  animation: ai-image-converge 1.15s cubic-bezier(.65, 0, .9, .55) infinite;
   animation-delay: var(--particle-delay);
 }
 /* The decorative fill approaches a waiting level. Completion follows the image event. */
-.ai-generation-water-level { transform:translateY(440px); animation:ai-image-fill 18s cubic-bezier(.15,.55,.3,1) forwards; }
-.ai-generation-water-wave { animation:ai-image-wave 2.8s linear infinite; }
 .ai-generation-water-tint { opacity:.12; }
 .ai-generation-complete-fill { opacity:0; transition:opacity 650ms ease; }
 .ai-generation-dot-fill { transition:opacity 650ms ease; }
-.ai-generation-loader[data-complete=true] .ai-generation-water-level { animation:none; transform:translateY(-32px); }
 .ai-generation-loader[data-complete=true] .ai-generation-complete-fill { opacity:1; }
 .ai-generation-loader[data-complete=true] .ai-generation-dot-fill { opacity:0; }
 .ai-generation-loader[data-complete=true] .ai-generation-particles { opacity:0; transition:opacity 400ms ease; }
-.ai-generation-loader[data-complete=true] .ai-generation-wait-dots { opacity:0; transition:opacity 400ms ease; }
-.ai-generation-wait-dots circle { fill: #e8ddba; animation: ai-image-wait 1.6s ease-in-out infinite; }
 @keyframes ai-image-converge {
   0% { opacity: 0; transform: translate(0, 0); }
-  22% { opacity: .7; }
-  78% { opacity: .65; }
+  18% { opacity: .65; }
+  72% { opacity: .9; }
   100% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)); }
-}
-@keyframes ai-image-fill {
-  from { transform:translateY(440px); }
-  to { transform:translateY(95px); }
-}
-@keyframes ai-image-wave {
-  from { transform:translateX(0); }
-  to { transform:translateX(-520px); }
-}
-@keyframes ai-image-aura {
-  0%, 100% { opacity: .55; transform: scale(.94); }
-  50% { opacity: 1; transform: scale(1.02); }
-}
-@keyframes ai-image-wait {
-  0%, 70%, 100% { opacity: .25; transform: translateY(0); }
-  35% { opacity: 1; transform: translateY(-3px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-generation-loader *, .ai-generation-loader *::before, .ai-generation-loader *::after { animation: none; }
-  .ai-generation-water-level { transform:translateY(210px); }
   .ai-generation-complete-fill, .ai-generation-dot-fill { transition:none; }
   .ai-generation-particles circle { opacity: .35; }
-  .ai-generation-wait-dots circle { opacity: .7; }
+}
+
+.ai-generation-progress { position:absolute; bottom:20px; left:16px; right:16px; display:flex; align-items:baseline; justify-content:center; gap:7px; color:#d0d0d0; font-variant-numeric:tabular-nums; font-size:14px; }
+.ai-generation-progress small { color:#8e8e8e; font-size:12px; }
+
+.ai-generation-filling-mark { opacity:1; transition:opacity 600ms ease; }
+.ai-generation-ready-bot {
+  --bot-primary:var(--workspace-primary, #F5EABE);
+  --bot-ivory:color-mix(in srgb,var(--bot-primary) 30%,#FAF8F0);
+  --bot-shade:color-mix(in srgb,var(--bot-primary) 64%,#8C8977);
+  --c-mid:var(--bot-primary);
+  --c-light:var(--bot-ivory);
+  --c-dark:var(--bot-shade);
+  opacity:0;
+  transition:opacity 600ms ease;
+}
+.ai-generation-loader[data-complete=true] .ai-generation-filling-mark { opacity:0; }
+.ai-generation-loader[data-complete=true] .ai-generation-ready-bot { opacity:1; }
+.ai-generation-ready-eyes { fill:var(--bot-ivory); transform-box:fill-box; transform-origin:center; }
+.ai-generation-loader[data-complete=true] .ai-generation-ready-eyes { animation:ai-ready-blink 3.2s ease-in-out infinite; }
+.ai-generation-loader[data-complete=true] .ai-generation-ready-idle { animation:ai-ready-float 2.6s ease-in-out infinite; }
+.ai-generation-loader[data-complete=true] .ai-generation-ready-badge { animation:ai-ready-badge 1.8s ease-in-out infinite; transform-origin:195px 194px; }
+@keyframes ai-ready-blink { 0%,18%,26%,100% { transform:scaleY(1); } 22% { transform:scaleY(.12); } }
+@keyframes ai-ready-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
+@keyframes ai-ready-badge { 0%,100% { transform:scale(1); } 50% { transform:scale(.9); } }
+@media (prefers-reduced-motion:reduce) {
+  .ai-generation-filling-mark,.ai-generation-ready-bot { transition:none; }
+  .ai-generation-loader[data-complete=true] :is(.ai-generation-ready-eyes,.ai-generation-ready-idle,.ai-generation-ready-badge) { animation:none; }
 }

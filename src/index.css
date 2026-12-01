@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./workspace-page-spacing.css";
 @import "./workspace-dialog.css";
+@import "./components/ai/image-generation-loader.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root { color-scheme: dark; }
@@ -3609,8 +3610,7 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 .ai-markdown .ai-file-card { width: min(100%, 440px); margin-block: 8px; color: #f6f2ed; text-decoration: none; }
 .ai-file-card-name strong { white-space: normal; overflow-wrap: anywhere; }
 .ai-work-duration, .ai-generation-status > span { display: block; margin-bottom: 16px; color: #a1a1aa; font-size: 14px; }
-.ai-image-skeleton { position: relative; display: grid; place-items: center; width: 100%; max-width: 560px; aspect-ratio: 1; padding-bottom: 44px; overflow: hidden; border-radius: 20px; background: #080808; }
-/* Reuse the home animation at its authored scale; leave room for the status badge. */
+.ai-image-skeleton { position: relative; display: grid; place-items: center; width: 100%; max-width: 560px; aspect-ratio: 1; padding-bottom: 44px; overflow: hidden; border-radius: 20px; background: #161616; }
 .ai-image-skeleton > span { position: absolute; bottom: 16px; right: 16px; padding: 7px 12px; border: 1px solid #ffffff24; border-radius: 999px; background: #252525d9; color: #d4d4d8; font-size: 13px; }
 .ai-studio-shell .ai-chat-content:has(.ai-chat-floating) > .ai-chat-history { padding-bottom: calc(var(--ai-composer-height, 96px) + 32px + env(safe-area-inset-bottom, 0px)); scroll-padding-bottom: calc(var(--ai-composer-height, 96px) + 32px); }
 .ai-jump-latest { position: absolute; z-index: 9; bottom: calc(var(--ai-composer-height, 96px) + 12px + env(safe-area-inset-bottom, 0px)); left: calc(50% - 22px); }
@@ -3624,9 +3624,9 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 .attendance-chat-composer textarea:disabled { color: #686a72; cursor: not-allowed; }
 .attendance-chat-composer > button:disabled { background: #141518; color: #555860; box-shadow: none; opacity: 1; border-color: #ffffff12; cursor: not-allowed; }
 
-/* A single outer focus rim keeps the text field free of an inner box or line. */
+/* Keep the composer border consistent while editing. */
 .ai-studio-shell .ai-composer-box textarea { border:0; outline:none; box-shadow:none; }
-.ai-studio-shell .ai-composer-box:has(textarea:focus-visible) { outline:2px solid #f6f2ed80; outline-offset:3px; }
+.ai-studio-shell .ai-composer-box :is(textarea:focus,textarea:focus-visible) { background-color:transparent; caret-color:#d0d0d0; }
 
 /* Shared chat gutters: align reply text, image edges, actions and top controls. */
 .ai-studio-shell .ai-chat-history { padding-inline: var(--ai-chat-inline); }

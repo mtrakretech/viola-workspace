@@ -17,13 +17,17 @@ assert.match(pending, /Creating image/);
 assert.match(pending, /ai-image-skeleton/);
 assert.match(pending, /ai-generation-loader/);
 assert.match(pending, /ai-generation-particles/);
-assert.match(pending, /ai-generation-light-sweep/);
-assert.match(pending, /ai-generation-wait-dots/);
+assert.match(pending, /ai-generation-water-level/);
+assert.match(pending, /ai-generation-dot-fill/);
+assert.match(pending, /ai-generation-complete-fill/);
+assert.doesNotMatch(pending, /ai-generation-wait-dots/);
+assert.match(pending, /0%/);
+assert.match(pending, /Estimated/);
 assert.doesNotMatch(pending, /viola-bot-stage|Viola multi-agent animation|Viola Agency|Viola Clients|viola-pill/);
 for (const activity of ['file', 'thinking', 'memory'] as const) {
   assert.doesNotMatch(renderToStaticMarkup(<ChatMessage role="assistant" content="" activity={activity}/>), /ai-generation-loader|viola-bot-stage|ai-image-skeleton/);
 }
-assert.doesNotMatch(pending.replace(/<[^>]+>/g, ''), /[0-9]+%|Searching the web|Worked for/);
+assert.doesNotMatch(pending.replace(/<[^>]+>/g, ''), /Searching the web|Worked for/);
 const image = renderToStaticMarkup(<ChatMessage role="assistant" content="A windy day." durationMs={14300} attachments={[{ id: 'image/123', originalName: 'generated.png', mimeType: 'image/png', width: 1024, height: 768 }]}/>);
 assert.match(image, /ai-generated-image/);
 assert.match(image, /Worked for 14s/);

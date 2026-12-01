@@ -1,54 +1,72 @@
-import React, { useId } from 'react';
-import './image-generation-loader.css';
+import React, { useEffect, useId, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { logoFillLevel, logoPoints } from './image-generation-progress';
+import { ViolaBotGeometry } from './WelcomeBot';
 
-// The original Viola mark, independent of the welcome screen's bot actors.
-const markOutline = 'M520.04 43.31v208.34L261.06 418.21 0 251.65V43.31l123.41 81.01v71.3l137.65 89.8 136.54-89.8v-71.3Z';
-const markCrown = '397.6,.02 397.6,124.32 261.06,214.68 123.41,124.32 123.41,0 261.06,86.62';
-const particles = [
-  { x: 34, y: 82, dx: 84, dy: 46, delay: -0.2 },
-  { x: 68, y: 36, dx: 72, dy: 64, delay: -1.6 },
-  { x: 196, y: 28, dx: -25, dy: 67, delay: -0.8 },
-  { x: 288, y: 74, dx: -86, dy: 53, delay: -2.3 },
-  { x: 298, y: 180, dx: -84, dy: -14, delay: -1.1 },
-  { x: 248, y: 224, dx: -60, dy: -45, delay: -2.7 },
-  { x: 60, y: 214, dx: 76, dy: -44, delay: -1.9 },
-  { x: 22, y: 162, dx: 82, dy: -14, delay: -0.5 },
+const initialParticles = [
+  { x: 24, y: 65, dx: 99, dy: 62, delay: -.1 },
+  { x: 58, y: 24, dx: 84, dy: 66, delay: -.6 },
+  { x: 126, y: 18, dx: 28, dy: 81, delay: -.3 },
+  { x: 200, y: 22, dx: -24, dy: 77, delay: -.8 },
+  { x: 272, y: 42, dx: -75, dy: 83, delay: -.45 },
+  { x: 304, y: 98, dx: -90, dy: 38, delay: -.95 },
+  { x: 299, y: 178, dx: -92, dy: -35, delay: -.2 },
+  { x: 264, y: 224, dx: -78, dy: -64, delay: -.75 },
+  { x: 206, y: 242, dx: -38, dy: -67, delay: -.5 },
+  { x: 125, y: 240, dx: 30, dy: -63, delay: -1 },
+  { x: 58, y: 214, dx: 78, dy: -58, delay: -.35 },
+  { x: 16, y: 158, dx: 92, dy: -21, delay: -.85 },
 ];
 
 export function ImageGenerationLoader({ complete = false }: { complete?: boolean }) {
   const id = useId();
+  const reducedMotion = useReducedMotion();
+
+  const [estimate, setEstimate] = useState(0);
+  useEffect(() => {
+    if (complete) return;
+    const started = performance.now();
+    const timer = window.setInterval(() => {
+      const elapsed = performance.now() - started;
+      setEstimate(Math.min(94, Math.floor(95 * (1 - Math.exp(-elapsed / 35000)))));
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [complete]);
+  const progress = complete ? 100 : estimate;
   const mark = id + '-mark';
   const ink = id + '-ink';
-  const glow = id + '-glow';
   const clip = id + '-clip';
   const wave = id + '-wave';
   const dots = id + '-dots';
+  const bot = id + '-bot';
   return <div className="ai-generation-loader" data-complete={complete} aria-hidden="true">
     <svg viewBox="0 0 320 260" className="ai-generation-loader-art" focusable="false">
       <defs>
+        <ViolaBotGeometry id={bot}/>
         <linearGradient id={ink} x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#f8f2d8"/><stop offset=".52" stopColor="#dfd2a3"/><stop offset="1" stopColor="#a8996b"/>
+          <stop stopColor="#a3a3a3"/><stop offset="1" stopColor="#858585"/>
         </linearGradient>
-        <radialGradient id={glow}>
-          <stop stopColor="#e5d6a5" stopOpacity=".14"/><stop offset="1" stopColor="#e5d6a5" stopOpacity="0"/>
-        </radialGradient>
         <pattern id={dots} width="18" height="18" patternUnits="userSpaceOnUse">
-          <circle cx="9" cy="9" r="4" fill="#eee2b8"/>
+          <circle cx="9" cy="9" r="4" fill="#939393"/>
         </pattern>
         <clipPath id={wave}>
-          <g className="ai-generation-water-level">
-            <path className="ai-generation-water-wave" d="M-520 0 Q-390 -28 -260 0 T0 0 T260 0 T520 0 T780 0 T1040 0 V700 H-520Z"/>
-          </g>
+          <motion.path className="ai-generation-water-level ai-generation-water-wave"
+            initial={{ x: 0, y: logoFillLevel(0) }}
+            animate={{ x: reducedMotion ? 0 : [0, -520], y: logoFillLevel(progress) }}
+            transition={{
+              x: { duration: reducedMotion ? 0 : 2.8, repeat: reducedMotion ? 0 : Infinity, ease: 'linear' },
+              y: { duration: reducedMotion ? 0 : .2, ease: [.15, .55, .3, 1] },
+            }}
+            d="M-520 0 Q-390 -8 -260 0 T0 0 T260 0 T520 0 T780 0 T1040 0 V700 H-520Z"/>
         </clipPath>
-        <g id={mark}><path d={markOutline}/><polygon points={markCrown}/></g>
-        <clipPath id={clip}><use href={'#' + mark}/></clipPath>
+        <g id={mark}>{logoPoints.map((points, index) => <polygon key={index} points={points}/>)}</g>
+        <clipPath id={clip}>{logoPoints.map((points, index) => <polygon key={index} points={points}/>)}</clipPath>
       </defs>
-      <ellipse cx="160" cy="136" rx="138" ry="116" fill={'url(#' + glow + ')'} className="ai-generation-aura"/>
       <g className="ai-generation-particles">
-        {particles.map(({ x, y, dx, dy, delay }, index) => <circle key={index} cx={x} cy={y} r={index % 3 === 0 ? 2.4 : 1.6} style={{ '--particle-x': dx + 'px', '--particle-y': dy + 'px', '--particle-delay': delay + 's' } as React.CSSProperties}/>)}
+        {initialParticles.map(({ x, y, dx, dy, delay }, index) => <circle key={index} cx={x} cy={y} r={index % 3 === 0 ? 2.4 : 1.6} style={{ '--particle-x': dx + 'px', '--particle-y': dy + 'px', '--particle-delay': delay + 's' } as React.CSSProperties}/>)}
       </g>
-      <g transform="translate(90 70) scale(.27)">
-        <use href={'#' + mark} fill="none" stroke="#e8ddba" strokeWidth="4" strokeOpacity=".65"/>
+      <g className="ai-generation-filling-mark" transform="translate(90 70) scale(.27)">
+        <use href={'#' + mark} fill="none" stroke="#919191" strokeWidth="4" strokeOpacity=".65"/>
         <g clipPath={'url(#' + clip + ')'}>
           <g clipPath={'url(#' + wave + ')'}>
             <rect x="0" y="0" width="521" height="420" fill={'url(#' + ink + ')'} className="ai-generation-water-tint"/>
@@ -57,9 +75,21 @@ export function ImageGenerationLoader({ complete = false }: { complete?: boolean
           <use href={'#' + mark} fill={'url(#' + ink + ')'} className="ai-generation-complete-fill"/>
         </g>
       </g>
-      <g className="ai-generation-wait-dots">
-        {[0, 1, 2].map(index => <circle key={index} cx={148 + index * 12} cy="218" r="2.5" style={{ animationDelay: index * 180 + 'ms' }}/>) }
+      <g className="ai-generation-ready-bot" transform="translate(78.4 49.6) scale(.729)">
+        <g className="ai-generation-ready-idle">
+          <use href={'#' + bot}/>
+          <g className="ai-generation-ready-eyes">
+            <rect x="85" y="103" width="12" height="20" rx="6"/>
+            <rect x="127" y="103" width="12" height="20" rx="6"/>
+          </g>
+          <g className="ai-generation-ready-badge">
+            <circle cx="195" cy="194" r="17" fill="#161616" stroke="var(--bot-shade)" strokeWidth="1"/>
+            <circle cx="195" cy="194" r="10" fill="var(--bot-primary)"/>
+          </g>
+        </g>
       </g>
+
     </svg>
+    <span className="ai-generation-progress">{progress}%<small>{complete ? 'Ready' : 'Estimated'}</small></span>
   </div>;
 }
