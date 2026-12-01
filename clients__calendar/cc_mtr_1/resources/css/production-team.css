@@ -464,7 +464,7 @@
 .production-notify-success { color:#6ee7b7; font-size:12px; }
 .production-client-page .production-status-toggle.edited[aria-checked="true"] { background:linear-gradient(135deg,#224962,#1d344b); color:#b9def8; border-color:#689cbb; }
 .production-client-page .production-needs-editing { width:min(920px,100%); margin-left:auto; margin-right:auto; }
-.production-client-page { min-width:0; }
+.production-client-page { min-width:0; width:min(920px,100%); margin-inline:auto; }
 .page-content:has(.production-client-page) { padding-inline:clamp(16px,3vw,40px); }
 @media (prefers-reduced-motion:reduce) { .production-notify-button svg { animation:none !important; } }
 

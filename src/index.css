@@ -417,8 +417,6 @@ body { background-color: var(--color-bg-primary, #0e0e0e); }
 @keyframes ai-badge-text { 0%, 42% { opacity: 1; filter: blur(0); } 48%, 94% { opacity: 0; filter: blur(4px); } 100% { opacity: 1; filter: blur(0); } }
 .ai-reference-composer { padding-top: 48px; }
 .ai-reference-composer .ai-composer-box { position: relative; border-radius: 24px; padding: 20px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; background: #1b1b1d; }
-.ai-reference-composer .ai-composer-box::after { content: ''; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none; background: conic-gradient(from var(--ai-border-angle), transparent, #a88447, var(--workspace-primary, #f4e8be), transparent, #c6a66b, #fff2c9, transparent); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: ai-border-orbit 9s linear infinite; }
-.ai-reference-composer .ai-composer-box:focus-within { outline: 2px solid var(--workspace-primary, #f4e8be); outline-offset: 3px; }
 @keyframes ai-border-orbit { to { --ai-border-angle: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .ai-reference-composer .ai-composer-box::after, .ai-reference-badge-copy span { animation: none; } .ai-reference-badge-copy span + span { display: none; } }
 .ai-composer-settings { display: flex; align-items: center; gap: 10px; position: relative; z-index: 2; margin: 0 0 8px; }
@@ -435,7 +433,6 @@ body { background-color: var(--color-bg-primary, #0e0e0e); }
 .ai-composer-controls > button:last-child { grid-column: 3; grid-row: 2; }
 .ai-composer-settings > div > div > button { border-radius: 999px; background: #ffffff08; }
 .ai-reference-composer .ai-composer-box { min-height: 150px; padding: 18px; }
-.ai-reference-composer .ai-composer-box:focus-within { outline: none; box-shadow: 0 0 0 2px #f4e8be55; }
 @media (max-width: 639px) { .ai-composer-box { padding: 12px; } .ai-composer-controls textarea { min-height: 44px; } }
 .ai-composer-box.ai-composer-warning { border-color: #ef4444; box-shadow: 0 0 0 2px #ef444488; animation: ai-client-shake .35s ease; }
 .ai-reference-composer .ai-composer-box.ai-composer-warning:focus-within { box-shadow: 0 0 0 2px #ef444488; }
@@ -702,7 +699,7 @@ body { background-color: var(--color-bg-primary, #0e0e0e); }
 
 
 /* Focus uses a surface tint rather than an outer stroke. */
-*:focus, *:focus-visible {
+*:is(:focus, :focus-visible):not(.ai-exit-button > .glass-button, .ai-conversation-dock .glass-button, .ai-studio-shell .glass-button, .ai-studio-shell .ai-composer-box textarea) {
   outline: none !important;
   box-shadow: none !important;
   --tw-ring-shadow: 0 0 #0000 !important;
@@ -933,7 +930,7 @@ img,video,canvas { max-width: 100%; }
 
 /* Stable AI viewport: header clearance, bounded content, no entrance reflow. */
 #root main[data-appearance-section="ai"] { padding-top: calc(88px + env(safe-area-inset-top,0px)); }
-.ai-studio-shell { min-width: 0; width: 100%; overflow: hidden; }
+.ai-studio-shell { min-width: 0; width: 100%; overflow: clip; }
 .ai-studio-shell > div:last-child { min-width: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom,0px)); }
 .ai-studio-shell .ai-welcome-enter { animation: none; }
 .ai-studio-shell .ai-reference-welcome h2 { font-size: clamp(24px,4vw,44px); overflow-wrap: anywhere; }
@@ -971,7 +968,7 @@ img,video,canvas { max-width: 100%; }
 /* AI studio owns its navigation; omit the workspace header and reserved gap. */
 #root > div:has(> main[data-appearance-section="ai"]) > [data-appearance-shell="header"] { display: none; }
 #root main[data-appearance-section="ai"] { padding-top: 0; }
-.ai-studio-shell .ai-composer-box { background: linear-gradient(145deg,#1b1b1b,#111); }
+
 .ai-studio-shell .ai-composer-box textarea:focus-visible { background: transparent; }
 .ai-studio-shell .ai-composer-box.ai-composer-warning { border-color: rgba(251,113,133,.45); box-shadow: none; }
 .ai-studio-shell .ai-composer-box.ai-composer-warning::after { display: none; }
@@ -1111,7 +1108,7 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 @media(max-width:600px) { .ai-tool-dock { right:6px; gap:4px; padding:5px; } .ai-studio-shell > div:last-child { padding-right:60px; } }
 .ai-tool-dock button.ai-tool-exit { border:1px solid #a3484b; background:linear-gradient(145deg,#71363a,#391d22); color:#ffa3a3; }
 .ai-tool-dock button.ai-tool-exit:hover { background:linear-gradient(145deg,#874148,#4c2429); }
-.ai-reference-composer .ai-composer-box::after { content:none !important; animation:none !important; }
+
 .ai-developer > div { max-width:760px; }
 .ai-developer header h2 { font-size:clamp(24px,3vw,32px); letter-spacing:-.03em; }
 .ai-developer-card,.ai-memory-editor { background:#161618 !important; border:1px solid #303034 !important; border-radius:20px !important; box-shadow:0 14px 40px #0003; }
@@ -1623,7 +1620,7 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 
 @media (max-width: 600px) { .ai-studio-shell .ai-composer-controls { grid-template-columns: auto minmax(0,1fr) auto; gap: 4px; } .ai-studio-shell .ai-composer-settings { grid-column: 2; min-width: 0; } }
 
-@media (max-width: 600px) { .ai-studio-shell .ai-composer-controls > button:last-child { grid-column: 3; } }
+@media (max-width: 600px) { .ai-studio-shell .ai-composer-controls > .glass-button-wrap:last-child { grid-column:3; } }
 .ai-studio-shell .ai-composer-settings > div,
 .ai-studio-shell .ai-composer-settings > div > div { min-width: 0; max-width: 100%; }
 .ai-studio-shell .ai-composer-settings > div > div > button { max-width: 100%; min-width: 0; }
@@ -2743,10 +2740,9 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .ai-conversation-dock button:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:-2px; }
 .ai-conversation-dock .ai-dock-toggle {
   display:grid; place-items:center; width:44px; height:44px;
-  border:1px solid #45423b; border-radius:14px; background:#1d1c19;
-  color:var(--workspace-primary,#f4e8be);
+  border:0; border-radius:50%;
 }
-.ai-conversation-dock[data-open=true] .ai-dock-toggle { background:#f4e8be; color:#19160e; }
+
 .ai-dock-reveal {
   position:absolute; top:calc(100% + 8px); left:0;
   width:56px; padding:5px; border-radius:28px;
@@ -2760,14 +2756,17 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .ai-dock-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; }
 .ai-dock-actions button {
   display:grid; place-items:center; min-height:44px; min-width:0;
-  border-radius:50%; padding:0; color:#eeeae1;
+  border-radius:50%; padding:0; color:#f6f2ed;
 }
 .ai-dock-actions button svg { flex:none; }
-.ai-dock-actions button:hover { background:#ffffff0d; }
-.ai-dock-actions button[aria-pressed=true] { color:#f4e8be; background:#f4e8be16; }
+
+
 @media (prefers-reduced-motion: reduce) { .ai-conversation-dock * { transition:none; } }
 
-.ai-conversation-dock .ai-dock-toggle > span {
+.ai-conversation-dock .ai-dock-toggle .glass-button-text {
+  display:grid;place-items:center;
+}
+.ai-conversation-dock .ai-dock-toggle .glass-button-text > span {
   grid-area: 1 / 1;
   display: grid;
   transition: opacity 160ms ease, transform 220ms ease;
@@ -2776,7 +2775,7 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 .ai-conversation-dock[data-open=true] .ai-dock-close-icon { opacity: 1; transform: none; }
 .ai-conversation-dock[data-open=true] .ai-dock-menu-icon { opacity: 0; transform: rotate(35deg) scale(.75); }
 @media (prefers-reduced-motion: reduce) {
-  .ai-conversation-dock .ai-dock-toggle > span { transition: none; }
+  .ai-conversation-dock .ai-dock-toggle .glass-button-text > span { transition: none; }
 }
 
 @media (max-width: 600px) {
@@ -2830,17 +2829,14 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
   gap: 0;
   padding: 4px;
   box-sizing: border-box;
-  border: 1px solid #34332f;
-  border-radius: 999px;
-  background: #111110;
-  box-shadow: 0 10px 24px #0005;
+  border:0;
+  border-radius:999px;
+  background:transparent;
 }
 .ai-conversation-dock .ai-dock-toggle,
 .ai-conversation-dock[data-open=true] .ai-dock-toggle {
   border: 0;
   border-radius: 50%;
-  background: #f4e8be;
-  color: #19160e;
 }
 .ai-conversation-dock .ai-dock-reveal {
   position: static;
@@ -2855,11 +2851,11 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
   transition: grid-template-rows 260ms ease, opacity 160ms ease, visibility 260ms;
 }
 .ai-conversation-dock[data-open=true] .ai-dock-reveal { grid-template-rows: 1fr; }
-.ai-conversation-dock .ai-dock-clip { min-height: 0; overflow: clip; }
+.ai-conversation-dock .ai-dock-clip { min-height:0; overflow:auto; }
 .ai-conversation-dock .ai-dock-actions { gap: 3px; padding-top: 3px; }
-.ai-conversation-dock .ai-dock-actions button { background: #222223; }
-.ai-conversation-dock .ai-dock-actions button:hover { background: #323234; }
-.ai-conversation-dock .ai-dock-actions button[aria-pressed=true] { background: #c6bc98; color: #19160e; }
+
+
+
 @media (prefers-reduced-motion: reduce) {
   .ai-conversation-dock .ai-dock-reveal { transition: none; }
 }
@@ -2879,27 +2875,19 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
 @media (max-width: 700px) {
   [data-appearance-section="ai"] { --ai-chat-inline: 16px; }
 }
+/* Geometry belongs to the wrapper, glass belongs to its actual button. */
 .ai-exit-button {
-  position: absolute;
-  z-index: 41;
-  top: var(--ai-rail-top);
-  left: var(--ai-rail-left);
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #ffffff26;
-  border-radius: 50%;
-  background: #202020;
-  color: #f4e8be;
+ position:absolute;z-index:41;top:var(--ai-rail-top);left:var(--ai-rail-left);
+ width:44px;height:44px;border-radius:50%;
 }
-.ai-exit-button:focus-visible { outline: 2px solid #f4e8be; outline-offset: 2px; }
+.ai-exit-button > .glass-button { width:44px;height:44px;border-radius:50%; }
 
 /* Give the last action its full row, even in a short keyboard viewport. */
+.ai-studio-shell[data-ai-section=chat] { --ai-dock-composer-reserve:calc(var(--ai-composer-height, 96px) + 32px); }
 .ai-conversation-dock {
   --ai-dock-top: calc(var(--ai-rail-top) - 5px);
-  --ai-dock-available: calc(var(--ai-visible-height, 100dvh) - var(--ai-dock-top) - max(12px, env(safe-area-inset-bottom)));
-  --ai-dock-icon-size: clamp(24px, calc((var(--ai-dock-available) - 28px) / 7), 44px);
+  --ai-dock-available: max(54px, calc(var(--ai-visible-height, 100dvh) - var(--ai-dock-top) - max(12px, env(safe-area-inset-bottom)) - var(--ai-dock-composer-reserve, 0px)));
+  --ai-dock-icon-size: 44px;
   top: calc(var(--ai-dock-top) + (44px - var(--ai-dock-icon-size)) / 2);
   left: auto;
   right: calc(var(--ai-rail-right) - 5px);
@@ -2918,10 +2906,8 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
   flex-direction: column;
 }
 .ai-conversation-dock .ai-dock-actions button { flex: none; }
-.ai-conversation-dock .ai-dock-clip { overflow: hidden; }
-@supports (overflow: clip) {
-  .ai-conversation-dock .ai-dock-clip { overflow: clip; }
-}
+
+
 
 /* Keep account ownership distinct from the service icon. */
 .vault-creator { display: flex; align-items: center; gap: 6px; margin-top: 8px; min-width: 0; color: #a1a1aa; font-size: 12px; line-height: 1.4; white-space: normal; }
@@ -2980,13 +2966,11 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
   min-height: 60px;
   padding: 9px;
   border-radius: 32px;
-  background: linear-gradient(155deg, #242421, #191a18);
-  border: 1px solid #ffffff1c;
-  box-shadow: 0 6px 24px #00000024;
+
 }
 .ai-studio-shell .ai-composer-controls {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 6px;
 }
@@ -3002,16 +2986,49 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-chat-floating) > .ai-chat-h
   grid-row: 1;
   align-self: center;
 }
-.ai-studio-shell .ai-composer-controls > button:first-of-type { grid-column: 1; }
-.ai-studio-shell .ai-composer-controls > button:last-child { grid-column: 3; }
+.ai-studio-shell .ai-composer-controls > .ai-composer-tools { grid-column:1; }
+.ai-studio-shell .ai-composer-controls > .glass-button-wrap:last-child { grid-column:3; }
 
-.ai-studio-shell .ai-composer-box,
-.ai-studio-shell .ai-composer-box:focus-within {
-  border: 0;
-  outline: none;
-  box-shadow: none;
+.ai-studio-shell .ai-composer-box { position:relative; }
+.ai-studio-shell .ai-composer-box.composer-glass { box-sizing:border-box; }
+.ai-chat-content:has(.ai-reference-composer) { justify-content:safe center; }
+.ai-chat-content:has(.ai-reference-composer):has(#viola-chat-tools:not([hidden])) { justify-content:flex-start; }
+@media (max-height: 600px) {
+  .ai-studio-shell .ai-chat-content:has(.ai-reference-composer) > div:first-child {
+    flex:1 1 0;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .ai-studio-shell .ai-chat-content .ai-reference-composer { flex:none; padding-top:12px; }
 }
-.ai-studio-shell .ai-composer-box::after { content: none; }
+.ai-studio-shell .ai-composer-box:focus-within { outline: none; }
+.ai-studio-shell .ai-composer-box textarea { color:#f6f2ed; font-family:"Viola Eng","Viola Krd",sans-serif; }
+.ai-studio-shell .ai-composer-box textarea::placeholder { color:#f6f2ed99; }
+.ai-studio-shell .ai-composer-controls > .glass-button-wrap { grid-row:1; flex:none; width:44px; height:44px; }
+.ai-studio-shell .ai-composer-controls > .glass-button-wrap > button { width:44px; height:44px; border-radius:50%; }
+.ai-studio-shell .glass-button:disabled { opacity:.4; cursor:not-allowed; }
+.ai-composer-tool-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; min-width:0; padding:3px; container-type:inline-size; }
+.ai-composer-tool-option { min-width:0; max-width:100%; }
+.ai-composer-tool-option > button { height:100%; }
+.ai-composer-tool-option > button,.ai-generation-mode > button { width:100%; min-height:44px; }
+.ai-composer-tool-label { display:flex; align-items:center; justify-content:center; gap:8px; min-width:0; max-width:100%; padding:10px 12px; white-space:normal; overflow-wrap:anywhere; }
+.ai-composer-tool-label svg { flex:none; }
+.ai-composer-tool-label > span { min-width:0; }
+@container (max-width:380px) {
+  .ai-composer-tool-option > button { border-radius:20px; }
+  .ai-composer-tool-option .ai-composer-tool-label { flex-direction:column; width:100%; gap:5px; padding:10px 6px; text-align:center; }
+}
+#viola-chat-tools { min-height:60px; overflow:auto; max-height:min(220px,30dvh); flex:1 1 auto; }
+.ai-generation-mode { align-self:flex-start; max-width:100%; flex:none; }
+.ai-conversation-dock { max-height:var(--ai-dock-available); display:flex; flex-direction:column; }
+.ai-conversation-dock > .ai-dock-toggle { flex:none; width:44px; height:44px; }
+.ai-conversation-dock .glass-button { width:44px; height:44px; min-width:44px; min-height:44px; border-radius:50%; }
+.ai-conversation-dock .ai-dock-reveal { min-height:0; max-height:calc(var(--ai-dock-available) - 54px); }
+.ai-conversation-dock .ai-dock-clip { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.ai-conversation-dock .ai-dock-actions > .glass-button-wrap { flex:none; }
+.ai-conversation-dock button[aria-pressed=true] { outline:1px solid #f6f2ed80; outline-offset:-3px; }
+.ai-conversation-dock .glass-button-wrap,.ai-exit-button { color:#f6f2ed; font-family:"Viola Eng","Viola Krd",sans-serif; }
 .ai-studio-shell .viola-bot-stage-v2 { zoom: 1; }
 @media (max-width: 900px) { .ai-studio-shell .viola-bot-stage-v2 { zoom: .9; } }
 @media (max-width: 600px) { .ai-studio-shell .viola-bot-stage-v2 { zoom: .8; } }
@@ -3033,10 +3050,10 @@ html[data-ai-keyboard=open] .ai-studio-shell .ai-composer-box {
   justify-content: flex-start;
   gap: 6px;
   min-height: 0;
-  max-height: min(260px, 60dvh);
+  max-height: min(380px, 80dvh);
 }
 .ai-studio-shell .ai-composer-attachments {
-  flex: none;
+  flex: 0 1 auto;
   min-height: 0;
   max-height: 100px;
   overflow: auto;
@@ -3047,12 +3064,12 @@ html[data-ai-keyboard=open] .ai-studio-shell .ai-composer-box {
 .ai-studio-shell .ai-composer-controls textarea {
   field-sizing: fixed;
   min-height: 40px;
-  max-height: 120px;
+  max-height: clamp(40px, 20dvh, 120px);
   overflow-y: auto;
 }
-.ai-studio-shell .ai-composer-controls > button { align-self: end; }
+.ai-studio-shell .ai-composer-controls > .glass-button-wrap { align-self:end; }
 .ai-studio-shell .ai-attachment-preview { flex: 0 0 auto; align-self: flex-start; }
-.ai-studio-shell .ai-attachment-preview img { display: block; width: 64px; height: 64px; object-fit: contain; }
+.ai-studio-shell .ai-attachment-preview:not(.ai-generated-image) img { display: block; width: 64px; height: 64px; object-fit: contain; }
 html[data-ai-keyboard=open] .ai-chat-content:has(.ai-reference-welcome) > div:first-child {
   visibility: hidden;
 }
@@ -3062,7 +3079,7 @@ html[data-ai-keyboard=open] .ai-chat-content:has(.ai-reference-welcome) > div:fi
   grid-row: 1;
   padding-inline: 8px;
 }
-.ai-studio-shell .ai-composer-controls[data-multiline="true"] > button { grid-row: 2; }
+.ai-studio-shell .ai-composer-controls[data-multiline="true"] > .glass-button-wrap { grid-row:2; }
 
 /* Let vault controls wrap within the card at narrow widths and larger text sizes. */
 .vault-shell,
@@ -3470,13 +3487,6 @@ body:has(.calendar-day-sheet-backdrop,.batch-task-modal,.extra-task-sheet-backdr
 .ai-studio-shell[data-ai-section="chat"]:has(.ai-chat-history) > .ai-section-content {
  padding-block-start: 0;
 }
-[data-appearance-section="ai"] .ai-exit-button,
-[data-appearance-section="ai"] .ai-conversation-dock {
- backdrop-filter: blur(12px);
-}
-[data-appearance-section="ai"] .ai-exit-button { background: #202020d9; }
-[data-appearance-section="ai"] .ai-conversation-dock { background: #111110d9; }
-
 /* Welcome and active chat share the same content edges. */
 .ai-studio-shell[data-ai-section="chat"] .ai-chat-content :is(.ai-chat-floating,.ai-reference-composer) {
   width: min(48rem, calc(100% - 2 * var(--ai-chat-inline)));
@@ -3528,7 +3538,7 @@ body:has(.calendar-day-sheet-backdrop,.batch-task-modal,.extra-task-sheet-backdr
 .calendar-notification-dashboard.workspace-dashboard-spacing select:dir(rtl) { background-position:left 14px center; }
 .workspace-app-canvas:has(iframe[data-role-editor-open="true"]) > nav[aria-label="Main Navigation"] { display:none; }
 
-.workspace-page-canvas :is(.services-page,.packages-page,.meta-ads-section,.workspace-font-studio,.notes-motion) {
+.workspace-page-canvas :is(.services-page,.packages-page,.meta-ads-section,.workspace-font-studio) {
   padding:var(--dashboard-page-top) var(--dashboard-page-right) var(--dashboard-embedded-bottom) var(--dashboard-page-left);
   box-sizing:border-box;
 }
@@ -3578,6 +3588,67 @@ body:has(.calendar-day-sheet-backdrop,.batch-task-modal,.extra-task-sheet-backdr
 .ai-image-dialog header button { padding: 10px; flex-shrink: 0; }
 .ai-image-dialog > img { display: block; width: 100%; height: auto; max-height: 72dvh; object-fit: contain; }
 .ai-image-dialog > a { display: inline-block; margin-top: 12px; text-decoration: underline; font-size: 13px; }
+
+/* Chat media fills the reply, never the composer attachment tray. */
+.ai-chat-message { margin-block: 0 28px; }
+.ai-chat-message .ai-message-body { font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.ai-chat-message-user .ai-message-body { padding: 12px 18px; border-radius: 24px; background: #292d32; border-color: transparent; }
+.ai-chat-message-assistant > .ai-message-group,
+.ai-chat-message-assistant .ai-message-body { width: 100%; max-width: 100%; }
+.ai-chat-message-assistant .ai-message-body { padding-inline: 0; }
+.ai-chat-message .chat-message-action-row > button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; }
+.ai-chat-message .ai-message-attachments:has(.ai-generated-image) { width: 100%; }
+.ai-studio-shell .ai-generated-image { width: 100%; border: 0; background: transparent; border-radius: 20px; overflow: hidden; }
+.ai-generated-image .ai-image-open { width: 100%; border-radius: inherit; }
+.ai-studio-shell .ai-generated-image .ai-image-open > img { display: block; width: 100%; height: auto; max-width: 100%; object-fit: contain; border-radius: inherit; }
+.ai-generated-image .ai-image-actions { position: absolute; bottom: 12px; right: 12px; display: flex; gap: 8px; }
+.ai-image-actions > :is(a,button), .ai-jump-latest { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff30; border-radius: 50%; background: #282828cc; color: #fff; backdrop-filter: blur(8px); }
+.ai-image-actions > :is(a,button):focus-visible, .ai-jump-latest:focus-visible, .ai-image-open:focus-visible { outline: 2px solid #f4e8be; outline-offset: -3px; }
+.ai-image-dialog { overscroll-behavior: contain; }
+body:has(.ai-image-dialog[open]) { overflow: hidden; }
+.ai-markdown .ai-file-card { width: min(100%, 440px); margin-block: 8px; color: #f6f2ed; text-decoration: none; }
+.ai-file-card-name strong { white-space: normal; overflow-wrap: anywhere; }
+.ai-work-duration, .ai-generation-status > span { display: block; margin-bottom: 16px; color: #a1a1aa; font-size: 14px; }
+.ai-image-skeleton { position: relative; display: grid; place-items: center; width: 100%; max-width: 560px; aspect-ratio: 1; padding-bottom: 44px; overflow: hidden; border-radius: 20px; background: #080808; }
+/* Reuse the home animation at its authored scale; leave room for the status badge. */
+.ai-image-skeleton > span { position: absolute; bottom: 16px; right: 16px; padding: 7px 12px; border: 1px solid #ffffff24; border-radius: 999px; background: #252525d9; color: #d4d4d8; font-size: 13px; }
+.ai-studio-shell .ai-chat-content:has(.ai-chat-floating) > .ai-chat-history { padding-bottom: calc(var(--ai-composer-height, 96px) + 32px + env(safe-area-inset-bottom, 0px)); scroll-padding-bottom: calc(var(--ai-composer-height, 96px) + 32px); }
+.ai-jump-latest { position: absolute; z-index: 9; bottom: calc(var(--ai-composer-height, 96px) + 12px + env(safe-area-inset-bottom, 0px)); left: calc(50% - 22px); }
+.ai-jump-latest[hidden] { display: none; }
+@media (max-width: 600px) {
+ .ai-chat-message { margin-bottom: 24px; }
+ .ai-chat-message-user .ai-message-group { max-width: 86%; }
+ .ai-chat-message .chat-message-action-row > button { min-width: 44px; min-height: 44px; }
+}
 .attendance-chat-composer .attendance-composer-field { background: #141518; box-shadow: none; border-color: #ffffff12; }
 .attendance-chat-composer textarea:disabled { color: #686a72; cursor: not-allowed; }
 .attendance-chat-composer > button:disabled { background: #141518; color: #555860; box-shadow: none; opacity: 1; border-color: #ffffff12; cursor: not-allowed; }
+
+/* A single outer focus rim keeps the text field free of an inner box or line. */
+.ai-studio-shell .ai-composer-box textarea { border:0; outline:none; box-shadow:none; }
+.ai-studio-shell .ai-composer-box:has(textarea:focus-visible) { outline:2px solid #f6f2ed80; outline-offset:3px; }
+
+/* Shared chat gutters: align reply text, image edges, actions and top controls. */
+.ai-studio-shell .ai-chat-history { padding-inline: var(--ai-chat-inline); }
+.ai-studio-shell .ai-chat-message .chat-message-action-row { gap: 8px; margin-inline: 0; padding-inline: 0; }
+.ai-studio-shell .ai-chat-message .chat-message-action-row > button { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; flex: 0 0 40px; }
+.ai-studio-shell .ai-chat-message-assistant .chat-message-action-row { margin-left: -10px; }
+.ai-studio-shell .ai-chat-message-user .chat-message-action-row { margin-right: -10px; }
+.ai-studio-shell .ai-conversation-dock { right: calc(var(--ai-rail-right) - 5px); }
+@media (max-width: 600px) {
+ .ai-studio-shell .ai-chat-message .chat-message-action-row > button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex-basis: 44px; }
+ .ai-studio-shell .ai-chat-message-assistant .chat-message-action-row { margin-left: -12px; }
+ .ai-studio-shell .ai-chat-message-user .chat-message-action-row { margin-right: -12px; }
+}
+/* Short prompts still reserve a single horizontal row for their actions. */
+.ai-studio-shell .ai-chat-message-user .ai-message-group { width: fit-content; min-width: min(156px, 86%); }
+.ai-studio-shell .ai-chat-message-user .chat-message-action-row { flex-wrap: nowrap; flex-shrink: 0; }
+
+/* Notes has its own navigation and needs no workspace header reservation. */
+#root .workspace-page-canvas[data-appearance-section="notes"] { padding:0; }
+#root .workspace-page-canvas .notes-motion { padding: max(8px,env(safe-area-inset-top)) 0 0; min-height:0; height:100%; max-height:100%; overflow:hidden; }
+@media(max-width:767px) {
+ #root .notes-motion > header { padding:8px 16px; min-height:52px; }
+ #root .notes-motion .notes-sidebar { padding-top:12px; }
+ #root .notes-motion .iphone-note-editor { padding-top:8px; }
+}

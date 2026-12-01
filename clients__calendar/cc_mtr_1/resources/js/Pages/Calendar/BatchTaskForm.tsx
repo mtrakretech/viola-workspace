@@ -111,7 +111,7 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                         </div>
 
                     </fieldset>
-                    <footer className="modal-actions batch-task-footer">
+                    <footer className="modal-actions batch-task-footer" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
                         <button type="button" className="btn btn-secondary batch-add-row" disabled={form.data.tasks.length >= 50} onClick={() => {
                             form.setData(current => ({ ...current, tasks: [...current.tasks, emptyRow(defaultDate)] }));
                         }}><Icon name="plus" /><span data-ui-copy="copy-fea5af42315f">Add task</span></button>

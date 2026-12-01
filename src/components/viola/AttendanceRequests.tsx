@@ -350,7 +350,7 @@ export function AttendanceRequests({ accountId, onClose }: { accountId: number |
       {error && <p role="alert">{error}</p>}
       <form onSubmit={create}>
       <label>Request type<span className="attendance-request-type"><select lang="ckb" dir="rtl" value={kind} onChange={event => { setProofPhoto(null); setKind(event.target.value as Kind); }}>
-        {Object.entries(requestTypeSorani).filter(([value]) => value !== 'hours').map(([value, label]) => <option key={value} value={value}>{({ time_off: '🏖', check_in: '↪', check_out: '↩' } as Record<string, string>)[value]} {label}</option>)}
+        {Object.entries(requestTypeSorani).filter(([value]) => value !== 'hours').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select><ChevronDown size={16} aria-hidden="true" /></span></label>
       {kind === 'time_off' && <label>Last day<input type="date" name="end_date" required /></label>}
       <div className="attendance-request-message">

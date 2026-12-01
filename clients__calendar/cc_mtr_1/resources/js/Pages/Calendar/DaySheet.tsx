@@ -1,3 +1,4 @@
+import ReminderEmployees from '@/Components/ReminderEmployees';
 import { GlassButton } from '../../../../../../src/components/ui/glass-button';
 import { createPortal } from 'react-dom';
 import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
@@ -53,7 +54,9 @@ export function DaySheet({
     const dialogRef = useRef<HTMLDivElement>(null);
     const [addingReminder, setAddingReminder] = useState(false);
     const [reminderClient, setReminderClient] = useState(clients.length === 1 ? String(clients[0].id) : '');
-    const [reminderUser, setReminderUser] = useState(employees.length === 1 ? String(employees[0].id) : '');
+    const [reminderUsers, setReminderUsers] = useState<string[]>(employees.length === 1 ? [String(employees[0].id)] : []);
+    const [customSubject, setCustomSubject] = useState(false);
+    const [subjectName, setSubjectName] = useState('');
     const [reminderNote, setReminderNote] = useState('');
     const [reminderDate, setReminderDate] = useState(dateKey);
     const [reminderTime, setReminderTime] = useState('');
@@ -94,7 +97,7 @@ export function DaySheet({
                     {addingReminder && createPortal(<div className="calendar-reminder-sheet-backdrop" onClick={() => setAddingReminder(false)}><form role="dialog" aria-modal="true" aria-label="Add reminder" onClick={event => event.stopPropagation()} className="calendar-reminder-form calendar-action-sheet attendance-panel glass-surface RESTYLE2026" onSubmit={event => {
                         event.preventDefault();
                         setReminderError(''); setSavingReminder(true);
-                        router.post('/clients-calendar/calendar/reminders', { client_id: reminderClient, user_id: reminderUser, note: reminderNote, date: reminderDate, time: reminderTime }, {
+                        router.post('/clients-calendar/calendar/reminders', { client_id: customSubject ? null : reminderClient, subject_name: customSubject ? subjectName : null, ...(canCreateTasks ? { user_ids: reminderUsers } : {}), note: reminderNote, date: reminderDate, time: reminderTime }, {
                             preserveScroll: true,
                             onSuccess: () => { setAddingReminder(false); setReminderNote(''); setReminderTime(''); },
                             onError: errors => setReminderError(Object.values(errors)[0] || 'Could not save reminder.'),
@@ -102,8 +105,9 @@ export function DaySheet({
                         });
                     }}>
                         <div className="calendar-action-heading"><strong>Add Reminder</strong><GlassButton size="icon" aria-label="Close reminder" onClick={() => setAddingReminder(false)}>×</GlassButton></div>
-                        <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />
-                        {canCreateTasks && <CalendarPersonPicker label="Employee" value={reminderUser} onChange={setReminderUser} options={[{ id: '', name: 'Select employee' }, ...employees.map(e => ({ id: String(e.id), name: e.name, image: e.avatar_url }))]} />}
+                        <fieldset className="reminder-subject-choice"><legend>Reminder for</legend><div><button type="button" aria-pressed={!customSubject} onClick={() => setCustomSubject(false)}>Client</button><button type="button" aria-pressed={customSubject} onClick={() => setCustomSubject(true)}>Other person / place</button></div></fieldset>
+                        {customSubject ? <label>Person or place name<input required maxLength={200} value={subjectName} onChange={event => setSubjectName(event.target.value)} placeholder="Type a name or place" /></label> : <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />}
+                        {canCreateTasks && <div className="reminder-assignees-field"><ReminderEmployees value={reminderUsers} onChange={setReminderUsers} employees={employees} /><small>Select one or more employees · {reminderUsers.length} selected</small></div>}
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
                         <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
                         <label>Time<input type="time" required value={reminderTime} onChange={event => setReminderTime(event.target.value)} /></label>

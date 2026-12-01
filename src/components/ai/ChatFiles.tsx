@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FileCard } from './FileCard';
 
-export function ChatFiles({ conversationId, busy }: { conversationId: string; busy: boolean }) {
+export function ChatFiles({ conversationId, busy, linkedContent = '' }: { conversationId: string; busy: boolean; linkedContent?: string }) {
   const [files, setFiles] = useState<{ name: string }[]>([]);
   useEffect(() => {
     setFiles([]);
@@ -13,8 +13,9 @@ export function ChatFiles({ conversationId, busy }: { conversationId: string; bu
       .catch(() => {});
     return () => controller.abort();
   }, [conversationId, busy]);
-  if (!files.length) return null;
+  const unlinkedFiles = files.filter(file => !linkedContent.includes('/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(file.name)));
+  if (!unlinkedFiles.length) return null;
   return <div className="flex flex-wrap gap-2" aria-label="Chat files">
-    {files.map(file => <FileCard key={file.name} name={file.name} url={'/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(file.name)} />)}
+    {unlinkedFiles.map(file => <FileCard key={file.name} name={file.name} url={'/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(file.name)} />)}
   </div>;
 }

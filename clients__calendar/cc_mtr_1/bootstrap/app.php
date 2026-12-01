@@ -20,11 +20,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (\Illuminate\Http\Request $request) => $request->user()?->isProductionOnly()
             ? route('production-team.index') : route('dashboard'));
         $middleware->web(append: [
+            \App\Http\Middleware\EnsureWorkspacePageEntry::class,
             \App\Http\Middleware\EnsureActiveWorkspaceUser::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
             \App\Http\Middleware\LogActivity::class,
         ]);
+
+        $middleware->prependToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            \App\Http\Middleware\EnsureWorkspacePageEntry::class,
+        );
 
         $middleware->alias([
             'permission' => \App\Http\Middleware\CheckPermission::class,

@@ -1,4 +1,5 @@
 import { shouldSendOnEnter } from "./composer-input";
+import { GlassButton } from '../ui/glass-button';
 import { useKeyboardViewport } from '../../hooks/useKeyboardViewport';
 import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
@@ -10,11 +11,12 @@ import { confirmDelete } from '../../lib/confirmDelete';
 import { TypewriterText } from './TypewriterText';
 import { WelcomeBot } from './WelcomeBot';
 import { connectWorkspaceAI } from '../calendar/WorkspaceAuth';
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Brain, Code2, ShieldCheck, LoaderCircle, MessageSquare, History, Menu, X, Plus, Send, Trash2, Pencil, FileText, ImagePlus, Paperclip } from 'lucide-react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Brain, Code2, ShieldCheck, LoaderCircle, MessageSquare, History, Menu, Square, X, Plus, Trash2, Pencil, FileText, ImagePlus, Paperclip } from 'lucide-react';
 import { ChatFiles } from './ChatFiles';
 import { ChatMessage, type ChatAttachment } from './ChatMessage';
 import { AttachmentPreview } from './AttachmentPreview';
+import { chatActivity, type ChatActivity } from './chat-activity';
 import { DeveloperAccess } from './DeveloperAccess';
 import { Administration } from './Administration';
 import { useSessionNavigation } from '../../hooks/useSessionNavigation';
@@ -24,14 +26,13 @@ type Session = { user?: { name?: string; email?: string; role?: string; status?:
 type Conversation = { id: string; title: string; modelId: string; workspaceClientId?: string | null };
 type ChatAlternative = { id: string; label: string; createdAt: string };
 type Model = { modelId: string; displayName: string };
-type GenerationMode = 'file' | 'pdf' | 'image';
+type GenerationMode = 'pdf' | 'image';
 const generationOptions = [
-  { mode: 'file', label: 'Create file', icon: FileText },
   { mode: 'pdf', label: 'Create PDF', icon: FileText },
   { mode: 'image', label: 'Create image', icon: ImagePlus },
 ] as const;
 
-type Message = { id?: string; role: string; content: string; attachments?: ChatAttachment[] };
+type Message = { id?: string; role: string; content: string; attachments?: ChatAttachment[]; activity?: ChatActivity | null; durationMs?: number };
 type Memory = { path: string; version: string; content?: string };
 type Revision = { id: string; version: string; createdAt: string };
 type Client = { id: string; name: string; logo?: string };
@@ -123,6 +124,8 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
   const fileInput = useRef<HTMLInputElement>(null);
   const promptInput = useRef<HTMLTextAreaElement>(null);
   const historyPane = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
+  const [showLatest, setShowLatest] = useState(false);
   const scrollAnchor = useRef<{height:number;top:number}|null>(null);
   const [historyBefore,setHistoryBefore] = useState<string|null>(null);
   const scrollEnd = useRef<HTMLDivElement>(null);
@@ -201,8 +204,22 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
       const {height,top} = scrollAnchor.current;
       scrollAnchor.current = null;
       pane.scrollTop = top + pane.scrollHeight - height;
-    } else if (pane) pane.scrollTop = pane.scrollHeight;
+    } else if (pane && followLatest.current) pane.scrollTop = pane.scrollHeight;
   }, [messages]);
+  const composer = useCallback((form: HTMLFormElement | null) => {
+    const content = form?.parentElement;
+    if (!form || !content) return;
+    const shell = form.closest<HTMLElement>('.ai-studio-shell');
+    const observer = new ResizeObserver(() => {
+      const height = form.getBoundingClientRect().height + 'px';
+      content.style.setProperty('--ai-composer-height', height);
+      shell?.style.setProperty('--ai-composer-height', height);
+      if (followLatest.current && historyPane.current) historyPane.current.scrollTop = historyPane.current.scrollHeight;
+    });
+    observer.observe(form);
+    if (historyPane.current?.firstElementChild) observer.observe(historyPane.current.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
   useLayoutEffect(() => {
     const field = promptInput.current;
     if (!field) return;
@@ -243,6 +260,7 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
   };
   const openConversation = async (id: string, allowBusy = false) => {
     if (busy && !allowBusy) return false;
+    followLatest.current = true; setShowLatest(false);
     const navigationVersion = ++chatNavigationVersion.current;
     try { setError(''); const { conversation, before } = await api(`/api/conversations/${encodeURIComponent(id)}?history=recent`); if (chatNavigationVersion.current !== navigationVersion) return false; setConversationId(id); rememberConversation(id); setHistoryBefore(before); setMessages(conversation.messages); setModelId(conversation.modelId); setClientId(conversation.workspaceClientId ? 'workspace:' + conversation.workspaceClientId : ''); setAttachments([]); setSection('chat'); await refreshAlternatives(id); return true; } catch (e) { if (chatNavigationVersion.current === navigationVersion) { setError(e instanceof Error ? e.message : 'Unable to open conversation.'); const status = (e as { status?: number })?.status; if (status === 401 || status === 403 || status === 404) { if (session?.user?.email) removeCachedChat(session.user.email, id); setConversationId(null); setMessages([]); setHistoryBefore(null); setAlternatives([]); rememberConversation(null); } } return false; }
   };
@@ -270,7 +288,7 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to fork conversation.'); }
     finally { setBusy(false); }
   };
-  const newChat = () => { if (busy) return; chatNavigationVersion.current++; setNewChatSequence(value => value + 1); setSection('chat'); rememberConversation(null); setConversationId(null); setHistoryBefore(null); setMessages([]); setAlternatives([]); setAttachments([]); setClientId(''); setGenerationMode(null); setComposerToolsOpen(false); setError(''); };
+  const newChat = () => { if (busy) return; followLatest.current = true; setShowLatest(false); chatNavigationVersion.current++; setNewChatSequence(value => value + 1); setSection('chat'); rememberConversation(null); setConversationId(null); setHistoryBefore(null); setMessages([]); setAlternatives([]); setAttachments([]); setClientId(''); setGenerationMode(null); setComposerToolsOpen(false); setError(''); };
   const appliedReset = useRef(0);
   useEffect(() => {
     if (resetVersion === appliedReset.current || busy) return;
@@ -305,25 +323,31 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     if (!text || !availableModelId || busy || attachments.some(a => a.processing || (a.processingError && !a.mimeType.startsWith('image/')))) return;
     // A pending history refresh must never replace an optimistic or streamed turn.
     chatNavigationVersion.current++;
+    followLatest.current = true; setShowLatest(false);
     setError(''); setBusy(true); setComposerToolsOpen(false); if (!editMessageId) setPrompt(''); const editIndex = editMessageId ? messages.findIndex(item => item.id === editMessageId) : -1; const base = editIndex >= 0 ? [...messages.slice(0, editIndex), { ...messages[editIndex], content: text }] : [...messages, { role: 'user', content: text, attachments }]; setMessages([...base, { role: 'assistant', content: '' }]);
     try {
       requestController.current = new AbortController();
-      const response = await aiFetch('/api/chat', { ...json('POST', { conversationId, message: text, modelId: availableModelId, editMessageId, generateImage: mode === 'image', generateFile: mode === 'file' || mode === 'pdf' ? mode : undefined, clientId: workspaceClient ? undefined : clientId || undefined, workspaceContext: workspaceClient ? { id: String(workspaceClient.id), name: workspaceClient.name, description: workspaceClient.description, industry: workspaceClient.industry, location: workspaceClient.location, website: workspaceClient.website, social: workspaceClient.social, brief: workspaceClient.brief } : undefined, attachmentIds: editMessageId ? [] : attachments.map(a => a.id) }), signal: requestController.current.signal });
+      const response = await aiFetch('/api/chat', { ...json('POST', { conversationId, message: text, modelId: availableModelId, editMessageId, generateImage: mode === 'image', generateFile: mode === 'pdf' ? mode : undefined, clientId: workspaceClient ? undefined : clientId || undefined, workspaceContext: workspaceClient ? { id: String(workspaceClient.id), name: workspaceClient.name, description: workspaceClient.description, industry: workspaceClient.industry, location: workspaceClient.location, website: workspaceClient.website, social: workspaceClient.social, brief: workspaceClient.brief } : undefined, attachmentIds: editMessageId ? [] : attachments.map(a => a.id) }), signal: requestController.current.signal });
       if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(response.status === 401 ? 'Viola AI could not reconnect. Refresh Workspace and try again.' : data.error || 'Chat request failed.'); }
       if (!response.body) throw new Error('No response stream.');
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = ''; let output = ''; let finished = false; let generatedAttachments: ChatAttachment[] = [];
+      let activity: ChatActivity | null = mode === 'image' ? 'image' : mode ? 'file' : 'thinking';
+      const updateReply = () => setMessages([...base, { role: 'assistant', content: output, attachments: generatedAttachments, activity }]);
       while (true) {
         const { done, value } = await reader.read(); if (done) break;
         buffer += decoder.decode(value, { stream: true }); const lines = buffer.split('\n'); buffer = lines.pop() || '';
         for (const line of lines) {
           if (!line.startsWith('data:')) continue;
           let event: any; try { event = JSON.parse(line.slice(5).trim()); } catch { continue; }
-          if (event.type === 'init' && event.conversationId) { if (event.userMessageId) base[base.length - 1] = { ...base[base.length - 1], id: event.userMessageId }; setMessages([...base, { role: 'assistant', content: '' }]); setConversationId(event.conversationId); rememberConversation(event.conversationId); setAttachments([]); }
+          if (event.type === 'init' && event.conversationId) { if (event.userMessageId) base[base.length - 1] = { ...base[base.length - 1], id: event.userMessageId }; updateReply(); setConversationId(event.conversationId); rememberConversation(event.conversationId); setAttachments([]); }
           if (event.type === 'client_created' && event.client?.id && event.client?.name) { addClientToContext(event.client); }
-          if (event.type === 'image' && event.attachment) { generatedAttachments = [...generatedAttachments, event.attachment]; setMessages([...base, { role: 'assistant', content: output, attachments: generatedAttachments }]); }
-          if (event.type === 'content') { output += event.delta; setMessages([...base, { role: 'assistant', content: output, attachments: generatedAttachments }]); }
+          const nextActivity = chatActivity(event);
+          if (nextActivity) { activity = nextActivity; updateReply(); }
+          if (event.type === 'tool_end') { activity = null; updateReply(); }
+          if (event.type === 'image' && event.attachment) { generatedAttachments = [...generatedAttachments, event.attachment]; activity = null; updateReply(); }
+          if (event.type === 'content') { output += event.delta; activity = null; updateReply(); }
           if (event.type === 'error') throw new Error(event.error || 'The AI provider returned an error.');
-          if (event.type === 'done') { finished = true; setMessages([...base, { id: event.messageId, role: 'assistant', content: output, attachments: generatedAttachments }]); }
+          if (event.type === 'done') { finished = true; setMessages([...base, { id: event.messageId, role: 'assistant', content: output, attachments: generatedAttachments, durationMs: typeof event.durationMs === 'number' && event.durationMs >= 0 ? event.durationMs : undefined }]); }
         }
       }
       if (!finished) throw new Error('The response was interrupted before completion.');
@@ -334,7 +358,7 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
         conversationId ? refreshAlternatives(conversationId).catch(() => setError('Response saved, but alternatives could not refresh.')) : Promise.resolve(),
         refreshClients().catch(() => setError('Response saved, but clients could not refresh.')),
       ]);
-    } catch (e) { if (mode) setPrompt(current => current || text); setError(e instanceof Error ? e.message : 'Unable to send message.'); setMessages(current => current.filter((m, i) => i !== current.length - 1 || m.content || m.attachments?.length)); } finally { requestController.current = null; setBusy(false); }
+    } catch (e) { if (mode) setPrompt(current => current || text); setError(requestController.current?.signal.aborted ? 'Response stopped.' : e instanceof Error ? e.message : 'Unable to send message.'); setMessages(current => current.filter((m, i) => i !== current.length - 1 || m.content || m.attachments?.length).map(m => ({ ...m, activity: null }))); } finally { requestController.current = null; setBusy(false); }
   };
   const [memoryPreview, setMemoryPreview] = useState<{clientId:string; messageId:string; summary:string; approval:string} | null>(null);
   const saveResponseToClient = async (messageId: string, reviewed: typeof memoryPreview = null) => {
@@ -370,16 +394,16 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
   return <MotionConfig reducedMotion="user"><SatisfyingDeleteModal isOpen={deleteConversationTarget !== null} title="Delete conversation?" description="This conversation will be permanently deleted." onClose={() => setDeleteConversationTarget(null)} onConfirmDelete={confirmConversationDelete} /><div className="relative flex min-h-0 flex-1 overflow-hidden bg-[var(--ui-color-16b4b4d046,#0e0e0e)] text-zinc-100 ai-studio-shell" data-ai-section={section}>
     <nav ref={dock} className="ai-conversation-dock" aria-label="AI tools" data-open={dockOpen}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDockOpen(false); }}>
-      <button ref={dockToggle} type="button" className="ai-dock-toggle" aria-label="AI tools menu"
-        aria-expanded={dockOpen} aria-controls="ai-dock-actions" onClick={() => setDockOpen(open => !open)}>
+      <GlassButton ref={dockToggle} size="icon" className="ai-dock-toggle" aria-label="AI tools menu"
+        aria-expanded={dockOpen} aria-controls="ai-dock-actions" onClick={() => { setComposerToolsOpen(false); setDockOpen(open => !open); }}>
         <span className="ai-dock-menu-icon" aria-hidden="true"><Menu size={19}/></span>
         <span className="ai-dock-close-icon" aria-hidden="true"><X size={19}/></span>
-      </button>
+      </GlassButton>
       <div className="ai-dock-reveal" id="ai-dock-actions" inert={!dockOpen}>
         <div className="ai-dock-clip"><div className="ai-dock-actions">
-          <button type="button" aria-label="New conversation" title="New conversation" onClick={() => { newChat(); setDockOpen(false); dockToggle.current?.focus(); }}><Plus size={19}/></button>
-          {([{ id: 'chat', label: 'Current conversation', icon: MessageSquare }, { id: 'recent', label: 'Recent conversations', icon: History }, ...(canUseMemory ? [{ id: 'memory', label: 'Memory', icon: Brain }] : []), ...(canUseDeveloper ? [{ id: 'developer', label: 'Developer access', icon: Code2 }] : []), ...(session.user.role === 'SUPER_ADMIN' ? [{ id: 'admin', label: 'AI administration', icon: ShieldCheck }] : [])] as const).map(({ id, label, icon: Icon }) =>
-            <button key={id} type="button" aria-label={label} title={label} aria-pressed={section === id} onClick={() => { setSection(id as typeof section); setDockOpen(false); dockToggle.current?.focus(); }}><Icon size={19}/></button>)}
+          <GlassButton size="icon" aria-label="New conversation" title="New conversation" onClick={() => { newChat(); setDockOpen(false); dockToggle.current?.focus(); }}><Plus size={19}/></GlassButton>
+          {([{ id: 'recent', label: 'Recent conversations', icon: History }, ...(canUseMemory ? [{ id: 'memory', label: 'Memory', icon: Brain }] : []), ...(canUseDeveloper ? [{ id: 'developer', label: 'Developer access', icon: Code2 }] : []), ...(session.user.role === 'SUPER_ADMIN' ? [{ id: 'admin', label: 'AI administration', icon: ShieldCheck }] : [])] as const).map(({ id, label, icon: Icon }) =>
+            <GlassButton key={id} size="icon" aria-label={label} title={label} aria-pressed={section === id} onClick={() => { setSection(id as typeof section); setDockOpen(false); dockToggle.current?.focus(); }}><Icon size={19}/></GlassButton>)}
         </div></div>
       </div>
     </nav>
@@ -398,8 +422,8 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
       {((section === 'memory' && !canUseMemory) || (section === 'developer' && !canUseDeveloper)) ? <p role="status" className="m-auto p-6 text-center">This feature is restricted. Ask your admin for access.</p> : section === 'developer' ? <DeveloperAccess isAdmin={session.user.role === 'SUPER_ADMIN'} /> : section === 'admin' ? (session.user.role === 'SUPER_ADMIN' ? <Administration memoryEditor={memoryEditor} /> : null) : section === 'recent' ? <section className="min-h-0 flex-1 overflow-y-auto"><div><header data-recent-arrival className="mb-6 border-b border-white/10 pb-5"><h1 className="text-xl font-semibold tracking-tight text-white" data-ui-copy="copy-7a9ee3f305fb">Recent conversations</h1><p className="mt-1 text-sm text-zinc-500">Pick up where you left off.</p></header>{error && <p role="alert" className="mb-4 text-sm text-rose-400">{error}</p>}{conversations.length ? <div className="divide-y divide-white/[0.07]">{conversations.map(c => <div key={c.id} data-recent-arrival className="flex items-center gap-3 py-2"><button type="button" onClick={() => void openConversation(c.id)} className="min-w-0 flex-1 rounded-xl px-4 py-3 text-left transition hover:bg-white/[0.05]"><span className="block truncate text-sm font-medium text-zinc-200">{c.title || 'Untitled conversation'}</span><span className="mt-1 block text-xs text-zinc-500">Open conversation</span></button><button type='button' aria-label={'Rename conversation '+c.title} onClick={()=>void renameConversation(c.id,c.title)} className='rounded-full p-3 text-zinc-400 hover:bg-white/10'><Pencil size={17}/></button><button type="button" aria-label={`Delete conversation ${c.title}`} title="Delete conversation" onClick={() => void deleteConversation(c.id)} className="rounded-full p-3 text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"><Trash2 size={17}/></button></div>)}</div> : <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] px-5 py-12 text-center"><History size={24} className="mx-auto mb-3 text-zinc-600"/><p className="text-sm text-zinc-300">No conversations yet</p><p className="mt-1 text-xs text-zinc-500">New chats will appear here.</p></div>}</div></section> : section === 'chat' ? <>
       <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row-reverse">
       <div className={`ai-chat-content relative min-h-0 flex-1 ${messages.length ? 'flex flex-col' : 'flex flex-col justify-center overflow-y-auto'}`}>
-      <div ref={historyPane} className={messages.length ? 'ai-chat-history min-h-0 flex-1 overflow-y-auto [overflow-anchor:none] px-4 py-6 sm:px-8' : 'px-4 sm:px-8'}><div className="mx-auto max-w-3xl space-y-3">{conversationId && alternatives.length > 0 && <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-2 text-xs"><span className="text-zinc-400">Alternatives</span>{alternatives.map((item, index) => <button key={item.id} type="button" disabled={busy} title={`${item.label} · ${new Date(item.createdAt).toLocaleString()}`} onClick={async () => { if (busy) return; setBusy(true); try { await api(`/api/conversations/${encodeURIComponent(conversationId)}/alternatives`, json('POST', { snapshotId: item.id })); const { conversation, before } = await api(`/api/conversations/${encodeURIComponent(conversationId)}?history=recent`); setMessages(conversation.messages); setHistoryBefore(before); await refreshAlternatives(conversationId); } catch (error) { setError(error instanceof Error ? error.message : 'Could not restore alternative.'); } finally { setBusy(false); } }} className="rounded-lg border border-white/10 px-2 py-1 text-zinc-200 hover:bg-white/10 disabled:opacity-50">{index + 1}</button>)}</div>}{historyBefore && <button type="button" disabled={busy} onClick={() => void loadOlder()} className="mx-auto block rounded-xl border border-white/15 px-4 py-2 text-sm">Load earlier messages</button>}{!messages.length && <div key={newChatSequence} className="ai-welcome-enter ai-reference-welcome text-center">{active && <WelcomeBot />}<TypewriterText /></div>}{messages.map((m, i) => <ChatMessage key={m.id || i} role={m.role} content={m.content} attachments={m.attachments} onEdit={m.id && m.role === 'user' && !busy && conversationId ? async text => { await send(null, m.id, text); } : undefined} onFork={m.id && !busy ? () => void forkChat(m.id!) : undefined} onSaveMemory={canUseMemory && clientId && m.id && m.role === 'assistant' ? () => saveResponseToClient(m.id!) : undefined} canSaveMemory={canUseMemory && Boolean(clientId)} savingMemory={savingMemoryId === m.id} />)}{conversationId && <ChatFiles conversationId={conversationId} busy={busy} />}<div ref={scrollEnd}/></div></div>
-      <form onSubmit={send} onPaste={handlePaste} onDragOver={event => {
+      <div ref={historyPane} onScroll={event => { const pane = event.currentTarget; followLatest.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 80; setShowLatest(!followLatest.current); }} className={messages.length ? 'ai-chat-history min-h-0 flex-1 overflow-y-auto [overflow-anchor:none] px-4 py-6 sm:px-8' : 'px-4 sm:px-8'}><div className="mx-auto max-w-3xl space-y-3">{conversationId && alternatives.length > 0 && <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-2 text-xs"><span className="text-zinc-400">Alternatives</span>{alternatives.map((item, index) => <button key={item.id} type="button" disabled={busy} title={`${item.label} · ${new Date(item.createdAt).toLocaleString()}`} onClick={async () => { if (busy) return; setBusy(true); try { await api(`/api/conversations/${encodeURIComponent(conversationId)}/alternatives`, json('POST', { snapshotId: item.id })); const { conversation, before } = await api(`/api/conversations/${encodeURIComponent(conversationId)}?history=recent`); setMessages(conversation.messages); setHistoryBefore(before); await refreshAlternatives(conversationId); } catch (error) { setError(error instanceof Error ? error.message : 'Could not restore alternative.'); } finally { setBusy(false); } }} className="rounded-lg border border-white/10 px-2 py-1 text-zinc-200 hover:bg-white/10 disabled:opacity-50">{index + 1}</button>)}</div>}{historyBefore && <button type="button" disabled={busy} onClick={() => void loadOlder()} className="mx-auto block rounded-xl border border-white/15 px-4 py-2 text-sm">Load earlier messages</button>}{!messages.length && <div key={newChatSequence} className="ai-welcome-enter ai-reference-welcome text-center">{active && <WelcomeBot />}<TypewriterText /></div>}{messages.map((m, i) => <ChatMessage key={m.id || i} role={m.role} content={m.content} attachments={m.attachments} activity={m.activity} durationMs={m.durationMs} onEdit={m.id && m.role === 'user' && !busy && conversationId ? async text => { await send(null, m.id, text); } : undefined} onFork={m.id && !busy ? () => void forkChat(m.id!) : undefined} onSaveMemory={canUseMemory && clientId && m.id && m.role === 'assistant' ? () => saveResponseToClient(m.id!) : undefined} canSaveMemory={canUseMemory && Boolean(clientId)} savingMemory={savingMemoryId === m.id} />)}{conversationId && <ChatFiles conversationId={conversationId} busy={busy} linkedContent={messages.map(m => m.content).join("\n")} />}<div ref={scrollEnd}/></div></div>
+      <button type="button" className="ai-jump-latest" hidden={!showLatest} aria-label="Scroll to latest message" onClick={() => { followLatest.current = true; setShowLatest(false); historyPane.current?.scrollTo({ top: historyPane.current.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); }}><ArrowDown size={20}/></button><form ref={composer} onSubmit={send} onPaste={handlePaste} onDragOver={event => {
         if (!event.dataTransfer.types.includes('Files')) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = busy ? 'none' : 'copy';
@@ -407,28 +431,28 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
         if (!event.dataTransfer.files.length) return;
         event.preventDefault();
         void upload(Array.from(event.dataTransfer.files));
-      }} className={`ai-studio-composer mx-auto w-full max-w-3xl px-4 pb-4 sm:px-8 ${messages.length ? 'ai-chat-floating' : 'ai-welcome-enter ai-reference-composer pt-4'}`}>{error && <p role="alert" className="mb-2 text-sm text-rose-400">{error}</p>}{memoryNotice && <p role="status" className="mb-2 text-sm text-emerald-300">{memoryNotice}</p>}<div className={`ai-composer-box border border-white/10 bg-[var(--ui-color-364f2b7494,#1c1c1c)] px-2 py-2 shadow-lg transition-colors focus-within:border-[var(--workspace-primary,#f4e8be)]/40 ${attachments.length ? 'rounded-2xl' : 'rounded-[28px] sm:rounded-full'}`}>
+      }} className={`ai-studio-composer mx-auto w-full max-w-3xl px-4 pb-4 sm:px-8 ${messages.length ? 'ai-chat-floating' : 'ai-welcome-enter ai-reference-composer pt-4'}`}>{error && <p role="alert" className="mb-2 text-sm text-rose-400">{error}</p>}{memoryNotice && <p role="status" className="mb-2 text-sm text-emerald-300">{memoryNotice}</p>}<div className={`ai-composer-box glass-surface composer-glass px-2 py-2 transition-colors ${attachments.length ? 'rounded-2xl' : 'rounded-[28px] sm:rounded-full'}`}>
         <div className="ai-composer-attachments flex gap-2 empty:hidden"><AnimatePresence initial={false}>{attachments.map(attachment => <AttachmentPreview key={attachment.id} attachment={attachment} onRemove={async () => { try { await api(`/api/uploads/${attachment.id}`, { method: 'DELETE' }); setAttachments(current => current.filter(item => item.id !== attachment.id)); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to remove attachment.'); } }}/>)}</AnimatePresence></div>
-        <div id="viola-chat-tools" hidden={!composerToolsOpen} className="mb-2 border-b border-white/10 pb-2" onKeyDown={event => {
+        <div id="viola-chat-tools" hidden={!composerToolsOpen} className="mb-2 pb-2" onKeyDown={event => {
           if (event.key === 'Escape') setComposerToolsOpen(false);
         }}>
-          <div className="flex flex-wrap gap-1">
-            <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm hover:bg-white/10" onClick={() => { setComposerToolsOpen(false); fileInput.current?.click(); }}><Paperclip size={16} aria-hidden="true" /> Attach files</button>
-            {generationOptions.map(({ mode, label, icon: Icon }) => <button key={mode} type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm hover:bg-white/10" onClick={() => {
+          <div className="ai-composer-tool-options">
+            <GlassButton size="sm" className="ai-composer-tool-option" contentClassName="ai-composer-tool-label" onClick={() => { setComposerToolsOpen(false); fileInput.current?.click(); }}><Paperclip size={16} aria-hidden="true" /> <span>Uploaded</span></GlassButton>
+            {generationOptions.map(({ mode, label, icon: Icon }) => <GlassButton key={mode} size="sm" className="ai-composer-tool-option" contentClassName="ai-composer-tool-label" onClick={() => {
               setGenerationMode(mode);
               setComposerToolsOpen(false);
               promptInput.current?.focus();
-            }}><Icon size={16} aria-hidden="true" /> {label}</button>)}
+            }}><Icon size={16} aria-hidden="true" /> <span>{label}</span></GlassButton>)}
           </div>
         </div>
-        {generationMode && <button type="button" onClick={() => setGenerationMode(null)} disabled={busy} aria-label="Clear generation mode" className="mb-1 inline-flex items-center gap-2 rounded-lg border border-white/15 px-2 py-1 text-xs text-zinc-200 disabled:opacity-60">
+        {generationMode && <GlassButton size="sm" onClick={() => setGenerationMode(null)} disabled={busy} aria-label="Clear generation mode" className="ai-generation-mode" contentClassName="ai-composer-tool-label">
           {generationOptions.find(option => option.mode === generationMode)?.label}<X size={12} aria-hidden="true" />
-        </button>}
-        <div className="ai-composer-controls" data-multiline={prompt.includes("\n") || prompt.length > 80}><input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.yaml,.yml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.sql,.log,.svg,.ini,.toml,.rtf,.srt,.vtt,.sh,.php,.rb,.go,.java,.rs,.c,.cpp,.h" className="hidden" onChange={e => upload(e.target.files)}/><button type="button" aria-label="Chat tools" aria-expanded={composerToolsOpen} aria-controls="viola-chat-tools" onClick={() => setComposerToolsOpen(open => !open)} disabled={busy} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-40"><Plus size={20}/></button><textarea ref={promptInput} onKeyDown={event => {
+        </GlassButton>}
+        <div className="ai-composer-controls" data-multiline={prompt.includes("\n") || prompt.length > 80}><input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.yaml,.yml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.sql,.log,.svg,.ini,.toml,.rtf,.srt,.vtt,.sh,.php,.rb,.go,.java,.rs,.c,.cpp,.h" className="hidden" onChange={e => upload(e.target.files)}/><GlassButton size="icon" aria-label="Chat tools" aria-expanded={composerToolsOpen} aria-controls="viola-chat-tools" onClick={() => setComposerToolsOpen(open => !open)} disabled={busy} className="ai-composer-tools"><Plus size={20}/></GlassButton><textarea ref={promptInput} onKeyDown={event => {
           if (!shouldSendOnEnter(event)) return;
           event.preventDefault();
           event.currentTarget.form?.requestSubmit();
-        }} aria-label="Message Viola AI" value={prompt} onChange={e => { setPrompt(e.target.value); }} enterKeyHint="send" placeholder="Ask Viola AI…" rows={1} className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-5 text-white sm:text-sm outline-none placeholder:text-zinc-500" data-ui-placeholder="copy-a14ee1df17cd" data-ui-aria-label="copy-c5ced72399b6"/>{busy && requestController.current ? <button type="button" onClick={() => requestController.current?.abort()} className="h-10 shrink-0 rounded-full border border-white/15 px-4 text-sm text-zinc-200" data-ui-copy="copy-0d5a4c750c56">Stop</button> : <button type="submit" aria-label="Send message" disabled={busy || (!prompt.trim() && (Boolean(generationMode) || !attachments.length)) || !availableModelId || attachments.some(a => a.processing || (a.processingError && !a.mimeType.startsWith('image/')))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--workspace-primary,#f4e8be)] text-zinc-950 transition hover:bg-[var(--ui-color-8c2fffc213,#faefcb)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-40" data-ui-aria-label="copy-8c18e45a46df"><Send size={16}/></button>}</div></div></form></div></div></> : memoryEditor}
+        }} aria-label="Message Viola AI" dir="auto" value={prompt} onChange={e => { setPrompt(e.target.value); }} enterKeyHint="send" placeholder="Ask Viola AI…" rows={1} className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-5 text-white sm:text-sm outline-none placeholder:text-zinc-500" data-ui-placeholder="copy-a14ee1df17cd" data-ui-aria-label="copy-c5ced72399b6"/>{busy && requestController.current ? <GlassButton key="stop-response" size="icon" onClick={event => { event.preventDefault(); event.stopPropagation(); requestController.current?.abort(); }} aria-label="Stop response" title="Stop response" className="ai-stop-response"><Square size={16} fill="currentColor"/></GlassButton> : <GlassButton key="send-message" size="icon" type="submit" aria-label="Send message" disabled={busy || (!prompt.trim() && (Boolean(generationMode) || !attachments.length)) || !availableModelId || attachments.some(a => a.processing || (a.processingError && !a.mimeType.startsWith('image/')))} className="ai-composer-send" data-ui-aria-label="copy-8c18e45a46df"><ArrowUp size={19}/></GlassButton>}</div></div></form></div></div></> : memoryEditor}
     </motion.div></AnimatePresence>
   </div></MotionConfig>;
 }

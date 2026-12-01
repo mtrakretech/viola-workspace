@@ -2,13 +2,14 @@ import { validArtifact } from '@/lib/artifact-tools';
 import { renderPdf } from '@/lib/pdf-export';
 import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
+import { pdfImageResolver, validatePdfArtifact } from '@/lib/pdf-images';
 
 type Context = { params: Promise<{id:string}> };
 
 async function ownedConversation({params}: Context) {
   const user = await getAuthenticatedUser();
   if (user?.status !== 'APPROVED') return null;
-  return prisma.conversation.findFirst({where:{id:(await params).id,...await ownedConversationScope(user)},select:{id:true}});
+  return prisma.conversation.findFirst({where:{id:(await params).id,...await ownedConversationScope(user)},select:{id:true,userId:true}});
 }
 
 export async function GET(request: Request, context: Context) {
@@ -21,7 +22,9 @@ export async function GET(request: Request, context: Context) {
     if (!file) return Response.json({error:'File not found'},{status:404,headers});
     if (new URL(request.url).searchParams.get('download') === '1') {
       const pdf = file.name.endsWith('.pdf');
-      const content = pdf ? new Uint8Array(await renderPdf(file.content, file.name)) : file.content;
+      let content:string|Uint8Array<ArrayBuffer>;
+      try { content = pdf ? new Uint8Array(await renderPdf(file.content, file.name,{resolveImage:pdfImageResolver(chat.id,chat.userId)})) : file.content; }
+      catch(error){return Response.json({error:error instanceof Error?error.message:'PDF could not be rendered. Regenerate the document.'},{status:422,headers});}
       return new Response(content, { headers: {
         ...headers, 'Content-Type': pdf ? 'application/pdf' : 'text/plain; charset=utf-8',
         'Content-Disposition': 'attachment; filename="' + file.name + '"',
@@ -42,6 +45,10 @@ export async function PUT(request: Request, context: Context) {
     return Response.json({error:'Use a supported file name and up to 256 KB of text.'},{status:400});
   }
   const key = {conversationId:chat.id,name:name.toLowerCase()};
+  if(key.name.endsWith('.pdf')) {
+    try { await validatePdfArtifact(content,chat.id,chat.userId); }
+    catch(error){return Response.json({error:error instanceof Error?error.message:'Invalid PDF layout'},{status:400});}
+  }
   const file = await prisma.chatArtifact.upsert({where:{conversationId_name:key},create:{...key,content},update:{content}});
   return Response.json({file},{headers:{'Cache-Control':'private, no-store'}});
 }

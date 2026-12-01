@@ -160,7 +160,7 @@ export default function ClientsIndex() {
     });
 
     return (
-        <AuthenticatedLayout title="Clients" data-ui-title="copy-5f890bd87a4a">
+        <AuthenticatedLayout title="Clients" chrome={false} data-ui-title="copy-5f890bd87a4a">
             <Head title="Clients" data-ui-title="copy-5f890bd87a4a" />
 
             <div className="management-page-header client-assets-toolbar">

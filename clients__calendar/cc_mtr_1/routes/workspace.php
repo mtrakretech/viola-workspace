@@ -178,6 +178,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/workspace/notifications/inbox', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'index'])->middleware('throttle:120,1,workspace-inbox:');
     Route::post('/workspace/notifications/read', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'markRead']);
     Route::post('/workspace/notifications/read-all', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'markAllRead']);
+    Route::match(['get', 'post'], '/workspace/notifications/daily-settings', [\App\Http\Controllers\DailyStaffNotificationController::class, 'settings']);
     Route::match(['get', 'post'], '/workspace/notifications/reminder-settings', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'reminderSettings']);
     Route::get('/workspace/notifications/campaigns', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'campaigns']);
     Route::post('/workspace/notifications/send', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'send'])->middleware('throttle:10,1,workspace-send:');

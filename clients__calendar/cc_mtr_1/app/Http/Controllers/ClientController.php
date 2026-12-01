@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Support\ClientAssetAccess;
-use App\Models\Task;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
@@ -63,27 +62,11 @@ class ClientController extends Controller
     {
         $user = $request->user();
         abort_unless(ClientAssetAccess::canRead($user, $client), 403);
-        $tasks = Task::query()->where('client_id', $client->id)
-            ->where(fn ($dates) => $dates->whereNotNull('scheduled_date')->orWhereNotNull('prepare_date')->orWhereNotNull('production_date'))
-            ->with($user->isClient() ? ['workType'] : ['user:id,name,avatar', 'workType', 'creator:id,name'])
-            ->orderByRaw('COALESCE(production_date, scheduled_date, prepare_date) DESC')
-            ->get();
-        
-        $stats = [
-            'total_tasks' => $tasks->count(),
-            'pending_prepare' => $tasks->where('prepare_date', '!=', null)->where('prepare_status', 'pending')->count(),
-            'pending_production' => $tasks->where('production_date', '!=', null)->where('production_status', 'pending')->count(),
-            'pending_post' => $tasks->where('scheduled_date', '!=', null)->where('status', 'pending')->count(),
-            'completed' => $tasks->filter->isEffectivelyCompleted()->count(),
-        ];
-
         return Inertia::render('Clients/Show', [
             'client' => $client,
             'canDownloadAssets' => ClientAssetAccess::canDownload($user),
             'assets' => DB::table('workspace_client_assets')->where('client_id', $client->id)->orderByDesc('id')->selectRaw("CASE WHEN path = '' THEN 1 ELSE 0 END AS is_entry")->addSelect(ClientAssetAccess::canDownload($user)
                 ? ['id', 'category', 'name', 'relative_path', 'content'] : ['id', 'category', 'name', 'relative_path'])->get(),
-            'tasks' => $user->isClient() ? $tasks->map(fn (Task $task) => collect($task->toArray())->except(['notes', 'user_id', 'created_by'])) : $tasks,
-            'stats' => $stats,
         ]);
     }
 

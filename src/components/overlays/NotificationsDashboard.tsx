@@ -1,3 +1,4 @@
+import { DailyNotificationTemplates } from './DailyNotificationTemplates';
 import { GlassButton } from "../ui/glass-button";
 import { ToolHeader } from '../common/ToolHeader';
 import React, { useEffect, useRef, useState } from 'react';
@@ -191,6 +192,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
             {reminderStatus && <p role="status" className="text-xs text-zinc-300">{reminderStatus}</p>}
           </div>
         </details>
+        <DailyNotificationTemplates />
       </section>
     </div>
   </div>;

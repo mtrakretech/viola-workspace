@@ -3,31 +3,44 @@ import { calendarRow } from './calendarMotion';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FileCard } from './FileCard';
-import { X } from 'lucide-react';
+import { Download, Share2, X } from 'lucide-react';
 
-export type PreviewAttachment = { id: string; originalName: string; mimeType: string; processing?: boolean; processingError?: boolean };
+export type PreviewAttachment = { id: string; originalName: string; mimeType: string; width?: number | null; height?: number | null; processing?: boolean; processingError?: boolean };
 export function AttachmentPreview({ attachment, onRemove, downloadable = false }: { attachment: PreviewAttachment; onRemove?: () => void; downloadable?: boolean }) {
   const reduced = useReducedMotion();
   const isImage = attachment.mimeType.startsWith('image/');
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
+  const [shareError, setShareError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!open || !dialog.current) return;
     const trigger = document.activeElement;
     dialog.current.showModal();
-    return () => { if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus(); };
+    const panel = dialog.current;
+    return () => { panel.close(); if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus(); };
   }, [open]);
   const url = `/api/uploads/${encodeURIComponent(attachment.id)}`;
   const showStatus = failed || attachment.processing || attachment.processingError;
+  const generated = downloadable && isImage;
+  const share = async () => {
+    setShareError('');
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Image unavailable.');
+      const file = new File([await response.blob()], attachment.originalName, { type: attachment.mimeType });
+      if (!navigator.canShare?.({ files: [file] })) { setShareError('Use Download image to save or share this image.'); return; }
+      await navigator.share({ files: [file] });
+    } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setShareError('Sharing unavailable. Use Download image.'); }
+  };
   return (
     <motion.div layout {...(reduced ? {} : calendarRow)}
-      className="ai-attachment-preview relative min-w-0 max-w-full rounded-xl border border-current/15 bg-black/10">
+      className={`ai-attachment-preview relative min-w-0 max-w-full rounded-xl border border-current/15 bg-black/10 ${generated ? 'ai-generated-image' : ''}`}>
       {isImage && !failed && (
         <button type="button" onClick={() => setOpen(true)} aria-label="Open image"
-          className="block overflow-hidden rounded-xl">
-          <img src={url} alt="Attached image" loading="lazy" onError={() => setFailed(true)}
-            className="h-16 w-16 max-w-full bg-black/10 object-contain" />
+          className="ai-image-open block overflow-hidden rounded-xl">
+          <img src={url} alt={generated ? 'Generated image' : attachment.originalName} width={attachment.width || undefined} height={attachment.height || undefined} loading="lazy" decoding="async" onError={() => setFailed(true)}
+            className="max-w-full bg-black/10 object-contain" />
         </button>
       )}
       {(!isImage || showStatus) && (
@@ -40,9 +53,11 @@ export function AttachmentPreview({ attachment, onRemove, downloadable = false }
           </span>}
         </div>
       )}
-      {downloadable && isImage && <a href={`${url}?download=1`} download={attachment.originalName} className="block px-2.5 py-2 text-xs underline">
-        Download {attachment.originalName}
-      </a>}
+      {generated && <div className="ai-image-actions">
+        <a href={`${url}?download=1`} download={attachment.originalName} aria-label="Download image" title="Download image"><Download size={18}/></a>
+        {typeof navigator !== 'undefined' && Boolean(navigator.share) && <button type="button" onClick={() => void share()} aria-label="Share image" title="Share image"><Share2 size={18}/></button>}
+      </div>}
+      {shareError && <p role="status" className="p-3 text-xs">{shareError}</p>}
       {onRemove && (
         <button type="button" aria-label={isImage ? 'Remove image' : 'Remove attachment'} onClick={onRemove}
           className="absolute -right-1 -top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-zinc-800 text-white shadow-sm ring-1 ring-white/20 hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">

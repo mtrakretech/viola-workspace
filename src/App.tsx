@@ -1,4 +1,5 @@
 import { ToolHeader } from './components/common/ToolHeader';
+import { GlassButton } from './components/ui/glass-button';
 import { WorkspaceFrame } from './components/common/WorkspaceFrame';
 import { ScopedMonthlyReports } from './components/viola/ScopedMonthlyReports';
 import { workspaceAccess, type WorkspaceAccount } from './lib/workspace-access';
@@ -111,12 +112,19 @@ export default function App() {
     let url: URL;
     try { url = new URL(value, window.location.origin); } catch { return false; }
     if (url.origin !== window.location.origin) return false;
+    if (url.pathname === '/' && url.searchParams.has('destination')) {
+      try { url = new URL(url.searchParams.get('destination')!, window.location.origin); } catch { return false; }
+      if (url.origin !== window.location.origin) return false;
+    }
     if (url.pathname === '/' && url.searchParams.get('approvals') === '1') {
       url = new URL('/clients-calendar/users?approvals=1', window.location.origin);
     }
     if (!url.pathname.startsWith('/clients-calendar/')) return false;
     const section = url.pathname.slice('/clients-calendar/'.length).split('/')[0];
-    const tab: TabType = ({ users: 'users', roles: 'roles', dashboard: 'feed', 'production-team': 'production', reports: 'calendar' } as Record<string, TabType>)[section] || 'calendar';
+    const tab: TabType = ({ users: 'users', roles: 'roles', dashboard: 'feed', clients: 'assets', 'production-team': 'calendar', reports: 'calendar' } as Record<string, TabType>)[section] || 'calendar';
+    if (section === 'production-team') setCalendarSection('production');
+    if (section === 'reports') setCalendarSection('reports');
+    if (section === 'calendar') setCalendarSection('calendar');
     setNotificationDestination({ tab, url: url.pathname + url.search + url.hash });
     setActiveTab(tab);
     setShowNotificationCenter(false);
@@ -124,8 +132,10 @@ export default function App() {
   };
   useEffect(() => {
     const url = new URL(window.location.href);
-    const destination = url.searchParams.get('destination') || (url.searchParams.get('approvals') === '1' ? '/?approvals=1' : undefined);
+    let destination = url.searchParams.get('destination') || (url.searchParams.get('approvals') === '1' ? '/?approvals=1' : undefined);
+    if (destination && url.hash && !destination.includes('#')) destination += url.hash;
     if (destination && openNotificationDestination(destination)) {
+      url.hash = '';
       url.searchParams.delete('destination');
       url.searchParams.delete('approvals');
       window.history.replaceState(window.history.state, '', url);
@@ -515,7 +525,10 @@ export default function App() {
   const renderTabContent = () => {
     if (!account || adminToolBlocked) return null;
     if (!access.canOpenTab(activeTab)) return <div role="status" className="m-auto p-6 text-center">This area is restricted. Ask your admin for access.</div>;
-    if (notificationDestination?.tab === activeTab) return <WorkspaceFrame title="Notification destination" src={notificationDestination.url} className="h-full min-h-0 w-full flex-1 border-0" />;
+    if (notificationDestination?.tab === activeTab) return <WorkspaceFrame
+      title={activeTab === 'assets' ? 'Client Assets' : 'Notification destination'}
+      onBack={activeTab === 'assets' ? () => { setNotificationDestination(null); setActiveTab('viola'); } : undefined}
+      src={notificationDestination.url} className="h-full min-h-0 w-full flex-1 border-0" />;
 
     if (activeTab === 'bio-link') return <div className="flex flex-col flex-1 min-h-0">
       <WorkspaceFrame onBack={() => setActiveTab("viola")} title="Bio Link" src={import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:3006/admin` : '/bio-link/admin'} className="w-full flex-1 min-h-0 border-0 bg-[#080808]" data-ui-title="copy-5f41adf328b3" />
@@ -628,7 +641,7 @@ export default function App() {
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         {account && ['feed', 'calendar'].filter(tab => access.canOpenTab(tab as TabType) && (visitedCalendarTabs.includes(tab) || activeTab === tab)).map(tab => (
           <div key={tab + account.id} className={activeTab === tab && notificationDestination?.tab !== tab ? 'flex min-h-0 flex-1 flex-col' : 'hidden'} inert={activeTab !== tab || notificationDestination?.tab === tab}>
-            <ClientsCalendarIntegration key={sectionResets[tab as TabType]} section={tab === 'feed' ? 'dashboard' : calendarView} active={activeTab === tab} />
+            <ClientsCalendarIntegration key={sectionResets[tab as TabType]} section={tab === 'feed' ? 'dashboard' : calendarView} active={activeTab === tab && notificationDestination?.tab !== tab} />
           </div>
         ))}
 
@@ -659,12 +672,12 @@ export default function App() {
             onOpenNotificationsDashboard={() => { setAnnouncementsReturn('viola'); setActiveTab('notifications-dashboard'); }}
           />
         </Suspense></div>}
-        {activeTab === 'ai' && <button type="button" className="ai-exit-button" aria-label="Exit Viola AI"
+        {activeTab === 'ai' && <GlassButton size="icon" className="ai-exit-button" aria-label="Exit Viola AI"
           onClick={() => {
             const screen = document.querySelector('main[data-appearance-section="ai"]');
             if (screen?.querySelector('.ai-reference-composer') || !screen?.querySelector('.ai-studio-shell')) setActiveTab('feed');
             else resetSection('ai');
-          }}><ArrowLeft size={20} aria-hidden="true" /></button>}
+          }}><ArrowLeft size={20} aria-hidden="true" /></GlassButton>}
         {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration clientAccount={access.client} resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
       </main>
 
@@ -707,6 +720,7 @@ export default function App() {
 
       {showUniversalSearch && (
         <UniversalSearchModal
+          onOpenDestination={openNotificationDestination}
           canOpenProduction={access.canOpenCalendar('production')}
           canOpenBrief={access.canOpenTab('social-brief')}
           onClose={() => setShowUniversalSearch(false)}

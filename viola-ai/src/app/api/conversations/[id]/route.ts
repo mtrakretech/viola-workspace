@@ -24,7 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       where:{conversationId:id},
       orderBy:[{createdAt:paged?'desc':'asc'},{id:paged?'desc':'asc'}],
       ...(paged ? {take:41,...(before ? {cursor:{id:before},skip:1} : {})} : {}),
-      include:{attachments:{select:{id:true,originalName:true,mimeType:true,sizeBytes:true}}},
+      include:{attachments:{select:{id:true,originalName:true,mimeType:true,sizeBytes:true,width:true,height:true}}},
     });
     const messages = paged ? rows.slice(0,40).reverse() : rows;
     return NextResponse.json({conversation:{...conversation,messages},before:paged && rows.length > 40 ? messages[0].id : null});

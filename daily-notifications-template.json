@@ -1,0 +1,42 @@
+[
+    {
+        "id": "morning",
+        "enabled": true,
+        "time": "10:10",
+        "role": "viola-staff",
+        "title": "بەسمەت لەبیر نەچێت ⏱️",
+        "description": "بەیانی باش، ئەگەر هێشتا بەسمەت نەکردووە، ئێستا بیکە تا کاتی کارت تۆمار بێت 🤍"
+    },
+    {
+        "id": "design",
+        "enabled": true,
+        "time": "18:00",
+        "role": "designer",
+        "title": "دیزاینەکانی ئەمڕۆ تەواو بوون؟ 🎨",
+        "description": "دەستت خۆش بۆ کاری ئەمڕۆ، ئەو دیزاینانەی تەواوت کردوون لە Workspace بە Done بکە ✅"
+    },
+    {
+        "id": "production",
+        "enabled": true,
+        "time": "18:00",
+        "role": "production-team",
+        "title": "خام و ڕیلەکانی ئەمڕۆ 🎬",
+        "description": "دەستت خۆش، خامی ئەمڕۆ داخیل بکە و ئەو ڕیلانەشی تەواو بوون بە Done بکە ✅"
+    },
+    {
+        "id": "manager",
+        "enabled": true,
+        "time": "18:00",
+        "role": "manager",
+        "title": "با کارەکانی ئەمڕۆ ڕێک بخەین 🤝",
+        "description": "دیزاین و پۆستەکانی ئەمڕۆ بپشکنە، ئەوانەی تەواو بوون لە Workspace بە Done بکە ✅"
+    },
+    {
+        "id": "tomorrow",
+        "enabled": true,
+        "time": "22:00",
+        "role": "viola-staff",
+        "title": "با سبەی لەبیرمان نەچێت 🌙",
+        "description": "پێش ئەوەی ڕۆژەکەت کۆتایی بێت، تاسکەکانی سبەی لە Workspace زیاد بکە و ڕیمایندەریشی بۆ دابنێ 🔔"
+    }
+]

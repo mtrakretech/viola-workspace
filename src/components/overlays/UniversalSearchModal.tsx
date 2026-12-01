@@ -11,6 +11,7 @@ interface UniversalSearchModalProps {
   inspirationItems?: InspirationItem[];
   onOpenBrief: () => void;
   onOpenAssets: () => void;
+  onOpenDestination?: (url: string) => boolean;
   onOpenCalendar: () => void;
   onOpenProduction: () => void;
   onOpenInspiration?: (clientId?: string) => void;
@@ -27,6 +28,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   inspirationItems = [],
   onOpenBrief,
   onOpenAssets,
+  onOpenDestination,
   onOpenCalendar,
   onOpenProduction,
   onOpenInspiration,
@@ -190,7 +192,10 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         {/* Search Results List */}
         <div className="max-h-[48vh] overflow-y-auto p-2">
           {searchError && <p role="status" className="p-3 text-sm text-zinc-400">{searchError}</p>}
-          {databaseResults.filter(item => category === 'All' || item.category === category).map(item => <a data-motion-record key={item.id} href={item.url} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/10"><Search size={18}/><div className="min-w-0"><strong className="block text-sm truncate">{item.title}</strong><span className="text-xs text-zinc-400">{item.category} · {item.subtitle}</span></div><ArrowRight size={16} className="ml-auto"/></a>)}
+          {databaseResults.filter(item => category === 'All' || item.category === category).map(item => <a data-motion-record key={item.id} href={item.url} onClick={event => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            if (onOpenDestination?.(item.url)) { event.preventDefault(); close(); }
+          }} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/10"><Search size={18}/><div className="min-w-0"><strong className="block text-sm truncate">{item.title}</strong><span className="text-xs text-zinc-400">{item.category} · {item.subtitle}</span></div><ArrowRight size={16} className="ml-auto"/></a>)}
           {filteredResults.length === 0 && databaseResults.length === 0 ? (
             <div className="px-3 py-7 text-center text-xs text-zinc-400" data-ui-copy="copy-4842db4f0d16">
               No matching workspace records.

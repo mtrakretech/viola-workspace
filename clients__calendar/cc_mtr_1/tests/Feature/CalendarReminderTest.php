@@ -48,4 +48,31 @@ class CalendarReminderTest extends TestCase
         $this->assertNotNull(DB::table('calendar_reminders')->first()->delivered_at);
         $this->actingAs($admin)->postJson('/calendar/reminders', $payload)->assertUnprocessable();
     }
+
+    public function test_custom_subject_multiple_assignees_grouping_and_delivery(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-01 12:00:00', 'Asia/Baghdad'));
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->roles()->attach(Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
+        $a = User::factory()->create(['is_active' => true]);
+        $b = User::factory()->create(['is_active' => true]);
+        $payload = ['subject_name' => 'Studio appointment', 'user_ids' => [$a->id, $b->id], 'note' => 'Bring samples', 'date' => '2026-12-02', 'time' => '15:00'];
+        $this->actingAs($admin)->postJson('/calendar/reminders', $payload)->assertRedirect();
+        $this->assertDatabaseCount('calendar_reminders', 2);
+        $visible = \App\Http\Controllers\CalendarReminderController::visible($admin, now(), now()->addDays(3), true);
+        $this->assertCount(1, $visible);
+        $this->assertSame('Studio appointment', $visible->first()->client);
+        $this->assertCount(2, $visible->first()->employees);
+        $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($a, now(), now()->addDays(3)));
+        $this->assertCount(0, \App\Http\Controllers\CalendarReminderController::visible($admin, now(), now()->addDays(3)));
+        $this->actingAs($admin)->postJson('/calendar/reminders', [...$payload, 'subject_name' => '   '])->assertUnprocessable();
+        $this->actingAs($admin)->postJson('/calendar/reminders', [...$payload, 'user_ids' => []])->assertUnprocessable();
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-02 15:00:00', 'Asia/Baghdad'));
+        $this->artisan('workspace:task-reminders')->assertSuccessful();
+        $this->assertDatabaseCount('workspace_announcement_recipients', 2);
+        $this->assertSame(2, DB::table('calendar_reminders')->whereNotNull('delivered_at')->count());
+        $id = DB::table('calendar_reminders')->where('user_id', $a->id)->value('id');
+        $this->actingAs($a)->postJson('/calendar/reminders/'.$id.'/complete')->assertRedirect();
+        $this->assertDatabaseCount('calendar_reminders', 1);
+    }
 }
