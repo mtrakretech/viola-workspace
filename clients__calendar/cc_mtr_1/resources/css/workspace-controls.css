@@ -80,13 +80,8 @@
     .embedded-work-area .production-date-range > span { display: none; }
 }
 
-.reminder-subject-choice { grid-column: 1 / -1; min-width: 0; border: 0; padding: 0; }
-.reminder-subject-choice legend { margin-bottom: 8px; font-size: 13px; }
-.reminder-subject-choice > div { display: flex; gap: 8px; }
-.reminder-subject-choice button { flex: 1; padding: 10px 12px; border: 1px solid #ffffff24; border-radius: 14px; background: #17191c; color: #b7b7bf; font-size: 13px; }
-.reminder-subject-choice button[aria-pressed="true"] { background: #f4e8be; color: #151515; border-color: #f4e8be; }
 .reminder-assignees-field { grid-column: 1 / -1; min-width: 0; }
 .reminder-assignees-field small { display: block; margin-top: 6px; color: #92949e; font-size: 12px; }
 .reminder-assignees-field .calendar-person-trigger span { white-space: normal; overflow-wrap: anywhere; }
-.reminder-assignee-stack { display: flex; flex-direction: column; gap: 4px; }
+.reminder-assignee-stack { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .reminder-assignee-stack .reminder-square { width: 30px; height: 30px; font-size: 12px; }

@@ -3,7 +3,7 @@ import { GlassButton } from '../../../../../../src/components/ui/glass-button';
 import { createPortal } from 'react-dom';
 import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
 import Icon from '@/Components/Icon';
-import { AlarmClock, CalendarPlus } from 'lucide-react';
+import { AlarmClock, CalendarPlus, UserRoundPen, Building2 } from 'lucide-react';
 import { getTaskPhaseStatus, TaskActionType } from '@/lib/taskMode';
 import { Task } from '@/types';
 import { useEffect, useRef, useState } from 'react';
@@ -105,8 +105,10 @@ export function DaySheet({
                         });
                     }}>
                         <div className="calendar-action-heading"><strong>Add Reminder</strong><GlassButton size="icon" aria-label="Close reminder" onClick={() => setAddingReminder(false)}>×</GlassButton></div>
-                        <fieldset className="reminder-subject-choice"><legend>Reminder for</legend><div><button type="button" aria-pressed={!customSubject} onClick={() => setCustomSubject(false)}>Client</button><button type="button" aria-pressed={customSubject} onClick={() => setCustomSubject(true)}>Other person / place</button></div></fieldset>
-                        {customSubject ? <label>Person or place name<input required maxLength={200} value={subjectName} onChange={event => setSubjectName(event.target.value)} placeholder="Type a name or place" /></label> : <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />}
+                        <div className="reminder-subject-row">
+                            {customSubject ? <label>Person or place name<input required maxLength={200} value={subjectName} onChange={event => setSubjectName(event.target.value)} placeholder="Type a name or place" /></label> : <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />}
+                            <button type="button" className="reminder-subject-toggle" aria-pressed={customSubject} aria-label={customSubject ? 'Choose a client' : 'Other person or place'} title={customSubject ? 'Choose a client' : 'Other person or place'} onClick={() => setCustomSubject(!customSubject)}>{customSubject ? <Building2 size={20} /> : <UserRoundPen size={20} />}</button>
+                        </div>
                         {canCreateTasks && <div className="reminder-assignees-field"><ReminderEmployees value={reminderUsers} onChange={setReminderUsers} employees={employees} /><small>Select one or more employees · {reminderUsers.length} selected</small></div>}
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
                         <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>

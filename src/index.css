@@ -3652,3 +3652,20 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
  #root .notes-motion .notes-sidebar { padding-top:12px; }
  #root .notes-motion .iphone-note-editor { padding-top:8px; }
 }
+
+/* Use Dashboard's shared spacing once for the staff conversation. */
+.workspace-page-canvas .attendance-chat-room {
+ width:100%; max-width:none; margin:0; box-sizing:border-box;
+ padding:var(--dashboard-page-top) var(--dashboard-page-right) var(--dashboard-embedded-bottom) var(--dashboard-page-left);
+ height:100%; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+}
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-top,
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-bottom {
+ position:relative; inset:auto; width:100%; max-width:none; margin:0; flex:none;
+}
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-scroll {
+ width:100%; max-width:none; margin:0; padding:12px 0; min-height:180px; flex:1 0 auto; overflow:visible;
+}
+.workspace-page-canvas .attendance-chat-room > [role=alert] { width:100%; max-width:none; }
+.attendance-chat-room .attendance-chat-channel { min-width:0; max-width:100%; }
+.attendance-chat-room .attendance-chat-channel strong { font-size:clamp(13px,3.2vw,18px); overflow-wrap:anywhere; }

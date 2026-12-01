@@ -2700,9 +2700,9 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
   bottom: auto;
   z-index: 1500;
   width: var(--button-width);
-  min-width: min(240px, calc(100vw - 24px));
+  min-width: 0;
   max-width: calc(100vw - 24px);
-  max-height: min(360px, 45dvh);
+  max-height: var(--anchor-max-height, min(320px, 45dvh));
   overflow-y: auto;
   --anchor-gap: 6px;
   --anchor-padding: 12px;
@@ -3010,7 +3010,7 @@ html body .calendar-reminder-form input { box-sizing: border-box; min-width: 0; 
 html body .calendar-reminder-form input:is([type="date"],[type="time"]) { display:block; width:100%; min-width:0; max-width:100%; min-height:44px; -webkit-appearance:none; padding:10px 8px; font-size:16px; }
 .calendar-reminder-form input::-webkit-date-and-time-value { text-align:left; min-width:0; }
 /* Portalled pickers must fit the viewport and scroll above bottom navigation. */
-html body .calendar-person-options-floating { z-index: 300; max-height: min(320px, var(--anchor-max-height, 45dvh)); max-width: calc(100vw - 32px); overflow-y: auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-bottom:12px; --anchor-gap:6px; --anchor-padding:24px; }
+html body .calendar-person-options-floating { z-index: 1500; max-height: min(320px, var(--anchor-max-height, 45dvh)); max-width: calc(100vw - 32px); overflow-y: auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-bottom:12px; --anchor-gap:6px; --anchor-padding:24px; }
 html body .calendar-person-option { min-height:44px; flex-shrink:0; }
 html body .calendar-person-option img { width:28px; height:28px; flex:0 0 28px; object-fit:contain; }
 /* Use the panel itself as the only scroll owner, not nested clipped forms. */
@@ -3022,9 +3022,9 @@ html body .calendar-reminder-form,
 html body .extra-task-sheet-backdrop .over-task-dialog { width:min(100%,580px); max-width:100%; max-height:calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y:auto; overflow-x:hidden; min-height:0; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 html body .batch-task-modal > form { display:block; min-height:0; overflow:visible; }
 html body .batch-task-modal .batch-task-body { max-height:none; overflow:visible; min-height:0; }
-html body .batch-task-modal .batch-task-footer { position:static; display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px; padding:16px; flex:none; }
+html body .batch-task-modal .batch-task-footer { position:static; display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:8px; padding:16px; flex:none; }
 html body .batch-task-footer > .btn { width:100%!important; min-width:0; min-height:44px; margin:0; white-space:normal; }
-html body .batch-task-footer > .batch-add-row { grid-column:1 / -1!important; order:3!important; }
+html body .batch-task-footer > .batch-add-row { grid-column:auto!important; order:0!important; }
 html body .batch-task-footer > .batch-task-help { display:none; }
 /* Contain client artwork; keep the actual client name visible on narrow screens. */
 html body .calendar-reminder .reminder-client-card { display:flex; align-items:center; justify-content:center; padding:6px; min-width:0; }
@@ -3039,3 +3039,21 @@ html body .calendar-reminder .reminder-when { min-width:0; flex-wrap:wrap; }
  html body .calendar-reminder .reminder-employee { padding:3px; }
  html body .calendar-reminder .reminder-employee .reminder-square { width:32px; height:32px; }
 }
+
+/* The dashboard and calendar share these reminder dimensions. */
+html body .calendar-reminders .calendar-reminder .reminder-client-name { display:block; font-size:11px; line-height:1.4; color:#b6b6bf; overflow-wrap:anywhere; }
+html body .calendar-reminders .calendar-reminder .reminder-client-card .reminder-square { width:40px; height:40px; aspect-ratio:1; padding:5px; flex:none; box-sizing:border-box; }
+html body .calendar-reminders .calendar-reminder .reminder-client-card img { width:100%; height:100%; object-fit:contain; max-width:100%; max-height:100%; }
+html body .calendar-reminders .calendar-reminder .reminder-employee { aspect-ratio:auto; height:auto; min-height:44px; padding:5px; align-self:center; }
+html body .calendar-reminders .calendar-reminder .reminder-assignee-stack { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; }
+html body .calendar-reminders .calendar-reminder .reminder-assignee-stack > span { display:block; flex:0 0 28px; }
+html body .calendar-reminders .calendar-reminder .reminder-assignee-stack .reminder-square { width:28px; height:28px; padding:0; }
+html body .batch-task-modal .batch-task-footer { align-items:stretch; margin:0; border-top:1px solid #ffffff12; }
+html body .batch-task-modal .batch-task-footer > .btn { padding:10px 4px; font-size:12px; gap:4px; order:0; justify-content:center; }
+html body .batch-task-modal .batch-task-footer > .btn svg { width:14px; height:14px; flex:none; }
+.reminder-subject-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:end; gap:10px; min-width:0; }
+.reminder-subject-row > * { min-width:0; }
+.calendar-reminder-form .reminder-subject-row .reminder-subject-toggle { display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid #8b7fbc66; border-radius:12px; background:#393047; color:#e1c9ff; }
+.calendar-reminder-form .reminder-subject-row .calendar-person-trigger { min-height:44px; }
+.calendar-reminder-form .reminder-subject-row .reminder-subject-toggle[aria-pressed=true] { background:#244443; color:#bce7df; }
+html body .calendar-person-options.calendar-person-options-floating { width:var(--button-width); min-width:0; max-width:calc(100vw - 24px); max-height:var(--anchor-max-height,320px)!important; box-sizing:border-box; }
