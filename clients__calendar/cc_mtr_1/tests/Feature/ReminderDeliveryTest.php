@@ -81,7 +81,7 @@ class ReminderDeliveryTest extends TestCase
         $this->assertDatabaseCount('workspace_announcements', 0);
     }
 
-    public function test_calendar_expires_exactly_five_minutes_after_delivery_without_deleting_inbox(): void
+    public function test_calendar_stays_visible_after_delivery_until_completed(): void
     {
         $user = $this->user();
         $id = $this->reminder($user, $user);
@@ -91,9 +91,9 @@ class ReminderDeliveryTest extends TestCase
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseHas('calendar_reminders', ['id' => $id]);
         $this->travel(1)->seconds();
-        $this->assertCount(0, CalendarReminderController::visible($user, now(), now()));
+        $this->assertCount(1, CalendarReminderController::visible($user, now(), now()));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
-        $this->assertDatabaseMissing('calendar_reminders', ['id' => $id]);
+        $this->assertDatabaseHas('calendar_reminders', ['id' => $id]);
         $this->assertDatabaseCount('workspace_announcements', 1);
         $this->assertDatabaseCount('workspace_announcement_recipients', 1);
     }
@@ -190,7 +190,7 @@ class ReminderDeliveryTest extends TestCase
         $this->assertDatabaseCount('workspace_announcements', 0);
         $this->travel(5)->minutes();
         $this->artisan('workspace:task-reminders')->assertSuccessful();
-        $this->assertDatabaseCount('calendar_reminders', 0);
+        $this->assertDatabaseCount('calendar_reminders', 2);
     }
 
     public function test_visible_batches_asset_lookups_regardless_of_reminder_count(): void

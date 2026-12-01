@@ -42,7 +42,6 @@ Artisan::command('logos:display', function () {
 })->purpose('Generate small display logos without modifying original uploads');
 
 Artisan::command('workspace:task-reminders', function () {
-    \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('delivered_at', '<=', now()->subMinutes(5))->delete();
     \Illuminate\Support\Facades\DB::table('task_reminders')->where('remind_at', '<=', now())->orderBy('id')->pluck('id')->each(function ($id) {
         \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
             $reminder = \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->lockForUpdate()->first();
@@ -55,10 +54,10 @@ Artisan::command('workspace:task-reminders', function () {
             \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->delete();
         });
     });
-    \Illuminate\Support\Facades\DB::table('calendar_reminders')->whereNull('delivered_at')->where('remind_at', '<=', now())->orderBy('id')->pluck('id')->each(function ($id) {
+    \Illuminate\Support\Facades\DB::table('calendar_reminders')->whereNull('delivered_at')->where('remind_at', '<=', now()->addMinutes(30))->orderBy('id')->pluck('id')->each(function ($id) {
         \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
             $reminder = \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->lockForUpdate()->first();
-            if (!$reminder || $reminder->delivered_at || \Carbon\Carbon::parse($reminder->remind_at)->isFuture()) return;
+            if (!$reminder || $reminder->delivered_at || \Carbon\Carbon::parse($reminder->remind_at)->subMinutes(30)->isFuture()) return;
             $recipient = \App\Models\User::find($reminder->user_id);
             $client = \App\Models\Client::find($reminder->client_id);
             $now = now();

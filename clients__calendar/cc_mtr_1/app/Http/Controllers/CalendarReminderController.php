@@ -62,7 +62,7 @@ class CalendarReminderController extends Controller
             $row = DB::table('calendar_reminders')->where('id', $reminder)->lockForUpdate()->first();
             abort_unless($row, 404);
             $user = $request->user();
-            abort_unless($user->is_active && $row->user_id == $user->id, 403);
+            abort_unless($user->is_active && !$user->isClient() && ($row->user_id == $user->id || $user->isSuperAdmin() || $user->hasRole('manager')), 403);
             DB::table('calendar_reminders')->where('id', $reminder)->delete();
         });
         return back();
@@ -77,7 +77,6 @@ class CalendarReminderController extends Controller
             ->leftJoin('clients', 'clients.id', '=', 'reminders.client_id')
             ->whereBetween('reminders.remind_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
             ->when(!$sharedDashboard, fn ($query) => $query->where('reminders.user_id', $user->id))
-            ->where(fn ($query) => $query->whereNull('reminders.delivered_at')->orWhere('reminders.delivered_at', '>', now()->subMinutes(5)))
             ->orderBy('reminders.remind_at')
             ->get(['reminders.id', 'reminders.group_id', 'reminders.subject_name', 'reminders.note', 'reminders.remind_at', 'reminders.user_id', 'reminders.client_id', 'users.name as employee', 'clients.name as client']);
 
@@ -92,6 +91,7 @@ class CalendarReminderController extends Controller
             $row = $rows->firstWhere('user_id', $user->id) ?? $rows->first();
             $assigned = $row->group_id ? $members->where('group_id', $row->group_id) : collect([$row]);
             $row->employees = $assigned->map(fn ($item) => ['id' => $item->user_id, 'name' => $employees->get($item->user_id)?->name ?? 'Employee', 'avatar' => $employees->get($item->user_id)?->avatar_url])->values();
+            $row->can_complete = !$user->isClient() && ($row->user_id == $user->id || $user->isSuperAdmin() || $user->hasRole('manager'));
             $row->employee = $row->employees->pluck('name')->implode(', ');
             $row->client = $row->client ?: $row->subject_name;
             $row->client_logo = $clients->get($row->client_id)?->main_logo_url;

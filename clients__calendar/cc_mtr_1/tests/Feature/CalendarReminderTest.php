@@ -39,13 +39,22 @@ class CalendarReminderTest extends TestCase
         $this->assertCount(0, \App\Http\Controllers\CalendarReminderController::visible($unlinkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 0);
-        $this->travelTo(\Carbon\Carbon::parse('2026-11-17 15:00:00', 'Asia/Baghdad'));
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-17 14:29:59', 'Asia/Baghdad'));
+        $this->artisan('workspace:task-reminders')->assertSuccessful();
+        $this->assertDatabaseCount('workspace_announcements', 0);
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-17 14:30:00', 'Asia/Baghdad'));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 1);
         $this->assertDatabaseCount('workspace_announcement_recipients', 1);
         $this->assertDatabaseHas('workspace_announcement_recipients', ['user_id' => $employee->id]);
         $this->assertNotNull(DB::table('calendar_reminders')->first()->delivered_at);
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-17 15:01:00', 'Asia/Baghdad'));
+        $this->artisan('workspace:task-reminders')->assertSuccessful();
+        $this->assertDatabaseCount('workspace_announcements', 1);
+        $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($admin, now(), now(), true));
+        $this->actingAs($admin)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertRedirect();
+        $this->assertDatabaseCount('calendar_reminders', 0);
         $this->actingAs($admin)->postJson('/calendar/reminders', $payload)->assertUnprocessable();
     }
 
