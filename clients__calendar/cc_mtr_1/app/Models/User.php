@@ -82,6 +82,13 @@ class User extends Authenticatable
 
     public function hasPermission(string $slug): bool
     {
+        if ($this->is_active && in_array($slug, ['workspace-ai','workspace-notes','workspace-search','workspace-profile'], true)) return true;
+        if (!$this->isClient() && $this->hasRole('viola-staff') && in_array($slug, [
+            'workspace-spaces','workspace-inspiration','workspace-assets-download','workspace-assets-upload',
+            'workspace-reports-view','workspace-reports-fetch','workspace-attendance',
+            'view-calendar','view-clients','view-tasks','view-own-tasks','view-production-team',
+        ], true)) return true;
+        if (!$this->isClient() && $this->hasRole('production-team') && in_array($slug, ['view-production-team','fill-production-team'], true)) return true;
         // Direct permission
         if ($this->permissions()->where('slug', $slug)->exists()) {
             return true;
@@ -162,6 +169,10 @@ class User extends Authenticatable
     public function workspaceClients(): \Illuminate\Database\Eloquent\Builder
     {
         $query = Client::query()->where('is_active', true);
+        if ($this->isClient()) return $query->where(function ($clients) {
+            $clients->whereIn('id', $this->workspaceClientAssignments()->select('clients.id'));
+            if ($this->client_id) $clients->orWhere('id', $this->client_id);
+        });
         if ($this->hasWorkspaceOverview()) return $query;
         return $query->where(function ($clients) {
             $clients->whereIn('id', $this->workspaceClientAssignments()->select('clients.id'));
@@ -202,7 +213,9 @@ class User extends Authenticatable
                 ->get()
                 ->flatMap(fn($role) => $role->permissions->pluck('slug'));
 
-            return $directPermissions->merge($rolePermissions)->unique()->values();
+            $defaults = collect(['workspace-ai','workspace-notes','workspace-search','workspace-profile']);
+            if (!$this->isClient() && $this->hasRole('viola-staff')) $defaults = $defaults->merge(['workspace-spaces','workspace-inspiration','workspace-assets-download','workspace-assets-upload','workspace-reports-view','workspace-reports-fetch','workspace-attendance','view-calendar','view-clients','view-tasks','view-own-tasks','view-production-team']);
+            return $directPermissions->merge($rolePermissions)->merge($defaults)->unique()->values();
         })();
     }
 }

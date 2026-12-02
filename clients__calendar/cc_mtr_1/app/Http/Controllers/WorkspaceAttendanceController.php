@@ -24,7 +24,7 @@ class WorkspaceAttendanceController extends Controller
     public function today(Request $request, Attendance $attendance)
     {
         $user = $request->user();
-        abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-attendance')), 403);
+        abort_unless($user->is_active && ($user->attendance_employee_id !== null || $user->isSuperAdmin()), 403);
         $date = now('Asia/Baghdad')->toDateString();
         $base = ['date' => $date, 'timezone' => 'Asia/Baghdad'];
         if ($user->attendance_employee_id === null) {

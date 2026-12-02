@@ -13,9 +13,9 @@ class ActivityLogController extends Controller
 {
     public function index(Request $request): Response
     {
-        abort_unless($request->user()->isSuperAdmin(), 403);
+        abort_unless($request->user()->is_active, 403);
         return Inertia::render('ActivityLogs/Index', [
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->when(!($request->user()->isSuperAdmin() || $request->user()->hasRole('manager')), fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name']),
             'categories' => ['authentication', 'production', 'clients', 'users', 'roles', 'tasks', 'profile', 'settings', 'other'],
             'filters' => $this->filters($request),
             'logs' => $this->pageOfLogs($request),
@@ -24,7 +24,7 @@ class ActivityLogController extends Controller
 
     public function feed(Request $request)
     {
-        abort_unless($request->user()->isSuperAdmin(), 403);
+        abort_unless($request->user()->is_active, 403);
         $request->validate([
             'from' => 'nullable|date_format:Y-m-d\\TH:i', 'to' => 'nullable|date_format:Y-m-d\\TH:i|after_or_equal:from',
             'user_id' => 'nullable|integer', 'category' => 'nullable|string|max:60',
@@ -52,7 +52,7 @@ class ActivityLogController extends Controller
         $from = Carbon::createFromFormat('Y-m-d\\TH:i', $request->filled('from') ? $request->input('from') : $this->defaultFrom(), 'Asia/Baghdad');
         $toExclusive = Carbon::createFromFormat('Y-m-d\\TH:i', $request->filled('to') ? $request->input('to') : $this->defaultTo(), 'Asia/Baghdad')->addMinute();
 
-        return ActivityLog::query()->when($request->filled('before_id'), fn ($q) => $q->where('id', '<', $request->integer('before_id')))
+        return ActivityLog::query()->when(!($request->user()->isSuperAdmin() || $request->user()->hasRole('manager')), fn ($q) => $q->where('user_id', $request->user()->id))->when($request->filled('before_id'), fn ($q) => $q->where('id', '<', $request->integer('before_id')))
             ->where('created_at', '>=', $from)->where('created_at', '<', $toExclusive)
             ->when($request->filled('user_id'), fn ($q) => $q->where('user_id', $request->integer('user_id')))
             ->when($request->filled('category'), fn ($q) => $q->where('category', $request->input('category')))

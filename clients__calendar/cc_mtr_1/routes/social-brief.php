@@ -19,6 +19,9 @@ Route::prefix('social-brief')->group(function () {
     Route::get('b/{slug}', [BriefDraftController::class, 'resumeSlug'])->name('brief.slug');
 
     Route::middleware('auth')->group(function () {
+        Route::get('workspace/questionnaire', [BriefDraftController::class, 'workspaceQuestionnaire']);
+        Route::post('workspace/drafts', [BriefDraftController::class, 'create'])->middleware('throttle:brief-drafts');
+
         Route::get('workspace/submissions', function (\Illuminate\Http\Request $request) {
             abort_unless($request->user()->is_active, 403);
             $submissions = \App\Models\BriefSubmission::query()

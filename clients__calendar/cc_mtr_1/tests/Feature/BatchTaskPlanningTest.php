@@ -127,6 +127,18 @@ class BatchTaskPlanningTest extends TestCase
         $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
     }
 
+    public function test_legacy_design_task_can_be_published_without_changing_completion(): void
+    {
+        [$admin, $employee, $client, $type] = $this->setupBatch();
+        $type->update(['name' => 'Design', 'slug' => 'post']);
+        $task = Task::create(['user_id'=>$employee->id,'client_id'=>$client->id,'work_type_id'=>$type->id,'created_by'=>$admin->id,'scheduled_date'=>'2026-12-02','status'=>'completed']);
+        $this->actingAs($admin)->put('/tasks/'.$task->id.'/published', ['published'=>true])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertNotNull($task->fresh()->published_at);
+        $this->assertSame('completed', $task->fresh()->status);
+        $this->put('/tasks/'.$task->id.'/published', ['published'=>false])->assertSessionHasNoErrors();
+        $this->assertNull($task->fresh()->published_at);
+    }
+
     private function setupBatch(): array
     {
         $admin = User::factory()->create();

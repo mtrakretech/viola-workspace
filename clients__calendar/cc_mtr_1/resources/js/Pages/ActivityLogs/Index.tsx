@@ -1,3 +1,4 @@
+import { Activity, LogIn, CheckCircle, UserRound } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { type PageProps } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
@@ -101,8 +102,8 @@ export default function ActivityLogsIndex() {
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <div className="activity-log-list" aria-live="polite">
             {logs.map(log => <article className={`card activity-log-item activity-category-${log.category}`} key={log.id}>
-                <div className="activity-log-top"><strong>{log.user_name || <span data-ui-copy="copy-e48b6ce40993">{"Guest / unknown user"}</span>}</strong><time dateTime={log.created_at}>{new Date(log.created_at).toLocaleString()}</time></div>
-                <p>{log.description} <span className={`badge activity-category-tag activity-category-${log.category}`}>{log.category}</span></p>
+                <div className="activity-log-top"><span className="activity-log-avatar" aria-hidden="true">{(log.user_name || "?").split(" ").map(word => word[0]).slice(0,2).join("")}</span><strong>{log.user_name || <span data-ui-copy="copy-e48b6ce40993">{"Guest / unknown user"}</span>}</strong><time dateTime={log.created_at}>{new Date(log.created_at).toLocaleString()}</time></div>
+                <p><span className="activity-log-action-icon" aria-hidden="true">{log.category === "authentication" ? <LogIn size={15} /> : log.category === "tasks" ? <CheckCircle size={15} /> : <Activity size={15} />}</span>{log.description} <span className={`badge activity-category-tag activity-category-${log.category}`}>{log.category}</span></p>
                 <div className="activity-log-meta"><span><span data-ui-copy="copy-62cfcc5da9e0">IP: </span>{log.ip_address || <span data-ui-copy="copy-4a115da6a0d1">{"Unavailable"}</span>}</span><span>{deviceName(log.user_agent)}</span><span>{log.metadata?.method || '—'}{log.route_name ? ` · ${log.route_name}` : ''}</span><span><span data-ui-copy="copy-62d5f9039ecf">HTTP </span>{log.status_code ?? '—'}</span></div>
                 {log.metadata?.client_name && <small><span data-ui-copy="copy-3ce24894c23b">Production: </span>{log.metadata.client_name}<span data-ui-copy="copy-bd52a847ee36">· plan </span>{log.metadata.month}<span data-ui-copy="copy-f817f263371f">· XAM </span>{log.metadata.position}{log.metadata.historical ? <span data-ui-copy="copy-aaa28ff0ce0d">{" · history imported from recorded production changes"}</span> : ''}</small>}
                 {log.metadata?.changes && Object.entries(log.metadata.changes).map(([field, change]) => <small key={field} style={{ display: 'block', marginTop: 5 }}><strong>{field.replaceAll('_', ' ')}:</strong> {String(change.before ?? '—')} → {String(change.after ?? '—')}</small>)}

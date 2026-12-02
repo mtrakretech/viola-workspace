@@ -21,6 +21,7 @@ class WorkspacePushController extends Controller
     {
         abort_unless(DB::table('workspace_push_keys')->where('id', 1)->exists(), 503, 'Device alerts are not configured for this workspace.');
         $data = $request->validate([
+            'replace_device' => ['sometimes', 'boolean'],
             'endpoint' => ['required', 'string', 'max:2048'],
             'keys' => ['required', 'array:p256dh,auth'],
             'keys.p256dh' => ['required', 'regex:/^[A-Za-z0-9_-]{87}$/D'],
@@ -39,6 +40,12 @@ class WorkspacePushController extends Controller
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             $device = DB::table('workspace_push_subscriptions')->where('endpoint_hash', $hash)->lockForUpdate()->first();
+            if ($device && (int) $device->user_id !== (int) $userId && !empty($data['replace_device'])) {
+                $previous = json_decode(Crypt::decryptString($device->subscription), true);
+                abort_unless(($previous['keys'] ?? null) === $data['keys'], 409, 'Subscription keys do not match this device.');
+                DB::table('workspace_push_subscriptions')->where('id', $device->id)->update(['user_id' => $userId]);
+                $device->user_id = $userId;
+            }
             abort_unless($device && (int) $device->user_id === (int) $userId, 409, 'This browser subscription belongs to another workspace account.');
             DB::table('workspace_push_subscriptions')->where('id', $device->id)
                 ->update(['subscription' => $encrypted, 'updated_at' => now()]);

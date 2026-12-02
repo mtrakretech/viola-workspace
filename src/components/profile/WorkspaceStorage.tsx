@@ -15,7 +15,13 @@ export function WorkspaceStorage() {
   const [report, setReport] = useState<Report>();
   async function load() {
     setLoading(true); setError(false);
-    try { setReport(await workspaceRequest('storage')); }
+    try {
+      const response = await workspaceRequest('storage');
+      if (!response.rows) {
+        const estimate = await navigator.storage?.estimate();
+        setReport({ measuredAt: new Date().toISOString(), rows: [{ label: 'This browser storage', bytes: estimate?.usage ?? null, guidance: 'Includes this device’s local cache. Private account data stays protected.' }] });
+      } else setReport(response);
+    }
     catch { setError(true); }
     finally { setLoading(false); }
   }

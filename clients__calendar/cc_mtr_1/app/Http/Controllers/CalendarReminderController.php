@@ -76,7 +76,8 @@ class CalendarReminderController extends Controller
             ->join('users', 'users.id', '=', 'reminders.user_id')
             ->leftJoin('clients', 'clients.id', '=', 'reminders.client_id')
             ->whereBetween('reminders.remind_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
-            ->when(!$sharedDashboard, fn ($query) => $query->where('reminders.user_id', $user->id))
+            ->when($user->isClient(), fn ($q) => $q->whereIn('reminders.client_id', $user->workspaceClients()->select('id')))
+            ->when(!$user->isClient() && !$sharedDashboard && !$user->hasWorkspaceOverview(), fn ($query) => $query->where('reminders.user_id', $user->id))
             ->orderBy('reminders.remind_at')
             ->get(['reminders.id', 'reminders.group_id', 'reminders.subject_name', 'reminders.note', 'reminders.remind_at', 'reminders.user_id', 'reminders.client_id', 'users.name as employee', 'clients.name as client']);
 

@@ -68,12 +68,12 @@ function DeferredLoading({ label = "Loading Font Studio…" }: { label?: string 
   return visible ? <div role="status" className="workspace-page-canvas flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div> : null;
 }
 
-function SocialBriefWorkspace({ superAdmin }: { superAdmin: boolean }) {
-  const [view, setView] = useState<'questionnaire' | 'dashboard'>(superAdmin ? 'questionnaire' : 'dashboard');
-  const [dashboardOpened, setDashboardOpened] = useState(!superAdmin);
+function SocialBriefWorkspace({ superAdmin, clientAccount }: { superAdmin: boolean; clientAccount: boolean }) {
+  const [view, setView] = useState<'questionnaire' | 'dashboard'>(superAdmin || clientAccount ? 'questionnaire' : 'dashboard');
+  const [dashboardOpened, setDashboardOpened] = useState(!superAdmin && !clientAccount);
   return <div className="social-brief-workspace flex flex-col flex-1 min-h-0 bg-[#080b0e]">
     {superAdmin && <nav aria-label="Social brief views" className="social-brief-switch"><button type="button" aria-pressed={view === 'questionnaire'} onClick={() => setView('questionnaire')}>Questionnaire</button><button type="button" aria-pressed={view === 'dashboard'} onClick={() => { setDashboardOpened(true); setView('dashboard'); }}>Designer dashboard</button></nav>}
-    {superAdmin && <WorkspaceFrame title="Social media questionnaire" src="/clients-calendar/social-brief/admin/questionnaire" className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
+    {(superAdmin || clientAccount) && <WorkspaceFrame title="Social media questionnaire" src={clientAccount ? "/clients-calendar/social-brief/workspace/questionnaire" : "/clients-calendar/social-brief/admin/questionnaire"} className={view === 'questionnaire' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
     {dashboardOpened && <WorkspaceFrame title="Social brief designer dashboard" src={superAdmin ? '/clients-calendar/social-brief/admin/submissions' : '/clients-calendar/social-brief/workspace/submissions'} className={view === 'dashboard' ? 'w-full flex-1 min-h-0 border-0' : 'hidden'} />}
   </div>;
 }
@@ -547,10 +547,10 @@ export default function App() {
     if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab(announcementsReturn)} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
     if (activeTab === 'social-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <SocialBriefWorkspace superAdmin={access.admin} />
+      <SocialBriefWorkspace superAdmin={access.admin} clientAccount={access.client} />
     </div>;
     if (activeTab === 'logo-brief') return <div className="flex flex-col flex-1 min-h-0">
-      <WorkspaceFrame title="Logo Branding Brief" src="/logo-brief/login?workspace=1" className="w-full flex-1 min-h-0 border-0 bg-[var(--ui-color-0e3005ddfa,#f8f7f4)]" data-ui-title="copy-fe7df88886ec" />
+      <WorkspaceFrame key={account?.id} title="Logo Branding Brief" src="/logo-brief/login?workspace=1" className="w-full flex-1 min-h-0 border-0 bg-transparent" data-ui-title="copy-fe7df88886ec" />
     </div>;
 
     if (activeTab === 'notes') return <NotesView onClose={() => setActiveTab('viola')} />;
@@ -720,6 +720,7 @@ export default function App() {
 
       {showUniversalSearch && (
         <UniversalSearchModal
+          clientAccount={access.client}
           onOpenDestination={openNotificationDestination}
           canOpenProduction={access.canOpenCalendar('production')}
           canOpenBrief={access.canOpenTab('social-brief')}
@@ -737,6 +738,7 @@ export default function App() {
 
       {showDeviceSetup && !showNotificationCenter && (
         <div className="device-onboarding-backdrop"><aside role="dialog" aria-modal="true" aria-label="Set up device alerts" className="device-onboarding-glass">
+          <button type="button" aria-label="Dismiss device alert setup" onClick={() => setDismissedDeviceSetup(notificationUser)} className="device-setup-dismiss">Not now</button>
           {deviceAlerts.needsInstall && <p className="mb-3 text-sm text-zinc-300">Add Viola Workspace to your Home Screen first.</p>}
           {deviceAlerts.message && <p role="status" className="mb-3 text-sm text-zinc-300">{deviceAlerts.message}</p>}
           <button type="button" disabled={deviceAlerts.busy} onClick={() => {

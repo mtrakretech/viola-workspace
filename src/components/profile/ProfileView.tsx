@@ -427,6 +427,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {account && <section id="super-admin-tools" aria-labelledby="profile-super-admin-title" className="space-y-3">
               <h3 id="profile-super-admin-title" className="profile-group-title">Advanced Features</h3>
               <div className="profile-card-grid">
+                <ProfileAction icon={Clock} title="Activity log" description="Your workspace actions" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
                 <ProfileAction icon={Activity} title="Tracker" description="Team website activity" onClick={() => setShowTracker(true)} />
                 {account?.accountType === 'super-admin' && <ProfileAction icon={Megaphone} title="Announcements" description="Manage workspace announcements" onClick={() => onOpenWorkspaceAdmin('notifications-dashboard')} />}
               </div>
@@ -438,11 +439,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <ProfileAction icon={Shield} title="Roles" description="Manage roles and permissions" onClick={() => onOpenWorkspaceAdmin('roles')} />
                 <ProfileAction icon={Clock} title="Activity log" description="Review sign-ins and workspace activity" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
               </div>
-              <WorkspaceStorage />
+
               <WorkspaceSeo />
 
             </section>}
 
+            <WorkspaceStorage />
             <button type="button" onClick={() => setShowLogoutModal(true)} className="w-full p-4 rounded-2xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 text-rose-400 font-bold text-xs flex items-center justify-center gap-2">
               <LogOut size={16} />
               <span data-ui-copy="copy-2842ef6eabb2">Log Out</span>

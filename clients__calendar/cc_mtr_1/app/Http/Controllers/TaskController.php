@@ -297,7 +297,10 @@ class TaskController extends Controller
     public function published(Request $request, Task $task)
     {
         abort_unless($request->user()->canManageAllCalendarTasks() || (!$request->user()->isClient() && $task->isAssignedTo($request->user()->id)), 403);
-        abort_unless(strtolower($task->workType?->slug ?? '') === 'design', 422);
+        $workType = $task->workType;
+        if (!in_array(strtolower(trim($workType?->slug ?? '')), ['design', 'post'], true) && strtolower(trim($workType?->name ?? '')) !== 'design') {
+            throw \Illuminate\Validation\ValidationException::withMessages(['published' => 'Publishing is available for Design tasks only.']);
+        }
         $data = $request->validate(['published' => ['required', 'boolean']]);
         $task->forceFill(['published_at' => $data['published'] ? ($task->published_at ?? now()) : null])->save();
         return back();

@@ -79,7 +79,7 @@ class WorkspaceActivityTrackerController extends Controller
         $monthStart = $today->startOfMonth();
         $historyStart = $weekStart->lt($monthStart) ? $weekStart : $monthStart;
         $members = \App\Models\User::query()->where('is_active', true)
-            ->when(!$user->isSuperAdmin(), fn ($query) => $query->whereKey($user->id))
+            ->when(!($user->isSuperAdmin() || $user->hasRole('manager')), fn ($query) => $query->whereKey($user->id))
             ->with('roles:id,name,slug')
             ->orderBy('name')->get(['id', 'name', 'avatar']);
 

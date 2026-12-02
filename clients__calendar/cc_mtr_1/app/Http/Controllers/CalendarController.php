@@ -249,7 +249,7 @@ class CalendarController extends Controller
             ] : null,
             'employees' => $employees,
             'scheduleImportEmployees' => $scheduleImportEmployees,
-            'clientPreviewClients' => $clientPreviewClients,
+            'clientPreviewClients' => $isClient ? $user->workspaceClients()->get(['id','name','main_logo_path'])->map(fn ($client) => ['id'=>$client->id,'name'=>$client->name,'main_logo_url'=>$client->main_logo_url]) : $clientPreviewClients,
             'calendarClientSummary' => $calendarClientSummary,
             'clients' => fn () => $user->workspaceClients()->select('id', 'name', 'main_logo_path')->orderBy('name')->get(),
             'workTypes' => fn () => $isClient

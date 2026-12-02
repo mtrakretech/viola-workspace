@@ -235,7 +235,7 @@ class ProductionTeamController extends Controller
         foreach ($positions as $position) {
             $entry = $saved->get($position);
             $rows[] = [
-                'can_edit' => $request->user()->isSuperAdmin() || !$entry || $entry->updated_by === $request->user()->id,
+                'can_edit' => $request->user()->isSuperAdmin() || (!$request->user()->isClient() && $request->user()->hasRole('production-team')) || !$entry || $entry->updated_by === $request->user()->id,
                 'position' => $position, 'recording_name' => $entry?->recording_name ?? '',
                 'recorded_at' => $entry?->recorded_at?->format('Y-m-d') ?? '',
                 'editing' => $entry?->editing ?? false, 'posted' => $entry?->posted ?? false, 'cancelled' => $entry?->cancelled ?? false,
@@ -268,7 +268,7 @@ class ProductionTeamController extends Controller
 
     public function updatePlan(Request $request, Client $client)
     {
-        abort_unless($request->user()->isSuperAdmin(), 403);
+        abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && $request->user()->hasRole('production-team')), 403);
         $month = $this->month($request);
         $validated = $request->validate(['action' => 'sometimes|in:set,add', 'override_count' => 'present|nullable|integer|min:0|max:10000', 'add_count' => 'sometimes|integer|min:1|max:10000']);
         DB::transaction(function () use ($client, $month, $validated) {
@@ -317,7 +317,7 @@ class ProductionTeamController extends Controller
             }
             abort_if($position < 1 || $position > $plan->rowCount(), 403, 'This row is outside the active monthly plan.');
             $entry = $plan->entries()->where('position', $position)->first();
-            abort_unless($request->user()->isSuperAdmin() || !$entry || $entry->updated_by === $request->user()->id, 403);
+            abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && $request->user()->hasRole('production-team')) || !$entry || $entry->updated_by === $request->user()->id, 403);
             if (($entry?->version ?? 0) !== $validated['version']) {
                 throw ValidationException::withMessages(['version' => 'Someone else updated this row. Refresh the page before saving.']);
             }

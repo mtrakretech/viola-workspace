@@ -54,6 +54,7 @@ export function DaySheet({
     employees: { id: number; name: string; avatar_url?: string }[];
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
+    const clientAccount = usePage<PageProps>().props.auth.isClient;
     const [addingReminder, setAddingReminder] = useState(false);
     const [reminderClient, setReminderClient] = useState(clients.length === 1 ? String(clients[0].id) : '');
     const [reminderUsers, setReminderUsers] = useState<string[]>(employees.length === 1 ? [String(employees[0].id)] : []);
@@ -87,8 +88,8 @@ export function DaySheet({
                     </div>
 
                     <div className="calendar-day-sheet-header-actions">
-                        {<button type="button" className="btn calendar-add-button calendar-add-button-mobile day-action-icon" aria-label="Extra Task" title="Extra Task" onClick={() => window.parent.postMessage({type:'viola:extra-task',date:dateKey},window.location.origin)}><CalendarPlus size={19} aria-hidden="true" /></button>}
-                        {<button type="button" className="btn calendar-add-button calendar-add-button-mobile reminder-add-button day-action-icon" aria-label="Add Reminder" title="Add Reminder" aria-expanded={addingReminder} onClick={() => setAddingReminder(!addingReminder)}><AlarmClock size={15} aria-hidden="true" /></button>}
+                        {!clientAccount && <button type="button" className="btn calendar-add-button calendar-add-button-mobile day-action-icon" aria-label="Extra Task" title="Extra Task" onClick={() => window.parent.postMessage({type:'viola:extra-task',date:dateKey},window.location.origin)}><CalendarPlus size={19} aria-hidden="true" /></button>}
+                        {!clientAccount && <button type="button" className="btn calendar-add-button calendar-add-button-mobile reminder-add-button day-action-icon" aria-label="Add Reminder" title="Add Reminder" aria-expanded={addingReminder} onClick={() => setAddingReminder(!addingReminder)}><AlarmClock size={15} aria-hidden="true" /></button>}
                         <button type="button" className="calendar-day-sheet-close" onClick={onClose} aria-label="Close day sheet" data-ui-copy="copy-75f13c390b7b" data-ui-aria-label="copy-5dbb40c2e99c">
                             ×
                         </button>

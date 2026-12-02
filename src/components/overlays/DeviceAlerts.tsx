@@ -102,14 +102,14 @@ export function useDeviceAlerts(userId: number | undefined) {
         subscription ??= await registration.pushManager.subscribe(options);
         try {
           const { endpoint, keys } = subscription.toJSON();
-          await workspaceRequest('notifications/push/subscribe', { endpoint, keys });
+          await workspaceRequest('notifications/push/subscribe', { endpoint, keys, replace_device: true });
         } catch (error) {
           // Repair an old subscription from another account in the same browser.
           if (!(error instanceof Error) || !error.message.includes('belongs to another')) throw error;
           await subscription.unsubscribe();
           subscription = await registration.pushManager.subscribe(options);
           const { endpoint, keys } = subscription.toJSON();
-          await workspaceRequest('notifications/push/subscribe', { endpoint, keys });
+          await workspaceRequest('notifications/push/subscribe', { endpoint, keys, replace_device: true });
         }
         localStorage.removeItem(optOutKey);
         setCurrentSubscription(subscription);
@@ -154,14 +154,10 @@ export function DeviceAlerts({ device, compact = false }: { device: ReturnType<t
       : !supported ? <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{ios ? 'Web Push requires iOS or iPadOS 16.4 or later and a Home Screen web app.' : 'This browser does not support push alerts.'} You can still read announcements in the inbox.</p>
       : <p role="status" className="text-[11px] text-zinc-500">{message || (enabled ? 'Enabled for this device' : permission === 'denied' ? 'Notifications are blocked in your device settings.' : busy ? 'Checking this device…' : 'Allow alerts on this device to receive them when the workspace is closed.')}</p>;
   if (compact) return <section aria-label="Notification preferences" className="notification-options">
-    <div className="notification-option-grid" role="group" aria-label="Device notification status">
-      <button type="button" disabled={busy || enabled || !registration || !publicKey || needsInstall || permission === 'denied'} onClick={() => void change('enable')} className="notification-option notification-option-enable"><BellRing size={18} aria-hidden="true" /><span>Enable</span></button>
-      <button type="button" disabled={busy || !enabled} onClick={() => void change('disable')} className="notification-option notification-option-disable"><span className="notification-red-bell"><BellOff size={18} aria-hidden="true" /></span><span>Disable</span></button>
-    </div>
-    {enabled && supported && !needsInstall && registration && publicKey && (
-      <button type="button" disabled={busy} onClick={() => void change('test')} className="mt-2 min-h-11 px-2 text-xs font-semibold underline disabled:opacity-50">Send test alert</button>
-    )}
-    {(!secure || needsInstall || !supported || message || permission === 'denied') && <p role="status" className="text-xs text-zinc-400">{!secure ? 'HTTPS required for device alerts.' : needsInstall ? 'Open the installed app to enable alerts.' : !supported ? 'Device alerts unavailable in this browser.' : message || 'Notifications blocked. Allow notifications in device settings.'}</p>}
+    <button type="button" disabled={busy || !supported || needsInstall} onClick={() => void change(enabled ? 'disable' : 'enable')} className={'notification-device-toggle ' + (enabled ? 'is-enabled' : 'is-disabled')} aria-pressed={enabled}>
+      {enabled ? <BellRing size={18} /> : <BellOff size={18} />} {enabled ? 'Notifications enabled on this device' : 'Enable notifications on this device'}
+    </button>
+    {status}
   </section>;
   return <section aria-label="Device alerts" className="rounded-2xl border border-white/10 bg-white/[.04] p-4 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">

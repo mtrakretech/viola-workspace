@@ -2515,7 +2515,7 @@ main[data-appearance-section="logo-brief"] > .workspace-tool-header-icon-only[hi
 main[data-appearance-section="social-brief"] > .workspace-tool-header-icon-only{position:relative;top:auto;left:auto;right:auto;align-self:flex-start;margin:12px 16px 0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;min-height:42px;}
 main[data-appearance-section="social-brief"] > .workspace-tool-header-icon-only[hidden]{display:flex!important;}
 
-#root .social-brief-switch{position:relative;top:auto;flex:none;background:#101418;margin:8px auto;box-shadow:none;width:max-content;max-width:calc(100% - 32px)}
+#root .social-brief-switch{position:absolute;z-index:30;top:max(72px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);flex:none;background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b61;margin:0;backdrop-filter:blur(4px);box-shadow:0 8px 24px #0003;width:max-content;max-width:calc(100% - 32px)}
 #root .social-brief-workspace{background:var(--workspace-canvas,#0c0c0c)!important}
 
 .feedback-page-content .feedback-rated-note{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1080px;margin:24px auto 0;padding:16px 0;border-top:1px solid #ffffff14}
@@ -3562,7 +3562,7 @@ body:has(.calendar-day-sheet-backdrop,.batch-task-modal,.extra-task-sheet-backdr
 .team-work-time.workspace-centered-panel td { white-space:normal; }
 
 .workspace-page-canvas:is([data-appearance-section="logo-brief"],[data-appearance-section="social-brief"]) {
-  padding:var(--dashboard-page-top) var(--dashboard-page-right) var(--dashboard-embedded-bottom) var(--dashboard-page-left);
+  padding:0;
 }
 .workspace-page-canvas:is([data-appearance-section="logo-brief"],[data-appearance-section="social-brief"]) > .workspace-tool-header-icon-only { margin:0 0 12px; }
 .team-work-time.workspace-centered-panel.glass-surface { -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b99; }
@@ -3670,3 +3670,13 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 .workspace-page-canvas .attendance-chat-room > [role=alert] { width:100%; max-width:none; }
 .attendance-chat-room .attendance-chat-channel { min-width:0; max-width:100%; }
 .attendance-chat-room .attendance-chat-channel strong { font-size:clamp(13px,3.2vw,18px); overflow-wrap:anywhere; }
+.notification-device-toggle { width:100%; min-height:44px; padding:12px 16px; border-radius:16px; display:flex; align-items:center; justify-content:center; gap:10px; border:1px solid transparent; }
+.notification-device-toggle.is-enabled { color:#a7f3d0; background:linear-gradient(135deg,#10b98126,#10b98109); border-color:#10b98140; }
+.notification-device-toggle.is-disabled { color:#fecaca; background:linear-gradient(135deg,#ef444426,#ef444409); border-color:#ef444440; }
+.notification-device-toggle:disabled { opacity:.5; }
+.activity-tracker-toolbar input[type=search] { min-width:0; width:100%; min-height:44px; padding:10px 12px; border-radius:12px; border:1px solid #ffffff24; background:#151419a6; color:#f6f2ed; }
+
+/* Brief documents fill the viewport behind floating controls. */
+.workspace-page-canvas:is([data-appearance-section="logo-brief"],[data-appearance-section="social-brief"]) > .workspace-tool-header-icon-only { position:absolute; z-index:40; top:max(16px,env(safe-area-inset-top)); left:max(16px,env(safe-area-inset-left)); margin:0; background:transparent; border:0; box-shadow:none; }
+.social-brief-workspace .social-brief-switch { position:absolute; z-index:30; top:max(72px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); margin:0; background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b61; backdrop-filter:blur(4px); }
+.social-brief-workspace { position:relative; }

@@ -35,6 +35,7 @@
 <body class="brief-body {{ ($workspaceMode ?? false) ? 'workspace-questionnaire' : '' }}">
     <main
         id="brief-app"
+        data-client-questionnaire="{{ ($clientQuestionnaire ?? false) ? '1' : '0' }}"
         data-token="{{ $linkToken ?? $submission?->draft_token }}"
         data-resume-url="{{ $resumeUrl ?? '' }}"
         data-current-section="{{ $submission?->current_section ?? 1 }}"

@@ -98,7 +98,7 @@ export default function ReportsIndex() {
         return () => {window.removeEventListener('workspace-theme', update);document.removeEventListener('workspace-appearance-copy', update);};
     }, []);
 
-    const { designSummary, reelSummary, productionReport, packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
+    const { auth, designSummary, reelSummary, productionReport, packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
 
     const packageSummary = React.useRef<HTMLElement>(null);
     const fullReport = React.useRef<HTMLElement>(null);
@@ -276,7 +276,7 @@ export default function ReportsIndex() {
                         <label className="reports-date-field"><span data-ui-copy="copy-c74a17910ad7"><Icon name="calendar" size={13} /> From</span><input type="date" aria-label="Report start date" className="form-input reports-filter-input" value={filterStart} onChange={e => setFilterStart(e.target.value)} required data-ui-aria-label="copy-19b6a19954eb" /></label>
                         <span className="reports-filter-separator" data-ui-copy="copy-0f1ab04516d2">to</span>
                         <label className="reports-date-field"><span data-ui-copy="copy-2af57c925907"><Icon name="calendar" size={13} /> Through</span><input type="date" aria-label="Report end date" className="form-input reports-filter-input" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} required data-ui-aria-label="copy-f9c983a9606b" /></label>
-                        <div className="reports-date-field"><span><Icon name="building" size={13} /> Client</span><AvatarSelect logo label="All clients" value={filterClient} items={[{id:0,name:'All clients'},...productionReport.clients.map(client=>({...client,image:client.logo_url}))]} onChange={value=>setFilterClient(value === '0' ? '' : value)} /></div>
+                        {!auth.isClient && <div className="reports-date-field"><span><Icon name="building" size={13} /> Client</span><AvatarSelect logo label="All clients" value={filterClient} items={[{id:0,name:'All clients'},...productionReport.clients.map(client=>({...client,image:client.logo_url}))]} onChange={value=>setFilterClient(value === '0' ? '' : value)} /></div>}
 
                         <div className="report-filter-actions">
                             <button type="submit" className="btn btn-primary btn-sm" data-ui-copy="copy-7d7a8e5e43b1"><Icon name="check" size={15} /> Apply</button>
@@ -306,7 +306,7 @@ export default function ReportsIndex() {
                     </div>)}
                 </div>
             </section>
-            <section className="card reports-top-clients" aria-label="Top clients">
+            {!auth.isClient && <section className="card reports-top-clients" aria-label="Top clients">
                 <h2>Top Clients</h2>
                 <p>Ranked by total designs, reels and stories</p>
                 <div className="reports-podium">{topClients.map((client, index) => <article key={client.id} className={`reports-podium-place place-${index + 1}`} aria-label={`Rank ${index + 1}: ${client.name}`}>
@@ -319,7 +319,7 @@ export default function ReportsIndex() {
                     <div className="reports-podium-step"><span>{index + 1}</span></div>
                 </article>)}</div>
                 {!topClients.length && <p>No active client packages available.</p>}
-            </section>
+            </section>}
 
             {/* Charts Grid */}
             <div className="reports-chart-grid">

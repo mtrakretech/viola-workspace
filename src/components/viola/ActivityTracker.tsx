@@ -52,23 +52,25 @@ export function ActivityTracker({ onClose }: { onClose: () => void }) {
 
   const dateLabel = period === 'day' ? snapshot?.today : period === 'week' ? snapshot?.weekStart : snapshot?.monthStart;
   const members = snapshot?.items ?? [];
+  const [search, setSearch] = useState('');
+  const visibleMembers = members.filter(member => member.name.toLowerCase().includes(search.toLowerCase()));
   const max = Math.max(8 * 3600, ...members.map(member => valueFor(member, period)));
 
   return <dialog ref={dialog} className="activity-tracker workspace-centered-panel glass-surface composer-glass" aria-labelledby="activity-tracker-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <header className="activity-tracker-head">
-      <div className="activity-tracker-title-icon"><Activity size={19} aria-hidden="true" /></div>
+<GlassButton size="icon" aria-label="Close Activity Tracker" onClick={onClose}><ArrowLeft size={20} /></GlassButton>
       <div className="activity-tracker-heading"><h2 id="activity-tracker-title">Activity Tracker</h2><p>Active time in Viola Workspace · visible and recent activity</p></div>
-      <GlassButton size="icon" aria-label="Close Activity Tracker" onClick={onClose}><ArrowLeft size={20} /></GlassButton>
     </header>
     <div className="activity-tracker-toolbar">
       <div className="activity-tracker-tabs" role="tablist" aria-label="Activity period">
         {(['day', 'week', 'month'] as const).map(value => <button key={value} type="button" role="tab" aria-selected={period === value} className={period === value ? 'is-active' : ''} onClick={() => setPeriod(value)}>{labels[value]}</button>)}
       </div>
+      <input type="search" aria-label="Search activity by name" placeholder="Search name…" value={search} onChange={event => setSearch(event.target.value)} />
       <span className="activity-tracker-updated">{refreshing ? 'Refreshing…' : snapshot?.refreshedAt ? `Updated ${new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',timeZone:'Asia/Baghdad'}).format(new Date(snapshot.refreshedAt))}` : 'Updates every 5 min'}</span>
     </div>
     {error && <div className="activity-tracker-error" role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(value => value + 1)}><RefreshCw size={15} /> Retry</button></div>}
     {loading && !snapshot ? <p className="activity-tracker-message" role="status">Loading team activity…</p> : !snapshot ? null : members.length ? <div className="activity-tracker-list" aria-live="polite">
-      {members.map(member => {
+      {visibleMembers.map(member => {
         const seconds = valueFor(member, period);
         return <article className="activity-tracker-member" key={member.id}>
           <div className="activity-tracker-avatar">{member.avatar ? <img src={member.avatar} alt="" loading="lazy" /> : <span>{member.name.trim().slice(0,1).toUpperCase() || '?'}</span>}</div>

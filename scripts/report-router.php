@@ -52,7 +52,7 @@ $body = @file_get_contents($sessionUrl, false, $context);
 $session = $body === false ? null : json_decode($body, true);
 if ($body === false) { header('Content-Type: application/json'); http_response_code(503); echo json_encode(['error' => 'Workspace authentication temporarily unavailable. Retry saving.']); exit; }
 if (empty($session['user']['id'])) { header('Content-Type: application/json'); http_response_code(401); echo json_encode(['error' => 'Sign in again before saving.']); exit; }
-$isAdmin = ($session['user']['accountType'] ?? null) === 'super-admin';
+$isAdmin = ($session['user']['accountType'] ?? null) === 'super-admin' || (($session['user']['accountType'] ?? null) !== 'client' && in_array('viola-staff', $session['user']['roles'] ?? [], true));
 if (!$isAdmin && !in_array('workspace-reports-view', $session['user']['permissions'] ?? [], true)) {
     header('Cache-Control: private, no-store');
     http_response_code(403);

@@ -201,3 +201,10 @@ body:has(.workspace-embedded) {
 .workspace-brief-form .brief-form-actions>button{background:linear-gradient(135deg,#773039,#471c24)!important;border:1px solid #a34b57!important;color:#fff1f2!important}
 .workspace-brief-form .brief-form-actions>button:hover{background:linear-gradient(135deg,#93404c,#622630)!important}
 @media screen{.workspace-brief-detail .brief-detail .brief-detail-decoration{display:none}.workspace-brief-detail .brief-agency-signature{padding:14px 16px;border:1px solid #ffffff18;border-radius:12px;background:#242424;color:#f3f1e9}.workspace-brief-detail .brief-agency-signature p{color:#bdb9c3!important}.workspace-brief-detail .brief-detail span.brief-detail-tag{background:#292929!important;background-image:none!important;border-color:#454545!important;color:#f3f1e9!important}}
+
+.workspace-embedded .workspace-brief-switch { position:fixed; z-index:40; top:max(72px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); margin:0; background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b61; backdrop-filter:blur(4px); box-shadow:inset 0 1px 0 #ffffff20,0 8px 24px #0003; }
+.workspace-embedded { padding-top:140px !important; padding-bottom:120px !important; }
+
+.workspace-embedded .brief-form-intro { box-sizing:border-box; padding-block:clamp(24px,4dvh,48px) 12px; padding-inline:12px; margin-bottom:24px; }
+.workspace-embedded .brief-form-intro h2 { font-size:clamp(18px,2.3vw,28px); line-height:1.35; overflow-wrap:anywhere; margin:0; }
+@media(max-width:640px) { .workspace-embedded .brief-form-intro { padding-inline:4px; } }

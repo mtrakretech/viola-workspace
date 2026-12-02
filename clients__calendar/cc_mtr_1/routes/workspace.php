@@ -36,6 +36,7 @@ Route::get('/workspace/session', function (Request $request) {
         'administrator' => $administrator ? ['name' => $administrator->name, 'avatar_url' => $administrator->avatar_url] : null,
         'user' => [
         'id' => $user->id, 'email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url, 'username' => $user->username, 'phone' => $user->phone, 'jobTitle' => $user->job_title,
+        'attendanceEmployeeId' => $user->attendance_employee_id,
         'businessIds' => $user->workspaceClients()->pluck('id')->values(),
         'roles' => $user->roles->pluck('slug')->values(), 'permissions' => $user->getAllPermissions(), 'accountType' => $user->accountType(),
     ]])->header('Cache-Control', 'no-store');

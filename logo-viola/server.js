@@ -126,7 +126,8 @@ async function requireAdmin(request, response, next) {
   }
   const admin = await adminFromRequest(request);
   if (!admin) return response.status(401).json({ error: 'Authentication required' });
-  if (admin.readOnly && (!['GET', 'HEAD'].includes(request.method) || !/^\/api\/admin\/submissions(?:\/[^/]+)?$/.test(request.path))) return response.status(403).json({ error: 'Read-only brief access' });
+  const clientQuestionnaire = admin.clientAccount && request.method === 'POST' && request.path === '/api/admin/submissions' && admin.businessIds.length === 1;
+  if (admin.readOnly && !clientQuestionnaire && (!['GET', 'HEAD'].includes(request.method) || !/^\/api\/admin\/submissions(?:\/[^/]+)?$/.test(request.path))) return response.status(403).json({ error: 'Read-only brief access' });
   request.admin = admin;
   next();
 }
@@ -158,7 +159,7 @@ app.get('/api/auth/me', async (request, response) => {
 app.get('/api/auth/session', async (request, response) => {
   const admin = await adminFromRequest(request);
   response.setHeader('Cache-Control', 'no-store');
-  response.json({ admin: admin ? { id: admin.id, email: admin.email, role: admin.role, workspace: Boolean(admin.workspace), readOnly: Boolean(admin.readOnly) } : null, workspace: Boolean(workspaceSessionUrl) });
+  response.json({ admin: admin ? { id: admin.id, email: admin.email, role: admin.role, workspace: Boolean(admin.workspace), readOnly: Boolean(admin.readOnly), clientAccount: Boolean(admin.clientAccount) } : null, workspace: Boolean(workspaceSessionUrl) });
 });
 app.get('/api/form-access/:token', (request, response) => {
   const link = findFormLink(request.params.token);
@@ -264,6 +265,7 @@ function createSubmission(request, response) {
   const id = crypto.randomUUID();
   const timestamp = now();
   db.prepare('INSERT INTO submissions (id,status,payload,created_at,updated_at) VALUES (?, ?, ?, ?, ?)').run(id, 'new', JSON.stringify(data), timestamp, timestamp);
+  if (request.admin?.clientAccount) db.prepare('UPDATE submissions SET workspace_client_id=? WHERE id=?').run(request.admin.businessIds[0], id);
   const link = formLinkFromRequest(request);
   if (link) db.prepare('DELETE FROM form_drafts WHERE form_token=?').run(link.token);
   response.status(201).json({ submission: { id, status: 'new', submittedAt: timestamp, data } });

@@ -71,8 +71,8 @@ function AppShell() {
     if (!formToken) return;
     fetch(appPath(`/api/form-access/${formToken}/status`), { credentials: 'same-origin' }).then((response) => response.json()).then((result) => setFormUnlocked(Boolean(result.unlocked)));
   }, [formToken]);
-  if (!formToken && !loginPath) return <main className="min-h-screen flex items-center justify-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)] px-4"><div className="max-w-md bg-white rounded-2xl shadow-xl p-8 text-center border border-viola-gold/30"><img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-24 h-24 object-contain mx-auto rounded-2xl" /><h1 className="text-3xl font-serif font-bold mt-4" data-ui-copy="copy-ad186b704643">Private questionnaire</h1><p className="mt-3 text-stone-500" data-ui-copy="copy-ef39e26c4c60">This form is available only through a private Viola link and 6-digit PIN.</p><button onClick={() => { window.history.pushState({}, '', appPath('/login')); window.location.reload(); }} className="mt-6 text-sm underline" data-ui-copy="copy-b997c922bb8f">Designer Portal</button></div></main>;
-  const [admin, setAdmin] = useState<{ email: string; role: string; workspace?: boolean; readOnly?: boolean } | null>(null);
+  if (!formToken && !loginPath) return <main className="min-h-screen flex items-center justify-center bg-[#0c0c0c] text-[#f6f2ed] px-4"><div className="max-w-md bg-white rounded-2xl shadow-xl p-8 text-center border border-viola-gold/30"><img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-24 h-24 object-contain mx-auto rounded-2xl" /><h1 className="text-3xl font-serif font-bold mt-4" data-ui-copy="copy-ad186b704643">Private questionnaire</h1><p className="mt-3 text-stone-500" data-ui-copy="copy-ef39e26c4c60">This form is available only through a private Viola link and 6-digit PIN.</p><button onClick={() => { window.history.pushState({}, '', appPath('/login')); window.location.reload(); }} className="mt-6 text-sm underline" data-ui-copy="copy-b997c922bb8f">Designer Portal</button></div></main>;
+  const [admin, setAdmin] = useState<{ email: string; role: string; workspace?: boolean; readOnly?: boolean; clientAccount?: boolean } | null>(null);
   const [workspaceAuth, setWorkspaceAuth] = useState(false);
   const [checkingAdmin, setCheckingAdmin] = useState(loginPath);
   const [loginEmail, setLoginEmail] = useState('admin');
@@ -115,7 +115,7 @@ function AppShell() {
     if (!loginPath) return;
     fetch(appPath('/api/auth/session'), { credentials: 'same-origin', cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
-      .then((result) => { setWorkspaceAuth(Boolean(result?.workspace)); if (result?.admin) { setAdmin(result.admin); if (result.admin.readOnly) setViewMode('dashboard'); } })
+      .then((result) => { setWorkspaceAuth(Boolean(result?.workspace)); if (result?.admin) { setAdmin(result.admin); if (result.admin.readOnly && !result.admin.clientAccount) setViewMode('dashboard'); } })
       .catch(() => {})
       .finally(() => setCheckingAdmin(false));
   }, [loginPath]);
@@ -181,7 +181,7 @@ function AppShell() {
   };
 
   if (formToken && !formUnlocked) return <FormAccessGate token={formToken} onUnlocked={() => setFormUnlocked(true)} />;
-  if (formToken && !draftReady) return <main className="min-h-screen grid place-items-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)]">Restoring your saved draft…</main>;
+  if (formToken && !draftReady) return <main className="min-h-screen grid place-items-center bg-[#0c0c0c] text-[#f6f2ed]">Restoring your saved draft…</main>;
 
   // Validate current step before proceeding
   const validateStep = (step: number): boolean => {
@@ -285,11 +285,11 @@ function AppShell() {
       .catch((error) => setLoginError(error.message || 'Login failed. Check the username and password.'));
   };
 
-  if (checkingAdmin && loginPath) return <main className="min-h-screen grid place-items-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)]">Restoring your admin session…</main>;
+  if (checkingAdmin && loginPath) return <main className="min-h-screen grid place-items-center bg-[#0c0c0c] text-[#f6f2ed]">Restoring your admin session…</main>;
   if (loginPath && (inWorkspace || viewMode === 'dashboard' || viewMode === 'view-brief')) {
-    if (!admin && workspaceAuth) return <main className="min-h-screen grid place-items-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)] px-4"><p className="text-center text-stone-600" data-ui-copy="copy-328f8a98820a">A signed-in Viola Workspace super admin account is required to access logo briefs.</p></main>;
+    if (!admin && workspaceAuth) return <main className="min-h-screen grid place-items-center bg-[#0c0c0c] text-[#f6f2ed] px-4"><p className="text-center text-stone-600" data-ui-copy="copy-328f8a98820a">A signed-in Viola Workspace super admin account is required to access logo briefs.</p></main>;
     if (!admin) return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--ui-color-b09f2430b8,#fdfaf0)] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[#0c0c0c] text-[#f6f2ed] px-4">
         <form onSubmit={handleLogin} className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-xl border border-viola-gold/30 space-y-4">
           <img src={appPath('/Viola-Logo.png')} alt="Viola" className="w-20 h-20 object-contain mx-auto rounded-2xl" />
           <h1 className="text-2xl font-serif font-bold text-stone-900" data-ui-copy="copy-b997c922bb8f">Designer Portal</h1>
@@ -387,7 +387,7 @@ function AppShell() {
       </header>
       {formLogoutError && <p role="alert" className="max-w-5xl mx-auto mb-4 text-sm text-red-700 relative z-10">{formLogoutError}</p>}
 
-      {inWorkspace && workspaceAuth && admin?.workspace && !admin.readOnly && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
+      {inWorkspace && workspaceAuth && admin?.workspace && admin.readOnly === false && <nav className="workspace-brief-switch" aria-label="Logo brief views"><button type="button" aria-pressed={viewMode === 'fill-form'} onClick={() => { setViewMode('fill-form'); }}>Questionnaire</button><button type="button" aria-pressed={viewMode === 'dashboard' || viewMode === 'view-brief'} onClick={() => setViewMode('dashboard')}>Designer dashboard</button></nav>}
 
       {/* Main Content Stage */}
       <main className="relative z-10 max-w-5xl mx-auto">
@@ -472,7 +472,7 @@ function AppShell() {
           )}
 
           {/* VIEW: Fill Questionnaire Multi-step Form */}
-          {viewMode === 'fill-form' && !admin?.readOnly && (
+          {viewMode === 'fill-form' && (!admin?.readOnly || admin?.clientAccount) && (
             <AnimatePresence mode="wait">
                 <motion.div
                   key="brief-form-active"
@@ -482,7 +482,7 @@ function AppShell() {
                   className="space-y-8"
                 >
                   {/* Form Intro Banner (Compact when active) */}
-                  <div className="text-center max-w-xl mx-auto mb-8">
+                  <div className="brief-form-intro text-center max-w-xl mx-auto mb-8">
                     <h2 className="text-2xl md:text-3xl font-serif text-stone-900 font-semibold tracking-tight" data-ui-copy="copy-7ae4679ac498">
                       Logo Design Brief by Viola Agency
                     </h2>

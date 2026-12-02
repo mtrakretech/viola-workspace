@@ -150,7 +150,7 @@ export default function Dashboard() {
                 }}><AlarmClock size={21} aria-hidden="true" /><span>{calendarReminders.length}</span></button></div>}
             </div>
 
-            {!auth.isClient && (auth.isSuperAdmin || auth.permissions.includes('workspace-attendance')) && (
+            {!!auth.user.attendance_employee_id && (
                 <DashboardAttendance key={auth.user.id} />
             )}
             <DashboardWeather />

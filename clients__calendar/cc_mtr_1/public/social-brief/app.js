@@ -1049,7 +1049,7 @@ if (app) {
         setStatus(t('creating'), 'saving');
 
         try {
-            const response = await api('/drafts', { method: 'POST' });
+            const response = await api(document.querySelector('#brief-app')?.dataset.clientQuestionnaire === '1' ? '/workspace/drafts' : '/drafts', { method: 'POST' });
             state.token = response.token;
             state.status = response.status;
             saveLocal();

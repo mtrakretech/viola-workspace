@@ -324,7 +324,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [showTeamTime, setShowTeamTime] = useState(false);
   const [showActivityTracker, setShowActivityTracker] = useState(false);
   const canViewTeamTime = account?.accountType === 'super-admin' || account?.roles.includes('manager');
-  const canViewAttendance = can('workspace-attendance');
+  const canViewAttendance = !!account?.attendanceEmployeeId || canViewTeamTime;
   useEffect(() => {
     if (!account || !canViewAttendance || !sectionActive) return;
     let active = true;
@@ -333,7 +333,11 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       if (pending || document.hidden) return;
       pending = true;
       try {
-        const data = await workspaceRequest('attendance/today');
+        let data = await workspaceRequest(canViewTeamTime ? 'attendance/team-today' : 'attendance/today');
+        if (canViewTeamTime) {
+          const member = data.items?.find((item: { estimated?: boolean; seconds?: number }) => item.estimated && item.seconds != null);
+          data = member ? { ...member, state:'ready', date:data.date } : { state:'unlinked', date:data.date };
+        }
         if (!data || !['ready', 'unlinked', 'missing'].includes(data.state) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(data.date) || (data.state === 'ready' && (!Number.isFinite(data.seconds) || data.seconds < 0 || data.seconds > 86400 || typeof data.estimated !== 'boolean'))) throw new Error('Invalid attendance response');
         if (active) { setAttendance({ ...data, receivedAt: Date.now() }); setAttendanceError(false); }
       } catch { if (active) {
@@ -401,8 +405,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   ];
   const adminToolIds = ['Bio Link', 'tool:font-name', 'tool:brand-presentation'];
   const protectedCards = allCards.filter(card => {
-    if (account?.accountType === 'client' && ['Work Timer', 'Inspiration'].includes(card.id)) return false;
-    if (card.id === 'shortcut:sponsor' && !admin && !account?.roles.includes('manager') && account?.accountType !== 'client') return false;
+    if (['Work Timer','Attendance Requests','tool:password-manager','Inspiration'].includes(card.id) && !admin && !account?.roles.includes('viola-staff') && !(card.id === 'Work Timer' && account?.roles.includes('manager'))) return false;
+    if (card.id === 'shortcut:sponsor' && !admin && !account?.roles.includes('manager') && !account?.roles.includes('viola-staff') && account?.accountType !== 'client') return false;
     const locked = (card.id === 'Notes' && !can('workspace-notes')) ||
       (card.id === 'Client Assets' && !can('workspace-assets-download') && account?.accountType !== 'client' && !account?.roles.includes('viola-staff')) ||
       (card.id === 'Inspiration' && !can('workspace-inspiration')) ||

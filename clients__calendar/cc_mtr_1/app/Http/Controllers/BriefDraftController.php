@@ -15,11 +15,12 @@ use Illuminate\View\View;
 
 class BriefDraftController extends Controller
 {
-    public function workspaceQuestionnaire(): HttpResponse
+    public function workspaceQuestionnaire(Request $request): HttpResponse
     {
         return response()->view('brief.wizard', [
             'submission' => null,
             'workspaceMode' => true,
+            'clientQuestionnaire' => $request->user()->isClient(),
             'initialData' => [],
             'attachments' => [],
             'wasSubmitted' => false,
@@ -31,9 +32,11 @@ class BriefDraftController extends Controller
         ])->withHeaders(['Cache-Control' => 'private, no-store, max-age=0', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex, nofollow']);
     }
 
-    public function create(): JsonResponse
+    public function create(Request $request): JsonResponse
     {
+        if ($request->user()?->isClient()) abort_unless($request->user()->workspaceClients()->count() === 1, 422, 'A single linked business is required.');
         $draft = BriefSubmission::createDraft();
+        if ($request->user()?->isClient()) { $draft->client_id = $request->user()->workspaceClients()->value('clients.id'); $draft->save(); }
         $link = BriefLink::createForSubmission($draft, $draft->draft_token, legacy: true);
 
         return response()->json([

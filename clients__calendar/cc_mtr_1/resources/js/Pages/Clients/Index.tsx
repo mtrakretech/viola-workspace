@@ -163,21 +163,21 @@ export default function ClientsIndex() {
         <AuthenticatedLayout title="Clients" chrome={false} data-ui-title="copy-5f890bd87a4a">
             <Head title="Clients" data-ui-title="copy-5f890bd87a4a" />
 
-            <div className="management-page-header client-assets-toolbar">
+            {!auth.isClient && <div className="management-page-header client-assets-toolbar">
                 <p className="management-page-meta">{clients.length}{' '}<span data-ui-copy="copy-aa39adf8407b">clients</span></p>
                 {auth.isSuperAdmin && (
                     <div className="management-page-actions">
                         <button className="btn btn-primary" onClick={openCreate} data-ui-copy="copy-14414e1d2346">+ New Client</button>
                     </div>
                 )}
-            </div>
+            </div>}
 
             {[true, false].map(active => {
                 const group = clients.filter(client => client.is_active === active);
                 if (!group.length) return null;
                 const title = active ? 'Active clients' : 'Inactive clients';
                 return <section key={title} className="workspace-client-group" data-inactive={!active} aria-label={title}>
-                    <h2><span>{title}</span><small>{group.length}</small></h2>
+                    {!auth.isClient && <h2><span>{title}</span><small>{group.length}</small></h2>}
                     <div className="workspace-client-folders">
                         {group.map(client => {
                             return <article key={client.id} className="workspace-client-folder" data-folder-open={openFolderId === client.id} onContextMenu={auth.isSuperAdmin ? event => {

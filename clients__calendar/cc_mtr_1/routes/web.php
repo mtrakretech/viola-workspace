@@ -44,6 +44,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
 
     // Dashboard
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+        Route::get('/activity-logs/feed', [ActivityLogController::class, 'feed'])->name('activity-logs.feed');
     Route::get('/weather/{city}', \App\Http\Controllers\DashboardWeatherController::class)->middleware('throttle:30,1');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/tasks/{task}/reminder', [\App\Http\Controllers\TaskReminderController::class, 'store'])->middleware('throttle:30,1');
@@ -97,8 +99,6 @@ Route::middleware(['auth'])->group(function () {
             ->whereUuid('importId')
             ->name('calendar.import-schedule.destroy')
             ->middleware('permission:create-tasks');
-        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
-        Route::get('/activity-logs/feed', [ActivityLogController::class, 'feed'])->name('activity-logs.feed');
         Route::get('/settings/telegram', [\App\Http\Controllers\TelegramSettingsController::class, 'index'])->name('telegram.index');
         Route::put('/settings/telegram', [\App\Http\Controllers\TelegramSettingsController::class, 'update']);
         Route::post('/settings/telegram/verify', [\App\Http\Controllers\TelegramSettingsController::class, 'verify'])->middleware('throttle:10,1');

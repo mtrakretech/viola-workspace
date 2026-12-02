@@ -16,7 +16,7 @@ class CheckPermission
         }
 
         // Super admin can do everything
-        if ($user->isSuperAdmin()) {
+        if ($user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff') && in_array($permission, ['view-calendar','view-clients','view-tasks','view-own-tasks','view-production-team'], true))) {
             return $next($request);
         }
 

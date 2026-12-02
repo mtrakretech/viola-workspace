@@ -17,6 +17,7 @@ interface UniversalSearchModalProps {
   onOpenInspiration?: (clientId?: string) => void;
   canOpenProduction?: boolean;
   canOpenBrief?: boolean;
+  clientAccount?: boolean;
 }
 
 const CATEGORY_TABS = ['All', 'Inspiration', 'Files', 'Dispatches', 'Calendar', 'Production', 'Client Assets', 'Social Brief'] as const;
@@ -34,6 +35,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   onOpenInspiration,
   canOpenProduction = true,
   canOpenBrief = true,
+  clientAccount = false,
 }) => {
   const { root, close } = useOverlayArrival(onClose);
   const [query, setQuery] = useState('');
@@ -173,7 +175,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         </div>
 
         {query.trim() && <div className="glass-surface composer-glass mt-2 max-h-[62vh] overflow-hidden rounded-2xl border border-white/10 bg-[var(--ui-color-b6fcb153e3,#131313)]/90 shadow-2xl backdrop-blur-2xl">
-        <div className="grid grid-cols-4 gap-1 border-b border-white/[0.07] px-3 py-2">
+        {!clientAccount && <div className="grid grid-cols-4 gap-1 border-b border-white/[0.07] px-3 py-2">
           {CATEGORY_TABS.map((cat) => (
             <button
               key={cat}
@@ -187,7 +189,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
               {cat}
             </button>
           ))}
-        </div>
+        </div>}
 
         {/* Search Results List */}
         <div className="max-h-[48vh] overflow-y-auto p-2">

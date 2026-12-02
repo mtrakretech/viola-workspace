@@ -9,7 +9,8 @@ class WorkspaceStorageController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless($request->user()?->is_active && $request->user()->isSuperAdmin(), 403);
+        abort_unless($request->user()?->is_active, 403);
+        if (!$request->user()->isSuperAdmin()) return response()->json(['items' => [], 'message' => 'Private browser cache is managed by this device. Server storage administration is restricted.']);
         $report = Cache::remember('workspace-storage-report-v1', 300, function () {
             $rows = [];
             foreach ([
