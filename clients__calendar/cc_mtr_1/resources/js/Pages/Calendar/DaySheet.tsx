@@ -1,3 +1,4 @@
+import ReminderTimePicker from '@/Components/ReminderTimePicker';
 import { workTypeAccent } from '@/lib/workTypeAccent';
 import ReminderEmployees from '@/Components/ReminderEmployees';
 import { GlassButton } from '../../../../../../src/components/ui/glass-button';
@@ -116,7 +117,7 @@ export function DaySheet({
                         {canCreateTasks && <div className="reminder-assignees-field"><ReminderEmployees value={reminderUsers} onChange={setReminderUsers} employees={employees} /><small>Select one or more employees · {reminderUsers.length} selected</small></div>}
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
                         <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
-                        <label>Time<input type="time" required value={reminderTime} onChange={event => setReminderTime(event.target.value)} /></label>
+                        <label>Time<ReminderTimePicker value={reminderTime} onChange={setReminderTime} /></label>
 
                         {reminderError && <p role="alert">{reminderError}</p>}
                         <GlassButton type="submit" className="attendance-panel-submit" disabled={savingReminder}>{savingReminder ? 'Saving…' : 'Schedule Reminder'}</GlassButton>
@@ -174,7 +175,7 @@ function DayPhaseSection({
             <div className="calendar-day-phase-header" style={{ borderColor: `${phaseColor}44` }}>
                 <div className="calendar-day-phase-title" style={{ color: phaseColor }}>
                     <span className="calendar-day-phase-dot" style={{ background: phaseColor }} />
-                    <span data-ui-label={section.label}>{section.label}</span>
+                    <span>{section.phase === 'post' ? 'Tasks Day' : section.label}</span>
                 </div>
                 <span className="badge" style={{ background: `${phaseColor}1A`, color: phaseColor, border: `1px solid ${phaseColor}30` }}>
                     {section.tasks.length}

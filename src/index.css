@@ -3734,3 +3734,9 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 @media(max-width:767px) { .inspiration-view { padding-inline:16px !important; } }
 #root .inspiration-shell .inspiration-view { padding-top:20px !important; }
 #root:has([aria-label="Close image preview"]) [aria-label="Main Navigation"] { visibility:hidden; pointer-events:none; }
+
+.over-task-dialog .over-task-types button[data-work-type] { display:flex; align-items:center; justify-content:center; gap:7px; background-image:none!important; }
+.over-task-dialog .over-task-types button[data-work-type=post] { color:#facc15!important; background:#facc1514!important; border-color:#facc1560!important; }
+.over-task-dialog .over-task-types button[data-work-type=reel] { color:#fb4b55!important; background:#fb4b5514!important; border-color:#fb4b5560!important; }
+.over-task-dialog .over-task-types button[data-work-type=post][aria-pressed=true] { background:#facc1533!important; border-color:#facc15!important; }
+.over-task-dialog .over-task-types button[data-work-type=reel][aria-pressed=true] { background:#fb4b5533!important; border-color:#fb4b55!important; }

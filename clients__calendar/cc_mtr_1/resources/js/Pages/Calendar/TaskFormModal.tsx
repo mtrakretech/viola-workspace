@@ -9,6 +9,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { CalendarSettings } from './calendarConfig';
 import BatchTaskForm from './BatchTaskForm';
+import { Trash2 } from 'lucide-react';
 
 
 export default function TaskFormModal({
@@ -19,6 +20,7 @@ export default function TaskFormModal({
     defaultDate,
     settings,
     onClose,
+    onDelete,
 }: {
     clients: Client[];
     workTypes: WorkType[];
@@ -27,6 +29,7 @@ export default function TaskFormModal({
     defaultDate: string;
     settings: CalendarSettings;
     onClose: () => void;
+    onDelete?: (task: Task) => void;
 }) {
     const form = useForm<TaskFormData & { space_notes: { id: number; content: string }[] }>({ ...buildTaskFormData(task, defaultDate), space_notes: (task?.space_nodes || []).filter(node => ['text', 'note', 'comment', 'list'].includes(node.kind)).map(node => ({ id: node.id, content: node.content || '' })) });
 
@@ -36,6 +39,7 @@ export default function TaskFormModal({
     const [removed, setRemoved] = useState<number[]>([]);
     const [referenceError, setReferenceError] = useState('');
     const panelRef = useRef<HTMLDivElement>(null);
+    const canDelete = !auth.isClient && (auth.isSuperAdmin || auth.user.roles?.some(role => role.slug === 'viola-staff') || (auth.permissions.includes('delete-tasks') && (task?.user_id === auth.user.id || task?.assignees?.some(member => member.id === auth.user.id))));
     const hasSpace = !!task?.space_nodes?.length;
     useEffect(() => {
         if (!task) return;
@@ -58,7 +62,7 @@ export default function TaskFormModal({
         resize();
         viewport?.addEventListener('resize', resize);
         viewport?.addEventListener('scroll', resize);
-        panelRef.current?.querySelector<HTMLElement>('button')?.focus();
+        panelRef.current?.querySelector<HTMLElement>('[aria-label="Close"]')?.focus();
         const keydown = (event: KeyboardEvent) => {
             if (event.key === 'Escape' && !form.processing) { event.preventDefault(); onClose(); }
             if (event.key !== 'Tab') return;
@@ -105,7 +109,7 @@ export default function TaskFormModal({
     return (
         <div className="modal-backdrop workspace-centered-overlay" onClick={onClose}>
             <div ref={panelRef} className="modal calendar-edit-task-modal workspace-centered-panel" role="dialog" aria-modal="true" aria-labelledby="calendar-edit-title" onClick={event => event.stopPropagation()}>
-                <header className="calendar-edit-heading"><div><h3 className="modal-title" id="calendar-edit-title">{task ? <span data-ui-copy="copy-771d3f2e98cc">{"Edit task"}</span> : <span data-ui-copy="copy-5a3dcbb71987">{"New task"}</span>}</h3></div><GlassButton type="button" className="workspace-editor-close" onClick={onClose} aria-label="Close">×</GlassButton></header>
+                <header className="calendar-edit-heading"><div><h3 className="modal-title" id="calendar-edit-title">{task ? <span data-ui-copy="copy-771d3f2e98cc">{"Edit task"}</span> : <span data-ui-copy="copy-5a3dcbb71987">{"New task"}</span>}</h3></div><span style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>{canDelete && onDelete && <GlassButton type="button" size="icon" className="workspace-editor-close" disabled={form.processing} onClick={() => onDelete(task)} aria-label="Delete task" title="Delete task"><Trash2 size={18} aria-hidden="true" /></GlassButton>}<GlassButton type="button" className="workspace-editor-close" onClick={onClose} aria-label="Close">×</GlassButton></span></header>
 
                 <form onSubmit={submit}>
                     <div className="calendar-edit-fields"><TaskFormFields

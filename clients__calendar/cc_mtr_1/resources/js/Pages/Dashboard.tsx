@@ -1,3 +1,4 @@
+import { iraqGreeting } from '@/lib/iraqGreeting';
 import { orderTasksForRole } from '@/lib/taskOrder';
 import { playNotificationSound, unlockNotificationAudio } from '../../../../../src/notifications/sounds';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
@@ -49,8 +50,18 @@ export default function Dashboard() {
         window.addEventListener('workspace-theme', update);
         return () => { active = false; window.removeEventListener('workspace-theme', update); };
     }, []);
-    const hour = new Date().getHours();
-    const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+    const [greeting, setGreeting] = useState(() => iraqGreeting());
+    useEffect(() => {
+        const update = () => setGreeting(iraqGreeting());
+        const timer = window.setInterval(update, 60000);
+        document.addEventListener('visibilitychange', update);
+        window.addEventListener('workspace:resume', update);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', update);
+            window.removeEventListener('workspace:resume', update);
+        };
+    }, []);
     const firstName = auth.user.name.split(' ')[0];
     const canManageTaskPhases = !auth.isClient;
     const canShowPrivateTaskDetails = !auth.isClient;
@@ -156,9 +167,9 @@ export default function Dashboard() {
             <DashboardWeather />
 
             <div className="stats-grid">
-                <StatCard label="Today’s posts" value={stats.posts_today} />
-                <StatCard label="Today’s reels" value={stats.reels_today} />
-                <StatCard label="Posts completed" value={stats.posts_completed_today} />
+                <StatCard label="Today’s designs" value={stats.posts_today} accent="#facc15" />
+                <StatCard label="Today’s reels" value={stats.reels_today} accent="#fb4b55" />
+                <StatCard label="Designs completed" value={stats.posts_completed_today} />
                 <StatCard label="Reels completed" value={stats.reels_completed_today} />
             </div>
 
@@ -204,11 +215,11 @@ export default function Dashboard() {
     );
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
+function StatCard({ label, value, accent }: { label: string; value: number; accent?: string }) {
     return (
-        <div className={`stat-card ${label.toLowerCase().includes("completed") ? "stat-completed" : label === "Pending" ? "stat-pending" : ""}`}>
+        <div style={accent ? { background: `${accent}14`, borderColor: `${accent}40` } : undefined} className={`stat-card ${label.toLowerCase().includes("completed") ? "stat-completed" : label === "Pending" ? "stat-pending" : ""}`}>
             <div>
-                <div className="stat-value"><CountUp value={value} /></div>
+                <div className="stat-value" style={accent ? { color: accent } : undefined}><CountUp value={value} /></div>
                 <div className="stat-label">{label}</div>
             </div>
         </div>
@@ -279,7 +290,7 @@ function TaskRow({
 
     return (
         <div
-            className={`task-card ${isTaskEffectivelyCompleted(task) ? 'completed' : ''}`}
+            className={`task-card ${/reel|video/i.test((task.work_type?.slug || "") + (task.work_type?.name || "")) ? "task-accent-reel" : /design|post|stor/i.test((task.work_type?.slug || "") + (task.work_type?.name || "")) ? "task-accent-design" : ""} ${isTaskEffectivelyCompleted(task) ? 'completed' : ''}`}
             style={{ cursor: canShowPrivateTaskDetails ? 'pointer' : 'default', flexDirection: 'column', alignItems: 'stretch' }}
             onClick={canExpandNotes ? () => setExpanded(value => !value) : undefined}
         >

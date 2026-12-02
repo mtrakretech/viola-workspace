@@ -3,6 +3,7 @@ import './report-print.css';
 import CountUp from '@/Components/CountUp';
 import AvatarSelect from '@/Components/AvatarSelect';
 import Icon from '@/Components/Icon';
+import { Palette, Video } from 'lucide-react';
 import { chartArrival } from './chartArrival';
 import React, { useState, useEffect } from 'react';
 import { Head, Link, usePage, router } from '@inertiajs/react';
@@ -57,7 +58,7 @@ interface ReportProps extends PageProps {
     stats: {
         recordings: { name: string; total: number; edited: number; posted: number }[];
         employees: { name: string; count: number; design:number; video:number; avatar_url?: string }[];
-        clients: { name: string; count: number }[];
+        clients: { name: string; count: number; primary_color?: string | null }[];
         workTypes: { name: string; color: string; count: number }[];
         phases: { name: string; count: number }[];
         completion: { name: string; completed: number; pending: number }[];
@@ -83,7 +84,7 @@ function PackageProgressRing({ client }: { client: PackageProgress }) {
     }, [entered]);
 
     return <div ref={ring} className={`reports-package-ring${entered ? ' is-in-view' : ''}`} role="progressbar" aria-label={client.name + ' package coverage'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={client.progress}>
-        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" /><circle style={{stroke:client.progress < 50 ? '#ff5268' : '#20d997',strokeDashoffset:100-client.progress,'--package-ring-offset':100-client.progress} as React.CSSProperties} className="package-ring-progress" cx="50" cy="50" r="44" pathLength="100" strokeDasharray="100" /></svg>
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" /><circle style={{stroke:client.progress < 100 ? '#ff5268' : '#20d997',strokeDashoffset:100-client.progress,'--package-ring-offset':100-client.progress} as React.CSSProperties} className="package-ring-progress" cx="50" cy="50" r="44" pathLength="100" strokeDasharray="100" /></svg>
         {client.logo ? <img src={client.logo} alt="" /> : <span>{client.name.slice(0,2)}</span>}
     </div>;
 }
@@ -123,8 +124,8 @@ export default function ReportsIndex() {
     const employeeData = {
         labels: stats.employees.map(e => e.name),
         datasets: [
-            { label:'Design tasks', data:stats.employees.map(employee=>employee.design), backgroundColor:primary, borderRadius:4 },
-            { label:'Video tasks', data:stats.employees.map(employee=>employee.video), backgroundColor:'#818cf8', borderRadius:4 },
+            { label:'Design tasks', data:stats.employees.map(employee=>employee.design), backgroundColor:'#facc15', borderRadius:4 },
+            { label:'Reel tasks', data:stats.employees.map(employee=>employee.video), backgroundColor:'#ef4444', borderRadius:4 },
         ]
     };
 
@@ -133,9 +134,7 @@ export default function ReportsIndex() {
         labels: stats.clients.map(c => c.name),
         datasets: [{
             data: stats.clients.map(c => c.count),
-            backgroundColor: [
-                primary, chartColor('--ui-color-97b1caaa7b', '#a9a9a9'), chartColor('--ui-color-115e018f61', '#10B981'), chartColor('--ui-color-251a7b8506', '#F59E0B'), chartColor('--ui-color-b51de63d0e', '#989898'), chartColor('--ui-color-9b2320b278', '#EC4899'), chartColor('--ui-color-3398ce8a61', '#aaaaaa')
-            ],
+            backgroundColor: stats.clients.map(client => /^#[0-9a-f]{6}$/i.test(client.primary_color || '') ? client.primary_color! : '#737373'),
             borderWidth: 0,
         }]
     };
@@ -145,18 +144,18 @@ export default function ReportsIndex() {
         labels: stats.workTypes.map(wt => wt.name),
         datasets: [{
             data: stats.workTypes.map(wt => wt.count),
-            backgroundColor: stats.workTypes.map(wt => `${wt.color}BB`), // Add transparency
-            borderColor: stats.workTypes.map(wt => wt.color),
+            backgroundColor: stats.workTypes.map(wt => /design/i.test(wt.name) ? '#facc15bb' : /reel|video/i.test(wt.name) ? '#ef4444bb' : wt.color),
+            borderColor: stats.workTypes.map(wt => /design/i.test(wt.name) ? '#facc15' : /reel|video/i.test(wt.name) ? '#ef4444' : wt.color),
             borderWidth: 1,
         }]
     };
 
     // 4. Doughnut Chart (Tasks by Phase)
     const phaseData = {
-        labels: stats.phases.map(p => p.name),
+        labels: stats.phases.filter(p => !/prepare/i.test(p.name)).map(p => /post only/i.test(p.name) ? 'Design tasks' : /production only/i.test(p.name) ? 'Reel tasks' : p.name),
         datasets: [{
-            data: stats.phases.map(p => p.count),
-            backgroundColor: [chartColor('--ui-color-97b1caaa7b', '#a9a9a9'), chartColor('--ui-color-115e018f61', '#10B981'), chartColor('--ui-color-251a7b8506', '#F59E0B'), chartColor('--ui-color-b51de63d0e', '#989898'), chartColor('--ui-color-367909d8ce', '#F97316')],
+            data: stats.phases.filter(p => !/prepare/i.test(p.name)).map(p => p.count),
+            backgroundColor: stats.phases.filter(p => !/prepare/i.test(p.name)).map(p => /post only/i.test(p.name) ? '#facc15' : /production only/i.test(p.name) ? '#ef4444' : '#f97316'),
             borderWidth: 0,
             hoverOffset: 4
         }]
@@ -184,37 +183,7 @@ export default function ReportsIndex() {
     };
 
     // 6. Line Chart (Timeline)
-    const timelineData = {
-        labels: stats.timeline.map(t => t.date),
-        datasets: [
-            {
-                label: chartText('copy-1a5f32c6e8d1', 'Post Tasks'),
-                data: stats.timeline.map(t => t.posts),
-                borderColor: chartColor('--ui-color-115e018f61', '#10B981'),
-                backgroundColor: chartColor('--ui-color-d2554f2293', 'rgba(16, 185, 129, 0.1)'),
-                tension: 0.4,
-                fill: true,
-            },
-            {
-                label: chartText('copy-1c18b3777255', 'Prepare Tasks'),
-                data: stats.timeline.map(t => t.prepares),
-                borderColor: chartColor('--ui-color-97b1caaa7b', '#a9a9a9'),
-                backgroundColor: chartColor('--ui-color-929c3aa937', 'rgba(139, 92, 246, 0.1)'),
-                tension: 0.4,
-                fill: true,
-            },
-            {
-                label: chartText('copy-c2af1c74dad7', 'Production Tasks'),
-                data: stats.timeline.map(t => t.productions),
-                borderColor: chartColor('--ui-color-b51de63d0e', '#989898'),
-                backgroundColor: chartColor('--ui-color-fdd515b348', 'rgba(59, 130, 246, 0.1)'),
-                tension: 0.4,
-                fill: true,
-            },
-
-        ]
-    };
-
+    const timelineData = { labels: stats.timeline.map(t => t.date), datasets: [{label:'Design tasks',data:stats.timeline.map(t=>t.posts),borderColor:'#facc15',backgroundColor:'#facc151a',tension:0.4,fill:true},{label:'Reel tasks',data:stats.timeline.map(t=>t.productions),borderColor:'#ef4444',backgroundColor:'#ef44441a',tension:0.4,fill:true}] };
     // Common options for axes and grid
     const commonOptions = {
         responsive: true,
@@ -222,7 +191,7 @@ export default function ReportsIndex() {
         animation: false as const,
         resizeDelay: 120,
         plugins: {
-            legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } },
+            legend: { position: 'bottom' as const, labels: { usePointStyle: true, pointStyle: 'circle' as const, boxWidth: 7, boxHeight: 7, padding: 14, color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } },
         },
         scales: {
             x: { grid: { color: chartColor('--ui-color-9ecb532b6e', 'rgba(255, 255, 255, 0.05)') }, ticks: { color: chartColor('--ui-color-177804c225', '#a6a6a6') } },
@@ -237,7 +206,7 @@ export default function ReportsIndex() {
         animation: false as const,
         resizeDelay: 120,
         plugins: {
-            legend: { position: 'bottom' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } },
+            legend: { position: 'bottom' as const, labels: { usePointStyle: true, pointStyle: 'circle' as const, boxWidth: 7, boxHeight: 7, padding: 14, color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } },
         }
     };
 
@@ -254,7 +223,7 @@ export default function ReportsIndex() {
                 ticks: { backdropColor: 'transparent', display: false }
             }
         },
-        plugins: { legend: { position: 'top' as const, labels: { color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } } }
+        plugins: { legend: { position: 'bottom' as const, labels: { usePointStyle: true, pointStyle: 'circle' as const, boxWidth: 7, boxHeight: 7, padding: 14, color: chartColor('--ui-color-9643a6d44f', '#d6d6d6') } } }
     };
 
     return (
@@ -289,7 +258,7 @@ export default function ReportsIndex() {
             </div>
 
             <section className="report-summary-group" aria-label="Designs">
-                <h2>Designs</h2>
+                <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Palette size={19} color="#facc15" aria-hidden="true" />Designs</h2>
                 <div className="reports-stat-grid">
                     {([['scheduled', 'Total designs'], ['completed', 'Completed designs'], ['pending', 'Pending designs']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
                         <div className="reports-stat-label">{label}</div>
@@ -298,7 +267,7 @@ export default function ReportsIndex() {
                 </div>
             </section>
             <section className="report-summary-group" aria-label="Reels">
-                <h2>Reels</h2>
+                <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Video size={19} color="#ef4444" aria-hidden="true" />Reels</h2>
                 <div className="reports-stat-grid">
                     {([['scheduled', 'Total reels'], ['completed', 'Completed reels'], ['pending', 'Pending reels']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
                         <div className="reports-stat-label">{label}</div>
@@ -327,8 +296,8 @@ export default function ReportsIndex() {
                     <h3 className="reports-chart-title">XAM</h3>
                     <p className="text-sm text-muted">Saved, named recordings within the selected dates</p>
                     <div className="reports-chart-canvas"><Bar plugins={[chartArrival]} options={commonOptions} data={{labels:stats.recordings.map(row=>row.name),datasets:[
-                        {label:'Recorded',data:stats.recordings.map(row=>Number(row.total)),backgroundColor:primary},
-                        {label:'Edited',data:stats.recordings.map(row=>Number(row.edited)),backgroundColor:'#6b7280'},
+                        {label:'Recorded',data:stats.recordings.map(row=>Number(row.total)),backgroundColor:'#ef4444'},
+                        {label:'Edited',data:stats.recordings.map(row=>Number(row.edited)),backgroundColor:'#3b82f6'},
                         {label:'Posted',data:stats.recordings.map(row=>Number(row.posted)),backgroundColor:'#10b981'}
                     ]}} /></div>
                 </div>
@@ -368,8 +337,14 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-dad8169c124d">Calendar tasks by client</h3>
                     <div className="reports-chart-canvas">
-                        <Pie plugins={[chartArrival]} options={circularOptions} data={clientData} />
+                        <Pie plugins={[chartArrival]} options={{ ...circularOptions, plugins: { legend: { display: false } } }} data={clientData} />
                     </div>
+                    <ul aria-label="Client chart legend" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px 14px', listStyle: 'none', margin: '12px 0 0', padding: 0, width: '100%', flexShrink: 0 }}>
+                        {stats.clients.map((client, index) => <li key={`${client.name}-${index}`} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, maxWidth: '100%', fontSize: 12 }}>
+                            <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: clientData.datasets[0].backgroundColor[index] }} />
+                            <span style={{ overflowWrap: 'anywhere' }}>{client.name}</span>
+                        </li>)}
+                    </ul>
                 </div>
 
                 {/* 5. Radar Chart */}
@@ -384,7 +359,7 @@ export default function ReportsIndex() {
 
             <section className="card reports-packages">
                 <h2>Clients Data</h2><p>{packageMonth} · Scheduled work and saved reels</p>
-                <div className="reports-package-grid">{[...packageProgress].sort((a,b) => Number(b.hasPackage && b.progress === 100) - Number(a.hasPackage && a.progress === 100) || b.progress - a.progress || a.name.localeCompare(b.name)).map(client => <article key={client.id} className={client.hasPackage && client.progress === 100 ? 'is-covered' : ''}>
+                <div className="reports-package-grid">{[...packageProgress].sort((a,b) => Number(b.hasPackage && b.progress === 100) - Number(a.hasPackage && a.progress === 100) || b.progress - a.progress || a.name.localeCompare(b.name)).map(client => <article key={client.id} style={client.hasPackage && client.progress > 0 && client.progress < 100 ? { backgroundColor: `rgba(239, 68, 68, ${0.025 + (1 - Math.max(0, Math.min(100, client.progress)) / 100) * 0.13})`, borderColor: `rgba(239, 68, 68, ${0.12 + (1 - Math.max(0, Math.min(100, client.progress)) / 100) * 0.23})` } : undefined} className={client.hasPackage && client.progress === 100 ? 'is-covered' : ''}>
                     <PackageProgressRing client={client} />
                     <h3>{client.name}</h3><p>{!client.hasPackage ? 'No package set' : client.progress === 100 ? 'Package covered' : client.progress + '% of the way'}</p>
                     <dl>{Object.entries(client.counts).map(([type,count]) => <div key={type}><dt>{type === 'posts' ? 'Designs' : type === 'reels' ? 'Reels' : 'Stories'}</dt><dd>{count.scheduled} / {count.quota}</dd></div>)}</dl>

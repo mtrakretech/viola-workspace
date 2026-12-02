@@ -2371,7 +2371,10 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 
 .report-summary-group > h2 { font-size:17px; font-weight:700; margin:20px 0 12px; }
 .app-layout .reports-stat-grid .reports-stat-card[data-summary-tone] { text-align:left; padding:20px; min-width:0; }
-.app-layout .reports-stat-grid .reports-stat-card[data-summary-tone="design"] { background:linear-gradient(135deg,#39331d,#191810) !important; }
+.app-layout .reports-stat-grid .reports-stat-card[data-summary-tone="design"] { background:linear-gradient(135deg,#42380f,#211d0e) !important; }
+.app-layout .report-summary-group[aria-label="Designs"] .reports-stat-card[data-summary-tone="design"] .reports-stat-value { color:#facc15; }
+.app-layout .report-summary-group[aria-label="Reels"] .reports-stat-card[data-summary-tone="design"] { background:linear-gradient(135deg,#481f22,#241214) !important; border-color:#ef444440; }
+.app-layout .report-summary-group[aria-label="Reels"] .reports-stat-card[data-summary-tone="design"] .reports-stat-value { color:#ef4444; }
 .app-layout .reports-stat-grid .reports-stat-card[data-summary-tone="video"] { background:linear-gradient(135deg,#252b45,#141722) !important; }
 .app-layout .reports-stat-grid .reports-stat-card[data-summary-tone="success"] { background:linear-gradient(135deg,#203c30,#101b17) !important; }
 .app-layout .reports-stat-grid .reports-stat-card[data-summary-tone="pending"] { background:linear-gradient(135deg,#3a212b,#1c1217) !important; }
@@ -3056,6 +3059,12 @@ html body .batch-task-modal .batch-task-footer > .btn { padding:10px 4px; font-s
 html body .batch-task-modal .batch-task-footer > .btn svg { width:14px; height:14px; flex:none; }
 .reminder-subject-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:end; gap:10px; min-width:0; }
 .reminder-subject-row > * { min-width:0; }
+/* The subject label must occupy one column, not the form's full-width label span. */
+html body .calendar-reminder-form .reminder-subject-row > label { grid-column:1; grid-row:1; }
+html body .calendar-reminder-form .reminder-subject-row > .calendar-person-picker { grid-column:1; grid-row:1; }
+html body .calendar-reminder-form .reminder-subject-row > .reminder-subject-toggle { grid-column:2; grid-row:1; align-self:end; }
+html body .calendar-reminder-form .reminder-subject-row input,
+html body .calendar-reminder-form .reminder-subject-row .calendar-person-trigger { height:44px; min-height:44px; width:100%; box-sizing:border-box; }
 .calendar-reminder-form .reminder-subject-row .reminder-subject-toggle { display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid #8b7fbc66; border-radius:12px; background:#393047; color:#e1c9ff; }
 .calendar-reminder-form .reminder-subject-row .calendar-person-trigger { min-height:44px; }
 .calendar-reminder-form .reminder-subject-row .reminder-subject-toggle[aria-pressed=true] { background:#244443; color:#bce7df; }
@@ -3180,3 +3189,131 @@ html body .client-folder-section .client-file-grid .client-asset-actions :is(.cl
 }
 .client-folder-section .client-asset-actions .client-asset-delete { margin-left:auto; }
 .client-folder-section .client-asset-actions :is(a,button):focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+
+.workspace-dashboard .task-card.task-accent-design::before { background: #facc15; }
+.workspace-dashboard .task-card.task-accent-reel::before { background: #fb4b55; }
+
+/* Keep the reminder logo, details and assignee tiles aligned at equal height. */
+html body .calendar-reminders .calendar-reminder { align-items:stretch; }
+html body .calendar-reminders .calendar-reminder > .reminder-client-card, html body .calendar-reminders .calendar-reminder > .reminder-employee { align-self:stretch; height:auto; min-height:72px; aspect-ratio:auto; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+html body .calendar-reminders .calendar-reminder > .reminder-details-card { min-height:72px; box-sizing:border-box; }
+
+html body .calendar-day-sheet .calendar-task-card-actions .calendar-phase-action-button[aria-label*=post] { color:#facc15!important; background:#facc151a!important; border-color:#facc1555!important; }
+html body .calendar-day-sheet .calendar-task-card-actions .task-publish-action { color:#20d997!important; background:#20d9971a!important; border-color:#20d99755!important; }
+html body .calendar-day-sheet .calendar-task-card-actions .task-publish-action[aria-pressed=true] { color:#20d997!important; background:#20d99730!important; border-color:#20d99788!important; }
+
+/* Day Overview reminder action: id008 red. */
+html body .calendar-day-sheet .calendar-day-sheet-header-actions .reminder-add-button { color:#fb4b55!important; background:#fb4b551a!important; border-color:#fb4b5560!important; }
+html body .calendar-day-sheet .calendar-day-sheet-header-actions .reminder-add-button:hover, html body .calendar-day-sheet .calendar-day-sheet-header-actions .reminder-add-button[aria-expanded=true] { background:#fb4b5533!important; border-color:#fb4b55!important; }
+
+html body .task-completion-heading .task-completion-icon { color:#facc15; border-color:#facc1555; background:linear-gradient(135deg,#facc1526,#181818); }
+html body .task-completion-heading .modal-title { color:#facc15; }
+
+/* Day Overview logos retain their shape without a circular tile. */
+html body .calendar-day-sheet img.calendar-task-card-logo {
+ width:clamp(36px,7vw,44px); height:clamp(36px,7vw,44px);
+ min-width:0; flex:0 0 clamp(36px,7vw,44px);
+ object-fit:contain; padding:0; border:0; border-radius:0;
+ background:transparent; box-shadow:none;
+}
+html body .calendar-day-sheet .calendar-task-card-brand { flex:1 1 auto; width:100%; }
+/* Match the compact horizontal action row on phones as well as desktop. */
+@media(max-width:760px) {
+ html body .calendar-day-sheet .calendar-task-card { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:'task action' 'previews previews' 'details details'; gap:0 6px; min-height:68px; }
+ html body .calendar-day-sheet .calendar-task-card-top { flex-wrap:nowrap; min-width:0; }
+ html body .calendar-day-sheet .calendar-task-card-actions { display:flex; flex-direction:row; flex-wrap:nowrap; justify-self:end; align-items:center; gap:4px; padding:0; margin:0; }
+ html body .calendar-day-sheet .calendar-task-card-actions > button { box-sizing:border-box; width:30px!important; height:30px!important; min-width:30px!important; min-height:30px!important; flex:0 0 30px!important; padding:0!important; }
+ html body .calendar-day-sheet .calendar-task-card-actions svg { width:15px; height:15px; }
+ html body .calendar-day-sheet .calendar-task-card-meta { flex-wrap:nowrap; }
+ html body .calendar-day-sheet img.calendar-task-card-logo { width:36px; height:36px; flex:0 0 36px; }
+}
+
+/* Reminder form: stable iOS input sizing and quiet pointer focus. */
+html body .calendar-reminder-form :is(input,textarea,select) { font-size:16px!important; box-sizing:border-box; min-width:0; max-width:100%; }
+html body .calendar-reminder-form :is(input,textarea,select):focus { outline:none!important; box-shadow:none!important; border-color:#ffffff26!important; }
+html body .calendar-reminder-form .calendar-action-heading > button { width:44px; height:44px; min-width:44px; min-height:44px; font-size:28px; line-height:1; flex-shrink:0; }
+html body .calendar-reminder-form .reminder-subject-row { align-items:center; grid-template-columns:minmax(0,1fr) 44px; gap:8px; }
+html body .calendar-reminder-form .reminder-subject-row .calendar-person-picker { position:relative; padding:0; }
+html body .calendar-reminder-form .reminder-subject-row .calendar-person-trigger { padding-right:44px; }
+html body .calendar-reminder-form .reminder-subject-row .calendar-person-clear { position:absolute; right:4px; top:4px; width:36px; height:36px; min-width:36px; padding:8px; margin:0; background:transparent; border:0; }
+html body .calendar-reminder-form .reminder-subject-row .reminder-subject-toggle { align-self:center; }
+.reminder-time-picker { display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%; min-height:44px; padding:0 4px; box-sizing:border-box; border:1px solid #ffffff26; border-radius:12px; background:#ffffff04; }
+html body .calendar-reminder-form .reminder-time-picker select { appearance:auto; border:0!important; background:transparent; box-shadow:none; width:auto; padding:8px 2px; min-height:44px; color:inherit; }
+.reminder-time-digits { display:flex; align-items:center; gap:0; font-variant-numeric:tabular-nums; }
+html body .calendar-reminder-form .reminder-time-picker option { background:#202124; color:#f5f5f5; }
+
+@media(max-width:600px) {
+ html body .calendar-reminder-form { padding:16px; gap:12px; }
+ html body .calendar-reminder-form > label:has(.reminder-time-picker) { grid-column:1/-1; }
+ html body .calendar-reminder-form > label:has(input[type=date]) { grid-column:1/-1; }
+ html body .calendar-day-sheet .calendar-reminders .reminders-heading h4 { font-size:16px; }
+ html body .calendar-day-sheet .calendar-reminders .reminders-heading p { font-size:11px; line-height:1.4; }
+}
+
+/* Keep client/employee scrolling inside the desktop calendar sidebar. */
+@media screen and (min-width:1101px) {
+ html body .calendar-three-column > .calendar-client-panel {
+  box-sizing:border-box; height:calc(100dvh - 180px); max-height:calc(100dvh - 180px);
+  min-height:0; align-self:start; overflow:hidden;
+ }
+ html body .calendar-client-panel > .calendar-sidebar-tabs { flex:0 0 auto; }
+ html body .calendar-client-panel > .calendar-sidebar-list.active {
+  flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+  overscroll-behavior-y:contain; scrollbar-width:thin; -webkit-overflow-scrolling:touch;
+ }
+}
+
+@media screen and (min-width:1101px) {
+ html body .calendar-client-panel > .calendar-sidebar-list.active { scrollbar-width:none; -ms-overflow-style:none; }
+ html body .calendar-client-panel > .calendar-sidebar-list.active::-webkit-scrollbar { display:none; width:0; height:0; }
+}
+
+/* Restore the shared logo / details / employee tiles in both reminder views. */
+html body .calendar-reminders .calendar-reminder { display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:stretch; gap:8px; padding:0; background:transparent; border:0; min-width:0; }
+html body .calendar-reminders .calendar-reminder > :is(.reminder-client-card,.reminder-details-card,.reminder-employee) { grid-column:auto; grid-row:auto; align-self:stretch; min-height:72px; height:auto; box-sizing:border-box; border:1px solid #ffffff12; border-radius:14px; background:#ffffff04; }
+html body .calendar-reminders .calendar-reminder > .reminder-client-card { display:flex; align-items:center; justify-content:center; padding:4px; }
+html body .calendar-reminders .calendar-reminder > .reminder-details-card { display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:6px; padding:10px; min-width:0; }
+html body .calendar-reminders .calendar-reminder > .reminder-details-card:has(.reminder-delete) { padding-right:34px; }
+html body .calendar-reminders .calendar-reminder .reminder-body { min-width:0; text-align:start; }
+html body .calendar-reminders .calendar-reminder .reminder-body strong { display:block; font-size:13px; line-height:1.4; overflow-wrap:anywhere; white-space:normal; }
+html body .calendar-reminders .calendar-reminder .reminder-when { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; width:100%; margin:0; font-size:11px; }
+html body .calendar-reminders .calendar-reminder .reminder-when strong { font-size:12px; }
+html body .calendar-reminders .calendar-reminder .reminder-delete { top:4px; right:4px; width:26px; height:26px; padding:5px; }
+html body .calendar-reminders .calendar-reminder > .reminder-employee { display:flex; align-items:center; justify-content:center; min-width:40px; max-width:72px; padding:5px; }
+html body .calendar-reminders .calendar-reminder .reminder-assignee-stack { display:flex; flex-direction:row; flex-wrap:wrap; gap:3px; justify-content:center; }
+html body .calendar-reminders .calendar-reminder .reminder-employee .reminder-square { width:28px; height:28px; padding:0; min-width:28px; }
+html body .calendar-reminders .calendar-reminder .reminder-employee img { border-radius:50%; object-fit:cover; }
+html body .calendar-day-sheet .calendar-reminders { background:transparent; padding:10px; border:1px solid #ffffff12; border-radius:16px; }
+html body .calendar-reminders .reminders-list { background:transparent; min-width:0; padding:0; }
+html body .calendar-reminders .reminder-complete-error:empty { display:none; }
+@media(max-width:380px) {
+ html body .calendar-reminders .calendar-reminder { grid-template-columns:36px minmax(0,1fr) auto; gap:5px; }
+ html body .calendar-reminders .calendar-reminder .reminder-client-card .reminder-square { width:30px; height:30px; padding:2px; }
+ html body .calendar-reminders .calendar-reminder > .reminder-details-card { padding:8px; }
+ html body .calendar-reminders .calendar-reminder .reminder-when { font-size:10px; }
+}
+
+/* Keep reminder copy and scheduling details on the same left baseline. */
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-body { align-self:stretch; text-align:left; margin:0; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when { align-self:stretch; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:5px; margin:0; padding:0; text-align:left; width:100%; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when > :is(span,strong) { display:flex; align-items:center; justify-content:flex-start; gap:5px; margin:0; text-align:left; }
+
+/* Reminder schedule stays on a single bottom row. */
+html body .calendar-reminders .calendar-reminder .reminder-details-card { justify-content:flex-start; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when { margin-top:auto; padding-top:8px; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:6px; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when > :is(span,strong) { display:inline-flex; flex-shrink:0; white-space:nowrap; gap:3px; font-size:clamp(9px,1.8vw,11px); line-height:1.4; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when > strong { flex-direction:row-reverse; color:#fb4b55; margin-left:auto; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when svg { width:12px; height:12px; flex:0 0 12px; }
+
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when > span { flex-direction:row-reverse; }
+
+/* Center the schedule as one readable group; scale down only in narrow tiles. */
+html body .calendar-reminders .calendar-reminder .reminder-details-card { container-type:inline-size; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when { justify-content:center; gap:clamp(6px,4cqi,18px); }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when > :is(span,strong) { margin:0; font-size:clamp(9px,5cqi,13px); }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when svg { width:clamp(11px,5cqi,14px); height:clamp(11px,5cqi,14px); flex-basis:clamp(11px,5cqi,14px); }
+
+/* Asset folder title and count share a single responsive heading row. */
+html body .client-assets-heading > div { display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:12px; width:100%; min-width:0; }
+html body .client-assets-heading h1 { margin:0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body .client-assets-heading p { margin:0; flex:0 0 auto; white-space:nowrap; text-align:right; }

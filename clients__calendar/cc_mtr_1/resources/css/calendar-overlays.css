@@ -49,3 +49,38 @@
         animation: none !important; transition: none !important;
     }
 }
+
+/* Portalled reminder form is outside the authenticated layout. */
+html body form.calendar-reminder-form :is(input,textarea,select) { font-size:16px!important; }
+html body form.calendar-reminder-form :is(input,textarea,select):focus { outline:none!important; box-shadow:none!important; border-color:#ffffff26!important; }
+html body form.calendar-reminder-form .calendar-action-heading .glass-button-text { font-size:28px!important; padding:0; }
+html body form.calendar-reminder-form .calendar-action-heading .glass-button-wrap { flex:0 0 44px; width:44px; height:44px; }
+html body form.calendar-reminder-form .reminder-time-picker > select { flex:1 1 auto; width:95px!important; max-width:130px; }
+html body form.calendar-reminder-form .reminder-time-digits { display:flex; flex:0 0 124px; width:124px; justify-content:flex-end; }
+html body form.calendar-reminder-form .reminder-time-digits select { flex:0 0 56px; width:56px!important; min-width:56px; }
+html body div.calendar-reminder-sheet-backdrop form.calendar-reminder-form.attendance-panel.glass-surface.RESTYLE2026 :is(input,textarea,select) { font-size:16px!important; }
+html body div.calendar-reminder-sheet-backdrop form.calendar-reminder-form.attendance-panel.glass-surface.RESTYLE2026 :is(input,textarea,select):focus { outline:0!important; box-shadow:none!important; border-color:#ffffff26!important; }
+
+/* Keep the subject input and its adjacent toggle on one baseline. */
+html body form.calendar-reminder-form .reminder-subject-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:end!important; gap:8px; }
+html body form.calendar-reminder-form .reminder-subject-row > .reminder-subject-toggle { align-self:end!important; margin:0; width:44px; height:44px; }
+html body form.calendar-reminder-form .reminder-subject-row > label { display:flex; flex-direction:column; gap:6px; min-width:0; margin:0; }
+/* Single time surface, without nested borders or protruding controls. */
+html body form.calendar-reminder-form .reminder-time-picker { display:grid; grid-template-columns:minmax(0,1fr) 126px; align-items:center; gap:8px; padding:4px 8px; min-height:48px; height:auto; overflow:hidden; }
+html body form.calendar-reminder-form .reminder-time-picker .reminder-time-digits { display:grid; grid-template-columns:56px 10px 56px; align-items:center; width:122px; min-width:0; gap:0; }
+html body div.calendar-reminder-sheet-backdrop form.calendar-reminder-form.attendance-panel.glass-surface .reminder-time-picker select { appearance:auto; box-sizing:border-box; height:40px; min-height:40px; width:100%!important; max-width:100%; min-width:0; padding:0 3px; margin:0; border:0!important; border-radius:0!important; background:transparent!important; background-image:none!important; box-shadow:none!important; outline:none!important; font-size:16px!important; line-height:normal; }
+html body form.calendar-reminder-form .reminder-time-digits > span { text-align:center; }
+
+/* Individually outlined time controls, spaced inside the shared row. */
+html body form.calendar-reminder-form .reminder-time-picker { grid-template-columns:minmax(0,1fr) 136px; gap:8px; padding:5px; border:0; background:transparent; overflow:visible; }
+html body form.calendar-reminder-form .reminder-time-picker .reminder-time-digits { grid-template-columns:60px 8px 60px; width:136px; gap:4px; }
+html body div.calendar-reminder-sheet-backdrop form.calendar-reminder-form.attendance-panel.glass-surface .reminder-time-picker select { height:44px; min-height:44px; border:1px solid #ffffff26!important; border-radius:12px!important; background:#ffffff04!important; padding:0 6px; }
+html body form.calendar-reminder-form .reminder-time-digits select { width:60px!important; min-width:0; }
+
+/* Reserve arrow space inside each field instead of native outside arrows. */
+html body form.calendar-reminder-form .reminder-time-picker { grid-template-columns:minmax(80px,0.8fr) minmax(150px,1.2fr); gap:8px; padding:0; }
+html body form.calendar-reminder-form .reminder-time-picker .reminder-time-digits { grid-template-columns:minmax(0,1fr) 8px minmax(0,1fr); width:100%; gap:4px; }
+.reminder-time-select { position:relative; display:block; min-width:0; }
+.reminder-time-select > svg { position:absolute; right:8px; top:50%; transform:translateY(-50%); pointer-events:none; }
+html body div.calendar-reminder-sheet-backdrop form.calendar-reminder-form.attendance-panel.glass-surface .reminder-time-picker .reminder-time-select select { appearance:none!important; -webkit-appearance:none!important; width:100%!important; min-width:0!important; max-width:100%; padding:0 24px 0 10px; background-image:none!important; }
+html body .calendar-reminder-form label > small { font-size:11px; line-height:1.4; color:#a6a6ae; }

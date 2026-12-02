@@ -5972,13 +5972,13 @@ html body .calendar-phase-action-button .calendar-action-check { background:tran
 /* Whole-card status colors; published takes precedence over completed. */
 html body .calendar-task-card.calendar-task-card-completed {
  filter:none; opacity:1;
- background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(16,185,129,.05)) !important;
- border-color:rgba(52,211,153,.25) !important;
+ background:linear-gradient(135deg,rgba(250,204,21,.20),rgba(250,204,21,.045)) !important;
+ border-color:rgba(250,204,21,.3) !important;
 }
 html body .calendar-task-card.calendar-task-card-published {
  filter:none; opacity:1;
- background:linear-gradient(135deg,rgba(250,204,21,.20),rgba(250,204,21,.045)) !important;
- border-color:rgba(250,204,21,.3) !important;
+ background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(16,185,129,.05)) !important;
+ border-color:rgba(52,211,153,.25) !important;
 }
 html body .calendar-task-card .task-publish-action[aria-pressed="true"] {
  background:rgba(250,204,21,.18); border-color:rgba(250,204,21,.4); color:#facc15;

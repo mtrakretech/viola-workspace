@@ -87,5 +87,5 @@
 
 .tool-directory .tool-directory-card[data-tool="Work Timer"] { --timer-color:var(--workspace-primary,#f4e8be); --tool-accent:var(--timer-color); border-color:var(--timer-color) !important; }
 .tool-directory .tool-directory-card[data-tool="Work Timer"]:has(.tool-timer[data-overtime="true"]) { --timer-color:#f07171; }
-.tool-directory-card .timer-manager-chat { width:clamp(25px,14cqw,32px); height:clamp(25px,14cqw,32px); top:clamp(12px,7cqw,18px); right:clamp(12px,7cqw,18px); color:var(--timer-color); background:color-mix(in srgb,var(--timer-color) 12%,transparent); border-color:color-mix(in srgb,var(--timer-color) 30%,transparent); }
+.tool-directory-card .timer-manager-chat { width:clamp(22px,10cqw,26px); height:clamp(22px,10cqw,26px); min-width:0; min-height:0; padding:0; box-sizing:border-box; top:clamp(8px,5cqw,12px); right:clamp(8px,5cqw,12px); color:var(--timer-color); background:color-mix(in srgb,var(--timer-color) 12%,transparent); border-color:color-mix(in srgb,var(--timer-color) 30%,transparent); }
 .timer-manager-chat svg { width:55%; height:55%; }

@@ -48,7 +48,7 @@ class ReportController extends Controller
             'cgi_status',
             'status'
         )
-            ->with(['user:id,name,avatar', 'client:id,name', 'workType:id,name,slug,color'])
+            ->with(['user:id,name,avatar', 'client:id,name,print_primary_color', 'workType:id,name,slug,color'])
             ->when($request->filled('client_id'), fn ($q) => $q->where('client_id', $request->integer('client_id')))
             ->where(function ($q) use ($startDate, $endDate) {
                 $q->whereBetween('scheduled_date', [$startDate, $endDate])
@@ -81,6 +81,7 @@ class ReportController extends Controller
         foreach ($tasks->groupBy(fn ($task) => $task->client_id ? 'client:'.$task->client_id : 'external:'.$task->external_name) as $group) {
             $clientStats[] = [
                 'name' => $group->first()->client->name ?? $group->first()->external_name ?? 'Unknown',
+                'primary_color' => $group->first()->client?->print_primary_color,
                 'count' => $group->count(),
                 'design' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['post', 'over-post', 'story', 'stories'], true))->count(),
                 'video' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['reel', 'over-reel', 'production', 'cgi'], true))->count(),
