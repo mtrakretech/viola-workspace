@@ -88,3 +88,19 @@ html body .calendar-reminder-sheet-backdrop { top:var(--reminder-visible-top,0px
 html body .calendar-reminder-sheet-backdrop form.calendar-reminder-form { max-height:calc(var(--reminder-visible-height,100dvh) - 24px); overflow-y:auto; overflow-x:hidden; scroll-padding-block:16px; }
 html body form.calendar-reminder-form .reminder-subject-row .calendar-person-clear { display:none!important; }
 html body form.calendar-reminder-form .reminder-assignees-field > small { display:none; }
+
+/* Keep the card chrome and submit action visible above the software keyboard. */
+html body .calendar-reminder-sheet-backdrop form.calendar-reminder-form {
+    display:flex!important; flex-direction:column; gap:12px; min-height:0;
+    overflow:hidden; padding:16px; box-sizing:border-box;
+}
+html body form.calendar-reminder-form > .calendar-action-heading,
+html body form.calendar-reminder-form > .glass-button-wrap { flex-shrink:0; margin:0; }
+html body form.calendar-reminder-form .reminder-form-fields {
+    display:flex; flex-direction:column; gap:12px; min-height:0; overflow-y:auto;
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scroll-padding-block:12px;
+}
+html body form.calendar-reminder-form .reminder-form-fields > * { flex-shrink:0; min-width:0; }
+html body form.calendar-reminder-form .reminder-form-fields > label { display:flex; flex-direction:column; gap:6px; margin:0; }
+html body .reminder-compact-viewport form.calendar-reminder-form { gap:8px; padding:12px; }
+html body .reminder-compact-viewport form.calendar-reminder-form .reminder-form-fields { gap:8px; }

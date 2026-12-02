@@ -70,15 +70,38 @@ export function DaySheet({
     const [savingReminder, setSavingReminder] = useState(false);
     useEffect(() => {
         if (!addingReminder) return;
-        const viewport = window.visualViewport;
+        // A nested iframe does not receive Safari's keyboard visualViewport resize.
+        // Intersect the parent visual viewport with this frame in frame coordinates.
+        let host: Window = window;
+        let frame: Element | null = null;
+        try {
+            if (window.parent !== window && window.parent.location.origin === window.location.origin) {
+                host = window.parent;
+                frame = window.frameElement;
+            }
+        } catch { /* Standalone/cross-origin use keeps its own viewport. */ }
+        const viewport = host.visualViewport;
         const resize = () => {
-            reminderViewportRef.current?.style.setProperty('--reminder-visible-height', `${viewport?.height ?? window.innerHeight}px`);
-            reminderViewportRef.current?.style.setProperty('--reminder-visible-top', `${viewport?.offsetTop ?? 0}px`);
+            const frameTop = frame?.getBoundingClientRect().top ?? 0;
+            const top = Math.max(0, (viewport?.offsetTop ?? 0) - frameTop);
+            const bottom = Math.min(window.innerHeight, (viewport?.offsetTop ?? 0) + (viewport?.height ?? host.innerHeight) - frameTop);
+            const height = Math.max(0, bottom - top);
+            const backdrop = reminderViewportRef.current;
+            backdrop?.style.setProperty('--reminder-visible-height', height + 'px');
+            backdrop?.style.setProperty('--reminder-visible-top', top + 'px');
+            backdrop?.classList.toggle('reminder-compact-viewport', height < 580);
         };
         resize();
         viewport?.addEventListener('resize', resize);
         viewport?.addEventListener('scroll', resize);
-        return () => { viewport?.removeEventListener('resize', resize); viewport?.removeEventListener('scroll', resize); };
+        host.addEventListener('resize', resize);
+        host.addEventListener('scroll', resize, true);
+        return () => {
+            viewport?.removeEventListener('resize', resize);
+            viewport?.removeEventListener('scroll', resize);
+            host.removeEventListener('resize', resize);
+            host.removeEventListener('scroll', resize, true);
+        };
     }, [addingReminder]);
     useEffect(() => {
         window.parent.postMessage({type:'viola:day-sheet',open:true}, window.location.origin);
@@ -123,7 +146,7 @@ export function DaySheet({
                         });
                     }}>
                         <div className="calendar-action-heading"><strong>Add Reminder</strong><GlassButton size="icon" aria-label="Close reminder" onClick={() => setAddingReminder(false)}>×</GlassButton></div>
-                        <div className="reminder-subject-row">
+                        <div className="reminder-form-fields"><div className="reminder-subject-row">
                             {customSubject ? <label>Person or place name<input required maxLength={200} value={subjectName} onChange={event => setSubjectName(event.target.value)} placeholder="Type a name or place" /></label> : <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />}
                             <button type="button" className="reminder-subject-toggle" aria-pressed={customSubject} aria-label={customSubject ? 'Choose a client' : 'Other person or place'} title={customSubject ? 'Choose a client' : 'Other person or place'} onClick={() => setCustomSubject(!customSubject)}>{customSubject ? <Building2 size={20} /> : <UserRoundPen size={20} />}</button>
                         </div>
@@ -132,7 +155,7 @@ export function DaySheet({
                         <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
                         <label>Time<ReminderTimePicker value={reminderTime} onChange={setReminderTime} /></label>
 
-                        {reminderError && <p role="alert">{reminderError}</p>}
+                        {reminderError && <p role="alert">{reminderError}</p>}</div>
                         <GlassButton type="submit" className="attendance-panel-submit" disabled={savingReminder}>{savingReminder ? 'Saving…' : 'Schedule Reminder'}</GlassButton>
                     </form></div>, document.body)}
                     <CalendarReminders reminders={reminders} canDelete />
