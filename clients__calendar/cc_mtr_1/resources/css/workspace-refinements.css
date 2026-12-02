@@ -3167,3 +3167,16 @@ html body .app-layout .modal .task-work-type-grid button.task-work-type[aria-pre
  box-shadow:none;
 }
 html body .app-layout .modal .task-work-type-grid button.task-work-type :is(svg,span) { color:inherit !important; }
+
+/* File actions remain inside the card, below the preview, without an overlay. */
+.client-folder-section .client-file-grid .client-asset-actions {
+ position:static; inset:auto; width:100%; min-width:0; box-sizing:border-box;
+ display:flex; align-items:center; justify-content:space-between; gap:4px;
+ margin:auto 0 0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none;
+}
+html body .client-folder-section .client-file-grid .client-asset-actions :is(.client-download-card,.client-asset-delete) {
+ width:36px; height:36px; min-width:36px; min-height:36px; padding:0; flex:0 0 36px;
+ background:transparent !important; border:0; box-shadow:none; transform:none;
+}
+.client-folder-section .client-asset-actions .client-asset-delete { margin-left:auto; }
+.client-folder-section .client-asset-actions :is(a,button):focus-visible { outline:2px solid currentColor; outline-offset:-2px; }

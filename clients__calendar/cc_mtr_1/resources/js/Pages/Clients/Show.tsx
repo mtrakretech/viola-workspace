@@ -253,8 +253,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                 {section ? <><button type="button" onClick={() => setSection(null)}>{client.name}</button><span data-ui-copy="copy-34fe6b0fe94c">›</span><strong>{section}</strong></> : <strong>{client.name}</strong>}
             </div>
             {section ? <section className="client-folder-section" tabIndex={0}>
-                <button type="button" className="client-folder-back" onClick={() => setSection(null)} data-ui-copy="copy-258bb65a90f0">← Back to folders</button>
-                <header className="client-assets-heading"><div><h1>{section}</h1><p>{sectionAssets.length} {isEntryFolder ? (sectionAssets.length === 1 ? 'item' : 'items') : (sectionAssets.length === 1 ? 'file' : 'files')}</p></div><Icon name="layers" size={28} /></header>
+                <header className="client-assets-heading"><div><h1>{section}</h1><p>{sectionAssets.length} {isEntryFolder ? (sectionAssets.length === 1 ? 'item' : 'items') : (sectionAssets.length === 1 ? 'file' : 'files')}</p></div></header>
                 {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} />{fileLink(`/clients-calendar/clients/${client.id}/assets/original-logo`, `${client.name} main logo`, client.main_logo_path?.split('/').pop() || `${client.name} logo`)}</div>
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
                     : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">{isEntryFolder ? `No ${section.toLowerCase()} yet.` : 'No files added yet.'}</div>}
