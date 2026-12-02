@@ -1,3 +1,4 @@
+import { orderTasksForRole } from '@/lib/taskOrder';
 import { playNotificationSound, unlockNotificationAudio } from '../../../../../src/notifications/sounds';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import CountUp from '@/Components/CountUp';
@@ -235,6 +236,7 @@ function DayColumn({
     canManageTaskPhases: boolean;
     canShowPrivateTaskDetails: boolean;
 }) {
+    const { auth } = usePage<DashboardProps>().props;
     return (
         <div className="card" style={highlight ? { borderColor: 'var(--color-border-gold)' } : undefined}>
             <div className="card-header">
@@ -244,7 +246,7 @@ function DayColumn({
 
             {tasks.length > 0 ? (
                 <div style={{ display: 'grid', gap: '8px' }}>
-                    {tasks.map(task => (
+                    {orderTasksForRole(tasks, auth.user).map(task => (
                         <TaskRow key={`${title}-${task.id}-${task.cgi_date || task.production_date || task.scheduled_date || task.prepare_date || task.id}`} task={task} onAction={onAction} compact canManageTaskPhases={canManageTaskPhases} canShowPrivateTaskDetails={canShowPrivateTaskDetails} />
                     ))}
                 </div>

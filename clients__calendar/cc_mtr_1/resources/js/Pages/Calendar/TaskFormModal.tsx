@@ -1,10 +1,12 @@
+import '../../../../../../src/workspace-dialog.css';
+import { GlassButton } from '../../../../../../src/components/ui/glass-button';
 import TaskFormFields, {
     buildTaskFormData,
     TaskFormData,
 } from '@/Components/TaskFormFields';
 import { Client, PageProps, Task, WorkType } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { CalendarSettings } from './calendarConfig';
 import BatchTaskForm from './BatchTaskForm';
 
@@ -33,7 +35,47 @@ export default function TaskFormModal({
     const [links, setLinks] = useState<string[]>(['']);
     const [removed, setRemoved] = useState<number[]>([]);
     const [referenceError, setReferenceError] = useState('');
+    const panelRef = useRef<HTMLDivElement>(null);
     const hasSpace = !!task?.space_nodes?.length;
+    useEffect(() => {
+        if (!task) return;
+        window.parent.postMessage({ type: 'viola:task-editor', open: true }, window.location.origin);
+        return () => window.parent.postMessage({ type: 'viola:task-editor', open: false }, window.location.origin);
+    }, [task?.id]);
+
+
+    useEffect(() => {
+        if (!task) return;
+        const prior = document.activeElement as HTMLElement | null;
+        const previous = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const viewport = window.visualViewport;
+        const resize = () => {
+            const overlay = panelRef.current?.parentElement;
+            overlay?.style.setProperty('--modal-viewport-height', (viewport?.height ?? window.innerHeight) + 'px');
+            overlay?.style.setProperty('--modal-viewport-top', (viewport?.offsetTop ?? 0) + 'px');
+        };
+        resize();
+        viewport?.addEventListener('resize', resize);
+        viewport?.addEventListener('scroll', resize);
+        panelRef.current?.querySelector<HTMLElement>('button')?.focus();
+        const keydown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !form.processing) { event.preventDefault(); onClose(); }
+            if (event.key !== 'Tab') return;
+            const controls = [...(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href]') ?? [])].filter(el => el.getClientRects().length);
+            const first = controls[0], last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        };
+        document.addEventListener('keydown', keydown);
+        return () => {
+            document.body.style.overflow = previous;
+            document.removeEventListener('keydown', keydown);
+            viewport?.removeEventListener('resize', resize);
+            viewport?.removeEventListener('scroll', resize);
+            prior?.focus();
+        };
+    }, [task?.id, form.processing, onClose]);
 
     if (!task) {
         return <BatchTaskForm clients={clients} workTypes={workTypes} users={users} defaultDate={defaultDate} settings={settings} onClose={onClose} />;
@@ -61,20 +103,21 @@ export default function TaskFormModal({
     };
 
     return (
-        <div className="modal-backdrop" onClick={onClose}>
-            <div className="modal calendar-edit-task-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-edit-title" onClick={event => event.stopPropagation()}>
-                <header className="calendar-edit-heading"><div><span data-ui-copy="copy-aa3dbdb7b949">CALENDAR / TASK</span><h3 className="modal-title" id="calendar-edit-title">{task ? <span data-ui-copy="copy-771d3f2e98cc">{"Edit task"}</span> : <span data-ui-copy="copy-5a3dcbb71987">{"New task"}</span>}</h3><p data-ui-copy="copy-a5381973b07b">Update the details below.</p></div><button type="button" onClick={onClose} aria-label="Close" data-ui-copy="copy-d1395e115a29" data-ui-aria-label="copy-f746bb17b9a1">×</button></header>
+        <div className="modal-backdrop workspace-centered-overlay" onClick={onClose}>
+            <div ref={panelRef} className="modal calendar-edit-task-modal workspace-centered-panel" role="dialog" aria-modal="true" aria-labelledby="calendar-edit-title" onClick={event => event.stopPropagation()}>
+                <header className="calendar-edit-heading"><div><h3 className="modal-title" id="calendar-edit-title">{task ? <span data-ui-copy="copy-771d3f2e98cc">{"Edit task"}</span> : <span data-ui-copy="copy-5a3dcbb71987">{"New task"}</span>}</h3></div><GlassButton type="button" className="workspace-editor-close" onClick={onClose} aria-label="Close">×</GlassButton></header>
 
                 <form onSubmit={submit}>
                     <div className="calendar-edit-fields"><TaskFormFields
                         form={form}
                         showNotes={false}
+                        showWorkType={false}
                         showUserSelector={auth.isSuperAdmin}
                         showClientSelector={auth.isSuperAdmin}
                         clients={clients}
                         workTypes={workTypes}
                         users={users}
-                        
+
                         labels={{
                             prepareDay: settings.calendar_prepare_day_text,
                             postDay: settings.calendar_post_day_text,
@@ -111,7 +154,7 @@ export default function TaskFormModal({
                         ]).map((link, index) => <a key={index} href={link.url} target="_blank" rel="noreferrer"><span aria-hidden="true">↗</span><span>{link.url}</span><span className="task-link-open">Open</span></a>)}</div></section>}
                     </>}
                     {(!hasSpace || !!task.references?.length) && <div className="edit-task-references">
-                        <h4 data-ui-copy="copy-d5140421aa6e">References</h4><p data-ui-copy="copy-598d4e428cdd">Files and links for this task</p>
+                        <h4 data-ui-copy="copy-d5140421aa6e">References</h4>
                         {(task.references || []).filter(reference => !removed.includes(reference.id)).map(reference => <div className="edit-task-reference" key={reference.id}>
                             {reference.preview_url && <a href={reference.url} target="_blank" rel="noreferrer"><img src={reference.preview_url} alt={reference.name} /></a>}
                             <a href={reference.url} target="_blank" rel="noreferrer">{reference.name}</a>
@@ -128,10 +171,10 @@ export default function TaskFormModal({
 
                     <div className="modal-actions" style={{ marginTop: '24px' }}>
                         {Array.from(new Set(task.space_nodes?.map(node => node.space_id) || [])).map((spaceId, index, spaces) => <a key={spaceId} className="btn btn-secondary" href={`/clients-calendar/spaces/${spaceId}`}>Back to Space{spaces.length > 1 ? ` ${index + 1}` : ''}</a>)}
-                        <button type="button" className="btn btn-secondary" onClick={onClose} data-ui-copy="copy-48de5e363baf">Cancel</button>
-                        <button type="submit" className="btn btn-primary" disabled={form.processing}>
+
+                        <GlassButton type="submit" className="workspace-editor-primary" disabled={form.processing}>
                             {form.processing ? <span data-ui-copy="copy-eb7c40e2ec41">{"Saving..."}</span> : task ? <span data-ui-copy="copy-b04d3051dfbf">{"Update Task"}</span> : <span data-ui-copy="copy-c23a7ca20e17">{"Create Task"}</span>}
-                        </button>
+                        </GlassButton>
                     </div>
                 </form>
 

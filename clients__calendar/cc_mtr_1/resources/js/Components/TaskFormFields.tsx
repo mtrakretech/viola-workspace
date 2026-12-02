@@ -1,3 +1,4 @@
+import { Palette, Video } from 'lucide-react';
 import AvatarSelect from './AvatarSelect';
 import type { CSSProperties } from 'react';
 import {
@@ -105,6 +106,7 @@ export default function TaskFormFields({
     showClientSelector = true,
     fieldPrefix = 'task',
     showNotes = true,
+    showWorkType = true,
 }: {
     form: TaskFormController;
     clients: Client[];
@@ -116,6 +118,7 @@ export default function TaskFormFields({
     showClientSelector?: boolean;
     fieldPrefix?: string;
     showNotes?: boolean;
+    showWorkType?: boolean;
 }) {
     const resolvedLabels = { ...DEFAULT_TASK_FORM_LABELS, ...labels };
     const resolvedModeColors: Record<TaskMode, string> = {
@@ -142,10 +145,12 @@ export default function TaskFormFields({
                 {form.errors.client_id && <div className="form-error">{form.errors.client_id}</div>}
             </div>}
 
-            <div className="form-group">
+            {showWorkType && <div className="form-group">
                 <label className="form-label" data-ui-label={resolvedLabels.workType} data-ui-label-key="label-123f38d41650">{resolvedLabels.workType}</label>
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <div className="task-work-type-grid">
                     {workTypes.map(workType => {
+                        const kind = (workType.slug + ' ' + workType.name).toLowerCase();
+                        const tint = /reel|video/.test(kind) ? '#ef4444' : /design/.test(kind) ? '#facc15' : workType.color;
                         const active = String(form.data.work_type_id) === String(workType.id);
                         return (
                             <button
@@ -153,22 +158,22 @@ export default function TaskFormFields({
                                 type="button"
                                 className={`btn task-work-type ${active ? '' : 'btn-secondary'}`}
                                 style={{
-                                    '--task-work-color': workType.color,
-                                    '--task-work-ink': workTypeInk(workType.color),
-                                    borderColor: workType.color,
-                                    color: active ? workTypeInk(workType.color) : '#eeeeef',
-                                    background: active ? workType.color : '#20242a',
+                                    '--task-work-color': tint,
+                                    '--task-work-ink': workTypeInk(tint),
+                                    borderColor: tint,
+                                    color: active ? workTypeInk(tint) : tint,
+                                    background: active ? tint : '#20242a',
                                 } as CSSProperties}
                                 onClick={() => form.setData('work_type_id', String(workType.id))}
                                 aria-pressed={active}
                             >
-                                {workType.name}
+                                {/design/.test(kind) ? <Palette size={20} /> : /reel|video/.test(kind) ? <Video size={20} /> : null}{workType.name}
                             </button>
                         );
                     })}
                 </div>
                 {form.errors.work_type_id && <div className="form-error">{form.errors.work_type_id}</div>}
-            </div>
+            </div>}
 
             <div className="task-date-fields" style={{ display: 'grid', gridTemplateColumns: form.data.task_mode === 'both' ? '1fr 1fr' : '1fr', gap: '12px' }}>
                 {(form.data.task_mode === 'prepare' || form.data.task_mode === 'both') && (

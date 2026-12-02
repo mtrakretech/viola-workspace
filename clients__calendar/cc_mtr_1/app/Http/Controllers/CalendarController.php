@@ -80,6 +80,7 @@ class CalendarController extends Controller
         $query = Task::query()
             ->select(
                 'id',
+                'published_at',
                 'user_id',
                 'client_id',
                 'external_name',
@@ -340,7 +341,7 @@ class CalendarController extends Controller
     private function serializeTask(Task $task, bool $hidePrivateFields, $allNodes, $connections, $assets): array
     {
         $payload = $task->toArray();
-        $payload['can_edit'] = auth()->user()->isSuperAdmin() || (!auth()->user()->isClient() && $task->isAssignedTo(auth()->id()) && auth()->user()->hasPermission('edit-tasks'));
+        $payload['can_edit'] = auth()->user()->canManageAllCalendarTasks() || (!auth()->user()->isClient() && $task->isAssignedTo(auth()->id()) && auth()->user()->hasPermission('edit-tasks'));
         $payload['can_complete_phases'] = collect(['post', 'prepare', 'production', 'cgi'])->filter(fn ($phase) => auth()->user()->canCompleteWorkspaceTask($task, $phase))->values()->all();
         if (! $task->client && $task->external_name) $payload['client'] = ['id' => null, 'name' => $task->external_name];
         foreach (['scheduled_date', 'prepare_date', 'production_date', 'cgi_date'] as $field) {

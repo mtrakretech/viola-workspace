@@ -105,6 +105,28 @@ class BatchTaskPlanningTest extends TestCase
         $this->assertDatabaseCount('tasks', 0);
     }
 
+    public function test_viola_staff_can_manage_another_users_task_and_publish_design(): void
+    {
+        [, $employee, $client, $type] = $this->setupBatch();
+        $type->update(['name' => 'Design', 'slug' => 'design']);
+        $staff = User::factory()->create();
+        $staff->roles()->attach(Role::firstOrCreate(['slug' => 'viola-staff'], ['name' => 'Viola Staff']));
+        $payload = ['user_id' => $employee->id, 'client_id' => $client->id, 'work_type_id' => $type->id, 'task_mode' => 'post', 'scheduled_date' => '2026-12-02', 'notes' => 'Initial'];
+        $this->actingAs($staff)->post('/tasks', $payload)->assertSessionHasNoErrors();
+        $task = Task::firstOrFail();
+        $this->put('/tasks/'.$task->id, array_merge($payload, ['scheduled_date' => '2026-12-03', 'notes' => 'Updated']))->assertSessionHasNoErrors();
+        $this->assertSame('Updated', $task->fresh()->notes);
+        $this->put('/tasks/'.$task->id.'/published', ['published' => true])->assertSessionHasNoErrors();
+        $this->assertNotNull($task->fresh()->published_at);
+        $this->assertSame('pending', $task->fresh()->status);
+        $this->actingAs($employee)->put('/tasks/'.$task->id.'/published', ['published' => false])->assertSessionHasNoErrors();
+        $this->assertNull($task->fresh()->published_at);
+        $outsider = User::factory()->create();
+        $this->actingAs($outsider)->put('/tasks/'.$task->id.'/published', ['published' => true])->assertForbidden();
+        $this->actingAs($staff)->delete('/tasks/'.$task->id)->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
+    }
+
     private function setupBatch(): array
     {
         $admin = User::factory()->create();

@@ -71,6 +71,7 @@ export interface WorkType {
 }
 
 export interface Task {
+    published_at?: string | null;
     assignees?: { id: number; name: string; avatar_url?: string | null }[];
     can_edit?: boolean;
     can_complete_phases?: string[];

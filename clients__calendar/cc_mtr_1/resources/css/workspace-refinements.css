@@ -68,7 +68,7 @@
 
 /* Keep task choices consistent with the workspace palette. */
 .workspace-embedded-layout .calendar-edit-task-modal button[aria-pressed] { background: var(--ui-color-163145ed49, #242424) !important; border: 1px solid var(--ui-color-b56364a7c7, rgba(255,255,255,.1)) !important; color: var(--ui-color-b44d849332, #c8c8c8) !important; box-shadow: none !important; }
-.workspace-embedded-layout .calendar-edit-task-modal button[aria-pressed="true"] { background: var(--ui-color-24afd39ef2, #f4e8be) !important; border-color: var(--ui-color-24afd39ef2, #f4e8be) !important; color: var(--ui-color-0971eca2cd, #211b0f) !important; }
+.workspace-embedded-layout .calendar-edit-task-modal button[aria-pressed="true"]:not(.task-work-type) { background: var(--ui-color-24afd39ef2, #f4e8be) !important; border-color: var(--ui-color-24afd39ef2, #f4e8be) !important; color: var(--ui-color-0971eca2cd, #211b0f) !important; }
 .workspace-embedded-layout .calendar-edit-task-modal button[aria-pressed] div { color: inherit !important; }
 
 /* Neutral workspace surfaces for the calendar and management screens. */
@@ -1090,7 +1090,7 @@ select.form-select:not([multiple]):not([size]) {
 }
 /* Requested detail polish across viewport sizes. */
 .calendar-edit-task-modal .btn-primary,.reports-filter-form .btn-primary,
-.calendar-edit-task-modal button[aria-pressed=true] { color: #111 !important; }
+.calendar-edit-task-modal button[aria-pressed=true]:not(.task-work-type) { color: #111 !important; }
 .avatar-select-options input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .calendar-task-card { border-radius: 20px; }
 .calendar-task-card-notes { border-radius: 14px; }
@@ -1957,8 +1957,8 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
 .app-layout .workspace-confirm-modal .workspace-confirm-actions .btn-secondary { background:#20242a; border:1px solid #3c424b; color:#f3f1e9; }
 .app-layout .calendar-edit-task-modal { background:#101418; border:1px solid #30363e; border-radius:22px; color:#f3f1e9; }
 .app-layout .calendar-edit-task-modal :is(.form-input,.form-select,.form-textarea) { background:#191d21; border-color:#343a42; color:#f3f1e9; }
-.app-layout .calendar-edit-task-modal button[aria-pressed="true"] { background:#efe7bc !important; border-color:#efe7bc !important; color:#171713 !important; }
-.app-layout .calendar-edit-task-modal button[aria-pressed="false"] { background:#20242a !important; border-color:#414750 !important; color:#f3f1e9 !important; }
+.app-layout .calendar-edit-task-modal button[aria-pressed="true"]:not(.task-work-type) { background:#efe7bc !important; border-color:#efe7bc !important; color:#171713 !important; }
+.app-layout .calendar-edit-task-modal button[aria-pressed="false"]:not(.task-work-type) { background:#20242a !important; border-color:#414750 !important; color:#f3f1e9 !important; }
 .app-layout :is(.workspace-confirm-modal,.calendar-edit-task-modal) :is(button,input,select,textarea):focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
 @media(max-width:640px) { .app-layout .calendar-edit-task-modal { width:calc(100vw - 32px); max-height:calc(100dvh - 32px); padding:18px; } }
 
@@ -2656,16 +2656,19 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 }
 .client-document-name { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 
-/* Work-type pills keep readable text even under themed button overrides. */
-.app-layout .task-work-type[aria-pressed="true"],
-.app-layout .batch-task-details > .form-group:first-child .btn.task-work-type[aria-pressed="true"] {
-    background: var(--task-work-color) !important;
-    border-color: var(--task-work-color) !important;
-    color: var(--task-work-ink) !important;
+/* Work type cards retain their identity in both selection states. */
+.app-layout .task-work-type {
+ background:color-mix(in srgb,var(--task-work-color) 7%,#191a1e) !important;
+ border:1px solid color-mix(in srgb,var(--task-work-color) 30%,transparent) !important;
+ color:var(--task-work-color) !important;
 }
-.app-layout .task-work-type[aria-pressed="false"],
-.app-layout .batch-task-details > .form-group:first-child .btn.task-work-type[aria-pressed="false"] { background: #20242a !important; color: #eeeeef !important; }
-.app-layout .task-work-type > :is(span,svg) { color: inherit !important; }
+.app-layout .task-work-type[aria-pressed="true"] {
+ background:color-mix(in srgb,var(--task-work-color) 20%,#191a1e) !important;
+ border-color:var(--task-work-color) !important;
+ box-shadow:inset 0 1px 0 #ffffff12,0 0 0 1px color-mix(in srgb,var(--task-work-color) 15%,transparent);
+}
+.app-layout .task-work-type > :is(span,svg) { color:inherit !important; }
+
 
 .dashboard-work-type-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; margin-left: auto; color: #b5b5bd; }
 .dashboard-work-type-icon.is-design { color: #facc15; }
@@ -3057,3 +3060,65 @@ html body .batch-task-modal .batch-task-footer > .btn svg { width:14px; height:1
 .calendar-reminder-form .reminder-subject-row .calendar-person-trigger { min-height:44px; }
 .calendar-reminder-form .reminder-subject-row .reminder-subject-toggle[aria-pressed=true] { background:#244443; color:#bce7df; }
 html body .calendar-person-options.calendar-person-options-floating { width:var(--button-width); min-width:0; max-width:calc(100vw - 24px); max-height:var(--anchor-max-height,320px)!important; box-sizing:border-box; }
+
+/* Match chart card edges without stretching the canvas past its footer. */
+html body .app-layout .reports-chart-grid { align-items:stretch; grid-auto-rows:auto; }
+html body .app-layout .reports-chart-grid > .reports-chart-card { height:auto; min-width:0; min-height:0; margin:0; display:flex; flex-direction:column; }
+html body .app-layout .reports-chart-canvas { position:relative; height:240px; min-height:0; flex:0 0 240px; }
+html body .app-layout .report-employee-people { flex:0 0 auto; min-height:26px; margin:12px 0 0; align-items:center; gap:8px 12px; }
+html body .app-layout .report-employee-people .calendar-task-employee { display:inline-flex; align-items:center; gap:5px; min-width:0; }
+html body .app-layout .report-employee-people img { width:22px; height:22px; flex:0 0 22px; border-radius:50%; object-fit:cover; }
+@media(max-width:640px) { html body .app-layout .reports-chart-canvas { height:220px; flex-basis:220px; } }
+
+/* Editor geometry is shared with Universal Search; finish stays separate. */
+html body .calendar-edit-task-modal.workspace-centered-panel {
+ inset:auto; transform:none; height:auto; border-radius:24px; padding:20px;
+ font-family:'ViolaEng','ViolaKrd',sans-serif; color:#f6f2ed;
+}
+.calendar-edit-task-modal :lang(ku) { font-family:'ViolaKrd','ViolaEng',sans-serif; }
+html body .calendar-edit-task-modal .calendar-edit-heading { display:flex; align-items:flex-start; gap:12px; }
+html body .calendar-edit-task-modal .calendar-edit-heading > div { min-width:0; flex:1; }
+html body .calendar-edit-task-modal .calendar-edit-heading h3 { font-size:22px; line-height:1.25; margin:8px 0; }
+html body .calendar-edit-task-modal .calendar-edit-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px 10px; }
+html body .calendar-edit-task-modal .calendar-edit-fields > * { grid-column:1/-1; min-width:0; }
+html body .calendar-edit-task-modal .calendar-edit-fields > .form-group:nth-child(-n+2) { grid-column:auto; }
+html body .calendar-edit-task-modal .avatar-select-button { width:100%; min-width:0; }
+html body .calendar-edit-task-modal .task-work-type { display:inline-flex; align-items:center; gap:7px; min-height:44px; }
+html body .calendar-edit-task-modal .modal-actions { display:flex; flex-direction:column; align-items:stretch; }
+html body .calendar-edit-task-modal .modal-actions > * { max-width:100%; }
+html body .calendar-edit-task-modal input, html body .calendar-edit-task-modal textarea { background:#151419a6; border:1px solid #ffffff24; border-radius:11px; color:#f6f2ed; }
+html body .calendar-edit-task-modal .workspace-editor-close { width:44px; height:44px; min-width:44px; flex:0 0 44px; border-radius:50%; }
+
+html body .calendar-edit-task-modal .workspace-editor-close > button { width:44px; height:44px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; }
+html body .calendar-edit-task-modal .workspace-editor-primary > button { width:100%; min-height:44px; border-radius:999px; white-space:normal; }
+
+html body .task-work-type-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; }
+html body .task-work-type-grid .task-work-type { width:100%; min-width:0; min-height:56px; height:auto; padding:12px 8px; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:14px; font-size:14px; white-space:normal; }
+html body .task-work-type-grid .task-work-type svg { display:block; flex:0 0 20px; width:20px; height:20px; }
+
+/* Compact edit-only labels and selectors, retaining accessible hit areas. */
+html body .calendar-edit-task-modal :is(.edit-task-notes > h4,.edit-task-references > h4,.task-date-fields .form-label) {
+ width:100%; max-width:100%; min-height:18px; line-height:18px; font-size:14px; font-weight:600; margin:0 0 8px; box-sizing:border-box;
+}
+html body .calendar-edit-task-modal .edit-task-add-link { width:100%; min-height:44px; padding:13px 0; line-height:18px; font-size:14px; text-align:start; }
+html body .calendar-edit-task-modal .avatar-select-options { box-sizing:border-box; width:100%; min-width:0; max-width:100%; max-height:min(240px,35dvh); overflow-y:auto; overflow-x:hidden; padding:4px; border-radius:12px; }
+html body .calendar-edit-task-modal .avatar-select-options > label { display:flex; align-items:center; gap:6px; min-height:44px; padding:6px; font-size:12px; line-height:1.3; box-sizing:border-box; min-width:0; }
+html body .calendar-edit-task-modal .avatar-select-options .avatar-option-image { width:24px; height:24px; min-width:24px; flex:0 0 24px; }
+html body .calendar-edit-task-modal .avatar-select-options .avatar-option-image img { width:100%; height:100%; object-fit:cover; }
+html body .calendar-edit-task-modal .avatar-select-options > label > span:last-child { min-width:0; overflow-wrap:anywhere; }
+html body .calendar-edit-task-modal .avatar-select summary { min-width:0; gap:6px; padding:8px; font-size:13px; }
+html body .calendar-edit-task-modal .avatar-select summary .avatar-option-image { width:28px; height:28px; min-width:28px; flex:0 0 28px; }
+
+/* Keep day cards compact when the optional edit action is revealed. */
+html body .calendar-day-sheet .calendar-task-card { padding:10px; gap:0 6px; min-height:68px; }
+html body .calendar-day-sheet .calendar-task-card-brand { display:flex; align-items:center; gap:7px; min-width:0; }
+html body .calendar-day-sheet :is(.calendar-task-card-logo,.calendar-task-card-placeholder) { width:30px; height:30px; min-width:30px; flex:0 0 30px; }
+html body .calendar-day-sheet .calendar-task-card-copy { min-width:0; flex:1; }
+html body .calendar-day-sheet .calendar-task-card-title { font-size:12px; line-height:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html body .calendar-day-sheet .calendar-task-card-meta { display:flex; align-items:center; flex-wrap:nowrap; gap:5px; min-width:0; margin-top:3px; }
+html body .calendar-day-sheet .calendar-task-card-meta .badge { font-size:10px; line-height:14px; padding:2px 5px; flex-shrink:0; }
+html body .calendar-day-sheet .task-assignee-group { display:inline-flex; flex-wrap:nowrap; gap:3px; min-width:0; overflow:hidden; }
+html body .calendar-day-sheet .calendar-task-employee { min-width:0; gap:4px; font-size:10px; line-height:16px; }
+html body .calendar-day-sheet .calendar-task-employee img { width:18px; height:18px; flex:0 0 18px; }
+html body .calendar-day-sheet .calendar-task-employee > span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html body .calendar-day-sheet .calendar-task-card-actions { flex-wrap:nowrap; gap:4px; margin:0; padding:0; }

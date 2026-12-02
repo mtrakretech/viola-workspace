@@ -10,7 +10,9 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarPhase, CalendarSettings, formatDateNice, getPhaseColor } from './calendarConfig';
 import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
 import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
-import { router } from '@inertiajs/react';
+import { orderTasksForRole } from '@/lib/taskOrder';
+import type { PageProps } from '@/types';
+import { router, usePage } from '@inertiajs/react';
 
 const isImageFile = (name: string | null) => /\.(?:png|jpe?g|gif|webp|avif)$/i.test(name || '');
 
@@ -162,6 +164,7 @@ function DayPhaseSection({
     onDelete: (task: Task) => void;
     onRevert: (value: { task: Task; phase: TaskActionType } | null) => void;
 }) {
+    const { auth } = usePage<PageProps>().props;
     const phaseColor = getPhaseColor(section.phase, settings);
 
     return (
@@ -178,7 +181,7 @@ function DayPhaseSection({
 
             {section.tasks.length > 0 ? (
                 <div className="calendar-day-phase-list">
-                    {section.tasks.map(task => (
+                    {orderTasksForRole(section.tasks, auth.user).map(task => (
                         <DayTaskCard
                             key={`${section.phase}-${task.id}`}
                             task={task}
@@ -228,16 +231,20 @@ function DayTaskCard({
     onRevert: (value: { task: Task; phase: TaskActionType } | null) => void;
 }) {
     const [expanded, setExpanded] = useState(false);
+    const [publishing, setPublishing] = useState(false);
+    const [showEdit, setShowEdit] = useState(false);
     const phaseDone = getTaskPhaseStatus(task, phase) === 'completed';
     const accentColor = getPhaseColor(phase, settings);
     const workTypeName = task.work_type?.name?.trim().toLowerCase();
     const badgeColor = workTypeName === "reel" ? "#ef4444" : workTypeName === "design" ? "#facc15" : accentColor;
     const logoUrl = getClientPhaseLogoUrl(task.client, phase);
+    const canManage = !!task.can_edit;
+    const isDesign = workTypeName === "design";
     const canExpand = !phaseDone && (showPrivateTaskDetails || isSuperAdmin);
 
     return (
-        <div className={phaseDone ? "calendar-task-card calendar-task-card-completed" : "calendar-task-card"} aria-disabled={phaseDone || undefined} style={{ borderColor: `${accentColor}40` }}>
-            <button type="button" className="calendar-task-card-top" disabled={phaseDone} aria-expanded={canExpand ? expanded : undefined} onClick={() => canExpand && setExpanded(value => !value)}>
+        <div className={"calendar-task-card" + (phaseDone ? " calendar-task-card-completed" : "") + (task.published_at ? " calendar-task-card-published" : "")} aria-disabled={phaseDone && !canManage && !isDesign || undefined} style={{ borderColor: `${accentColor}40` }}>
+            <button type="button" className="calendar-task-card-top" disabled={phaseDone && !canManage} aria-label={canManage ? "Show edit option for " + (task.client?.name || "client") : undefined} aria-expanded={canManage ? showEdit : canExpand ? expanded : undefined} onClick={() => { if (canManage) setShowEdit(value => !value); else if (canExpand) setExpanded(value => !value); }}>
                 <div className="calendar-task-card-brand">
                     {logoUrl ? (
                         <img src={logoUrl} alt={task.client?.name || 'Client'} className="calendar-task-card-logo" />
@@ -265,6 +272,8 @@ function DayTaskCard({
             {!phaseDone && !!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references" data-ui-aria-label="copy-ff8a644dbe70">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
 
             <div className="calendar-task-card-actions" data-completed={phaseDone}>
+                {canManage && showEdit && <button type="button" className="task-revealed-edit" aria-label="Edit task dates and notes" title="Edit task" onClick={() => onEdit(task)}><Icon name="edit" size={15} /></button>}
+                {isDesign && (canManage || (task.can_complete_phases?.includes('post') ?? false)) && <button type="button" className="task-publish-action" disabled={publishing} aria-busy={publishing} aria-label={task.published_at ? 'Mark as not published' : 'Mark published on social media'} aria-pressed={!!task.published_at} title={task.published_at ? 'Published on social media' : 'Mark published on social media'} onClick={() => { setPublishing(true); router.put('/clients-calendar/tasks/' + task.id + '/published', { published: !task.published_at }, { preserveScroll: true, onFinish: () => setPublishing(false) }); }}><Icon name={task.published_at ? 'check' : 'send'} size={17} /></button>}
                 {canManageTaskPhases && (task.can_complete_phases?.includes(phase) ?? isSuperAdmin) && !phaseDone && (
                     <button
                         type="button"

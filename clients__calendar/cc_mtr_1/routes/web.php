@@ -121,16 +121,16 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/reports/production-team', [ProductionReportController::class, 'index'])->name('reports.production-team');
         Route::get('/reports/production-team/export', [ProductionReportController::class, 'export'])->name('reports.production-team.export');
 
+        Route::put('/tasks/{task}/published', [TaskController::class, 'published'])->name('tasks.published');
+
         // Tasks
         Route::get('/tasks', fn () => redirect()->route('calendar.index'))->name('tasks.index');
         Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
         Route::post('/tasks/batch', [TaskController::class, 'storeBatch'])->name('tasks.batch');
         Route::get('/tasks/{task}/references/{reference}', [TaskController::class, 'reference'])->name('tasks.reference');
         Route::get('/tasks/{task}/references/{reference}/preview', [TaskController::class, 'referencePreview'])->name('tasks.reference.preview');
-        Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update')
-            ->middleware('permission:edit-tasks');
-        Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy')
-            ->middleware('permission:delete-tasks');
+        Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+        Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
         Route::post('/tasks/{task}/prepare', [TaskController::class, 'prepare'])->name('tasks.prepare');
         Route::post('/tasks/{task}/produce', [TaskController::class, 'produce'])->name('tasks.produce');
         Route::put('/tasks/{task}/revert', [TaskController::class, 'revert'])->name('tasks.revert');

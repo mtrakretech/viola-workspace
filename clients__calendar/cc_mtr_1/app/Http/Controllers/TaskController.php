@@ -198,9 +198,9 @@ class TaskController extends Controller
 
     public function update(Request $request, Task $task)
     {
-        abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && $task->isAssignedTo($request->user()->id)), 403);
+        abort_unless($request->user()->canManageAllCalendarTasks() || (!$request->user()->isClient() && $request->user()->hasPermission('edit-tasks') && $task->isAssignedTo($request->user()->id)), 403);
         $validated = $this->validateTaskPayload($request);
-        if (!$request->user()->isSuperAdmin()) {
+        if (!$request->user()->canManageAllCalendarTasks()) {
             abort_unless((int) $validated['user_id'] === $task->user_id && (int) $validated['client_id'] === $task->client_id, 403, 'Task ownership and business cannot be reassigned.');
         }
         $payload = $this->normalizeTaskPayload($validated, $task);
@@ -270,7 +270,7 @@ class TaskController extends Controller
 
     public function destroy(Task $task)
     {
-        abort_unless(auth()->user()->isSuperAdmin() || (!auth()->user()->isClient() && $task->isAssignedTo(auth()->id())), 403);
+        abort_unless(auth()->user()->canManageAllCalendarTasks() || (!auth()->user()->isClient() && auth()->user()->hasPermission('delete-tasks') && $task->isAssignedTo(auth()->id())), 403);
         $files = $task->references()->where('kind', 'file')->pluck('value')->all();
         $task->delete();
         Storage::disk('local')->delete($files);
@@ -292,6 +292,15 @@ class TaskController extends Controller
         $mime = Storage::disk('local')->mimeType($reference->value);
         abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true), 404);
         return Storage::disk('local')->response($reference->value, null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store', 'Content-Security-Policy' => "default-src 'none'; sandbox"]);
+    }
+
+    public function published(Request $request, Task $task)
+    {
+        abort_unless($request->user()->canManageAllCalendarTasks() || (!$request->user()->isClient() && $task->isAssignedTo($request->user()->id)), 403);
+        abort_unless(strtolower($task->workType?->slug ?? '') === 'design', 422);
+        $data = $request->validate(['published' => ['required', 'boolean']]);
+        $task->forceFill(['published_at' => $data['published'] ? ($task->published_at ?? now()) : null])->save();
+        return back();
     }
 
     public function complete(Request $request, Task $task)

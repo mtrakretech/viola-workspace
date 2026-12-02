@@ -5911,3 +5911,77 @@ html body .batch-task-modal .batch-assignment-targets { display:grid; grid-templ
 
 html body .calendar-task-card.calendar-task-card-completed { filter:grayscale(1); opacity:.48; pointer-events:none; border-color:rgba(150,150,150,.22) !important; }
 html body .calendar-task-card-completed .calendar-task-card-top { cursor:default; }
+
+/* Consistent controls and responsive card alignment. */
+html body .space-card-actions > button {
+ width:35px; height:35px; min-width:35px; min-height:35px;
+ padding:0; border-radius:50%; display:inline-flex;
+ align-items:center; justify-content:center; flex:0 0 35px;
+}
+html body .calendar-day-phase-header > .badge {
+ width:32px; height:32px; min-width:32px; padding:0; border-radius:50%;
+ display:inline-flex; align-items:center; justify-content:center;
+}
+html body .reports-chart-grid { align-items:stretch; grid-auto-rows:auto; }
+html body .reports-chart-card { min-width:0; height:auto; box-sizing:border-box; margin:0; }
+html body .reports-chart-canvas { min-width:0; height:240px; flex:0 0 240px; }
+html body .report-employee-people { min-height:26px; display:flex; gap:8px; flex-wrap:wrap; }
+html body .calendar-reminder { display:grid; grid-template-columns:56px minmax(0,1fr) auto; align-items:stretch; gap:8px; }
+html body .reminder-client-card, html body .reminder-employee {
+ min-height:64px; height:100%; display:flex; align-items:center; justify-content:center; box-sizing:border-box;
+}
+html body .reminder-details-card { min-width:0; min-height:64px; height:100%; box-sizing:border-box; }
+html body .reminder-client-card .reminder-square, html body .reminder-employee .reminder-square { width:48px; height:48px; }
+html body .calendar-task-card-actions { flex-wrap:wrap; gap:6px; }
+html body .task-management-action { width:35px; height:35px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--color-border); background:var(--color-bg-secondary); color:var(--color-text-primary); }
+html body .task-publish-action { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-width:44px; min-height:40px; padding:4px; border-radius:12px; border:1px solid var(--color-border); color:var(--color-text-primary); background:transparent; }
+html body .task-publish-action[aria-pressed="true"] { color:#10b981; }
+html body .task-publish-action small { font-size:9px; }
+html body .calendar-task-card-completed .calendar-task-card-actions button { pointer-events:auto; }
+@media(max-width:600px) {
+ html body .reports-chart-grid { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; }
+ html body .reports-chart-canvas { height:240px; flex-basis:240px; min-height:240px; }
+ html body .calendar-reminder { grid-template-columns:44px minmax(0,1fr) 44px; gap:6px; }
+ html body .reminder-client-card .reminder-square, html body .reminder-employee .reminder-square { width:36px; height:36px; }
+ html body .reminder-details-card { flex-wrap:wrap; }
+ html body .reminder-when { max-width:100%; }
+}
+
+/* Compact social publishing control; the task body opens its editor. */
+html body .calendar-task-card .task-publish-action {
+ width:35px; height:35px; min-width:35px; min-height:35px;
+ padding:0; border-radius:50%; flex:0 0 35px;
+ display:inline-flex; align-items:center; justify-content:center;
+ border:1px solid rgba(250,204,21,.3); background:rgba(250,204,21,.08); color:#facc15;
+ transition:background .15s, border-color .15s;
+}
+html body .calendar-task-card .task-publish-action[aria-pressed="true"] { background:rgba(16,185,129,.15); border-color:rgba(16,185,129,.4); color:#10b981; }
+html body .calendar-task-card .task-publish-action:disabled { opacity:.5; cursor:wait; }
+html body .calendar-task-card-top:not(:disabled) { pointer-events:auto; cursor:pointer; }
+html body .calendar-task-card-top:focus-visible, html body .task-publish-action:focus-visible { outline:2px solid var(--color-text-gold,#facc15); outline-offset:3px; }
+
+html body .calendar-task-card-actions :is(.task-publish-action,.calendar-phase-action-button) {
+ width:30px !important; height:30px !important; min-width:30px !important; min-height:30px !important;
+ max-width:30px; max-height:30px; flex:0 0 30px !important; padding:0 !important; border-radius:50% !important;
+ display:inline-flex; align-items:center; justify-content:center;
+}
+html body .calendar-task-card-actions :is(.task-publish-action,.calendar-phase-action-button) svg { width:15px; height:15px; }
+
+html body .calendar-phase-action-button .calendar-action-check { background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0; }
+
+/* Whole-card status colors; published takes precedence over completed. */
+html body .calendar-task-card.calendar-task-card-completed {
+ filter:none; opacity:1;
+ background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(16,185,129,.05)) !important;
+ border-color:rgba(52,211,153,.25) !important;
+}
+html body .calendar-task-card.calendar-task-card-published {
+ filter:none; opacity:1;
+ background:linear-gradient(135deg,rgba(250,204,21,.20),rgba(250,204,21,.045)) !important;
+ border-color:rgba(250,204,21,.3) !important;
+}
+html body .calendar-task-card .task-publish-action[aria-pressed="true"] {
+ background:rgba(250,204,21,.18); border-color:rgba(250,204,21,.4); color:#facc15;
+}
+
+html body .calendar-task-card .task-revealed-edit { width:30px; height:30px; min-width:30px; min-height:30px; flex:0 0 30px; border-radius:50%; padding:0; display:inline-flex; align-items:center; justify-content:center; background:rgba(239,68,68,.12); color:#f87171; border:1px solid rgba(239,68,68,.35); pointer-events:auto; }

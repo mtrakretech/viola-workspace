@@ -149,9 +149,14 @@ class User extends Authenticatable
         return !$this->isClient() && ($this->isSuperAdmin() || $this->hasRole('viola-staff') || $this->hasRole('manager'));
     }
 
+    public function canManageAllCalendarTasks(): bool
+    {
+        return !$this->isClient() && ($this->isSuperAdmin() || $this->hasRole('viola-staff'));
+    }
+
     public function canCreateCalendarTasks(): bool
     {
-        return !$this->isClient() && ($this->isSuperAdmin() || $this->hasRole('manager') || $this->hasRole('content-writer'));
+        return !$this->isClient() && ($this->isSuperAdmin() || $this->hasRole('viola-staff') || $this->hasRole('manager') || $this->hasRole('content-writer'));
     }
 
     public function workspaceClients(): \Illuminate\Database\Eloquent\Builder
