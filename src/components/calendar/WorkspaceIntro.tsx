@@ -67,7 +67,7 @@ export function WorkspaceIntro({ returning, loading, onContinue }: { returning: 
         </p>
       )}
       <button type="button" disabled={loading} onClick={onContinue}>
-        {loading ? 'Opening Workspace…' : returning ? 'Sign in' : 'Create account'}
+        {loading ? 'Opening Workspace…' : returning ? 'Open Workspace' : 'Create account'}
       </button>
     </section>
   </main>;

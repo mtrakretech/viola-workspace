@@ -1,15 +1,16 @@
 "use client";
 import { bioPath } from "@/lib/base-path";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Link as ProfileLink, Profile } from "@/lib/defaults";
 import { LinksSettings, Overview, ProfileSettings } from "./panels";
-import AppearanceSettings from "./appearance";
-import BrowserSettings from "./browser";
-import AnalyticsPanel from "./analytics";
+const AppearanceSettings = dynamic(() => import("./appearance"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
+const BrowserSettings = dynamic(() => import("./browser"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
+const AnalyticsPanel = dynamic(() => import("./analytics"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 import type { UploadAsset } from "./image-field";
-import Tools from "./tools";
+const Tools = dynamic(() => import("./tools"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 
 type Section = "overview" | "profile" | "links" | "appearance" | "browser" | "insights" | "tools";
 
@@ -45,18 +46,20 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
   const [previewKey, setPreviewKey] = useState(0);
   const [uploads, setUploads] = useState<Record<string, string>>({});
   const revision = useRef(0);
+  const savedRevision = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   const persist = useCallback((snapshot: Profile, version: number) => {
     saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
-      if (version !== revision.current) return;
+      if (version !== revision.current || version === savedRevision.current) return;
       setSaveState("Saving changes…");
       try {
         const res = await fetch(bioPath("/api/profile"), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(snapshot) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Unable to save changes.");
         if (version === revision.current) {
+          savedRevision.current = version;
           setSaveState("All changes saved");
           setUploads(statuses => Object.fromEntries(Object.entries(statuses).map(([key, value]) => [key, value.endsWith("uploaded. Saving…") ? "Saved to your profile" : value])));
           setPreviewKey(key => key + 1);
@@ -129,7 +132,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
   const selected = navigation.find(item => item.id === section)!;
 
   return (
-    <main className="dashboard">
+    <main className="dashboard" data-section={section}>
 
 
       <section className="dashboard-main">
@@ -164,7 +167,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
               </div>
             </div>
 
-            {section === "overview" && <Overview profile={profile} visibleCount={visibleCount} hiddenCount={hiddenCount} onSelect={next => setSection(next as Section)} previewKey={previewKey} />}
+            {section === "overview" && <Overview profile={profile} visibleCount={visibleCount} hiddenCount={hiddenCount} onSelect={next => setSection(next as Section)} />}
             {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
             {section === "links" && <LinksSettings links={profile.links} update={updateLink} add={addLink} remove={removeLink} move={moveLink} upload={uploadAsset} uploads={uploads} />}
             {section === "insights" && <AnalyticsPanel profile={profile} />}

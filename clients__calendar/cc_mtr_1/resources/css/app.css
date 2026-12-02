@@ -5985,3 +5985,11 @@ html body .calendar-task-card .task-publish-action[aria-pressed="true"] {
 }
 
 html body .calendar-task-card .task-revealed-edit { width:30px; height:30px; min-width:30px; min-height:30px; flex:0 0 30px; border-radius:50%; padding:0; display:inline-flex; align-items:center; justify-content:center; background:rgba(239,68,68,.12); color:#f87171; border:1px solid rgba(239,68,68,.35); pointer-events:auto; }
+
+html body .task-card.completed { filter:grayscale(1); }
+html body .task-card.completed, html body .task-card.completed * { color:#929292 !important; border-color:rgba(150,150,150,.2) !important; }
+.client-file-grid > .client-folder-content { position:relative; }
+.client-file-grid .client-asset-actions { position:absolute; top:8px; right:8px; display:flex; gap:4px; padding:3px; border-radius:12px; background:#111d; z-index:2; }
+.client-asset-actions :is(a,button) { width:34px; height:34px; display:grid; place-items:center; padding:6px; flex:none; }
+.client-asset-search { display:flex; align-items:center; gap:10px; margin:12px 0; }
+.client-asset-search input { width:100%; min-width:0; padding:10px 12px; border:1px solid #ffffff25; border-radius:12px; background:#181818; color:inherit; }

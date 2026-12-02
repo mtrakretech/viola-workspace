@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { sameRequestOrigin } from '../link-violakrd/src/lib/request-origin';
+assert(sameRequestOrigin('http://localhost:3006','http://0.0.0.0:3006/api/profile','localhost:3006'));
+assert(sameRequestOrigin('https://workspace.violakrd.com','http://internal/api/profile','internal','https://workspace.violakrd.com'));
+assert(!sameRequestOrigin(null,'http://0.0.0.0:3006/api/profile','localhost:3006'));
+assert(!sameRequestOrigin('https://attacker.test','http://0.0.0.0:3006/api/profile','localhost:3006'));
+assert(!sameRequestOrigin('http://localhost:3000','http://0.0.0.0:3006/api/profile','localhost:3006'));
+assert(!sameRequestOrigin('https://localhost:3006','http://0.0.0.0:3006/api/profile','localhost:3006'));
+assert(!sameRequestOrigin('http://localhost:3006','http://internal/api/profile','localhost:3006','https://workspace.violakrd.com'));
+assert(!sameRequestOrigin('http://localhost:3006','http://0.0.0.0:3006/api/profile','localhost:3006/other'));
+assert(!sameRequestOrigin('http://localhost:3006','http://0.0.0.0:3006/api/profile','user@localhost:3006'));
+console.log('Bio Link request-origin checks passed.');

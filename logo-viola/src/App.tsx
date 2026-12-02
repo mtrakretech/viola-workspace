@@ -58,6 +58,10 @@ export default function App() {
 }
 
 function AppShell() {
+  const [confirmation, setConfirmation] = useState<{ text: string; resolve: (answer: boolean) => void } | null>(null);
+  const askConfirmation = (text: string) => new Promise<boolean>(resolve => setConfirmation({ text, resolve }));
+  const closeConfirmation = (answer: boolean) => { confirmation?.resolve(answer); setConfirmation(null); };
+
   const inWorkspace = new URLSearchParams(window.location.search).get('workspace') === '1' && window.location.pathname === appPath('/login');
   const formToken = window.location.pathname.slice(basePath.length).match(/^\/form\/([^/]+)/)?.[1] || '';
   const loginPath = window.location.pathname === appPath('/login');
@@ -238,8 +242,8 @@ function AppShell() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleResetForm = () => {
-    if (confirm('Are you sure you want to discard your draft and start over?')) {
+  const handleResetForm = async () => {
+    if (await askConfirmation('Discard this draft and start over?')) {
       if (formToken) fetch(appPath(`/api/form-drafts/${formToken}`), { method: 'DELETE', credentials: 'same-origin' });
       setFormData(INITIAL_FORM_DATA);
       setCurrentStep(1);
@@ -247,9 +251,10 @@ function AppShell() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateStep(5)) return;
+    if (!await askConfirmation('Submit this brief to Viola?')) return;
     fetch(appPath(inWorkspace ? '/api/admin/submissions' : '/api/submissions'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: formData }) })
       .then(async (response) => {
         const result = await response.json();
@@ -331,6 +336,11 @@ function AppShell() {
 
   return (
     <div className={`relative min-h-screen overflow-x-hidden px-4 md:px-8 selection:bg-viola-gold-dark selection:text-viola-dark ${inWorkspace ? `workspace-embedded pt-7 pb-32 ${viewMode === 'dashboard' ? 'workspace-brief-dashboard' : viewMode === 'fill-form' ? 'workspace-brief-form' : viewMode === 'view-brief' ? 'workspace-brief-detail' : viewMode === 'success-view' ? 'workspace-brief-success' : ''}` : 'py-10'}`}>
+      {confirmation && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-5" onClick={() => closeConfirmation(false)}>
+        <section role="dialog" aria-modal="true" aria-labelledby="brief-confirm-title" className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#151515] p-6 text-white shadow-xl" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') closeConfirmation(false); }}>
+          <h2 id="brief-confirm-title" className="text-lg font-semibold">{confirmation.text}</h2>
+          <div className="mt-6 grid grid-cols-2 gap-3"><button type="button" autoFocus onClick={() => closeConfirmation(false)} className="rounded-xl border border-white/20 px-4 py-3">Cancel</button><button type="button" onClick={() => closeConfirmation(true)} className="rounded-xl bg-[#f4e8be] px-4 py-3 text-black">Confirm</button></div>
+        </section></div>}
       {/* Absolute Ambient Background Blobs for Glassmorphism pop */}
       <div className="absolute top-10 right-[-10%] w-[45vw] h-[45vw] rounded-full bg-gradient-to-tr from-[var(--ui-color-24afd39ef2,#f4e8be)]/40 to-[var(--ui-color-8eaa6a33ab,#d5c38c)]/15 blur-[120px] pointer-events-none animate-pulse-slow" />
       <div className="absolute bottom-10 left-[-15%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-tr from-[var(--ui-color-8eaa6a33ab,#d5c38c)]/20 to-[var(--ui-color-b09f2430b8,#fdfaf0)]/40 blur-[140px] pointer-events-none animate-pulse-slow-reverse" />

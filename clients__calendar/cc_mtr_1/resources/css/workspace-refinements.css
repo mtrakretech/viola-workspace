@@ -3129,3 +3129,41 @@ html body .calendar-day-sheet .calendar-task-card-actions { flex-wrap:nowrap; ga
 .activity-log-item { border-inline-start:3px solid #64748b; }
 .activity-log-item.activity-category-authentication { border-inline-start-color:#60a5fa; }
 .activity-log-item.activity-category-tasks { border-inline-start-color:#34d399; }
+/* Add Task: equal assignment controls and readable popup menus. */
+html body .batch-task-modal .batch-task-shared { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+html body .batch-task-modal .batch-assignment-targets { display:contents; }
+html body .batch-task-modal .batch-task-shared > small { grid-column:1/-1; }
+html body .batch-task-modal .batch-task-shared .form-group { min-width:0; }
+html body .batch-task-modal .avatar-select { min-width:0; position:relative; }
+html body .batch-task-modal .avatar-select > summary { height:44px; min-height:44px; box-sizing:border-box; gap:6px; padding:8px; }
+html body .batch-task-modal .avatar-select > summary > span:not(.avatar-option-image):not(.avatar-select-chevron) { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body .batch-task-modal .avatar-select-options { width:max(100%,220px); min-width:0; max-width:calc(100vw - 48px); max-height:min(320px,45dvh); overflow:auto; left:auto; right:0; z-index:80; background:#1c1c1c; }
+html body .batch-task-modal .batch-task-shared > .form-group .avatar-select-options { left:0; right:auto; }
+html body .batch-task-modal .avatar-select-options label { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 12px; }
+html body .batch-task-modal .avatar-option-image { flex:0 0 30px; width:30px; height:30px; }
+html body .batch-task-modal .avatar-select-options label > span:last-child { white-space:normal; overflow-wrap:normal; word-break:normal; }
+html body .batch-task-modal .task-work-type-grid .task-work-type { min-height:40px; height:40px; padding:8px; border:1px solid var(--task-work-color) !important; background:#181818 !important; color:var(--task-work-color) !important; font-size:13px; }
+html body .batch-task-modal .task-work-type-grid .task-work-type[aria-pressed=true] { background:var(--task-work-color) !important; color:var(--task-work-ink) !important; }
+html body .batch-task-modal .task-work-type-grid .task-work-type :is(svg,span) { color:inherit !important; }
+.task-weekdays { border:0; padding:0; margin:12px 0; min-width:0; }
+.task-weekdays legend { font-size:12px; margin-bottom:8px; }
+.task-weekdays small { opacity:.65; }
+.task-weekdays > div { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.task-weekdays button { min-width:0; min-height:36px; padding:5px 0; font-size:11px; border:1px solid #ffffff24; border-radius:8px; color:inherit; background:#202020; }
+.task-weekdays button[aria-pressed=true] { background:#f4e8be; color:#151515; }
+.task-weekdays p { font-size:11px; margin:8px 0; color:var(--color-text-secondary); }
+@media(max-width:480px) { html body .batch-task-modal .avatar-select > summary { font-size:11px; padding:6px; } html body .batch-task-modal .avatar-select > summary .avatar-option-image { display:none; } }
+
+/* Match the calendar badges in Add Task and Edit Task, including selected states. */
+html body .app-layout .modal .task-work-type-grid button.task-work-type {
+ background:color-mix(in srgb,var(--task-work-color) 12%,#151515) !important;
+ border:1px solid color-mix(in srgb,var(--task-work-color) 40%,transparent) !important;
+ color:var(--task-work-color) !important;
+}
+html body .app-layout .modal .task-work-type-grid button.task-work-type[aria-pressed=true] {
+ background:var(--task-work-color) !important;
+ border-color:var(--task-work-color) !important;
+ color:var(--task-work-ink) !important;
+ box-shadow:none;
+}
+html body .app-layout .modal .task-work-type-grid button.task-work-type :is(svg,span) { color:inherit !important; }

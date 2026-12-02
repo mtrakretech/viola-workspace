@@ -41,7 +41,7 @@ export function WorkspaceTheme() {
     const observer=new MutationObserver(records=>{
       if(records.some(record=>((record.target.nodeType===1 ? record.target as Element : record.target.parentElement)?.matches('[data-ui-copy],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title]')) || Array.from(record.addedNodes).some(node=>node instanceof Element && (node.matches('[data-ui-copy],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title]') || node.querySelector('[data-ui-copy],[data-ui-placeholder],[data-ui-aria-label],[data-ui-title]')))))applyCopy();
     });
-    observer.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['placeholder','aria-label','title','data-ui-copy','data-ui-label','data-ui-label-key','data-ui-placeholder','data-ui-aria-label','data-ui-title']});
+    observer.observe(document.body || document.documentElement,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['placeholder','aria-label','title','data-ui-copy','data-ui-label','data-ui-label-key','data-ui-placeholder','data-ui-aria-label','data-ui-title']});
     const receive = (event: MessageEvent) => {
       if (event.source !== window.parent || !allowed.has(event.origin) || event.data?.type !== 'viola:section-theme') return;
       const incoming=event.data.copy;

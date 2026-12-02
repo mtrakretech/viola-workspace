@@ -277,7 +277,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                       {/* Top Cover Image Thumbnail */}
                       <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 mb-2.5">
                         {coverImage ? <img
-                          src={inspirationThumbnail(coverImage)}
+                          src={inspirationThumbnail(coverImage)} onError={event => { if (event.currentTarget.getAttribute("src") !== coverImage) event.currentTarget.src = coverImage; }}
                           alt={pl.name}
                           loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         /> : <div className="grid h-full place-items-center text-zinc-400">{getSectionIcon(categoryIcon(pl.name), 26)}</div>}
@@ -378,7 +378,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                       key={item.id}
                       item={item}
                       canDelete={true}
-                      onSelect={(it) => setSelectedLightboxImage(it.images?.[0] || null)}
+                      onSelect={(it) => setSelectedLightboxImage(it.images?.[0] || it.imageUrl || null)}
                       onDelete={(id) => onDeleteItem(id)}
                       onUpdateNote={handleUpdateNote}
                     />

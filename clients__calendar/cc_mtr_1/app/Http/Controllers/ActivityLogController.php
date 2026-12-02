@@ -52,7 +52,10 @@ class ActivityLogController extends Controller
         $from = Carbon::createFromFormat('Y-m-d\\TH:i', $request->filled('from') ? $request->input('from') : $this->defaultFrom(), 'Asia/Baghdad');
         $toExclusive = Carbon::createFromFormat('Y-m-d\\TH:i', $request->filled('to') ? $request->input('to') : $this->defaultTo(), 'Asia/Baghdad')->addMinute();
 
-        return ActivityLog::query()->when(!($request->user()->isSuperAdmin() || $request->user()->hasRole('manager')), fn ($q) => $q->where('user_id', $request->user()->id))->when($request->filled('before_id'), fn ($q) => $q->where('id', '<', $request->integer('before_id')))
+        return ActivityLog::query()
+            ->where('description', 'not like', '%activity/heartbeat%')
+            ->where('description', 'not like', '%notifications/push/status%')
+            ->when(!($request->user()->isSuperAdmin() || $request->user()->hasRole('manager')), fn ($q) => $q->where('user_id', $request->user()->id))->when($request->filled('before_id'), fn ($q) => $q->where('id', '<', $request->integer('before_id')))
             ->where('created_at', '>=', $from)->where('created_at', '<', $toExclusive)
             ->when($request->filled('user_id'), fn ($q) => $q->where('user_id', $request->integer('user_id')))
             ->when($request->filled('category'), fn ($q) => $q->where('category', $request->input('category')))
@@ -66,6 +69,10 @@ class ActivityLogController extends Controller
     private function pageOfLogs(Request $request): array
     {
         $items = $this->query($request)->limit(101)->get();
+        $avatars = User::query()->whereIn('id', $items->pluck('user_id')->filter()->unique())->get(['id', 'avatar'])->keyBy('id');
+        $items->each(function ($log) use ($avatars) {
+            $log->setAttribute('user_avatar', $avatars->get($log->user_id)?->avatar_url);
+        });
         return ['items' => $items->take(100)->values(), 'hasMore' => $items->count() > 100];
     }
 

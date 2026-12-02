@@ -1,3 +1,4 @@
+import { monthlyTaskDates } from './monthlyTaskDates';
 import Icon from '@/Components/Icon';
 import AvatarSelect from '@/Components/AvatarSelect';
 import TaskFormFields, { createEmptyTaskForm, type TaskFormData } from '@/Components/TaskFormFields';
@@ -6,7 +7,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type CalendarSettings } from './calendarConfig';
 
-type BatchRow = TaskFormData & { files: File[]; links: string[] };
+type BatchRow = TaskFormData & { files: File[]; links: string[]; repeat_weekdays?: number[] };
 const emptyRow = (date: string): BatchRow => ({ ...createEmptyTaskForm('post', date), files: [], links: [''] });
 
 export default function BatchTaskForm({ clients, workTypes, users, defaultDate, settings, onClose }: {
@@ -23,6 +24,7 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
     }, []);
     const { assignmentRoles = [] } = usePage<PageProps & { assignmentRoles: { id: number; name: string }[] }>().props;
     const form = useForm({ role_id: '', user_id: '', client_id: '', tasks: [emptyRow(defaultDate)] });
+    const plannedTaskCount = form.data.tasks.reduce((total, row) => total + (row.repeat_weekdays?.length ? monthlyTaskDates(defaultDate, row.repeat_weekdays).length : 1), 0);
     const errors = form.errors as Record<string, string>;
     const [referenceError, setReferenceError] = useState('');
     const modalRef = useRef<HTMLDivElement>(null);
@@ -49,11 +51,18 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         if (!form.data.client_id || (!form.data.user_id && !form.data.role_id)) { setReferenceError('Select a client and an employee or role.'); return; }
-        const files = form.data.tasks.flatMap(task => task.files);
+        const expanded = form.data.tasks.flatMap(row => {
+            const { repeat_weekdays, ...task } = row;
+            const dates = repeat_weekdays?.length ? monthlyTaskDates(defaultDate, repeat_weekdays) : [row.scheduled_date];
+            return dates.map(date => ({ ...task, scheduled_date: date }));
+        });
+        if (expanded.length > 50) { setReferenceError('Choose fewer weekdays: a batch can contain at most 50 tasks.'); return; }
+        const files = expanded.flatMap(task => task.files);
         if (files.length > 50 || files.reduce((total, file) => total + file.size, 0) > 200 * 1024 * 1024) { setReferenceError('The batch can include up to 50 files and 200 MB in total.'); return; }
         if (files.some(file => file.size > 50 * 1024 * 1024)) { setReferenceError('Each file must be 50 MB or smaller.'); return; }
         if (form.data.tasks.some(task => task.links.filter(link => link.trim()).length > 20)) { setReferenceError('Each task can have up to 20 links.'); return; }
         setReferenceError('');
+        form.transform(data => ({ ...data, tasks: expanded }));
         form.post('/clients-calendar/tasks/batch', { preserveScroll: true, forceFormData: true, onSuccess: onClose });
     };
 
@@ -100,8 +109,12 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                                         }}><Icon name="trash" /><span data-ui-copy="copy-c80c546cb090">Remove</span></button></div>
                                     <div className="batch-task-content"><div className="batch-task-details"><TaskFormFields clients={clients} users={users} workTypes={workTypes} showUserSelector={false} showClientSelector={false}  fieldPrefix={`Task ${index + 1}`}
                                         form={{ data: row, setData: (key, value) => updateRow(index, key, value), errors: Object.fromEntries(Object.entries(errors).filter(([key]) => key.startsWith(`tasks.${index}.`)).map(([key, value]) => [key.split('.').pop()!, value])) }}
-                                        labels={{ prepareDay: settings.calendar_prepare_day_text, postDay: settings.calendar_post_day_text, productionDay: settings.calendar_production_day_text, cgiDay: settings.calendar_cgi_day_text }}
-                                        modeColors={{ post: settings.day_color_post, prepare: settings.day_color_prepare, both: settings.calendar_action_button_bg_color, production: settings.day_color_production, cgi: settings.day_color_cgi }} /></div>
+                                        labels={{ prepareDay: settings.calendar_prepare_day_text, postDay: 'Date', productionDay: settings.calendar_production_day_text, cgiDay: settings.calendar_cgi_day_text }}
+                                        modeColors={{ post: settings.day_color_post, prepare: settings.day_color_prepare, both: settings.calendar_action_button_bg_color, production: settings.day_color_production, cgi: settings.day_color_cgi }} />
+                                        <fieldset className="task-weekdays"><legend>Repeat this month <small>optional</small></legend>
+                                            <div>{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day, weekday) => <button type="button" key={day} aria-label={['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][weekday]} aria-pressed={row.repeat_weekdays?.includes(weekday) || false} onClick={() => form.setData(current => ({ ...current, tasks: current.tasks.map((task, i) => i !== index ? task : { ...task, repeat_weekdays: task.repeat_weekdays?.includes(weekday) ? task.repeat_weekdays.filter(value => value !== weekday) : [...(task.repeat_weekdays || []), weekday] }) }))}>{day}</button>)}</div>
+                                            {!!row.repeat_weekdays?.length && <p>{monthlyTaskDates(defaultDate, row.repeat_weekdays).length} tasks in {defaultDate.slice(0,7)} · {monthlyTaskDates(defaultDate, row.repeat_weekdays).map(date => date.slice(8)).join(', ')}</p>}
+                                        </fieldset></div>
                                     <div className="task-reference-form">
                                         <div className="task-reference-heading"><div><strong><span data-ui-copy="copy-fcc1340658c9">References </span><span data-ui-copy="copy-33bb5ca8e420">optional</span></strong><small data-ui-copy="copy-ad92c5726ec7">Files and links for this task</small></div></div>
                                         <label className="task-reference-upload"><span className="task-upload-icon"><Icon name="plus" size={18} /></span><span><strong data-ui-copy="copy-4e75094415f4">Add files</strong><small data-ui-copy="copy-8b01ba024c85">Images, PDFs and more · 50 MB each</small></span><input type="file" multiple aria-label={`Add files to task ${index + 1}`} onChange={event => { const files = Array.from(event.target.files || []); if (row.files.length + files.length > 10) setReferenceError('Each task can have up to 10 files.'); else { setReferenceError(''); updateReferences(index, { files: [...row.files, ...files] }); } event.target.value = ''; }} /></label>
@@ -123,7 +136,7 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                         }}><Icon name="plus" /><span data-ui-copy="copy-fea5af42315f">Add task</span></button>
                         <span className="batch-task-help">{form.data.tasks.length} {form.data.tasks.length === 1 ? <span data-ui-copy="copy-cdae6997c5c5">{"task"}</span> : <span data-ui-copy="copy-4f76427d49eb">{"tasks"}</span>}</span>
                         <button type="button" className="btn btn-secondary" disabled={form.processing} onClick={onClose} data-ui-copy="copy-3693496b1147">Cancel</button>
-                        <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? <span data-ui-copy="copy-ddbe4d4d2bcb">{"Saving…"}</span> : `Save ${form.data.tasks.length === 1 ? 'Task' : `All ${form.data.tasks.length} Tasks`}`}</button>
+                        <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? <span data-ui-copy="copy-ddbe4d4d2bcb">{"Saving…"}</span> : `Save ${plannedTaskCount === 1 ? 'Task' : `All ${plannedTaskCount} Tasks`}`}</button>
                     </footer>
                 </form>
             </div>

@@ -1,3 +1,4 @@
+import { workTypeAccent } from '@/lib/workTypeAccent';
 import { Palette, Video } from 'lucide-react';
 import AvatarSelect from './AvatarSelect';
 import type { CSSProperties } from 'react';
@@ -150,7 +151,7 @@ export default function TaskFormFields({
                 <div className="task-work-type-grid">
                     {workTypes.map(workType => {
                         const kind = (workType.slug + ' ' + workType.name).toLowerCase();
-                        const tint = /reel|video/.test(kind) ? '#ef4444' : /design/.test(kind) ? '#facc15' : workType.color;
+                        const tint = workTypeAccent(workType.name, workType.color, workType.slug);
                         const active = String(form.data.work_type_id) === String(workType.id);
                         return (
                             <button

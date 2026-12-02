@@ -58,8 +58,8 @@ export function ActivityTracker({ onClose }: { onClose: () => void }) {
 
   return <dialog ref={dialog} className="activity-tracker workspace-centered-panel glass-surface composer-glass" aria-labelledby="activity-tracker-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <header className="activity-tracker-head">
-<GlassButton size="icon" aria-label="Close Activity Tracker" onClick={onClose}><ArrowLeft size={20} /></GlassButton>
-      <div className="activity-tracker-heading"><h2 id="activity-tracker-title">Activity Tracker</h2><p>Active time in Viola Workspace · visible and recent activity</p></div>
+<GlassButton size="icon" aria-label="Close Screen Time" onClick={onClose}><ArrowLeft size={20} /></GlassButton>
+      <div className="activity-tracker-heading"><h2 id="activity-tracker-title">Screen Time</h2><p>Active time in Viola Workspace · visible and recent activity</p></div>
     </header>
     <div className="activity-tracker-toolbar">
       <div className="activity-tracker-tabs" role="tablist" aria-label="Activity period">

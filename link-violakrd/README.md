@@ -233,3 +233,9 @@ src/lib/upload.ts         upload paths and admin auth check
 src/lib/db.ts             MySQL pool
 uploads/                  uploaded files at runtime (gitignored)
 ```
+
+### Workspace administration
+
+The admin studio uses neutral black surfaces independently of the public profile's saved theme. A single responsive live-preview iframe replaces the separate desktop/mobile previews. Appearance, browser settings, tools and analytics load when selected; analytics aborts superseded range requests. Saving an unchanged revision does not send another write or reload the preview.
+
+Workspace writes compare Origin with the HTTP request Host (not Next's internal bind address). A configured WORKSPACE_PUBLIC_ORIGIN remains authoritative, and super-admin session verification is unchanged. Run `npx tsx scripts/check-bio-request-origin.ts` from the parent Workspace to check origin rejection. When rebuilding a running local production-mode Next service, restart it after the build so its manifest and static assets remain in sync.

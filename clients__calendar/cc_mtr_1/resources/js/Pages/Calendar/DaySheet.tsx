@@ -1,3 +1,4 @@
+import { workTypeAccent } from '@/lib/workTypeAccent';
 import ReminderEmployees from '@/Components/ReminderEmployees';
 import { GlassButton } from '../../../../../../src/components/ui/glass-button';
 import { createPortal } from 'react-dom';
@@ -237,7 +238,7 @@ function DayTaskCard({
     const phaseDone = getTaskPhaseStatus(task, phase) === 'completed';
     const accentColor = getPhaseColor(phase, settings);
     const workTypeName = task.work_type?.name?.trim().toLowerCase();
-    const badgeColor = workTypeName === "reel" ? "#ef4444" : workTypeName === "design" ? "#facc15" : accentColor;
+    const badgeColor = workTypeAccent(task.work_type?.name || '', accentColor, task.work_type?.slug);
     const logoUrl = getClientPhaseLogoUrl(task.client, phase);
     const canManage = !!task.can_edit;
     const isDesign = workTypeName === "design";

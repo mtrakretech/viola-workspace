@@ -3680,3 +3680,57 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 .workspace-page-canvas:is([data-appearance-section="logo-brief"],[data-appearance-section="social-brief"]) > .workspace-tool-header-icon-only { position:absolute; z-index:40; top:max(16px,env(safe-area-inset-top)); left:max(16px,env(safe-area-inset-left)); margin:0; background:transparent; border:0; box-shadow:none; }
 .social-brief-workspace .social-brief-switch { position:absolute; z-index:30; top:max(72px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); margin:0; background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b61; backdrop-filter:blur(4px); }
 .social-brief-workspace { position:relative; }
+/* Match the manager chat composer surfaces. */
+.attendance-chat-composer .attendance-composer-field,
+.attendance-chat-composer .attendance-composer-field textarea,
+.attendance-chat-composer > button { background:#242424 !important; border-color:#3a3a3a !important; }
+.attendance-chat-composer .attendance-composer-field textarea { color:#e5e5e5; }
+.workspace-page-canvas .attendance-chat-room { display:flex; flex-direction:column; overflow:hidden; }
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-scroll { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.attendance-chat-room .attendance-chat-composer { display:flex; gap:12px; align-items:center; min-width:0; padding-block:8px; }
+.attendance-composer-space { flex:1; min-width:0; height:44px; }
+.attendance-demo-toggle { flex:none; padding:10px 14px; min-height:44px; border-radius:22px; border:1px solid #ffffff20; background:#242424; color:#ddd; font-size:12px; }
+.attendance-status-demo { display:grid; gap:12px; margin:12px 0 24px; }
+.attendance-status-demo > article { display:flex; gap:12px; padding:16px; border:1px solid currentColor; border-radius:18px; background:#181818; }
+.attendance-status-demo p { margin:6px 0 0; color:#b8b8b8; font-size:13px; }
+.attendance-demo-approved { color:#6acba0; }
+.attendance-demo-declined { color:#ef8585; }
+.attendance-status-demo > .attendance-demo-request { display:flex; flex-direction:column; gap:16px; width:min(100%,440px); border:0; border-radius:24px 24px 24px 5px; background:#171720; color:#efe0ac; padding:20px; box-sizing:border-box; }
+.attendance-demo-proof { display:grid; place-items:center; gap:8px; min-height:130px; border-radius:14px; background:linear-gradient(135deg,#30333c,#49434a); color:#ddd; }
+.attendance-demo-decisions { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.attendance-demo-decisions button { display:flex; justify-content:center; align-items:center; gap:8px; padding:16px 8px; border-radius:16px; border:1px solid #70ba9a66; background:#294b40; color:#d4f4e5; white-space:nowrap; }
+.attendance-demo-decisions button + button { border-color:#ca829366; background:#512f3b; color:#ffe1e9; }
+.attendance-demo-request button { min-height:44px; }
+.attendance-demo-request > div > button { cursor:pointer; }
+.attendance-demo-request .attendance-demo-approved button,.attendance-demo-request .attendance-demo-declined button { display:block; font-size:12px; margin-top:8px; }
+.attendance-demo-decisions button { padding:8px 10px; min-height:38px; border-radius:12px; font-size:14px; }
+.attendance-demo-request .attendance-demo-decisions button { min-height:38px; }
+.attendance-request-actions button { padding-block:8px; min-height:38px; }
+.attendance-demo-person { display:flex; align-items:center; gap:10px; }
+.attendance-demo-person img { width:32px; height:32px; border-radius:50%; object-fit:cover; }
+.attendance-demo-proof img { width:100%; height:110px; object-fit:contain; }
+.attendance-demo-proof { overflow:hidden; padding:10px; }
+.attendance-demo-proof span { font-size:11px; }
+/* Float individual glass controls while history scrolls beneath them. */
+.workspace-page-canvas .attendance-chat-room { position:relative; padding:0; isolation:isolate; }
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-top,
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-bottom {
+ position:absolute; left:var(--dashboard-page-left,16px); right:var(--dashboard-page-right,16px);
+ width:auto; z-index:20; background:transparent; border:0; box-shadow:none; backdrop-filter:none;
+ pointer-events:none;
+}
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-top { top:max(12px,env(safe-area-inset-top)); bottom:auto; }
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-bottom { top:auto; bottom:max(12px,env(safe-area-inset-bottom)); }
+.attendance-chat-room > .attendance-chat-top > *,
+.attendance-chat-room > .attendance-chat-bottom button { pointer-events:auto; }
+.workspace-page-canvas .attendance-chat-room > .attendance-chat-scroll {
+ flex:1 1 0; min-height:0; height:100%; box-sizing:border-box; overflow-y:auto;
+ padding:calc(max(12px,env(safe-area-inset-top)) + 64px) var(--dashboard-page-right,16px) calc(max(12px,env(safe-area-inset-bottom)) + 76px) var(--dashboard-page-left,16px);
+ scroll-padding-block:80px;
+}
+.attendance-chat-room .attendance-chat-composer { background:transparent; border:0; box-shadow:none; backdrop-filter:none; }
+.inspiration-shell .inspiration-canvas { padding-top:16px !important; }
+.inspiration-shell, .inspiration-canvas, .inspiration-view { background:linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%) !important; }
+@media(max-width:767px) { .inspiration-view { padding-inline:16px !important; } }
+#root .inspiration-shell .inspiration-view { padding-top:20px !important; }
+#root:has([aria-label="Close image preview"]) [aria-label="Main Navigation"] { visibility:hidden; pointer-events:none; }

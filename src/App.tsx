@@ -316,11 +316,15 @@ export default function App() {
   const inspirationGeneration = React.useRef(0);
   const inspirationItems = inspirationBoard.items;
   useEffect(() => {
-    const generation = ++inspirationGeneration.current;
+    ++inspirationGeneration.current;
     setInspirationReady(false);
     setInspirationError('');
     setInspirationBoard({ items: [], categories: [] });
-    if (!account || !access.can('workspace-inspiration')) return;
+  }, [account?.id, teamInspiration]);
+  useEffect(() => {
+    const generation = ++inspirationGeneration.current;
+    if (!account || !access.can('workspace-inspiration') || activeTab !== 'inspiration') return;
+    setInspirationError('');
     let mounted = true;
     workspaceRequest(teamInspiration ? 'inspiration?team=1' : 'inspiration').then(({ board }) => {
       if (!mounted) return;
@@ -330,7 +334,7 @@ export default function App() {
       setInspirationReady(true);
     }).catch(() => { if (mounted) setInspirationError('Could not load the inspiration board.'); });
     return () => { mounted = false; };
-  }, [account?.id, teamInspiration]);
+  }, [account?.id, teamInspiration, activeTab === 'inspiration']);
 
   // Overlay states
   const [showBriefModal, setShowBriefModal] = useState(false);
@@ -629,7 +633,7 @@ export default function App() {
         {extraTaskOpen && <Suspense fallback={<DeferredLoading />}><OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} /></Suspense>}
 
       {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      {!showUniversalSearch && !daySheetOpen && !taskEditorOpen && !extraTaskOpen && !(activeTab === 'ai' || activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
+      {!showUniversalSearch && !daySheetOpen && !taskEditorOpen && !extraTaskOpen && !(activeTab === 'ai' || activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'bio-link' || activeTab === 'branding-presentation' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}

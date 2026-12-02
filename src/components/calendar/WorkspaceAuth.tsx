@@ -33,7 +33,7 @@ async function connectWorkspaceAIOnce() {
 
 const returningAccountKey = 'viola_has_used_account';
 const introSeenKey = 'viola_intro_seen_at';
-const introInterval = 12 * 60 * 60 * 1000;
+const introInterval = 24 * 60 * 60 * 1000;
 function introIsDue() {
   try { return Date.now() - Number(localStorage.getItem(introSeenKey) || 0) >= introInterval; }
   catch { return true; }

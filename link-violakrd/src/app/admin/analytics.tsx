@@ -1,7 +1,7 @@
 "use client";
 import { bioPath } from "@/lib/base-path";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Profile } from "@/lib/defaults";
 import { PanelHeading } from "./controls";
 
@@ -15,22 +15,27 @@ export default function AnalyticsPanel({ profile }: { profile: Profile }) {
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
+  const pending = useRef<AbortController | null>(null);
 
   const load = useCallback(async (range: number) => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     setLoading(true);
     try {
-      const res = await fetch(bioPath(`/api/admin/stats?days=${range}`), { cache: "no-store" });
+      const res = await fetch(bioPath(`/api/admin/stats?days=${range}`), { cache: "no-store", signal: controller.signal });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not load analytics.");
-      setData(json);
+      if (!controller.signal.aborted) setData(json);
     } catch {
+      if (controller.signal.aborted) return;
       setData({ totals: { views: 0, clicks: 0 }, links: [], error: "Could not reach the server." });
     } finally {
-      setLoading(false);
+      if (pending.current === controller) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { void load(days); }, [days, load]);
+  useEffect(() => { void load(days); return () => pending.current?.abort(); }, [days, load]);
 
   // Match on the stable link index, not the title: two links can legitimately
   // share a title and must not share their counts.

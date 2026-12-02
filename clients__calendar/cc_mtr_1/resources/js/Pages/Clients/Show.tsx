@@ -228,6 +228,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
         </ul>
     </div>;
 
+    const [assetSearch, setAssetSearch] = useState('');
     const sectionAssets = assets.filter(asset => asset.category === section);
     const canDownload = authCanDownload;
     const fileLink = (url: string, name: string, filename: string, hideName = false) => canDownload ? (
@@ -257,7 +258,8 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                 {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} />{fileLink(`/clients-calendar/clients/${client.id}/assets/original-logo`, `${client.name} main logo`, client.main_logo_path?.split('/').pop() || `${client.name} logo`)}</div>
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
                     : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">{isEntryFolder ? `No ${section.toLowerCase()} yet.` : 'No files added yet.'}</div>}
-                <ul className={`client-file-grid${isEntryFolder ? ' client-entry-grid' : ''}`}>{sectionAssets.map(asset => {
+                <label className="client-asset-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg><input type="search" aria-label="Search files by name or extension" placeholder="Search files · png, pdf…" value={assetSearch} onChange={event => setAssetSearch(event.target.value)} /></label>
+                <ul className={`client-file-grid${isEntryFolder ? ' client-entry-grid' : ''}`}>{sectionAssets.filter(asset => !assetSearch || (asset.name + ' ' + (asset.relative_path || '')).toLowerCase().includes(assetSearch.toLowerCase().replace(/^\./, ''))).map(asset => {
                     const url = `/clients-calendar/clients/${client.id}/assets/${asset.id}`;
                     const image = /\.(png|jpe?g|gif|webp)$/i.test(asset.name);
                     return <li className="client-folder-content" key={asset.id}>

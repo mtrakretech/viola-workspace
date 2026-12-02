@@ -561,3 +561,29 @@
  .app-layout .production-needs-editing-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
  .production-needs-editing-item { min-width:0; }
 }
+
+/* Compact activity timeline and aligned six-cell filter grid. */
+html body .activity-filters { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); align-items:end; gap:12px; }
+html body .activity-filters > * { min-width:0; }
+html body .activity-filters input, html body .activity-filters select { width:100%; min-width:0; height:44px; }
+html body .activity-filter-actions { margin:0; }
+html body .activity-filter-actions .btn { width:100%; height:44px; }
+html body .activity-log-top { justify-content:flex-start; flex-wrap:nowrap; }
+html body .activity-log-top strong { flex:1; min-width:0; }
+html body .activity-log-avatar { position:relative; display:grid; place-items:center; width:38px; height:38px; flex-shrink:0; border-radius:50%; overflow:hidden; background:color-mix(in srgb,var(--activity-color) 15%,transparent); }
+.activity-log-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+html body .activity-log-item { border-left:3px solid var(--activity-color); }
+html body .activity-log-item > p { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0 10px; font-weight:600; overflow-wrap:anywhere; }
+html body .activity-log-action-icon { display:grid; place-items:center; padding:8px; border-radius:10px; color:var(--activity-color); background:color-mix(in srgb,var(--activity-color) 12%,transparent); }
+html body .activity-category-authentication { --activity-color:#60a5fa; }
+html body .activity-category-production { --activity-color:#c084fc; }
+html body .activity-category-tasks { --activity-color:#fb923c; }
+html body .activity-category-other { --activity-color:#2dd4bf; }
+.activity-technical > summary { cursor:pointer; padding:5px 0; }
+.activity-technical[open] > summary { margin-bottom:10px; }
+html body .activity-log-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.activity-log-meta > span { display:flex; align-items:center; gap:7px; overflow-wrap:anywhere; }
+@media(max-width:1100px) { html body .activity-filters { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:540px) { html body .activity-filters { gap:8px; } .activity-filters label > span { font-size:10px; } html body .activity-filters .form-input { font-size:11px; padding:6px; } html body .activity-log-top time { font-size:10px; max-width:95px; text-align:right; } }
+html body .activity-log-item .activity-log-action-icon { color:var(--activity-color) !important; background:color-mix(in srgb,var(--activity-color) 14%,transparent) !important; }
+html body .activity-log-item .activity-log-action-icon svg { color:inherit !important; stroke:currentColor !important; }

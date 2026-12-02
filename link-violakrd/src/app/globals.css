@@ -316,3 +316,8 @@ button,input,textarea{font:inherit}
 .dashboard > .dashboard-main > .dashboard-nav { flex:none; flex-direction:row; flex-wrap:wrap; gap:6px; padding:16px clamp(14px,3vw,32px); }
 .dashboard > .dashboard-main > .dashboard-nav .nav-group-label { display:none; }
 .dashboard > .dashboard-main > .dashboard-nav .nav-item { width:auto; min-height:44px; }
+
+/* Neutral workspace surfaces, preserving existing geometry and accents. */
+body:has(.dashboard), .dashboard { background:linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%) !important; }
+.dashboard :is(.dashboard-sidebar,.dashboard-topbar,.settings-panel,.quick-actions,.dashboard-preview,.action-card,.link-editor-card,.analytics-table,.search-preview) { background:#151515; }
+.dashboard :is(input,textarea,select) { background:#101010; }

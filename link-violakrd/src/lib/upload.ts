@@ -1,6 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { sameRequestOrigin } from "./request-origin";
 import { ADMIN_COOKIE } from "@/lib/session";
 import { security, sessionValue } from "./security";
 
@@ -47,7 +48,7 @@ export async function adminAuthorized(request?: Request): Promise<boolean> {
       const { headers } = await import("next/headers");
       const incoming = await headers();
       const origin = incoming.get("origin");
-      if (request && (!origin || origin !== (process.env.WORKSPACE_PUBLIC_ORIGIN || new URL(request.url).origin))) return false;
+      if (request && !sameRequestOrigin(origin, request.url, incoming.get("host"), process.env.WORKSPACE_PUBLIC_ORIGIN)) return false;
       const response = await fetch(process.env.WORKSPACE_SESSION_URL, {
         headers: { cookie: incoming.get("cookie") || "", accept: "application/json" },
         cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),

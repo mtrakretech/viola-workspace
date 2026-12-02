@@ -152,7 +152,7 @@ export function DeviceAlerts({ device, compact = false }: { device: ReturnType<t
       </div>
       : needsInstall ? <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Open this HTTPS address in Safari, choose Add to Home Screen, and open Viola Workspace from its new icon to enable alerts.</p>
       : !supported ? <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{ios ? 'Web Push requires iOS or iPadOS 16.4 or later and a Home Screen web app.' : 'This browser does not support push alerts.'} You can still read announcements in the inbox.</p>
-      : <p role="status" className="text-[11px] text-zinc-500">{message || (enabled ? 'Enabled for this device' : permission === 'denied' ? 'Notifications are blocked in your device settings.' : busy ? 'Checking this device…' : 'Allow alerts on this device to receive them when the workspace is closed.')}</p>;
+      : (enabled || message?.includes('unsupported push service')) ? null : <p role="status" className="text-[11px] text-zinc-500">{message || (enabled ? 'Enabled for this device' : permission === 'denied' ? 'Notifications are blocked in your device settings.' : busy ? 'Checking this device…' : 'Allow alerts on this device to receive them when the workspace is closed.')}</p>;
   if (compact) return <section aria-label="Notification preferences" className="notification-options">
     <button type="button" disabled={busy || !supported || needsInstall} onClick={() => void change(enabled ? 'disable' : 'enable')} className={'notification-device-toggle ' + (enabled ? 'is-enabled' : 'is-disabled')} aria-pressed={enabled}>
       {enabled ? <BellRing size={18} /> : <BellOff size={18} />} {enabled ? 'Notifications enabled on this device' : 'Enable notifications on this device'}

@@ -1,4 +1,4 @@
-import { Activity, LogIn, CheckCircle, UserRound } from 'lucide-react';
+import { Activity, LogIn, CheckCircle, UserRound, Globe, Monitor, ShieldCheck, Bell, Settings, Users, Palette } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { type PageProps } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 type Log = {
     id: number;
+    user_avatar?: string | null;
     user_name: string | null;
     action: string;
     category: string;
@@ -23,6 +24,27 @@ type Props = PageProps & { logs: LogPage; users: { id: number; name: string }[];
 
 const emptyFilters: Filters = { from: '', to: '', user_id: '', category: '', search: '' };
 
+function activityLabel(log: Log) {
+    if (/heartbeat/.test(log.description)) return 'Workspace presence checked';
+    if (/notifications.*status/.test(log.description)) return 'Checked notification status';
+    if (/notifications.*push/.test(log.description)) return 'Updated push notifications';
+    if (!/^Created or submitted |^Updated |^Deleted /.test(log.description) || log.metadata?.client_name) return log.description;
+    const name = (log.route_name || (!/^(post|put|patch|delete)$/i.test(log.action) ? log.action : '') || log.description).replace(/^Created or submitted /, '').replace(/clients[- ]calendar\//g, '').replace(/workspace[./]/g, '');
+    const verb = log.metadata?.method === 'DELETE' ? 'Deleted' : /PUT|PATCH/.test(log.metadata?.method || '') ? 'Updated' : 'Submitted';
+    return verb + ' · ' + name.replace(/[./_-]+/g, ' ').replace(/\b(store|index)\b/g, '').trim();
+}
+function activityIcon(log: Log) {
+    const text = [log.category, log.action, log.route_name, log.description].join(' ');
+    if (/notification/.test(text)) return Bell;
+    if (/auth|login|logout/.test(text)) return LogIn;
+    if (/task|complete/.test(text)) return CheckCircle;
+    if (/client/.test(text) && !/heartbeat/.test(text)) return Users;
+    if (/profile|user/.test(text)) return UserRound;
+    if (/role|permission/.test(text)) return ShieldCheck;
+    if (/setting/.test(text)) return Settings;
+    if (/production|design|plan/.test(text)) return Palette;
+    return Activity;
+}
 export default function ActivityLogsIndex() {
     const props = usePage<Props>().props;
     const [filters, setFilters] = useState<Filters>({ ...emptyFilters, ...props.filters, user_id: props.filters.user_id?.toString() ?? '' });
@@ -96,19 +118,20 @@ export default function ActivityLogsIndex() {
                 <label><span data-ui-copy="copy-7f410ab5ab19">User</span><select className="form-input form-select" value={filters.user_id} onChange={event => update('user_id', event.target.value)}><option value="" data-ui-copy="copy-6b0bbe1a7c41">All users</option>{props.users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
                 <label><span data-ui-copy="copy-f3a1b81b3f1d">Category</span><select className="form-input form-select" value={filters.category} onChange={event => update('category', event.target.value)}><option value="" data-ui-copy="copy-8e3ead1468e0">All categories</option>{props.categories.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
                 <label><span data-ui-copy="copy-65c8bfcb85e1">Search user, IP, action</span><input className="form-input" type="search" value={filters.search} onChange={event => update('search', event.target.value)} placeholder="Search…" data-ui-placeholder="copy-8f6a39c95a9f" /></label>
-            </div>
             <div className="activity-filter-actions"><button className="btn btn-secondary" type="button" onClick={clearFilters} data-ui-copy="copy-b46bead3c4b0">Reset filters</button></div>
+            </div>
         </section>
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <div className="activity-log-list" aria-live="polite">
             {logs.map(log => <article className={`card activity-log-item activity-category-${log.category}`} key={log.id}>
-                <div className="activity-log-top"><span className="activity-log-avatar" aria-hidden="true">{(log.user_name || "?").split(" ").map(word => word[0]).slice(0,2).join("")}</span><strong>{log.user_name || <span data-ui-copy="copy-e48b6ce40993">{"Guest / unknown user"}</span>}</strong><time dateTime={log.created_at}>{new Date(log.created_at).toLocaleString()}</time></div>
-                <p><span className="activity-log-action-icon" aria-hidden="true">{log.category === "authentication" ? <LogIn size={15} /> : log.category === "tasks" ? <CheckCircle size={15} /> : <Activity size={15} />}</span>{log.description} <span className={`badge activity-category-tag activity-category-${log.category}`}>{log.category}</span></p>
-                <div className="activity-log-meta"><span><span data-ui-copy="copy-62cfcc5da9e0">IP: </span>{log.ip_address || <span data-ui-copy="copy-4a115da6a0d1">{"Unavailable"}</span>}</span><span>{deviceName(log.user_agent)}</span><span>{log.metadata?.method || '—'}{log.route_name ? ` · ${log.route_name}` : ''}</span><span><span data-ui-copy="copy-62d5f9039ecf">HTTP </span>{log.status_code ?? '—'}</span></div>
+                <div className="activity-log-top"><span className="activity-log-avatar" aria-hidden="true">{log.user_avatar && <img src={log.user_avatar} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = "none"; }} />}{(log.user_name || "?").split(" ").map(word => word[0]).slice(0,2).join("")}</span><strong>{log.user_name || <span data-ui-copy="copy-e48b6ce40993">{"Guest / unknown user"}</span>}</strong><time dateTime={log.created_at}>{new Date(log.created_at).toLocaleString()}</time></div>
+                <p><span className="activity-log-action-icon" aria-hidden="true">{(() => { const Icon = activityIcon(log); return <Icon size={18} />; })()}</span>{activityLabel(log)} <span className={`badge activity-category-tag activity-category-${log.category}`}>{log.category}</span></p>
+                <details className="activity-technical"><summary>Event details</summary><div className="activity-log-meta"><span><Globe size={13} /><span data-ui-copy="copy-62cfcc5da9e0">IP: </span>{log.ip_address || <span data-ui-copy="copy-4a115da6a0d1">{"Unavailable"}</span>}</span><span><Monitor size={13} />{deviceName(log.user_agent)}</span><span>{log.metadata?.method || '—'}{log.route_name ? ` · ${log.route_name}` : ''}</span><span><ShieldCheck size={13} /><span data-ui-copy="copy-62d5f9039ecf">HTTP </span>{log.status_code ?? '—'}</span></div>
                 {log.metadata?.client_name && <small><span data-ui-copy="copy-3ce24894c23b">Production: </span>{log.metadata.client_name}<span data-ui-copy="copy-bd52a847ee36">· plan </span>{log.metadata.month}<span data-ui-copy="copy-f817f263371f">· XAM </span>{log.metadata.position}{log.metadata.historical ? <span data-ui-copy="copy-aaa28ff0ce0d">{" · history imported from recorded production changes"}</span> : ''}</small>}
                 {log.metadata?.changes && Object.entries(log.metadata.changes).map(([field, change]) => <small key={field} style={{ display: 'block', marginTop: 5 }}><strong>{field.replaceAll('_', ' ')}:</strong> {String(change.before ?? '—')} → {String(change.after ?? '—')}</small>)}
                 {log.metadata?.fields?.length ? <small><span data-ui-copy="copy-eaeda8d4a933">Changed/request fields (values omitted): </span>{log.metadata.fields.join(', ')}</small> : null}
                 {log.user_agent && <details><summary data-ui-copy="copy-a253edfc3de5">Browser details</summary><code>{log.user_agent}</code></details>}
+                </details>
             </article>)}
             {!logs.length && <div className="card empty-state"><h2 data-ui-copy="copy-516af6cd8d8a">No matching activity</h2><p data-ui-copy="copy-f828053259d4">New events will appear here automatically.</p></div>}
         </div>

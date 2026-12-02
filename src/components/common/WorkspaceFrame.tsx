@@ -19,6 +19,9 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
         }
         const canvas = doc.createElement('style');
         canvas.textContent = '@media screen{html,body{background:#0c0c0c!important;color-scheme:only dark;overscroll-behavior-y:none}body{--color-bg-primary:#0c0c0c;--dash-bg:#0c0c0c}#app,#root,#__next,.app-shell,.app-layout,.workspace-embedded-layout,.main-content,.workspace,main.page-content,.spaces-page,.space-shell,.space-viewport,.dashboard,.dashboard-main,.dashboard-content,.workspace-embedded,body>main{background:#0c0c0c!important}}';
+        if (String(props.src).includes('branding-presentation')) {
+          canvas.textContent += 'html,body{background:linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%)!important;background-attachment:fixed!important}';
+        }
         doc.head.append(canvas);
         const frame = event.currentTarget;
         const hideDuringNavigation = () => { frame.style.opacity = '0'; setLoadedSource(undefined); };

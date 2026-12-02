@@ -101,7 +101,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
         className="inspiration-item-image relative w-full aspect-square rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800/80 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
       >
         <img
-          src={inspirationThumbnail(imageUrl)}
+          src={inspirationThumbnail(imageUrl)} onError={event => { if (event.currentTarget.getAttribute("src") !== imageUrl) event.currentTarget.src = imageUrl; }}
           alt={item.title || 'Inspiration'}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
           loading="lazy"
