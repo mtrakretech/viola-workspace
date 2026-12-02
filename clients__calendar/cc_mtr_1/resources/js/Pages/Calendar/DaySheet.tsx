@@ -56,6 +56,7 @@ export function DaySheet({
     employees: { id: number; name: string; avatar_url?: string }[];
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
+    const reminderViewportRef = useRef<HTMLDivElement>(null);
     const clientAccount = usePage<PageProps>().props.auth.isClient;
     const [addingReminder, setAddingReminder] = useState(false);
     const [reminderClient, setReminderClient] = useState(clients.length === 1 ? String(clients[0].id) : '');
@@ -67,6 +68,18 @@ export function DaySheet({
     const [reminderTime, setReminderTime] = useState('');
     const [reminderError, setReminderError] = useState('');
     const [savingReminder, setSavingReminder] = useState(false);
+    useEffect(() => {
+        if (!addingReminder) return;
+        const viewport = window.visualViewport;
+        const resize = () => {
+            reminderViewportRef.current?.style.setProperty('--reminder-visible-height', `${viewport?.height ?? window.innerHeight}px`);
+            reminderViewportRef.current?.style.setProperty('--reminder-visible-top', `${viewport?.offsetTop ?? 0}px`);
+        };
+        resize();
+        viewport?.addEventListener('resize', resize);
+        viewport?.addEventListener('scroll', resize);
+        return () => { viewport?.removeEventListener('resize', resize); viewport?.removeEventListener('scroll', resize); };
+    }, [addingReminder]);
     useEffect(() => {
         window.parent.postMessage({type:'viola:day-sheet',open:true}, window.location.origin);
         const previous = document.activeElement as HTMLElement | null;
@@ -99,7 +112,7 @@ export function DaySheet({
                 </div>
 
                 <div className={`calendar-day-sheet-sections${sections.length === 1 ? ' calendar-day-sheet-sections-single' : ''}`}>
-                    {addingReminder && createPortal(<div className="calendar-reminder-sheet-backdrop" onClick={() => setAddingReminder(false)}><form role="dialog" aria-modal="true" aria-label="Add reminder" onClick={event => event.stopPropagation()} className="calendar-reminder-form calendar-action-sheet attendance-panel glass-surface RESTYLE2026" onSubmit={event => {
+                    {addingReminder && createPortal(<div ref={reminderViewportRef} className="calendar-reminder-sheet-backdrop" onClick={() => setAddingReminder(false)}><form role="dialog" aria-modal="true" aria-label="Add reminder" onClick={event => event.stopPropagation()} className="calendar-reminder-form calendar-action-sheet attendance-panel glass-surface RESTYLE2026" onSubmit={event => {
                         event.preventDefault();
                         setReminderError(''); setSavingReminder(true);
                         router.post('/clients-calendar/calendar/reminders', { client_id: customSubject ? null : reminderClient, subject_name: customSubject ? subjectName : null, ...(canCreateTasks ? { user_ids: reminderUsers } : {}), note: reminderNote, date: reminderDate, time: reminderTime }, {
@@ -115,7 +128,7 @@ export function DaySheet({
                             <button type="button" className="reminder-subject-toggle" aria-pressed={customSubject} aria-label={customSubject ? 'Choose a client' : 'Other person or place'} title={customSubject ? 'Choose a client' : 'Other person or place'} onClick={() => setCustomSubject(!customSubject)}>{customSubject ? <Building2 size={20} /> : <UserRoundPen size={20} />}</button>
                         </div>
                         {canCreateTasks && <div className="reminder-assignees-field"><ReminderEmployees value={reminderUsers} onChange={setReminderUsers} employees={employees} /><small>Select one or more employees · {reminderUsers.length} selected</small></div>}
-                        <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="Photoshoot at 3:00 PM" /></label>
+                        <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="" /></label>
                         <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
                         <label>Time<ReminderTimePicker value={reminderTime} onChange={setReminderTime} /></label>
 

@@ -3317,3 +3317,10 @@ html body .calendar-reminders .calendar-reminder .reminder-details-card .reminde
 html body .client-assets-heading > div { display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:12px; width:100%; min-width:0; }
 html body .client-assets-heading h1 { margin:0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html body .client-assets-heading p { margin:0; flex:0 0 auto; white-space:nowrap; text-align:right; }
+/* Employee count must never steal the schedule's minimum width. */
+html body .calendar-reminders .calendar-reminder { grid-template-columns:40px minmax(0,1fr) 36px!important; gap:6px; }
+html body .calendar-reminders .calendar-reminder > .reminder-employee { min-width:0; width:36px; max-width:36px; padding:3px; }
+html body .calendar-reminders .calendar-reminder .reminder-assignee-stack { flex-direction:column; flex-wrap:nowrap; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when { gap:4px; justify-content:space-between; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when > :is(span,strong) { font-size:clamp(8px,4.5cqi,12px); gap:2px; }
+html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when svg { width:10px; height:10px; flex-basis:10px; }

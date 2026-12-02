@@ -84,3 +84,7 @@ html body form.calendar-reminder-form .reminder-time-picker .reminder-time-digit
 .reminder-time-select > svg { position:absolute; right:8px; top:50%; transform:translateY(-50%); pointer-events:none; }
 html body div.calendar-reminder-sheet-backdrop form.calendar-reminder-form.attendance-panel.glass-surface .reminder-time-picker .reminder-time-select select { appearance:none!important; -webkit-appearance:none!important; width:100%!important; min-width:0!important; max-width:100%; padding:0 24px 0 10px; background-image:none!important; }
 html body .calendar-reminder-form label > small { font-size:11px; line-height:1.4; color:#a6a6ae; }
+html body .calendar-reminder-sheet-backdrop { top:var(--reminder-visible-top,0px); bottom:auto; height:var(--reminder-visible-height,100dvh); box-sizing:border-box; padding:12px!important; overflow:auto; align-items:safe center; }
+html body .calendar-reminder-sheet-backdrop form.calendar-reminder-form { max-height:calc(var(--reminder-visible-height,100dvh) - 24px); overflow-y:auto; overflow-x:hidden; scroll-padding-block:16px; }
+html body form.calendar-reminder-form .reminder-subject-row .calendar-person-clear { display:none!important; }
+html body form.calendar-reminder-form .reminder-assignees-field > small { display:none; }
