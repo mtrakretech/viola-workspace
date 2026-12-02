@@ -104,3 +104,14 @@ html body form.calendar-reminder-form .reminder-form-fields > * { flex-shrink:0;
 html body form.calendar-reminder-form .reminder-form-fields > label { display:flex; flex-direction:column; gap:6px; margin:0; }
 html body .reminder-compact-viewport form.calendar-reminder-form { gap:8px; padding:12px; }
 html body .reminder-compact-viewport form.calendar-reminder-form .reminder-form-fields { gap:8px; }
+
+/* Employees and date stay on one baseline at every screen width. */
+html body form.calendar-reminder-form .reminder-employee-date-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:end; gap:8px; }
+html body form.calendar-reminder-form .reminder-employee-date-row > :is(label,div) { display:flex; flex-direction:column; gap:6px; min-width:0; margin:0; grid-column:auto!important; }
+html body form.calendar-reminder-form .reminder-employee-date-row > label:only-child { grid-column:1/-1!important; }
+html body form.calendar-reminder-form .reminder-employee-date-row .reminder-field-label { font-size:12px; color:inherit; }
+html body form.calendar-reminder-form .reminder-employee-date-row :is(input,.calendar-person-trigger) { width:100%; min-width:0; height:44px; min-height:44px; box-sizing:border-box; padding:0 8px; }
+html body form.calendar-reminder-form .reminder-employee-date-row .calendar-person-trigger { display:flex; flex-wrap:nowrap; gap:5px; }
+html body form.calendar-reminder-form .reminder-employee-date-row .calendar-person-trigger > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body form.calendar-reminder-form .reminder-employee-date-row .calendar-person-trigger > svg { flex-shrink:0; width:16px; height:16px; }
+html body form.calendar-reminder-form .reminder-employee-date-row input[type=date]::-webkit-date-and-time-value { text-align:left; min-width:0; }

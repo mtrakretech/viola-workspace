@@ -150,9 +150,11 @@ export function DaySheet({
                             {customSubject ? <label>Person or place name<input required maxLength={200} value={subjectName} onChange={event => setSubjectName(event.target.value)} placeholder="Type a name or place" /></label> : <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />}
                             <button type="button" className="reminder-subject-toggle" aria-pressed={customSubject} aria-label={customSubject ? 'Choose a client' : 'Other person or place'} title={customSubject ? 'Choose a client' : 'Other person or place'} onClick={() => setCustomSubject(!customSubject)}>{customSubject ? <Building2 size={20} /> : <UserRoundPen size={20} />}</button>
                         </div>
-                        {canCreateTasks && <div className="reminder-assignees-field"><ReminderEmployees value={reminderUsers} onChange={setReminderUsers} employees={employees} /><small>Select one or more employees · {reminderUsers.length} selected</small></div>}
+                        <div className="reminder-employee-date-row">
+                            {canCreateTasks && <div className="reminder-assignees-field"><span className="reminder-field-label">Employees</span><ReminderEmployees value={reminderUsers} onChange={setReminderUsers} employees={employees} /></div>}
+                            <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
+                        </div>
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="" /></label>
-                        <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
                         <label>Time<ReminderTimePicker value={reminderTime} onChange={setReminderTime} /></label>
 
                         {reminderError && <p role="alert">{reminderError}</p>}</div>
