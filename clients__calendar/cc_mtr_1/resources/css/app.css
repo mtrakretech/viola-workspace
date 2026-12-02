@@ -5901,3 +5901,13 @@ html:has(.workspace-client-folders),body:has(.workspace-client-folders) {
 .workspace-client-group,.workspace-client-folders {min-width:0;max-width:100%;}
 .workspace-client-folder {min-width:0;touch-action:pan-y;}
 .workspace-client-folder .folder-float {touch-action:pan-y;}
+
+html body .batch-task-modal .batch-assignment-targets { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; min-width:0; }
+.batch-assignment-targets > .form-group { min-width:0; }
+
+.task-assignee-group { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.task-assignee-group .calendar-task-employee { display:inline-flex; align-items:center; gap:5px; }
+.task-assignee-group .calendar-task-employee img { width:26px; height:26px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+
+html body .calendar-task-card.calendar-task-card-completed { filter:grayscale(1); opacity:.48; pointer-events:none; border-color:rgba(150,150,150,.22) !important; }
+html body .calendar-task-card-completed .calendar-task-card-top { cursor:default; }

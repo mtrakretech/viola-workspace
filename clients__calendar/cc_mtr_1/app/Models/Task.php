@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
 {
+    protected $with = ['assignees:id,name,avatar'];
+    public function assignees(): \Illuminate\Database\Eloquent\Relations\BelongsToMany { return $this->belongsToMany(User::class, 'task_assignees'); }
+    public function isAssignedTo($id): bool { return (int) $this->user_id === (int) $id || $this->assignees->contains('id', $id); }
+    public function scopeAssignedTo($query, $id) { return $query->where(fn ($q) => $q->where('user_id', $id)->orWhereHas('assignees', fn ($users) => $users->where('users.id', $id))); }
     public function references(): HasMany { return $this->hasMany(TaskReference::class); }
     public function spaceNodes(): HasMany { return $this->hasMany(SpaceNode::class); }
     protected $appends = [

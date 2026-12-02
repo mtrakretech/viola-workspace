@@ -16,6 +16,32 @@ class BatchTaskPlanningTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_role_assigns_to_each_active_member_only(): void
+    {
+        [$admin, $employee, $client, $type] = $this->setupBatch();
+        $role = Role::create(['name' => 'Designers', 'slug' => 'batch-designers']);
+        $second = User::factory()->create(['is_active' => true]);
+        $inactive = User::factory()->create(['is_active' => false]);
+        $role->users()->attach([$employee->id, $second->id, $inactive->id]);
+        $this->actingAs($admin)->post('/tasks/batch', [
+            'role_id' => $role->id, 'client_id' => $client->id,
+            'tasks' => [['work_type_id' => $type->id, 'task_mode' => 'post', 'scheduled_date' => '2026-12-01']],
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('tasks', 1);
+        $this->assertEqualsCanonicalizing([$employee->id, $second->id], Task::firstOrFail()->assignees->pluck('id')->all());
+    }
+
+    public function test_role_without_active_members_is_rejected(): void
+    {
+        [$admin, $employee, $client, $type] = $this->setupBatch();
+        $role = Role::create(['name' => 'Empty', 'slug' => 'batch-empty']);
+        $this->actingAs($admin)->post('/tasks/batch', [
+            'role_id' => $role->id, 'client_id' => $client->id,
+            'tasks' => [['work_type_id' => $type->id, 'task_mode' => 'post', 'scheduled_date' => '2026-12-01']],
+        ])->assertSessionHasErrors('role_id');
+        $this->assertDatabaseCount('tasks', 0);
+    }
+
     public function test_files_up_to_fifty_megabytes_are_accepted(): void
     {
         Storage::fake('local');

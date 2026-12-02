@@ -71,6 +71,7 @@ export interface WorkType {
 }
 
 export interface Task {
+    assignees?: { id: number; name: string; avatar_url?: string | null }[];
     can_edit?: boolean;
     can_complete_phases?: string[];
     space_nodes?: { id: number; space_id: number; title?: string | null; kind: string; content: string | null; file_name: string | null; url: string | null; assets?: { id: number; kind: string; name: string; url: string }[] }[];

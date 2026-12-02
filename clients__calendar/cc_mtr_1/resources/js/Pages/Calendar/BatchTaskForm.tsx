@@ -1,8 +1,8 @@
 import Icon from '@/Components/Icon';
 import AvatarSelect from '@/Components/AvatarSelect';
 import TaskFormFields, { createEmptyTaskForm, type TaskFormData } from '@/Components/TaskFormFields';
-import { type Client, type WorkType } from '@/types';
-import { useForm } from '@inertiajs/react';
+import { type Client, type WorkType, type PageProps } from '@/types';
+import { useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type CalendarSettings } from './calendarConfig';
 
@@ -21,7 +21,8 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
         window.parent.postMessage({type:'viola:task-editor',open:true},window.location.origin);
         return () => window.parent.postMessage({type:'viola:task-editor',open:false},window.location.origin);
     }, []);
-    const form = useForm({ user_id: '', client_id: '', tasks: [emptyRow(defaultDate)] });
+    const { assignmentRoles = [] } = usePage<PageProps & { assignmentRoles: { id: number; name: string }[] }>().props;
+    const form = useForm({ role_id: '', user_id: '', client_id: '', tasks: [emptyRow(defaultDate)] });
     const errors = form.errors as Record<string, string>;
     const [referenceError, setReferenceError] = useState('');
     const modalRef = useRef<HTMLDivElement>(null);
@@ -47,7 +48,7 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        if (!form.data.client_id || !form.data.user_id) { setReferenceError('Select a client and employee.'); return; }
+        if (!form.data.client_id || (!form.data.user_id && !form.data.role_id)) { setReferenceError('Select a client and an employee or role.'); return; }
         const files = form.data.tasks.flatMap(task => task.files);
         if (files.length > 50 || files.reduce((total, file) => total + file.size, 0) > 200 * 1024 * 1024) { setReferenceError('The batch can include up to 50 files and 200 MB in total.'); return; }
         if (files.some(file => file.size > 50 * 1024 * 1024)) { setReferenceError('Each file must be 50 MB or smaller.'); return; }
@@ -77,10 +78,15 @@ export default function BatchTaskForm({ clients, workTypes, users, defaultDate, 
                                 <AvatarSelect logo label="Select client" value={form.data.client_id} items={clients.map(client => ({ ...client, image: client.main_logo_url }))} onChange={value => { form.setData(current => ({ ...current, client_id: value })); form.clearErrors('client_id'); setReferenceError(''); }} />
                                 {errors.client_id && <span className="form-error">{errors.client_id}</span>}
                             </div>
-                            <div className="form-group"><span className="form-label" data-ui-copy="copy-0980a2efa458">Employee</span>
-                                <AvatarSelect label="Select employee" value={form.data.user_id} items={users.map(user => ({ ...user, image: user.avatar_url }))} onChange={value => { form.setData(current => ({ ...current, user_id: value })); form.clearErrors('user_id'); setReferenceError(''); }} />
+                            <div className="batch-assignment-targets"><div className="form-group"><span className="form-label" data-ui-copy="copy-0980a2efa458">Employee</span>
+                                <AvatarSelect label="Select employee" value={form.data.user_id} items={users.map(user => ({ ...user, image: user.avatar_url }))} onChange={value => { form.setData(current => ({ ...current, user_id: value, role_id: '' })); form.clearErrors('user_id'); setReferenceError(''); }} />
                                 {errors.user_id && <span className="form-error">{errors.user_id}</span>}
                             </div>
+                            <div className="form-group"><span className="form-label">Role</span>
+                                <AvatarSelect label="Select role" value={form.data.role_id} items={assignmentRoles} onChange={value => { form.setData(current => ({ ...current, role_id: value, user_id: '' })); form.clearErrors(); setReferenceError(''); }} />
+                                {errors.role_id && <span className="form-error">{errors.role_id}</span>}
+                            </div></div>
+                            {form.data.role_id && <small>One shared task for all active members of this role.</small>}
                         </div>
                         {errors.tasks && <p className="form-error" role="alert">{errors.tasks}</p>}
                         {referenceError && <p className="form-error" role="alert">{referenceError}</p>}

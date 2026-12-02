@@ -163,7 +163,7 @@ class User extends Authenticatable
             if ($this->isClient()) {
                 $clients->orWhere('id', $this->client_id ?? 0);
             } else {
-                $clients->orWhereHas('tasks', fn ($tasks) => $tasks->where('user_id', $this->id));
+                $clients->orWhereHas('tasks', fn ($tasks) => $tasks->assignedTo($this->id));
             }
         });
     }
@@ -177,12 +177,12 @@ class User extends Authenticatable
     {
         if ($this->hasWorkspaceOverview() || ($includeProductionOverview && $this->isProductionOnly())) return $query;
         if ($this->isClient()) return $query->whereIn('client_id', $this->workspaceClients()->select('id'));
-        return $query->where('user_id', $this->id);
+        return $query->assignedTo($this->id);
     }
 
     public function canCompleteWorkspaceTask(Task $task, string $phase): bool
     {
-        return $this->isSuperAdmin() || (!$this->isClient() && $task->user_id === $this->id && (
+        return $this->isSuperAdmin() || (!$this->isClient() && $task->isAssignedTo($this->id) && (
             ($this->hasPermission('workspace-post-complete') && $phase === 'post' && $task->scheduled_date !== null)
             || (!$this->isClient() && !$this->hasPostOnlyAccess() && $this->hasPermission('complete-tasks'))
         ));

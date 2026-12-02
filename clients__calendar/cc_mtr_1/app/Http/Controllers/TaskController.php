@@ -61,7 +61,7 @@ class TaskController extends Controller
             ]);
 
         if (!$user->isSuperAdmin()) {
-            $query->where('user_id', $user->id);
+            $query->assignedTo($user->id);
         }
 
         if ($filters['client_id'] !== '') {
@@ -121,7 +121,8 @@ class TaskController extends Controller
         abort_unless($request->user()->canCreateCalendarTasks(), 403);
         if (! $request->user()->isSuperAdmin()) abort_unless($request->user()->workspaceClients()->whereKey($request->input('client_id'))->exists(), 403);
         $validator = Validator::make($request->all(), [
-            'user_id' => ['required', 'exists:users,id'],
+            'user_id' => ['nullable', 'required_without:role_id', 'prohibits:role_id', Rule::exists('users', 'id')->where('is_active', true)],
+            'role_id' => ['nullable', 'required_without:user_id', 'prohibits:user_id', 'exists:roles,id'],
             'client_id' => ['required', 'exists:clients,id'],
             'tasks' => ['required', 'array', 'min:1', 'max:50'],
             'tasks.*.work_type_id' => ['required', 'exists:work_types,id'],
@@ -160,11 +161,16 @@ class TaskController extends Controller
         });
 
         $validated = $validator->validate();
+        $assignees = !empty($validated['role_id'])
+            ? User::where('is_active', true)->whereHas('roles', fn ($query) => $query->where('roles.id', $validated['role_id']))->pluck('id')->all()
+            : [(int) $validated['user_id']];
+        if (!$assignees) throw \Illuminate\Validation\ValidationException::withMessages(['role_id' => 'This role has no active members.']);
         $stored = [];
-        try { DB::transaction(function () use ($validated, $request, &$stored) {
+        try { DB::transaction(function () use ($validated, $request, $assignees, &$stored) {
+
             foreach ($validated['tasks'] as $row) {
                 $payload = $this->normalizeTaskPayload(array_merge($row, [
-                    'user_id' => $validated['user_id'],
+                    'user_id' => $assignees[0],
                     'client_id' => $validated['client_id'],
                 ]));
                 $task = Task::create(array_merge($payload, [
@@ -174,6 +180,7 @@ class TaskController extends Controller
                     'production_status' => 'pending',
                     'cgi_status' => 'pending',
                 ]));
+                $task->assignees()->sync($assignees);
                 foreach ($row['files'] ?? [] as $file) {
                     $path = $file->store('task-references', 'local');
                     if (! $path) throw new \RuntimeException('Unable to store task reference.');
@@ -191,7 +198,7 @@ class TaskController extends Controller
 
     public function update(Request $request, Task $task)
     {
-        abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && $task->user_id === $request->user()->id), 403);
+        abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && $task->isAssignedTo($request->user()->id)), 403);
         $validated = $this->validateTaskPayload($request);
         if (!$request->user()->isSuperAdmin()) {
             abort_unless((int) $validated['user_id'] === $task->user_id && (int) $validated['client_id'] === $task->client_id, 403, 'Task ownership and business cannot be reassigned.');
@@ -263,7 +270,7 @@ class TaskController extends Controller
 
     public function destroy(Task $task)
     {
-        abort_unless(auth()->user()->isSuperAdmin() || (!auth()->user()->isClient() && $task->user_id === auth()->id()), 403);
+        abort_unless(auth()->user()->isSuperAdmin() || (!auth()->user()->isClient() && $task->isAssignedTo(auth()->id())), 403);
         $files = $task->references()->where('kind', 'file')->pluck('value')->all();
         $task->delete();
         Storage::disk('local')->delete($files);
@@ -273,14 +280,14 @@ class TaskController extends Controller
 
     public function reference(Request $request, Task $task, TaskReference $reference)
     {
-        abort_unless($reference->task_id === $task->id && ($request->user()->isSuperAdmin() || $task->user_id === $request->user()->id), 403);
+        abort_unless($reference->task_id === $task->id && ($request->user()->isSuperAdmin() || $task->isAssignedTo($request->user()->id)), 403);
         abort_unless($reference->kind === 'file' && Storage::disk('local')->exists($reference->value), 404);
         return Storage::disk('local')->download($reference->value, $reference->name, ['X-Content-Type-Options' => 'nosniff']);
     }
 
     public function referencePreview(Request $request, Task $task, TaskReference $reference)
     {
-        abort_unless($reference->task_id === $task->id && ($request->user()->isSuperAdmin() || $task->user_id === $request->user()->id), 403);
+        abort_unless($reference->task_id === $task->id && ($request->user()->isSuperAdmin() || $task->isAssignedTo($request->user()->id)), 403);
         abort_unless($reference->kind === 'file' && Storage::disk('local')->exists($reference->value), 404);
         $mime = Storage::disk('local')->mimeType($reference->value);
         abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true), 404);

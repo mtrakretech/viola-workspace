@@ -287,7 +287,7 @@ function TaskRow({
                 <div className="task-info">
                     <div className="task-client-name">{task.client?.name || <span data-ui-copy="copy-d84505a26744">{"Unknown"}</span>}</div>
                     <div className="task-meta" style={{ flexWrap: 'wrap' }}>
-                        {task.user && <span className="calendar-task-employee"><img src={task.user.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{task.user.name}</span></span>}
+                        <span className="task-assignee-group">{(task.assignees?.length ? task.assignees : task.user ? [task.user] : []).map(member => <span key={member.id} className="calendar-task-employee" title={member.name}><img src={member.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt={member.name}/>{(!task.assignees || task.assignees.length < 2) && <span>{member.name}</span>}</span>)}</span>
                         {mode !== 'post' && <span className="badge" style={{
                             background: `color-mix(in srgb, ${getTaskModeColor(mode)} 9.41%, transparent)`,
                             color: getTaskModeColor(mode),

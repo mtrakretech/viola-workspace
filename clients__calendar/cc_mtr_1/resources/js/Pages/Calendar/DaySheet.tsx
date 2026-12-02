@@ -230,12 +230,14 @@ function DayTaskCard({
     const [expanded, setExpanded] = useState(false);
     const phaseDone = getTaskPhaseStatus(task, phase) === 'completed';
     const accentColor = getPhaseColor(phase, settings);
+    const workTypeName = task.work_type?.name?.trim().toLowerCase();
+    const badgeColor = workTypeName === "reel" ? "#ef4444" : workTypeName === "design" ? "#facc15" : accentColor;
     const logoUrl = getClientPhaseLogoUrl(task.client, phase);
-    const canExpand = showPrivateTaskDetails || isSuperAdmin;
+    const canExpand = !phaseDone && (showPrivateTaskDetails || isSuperAdmin);
 
     return (
-        <div className="calendar-task-card" style={{ borderColor: `${accentColor}40` }}>
-            <button type="button" className="calendar-task-card-top" aria-expanded={canExpand ? expanded : undefined} onClick={() => canExpand && setExpanded(value => !value)}>
+        <div className={phaseDone ? "calendar-task-card calendar-task-card-completed" : "calendar-task-card"} aria-disabled={phaseDone || undefined} style={{ borderColor: `${accentColor}40` }}>
+            <button type="button" className="calendar-task-card-top" disabled={phaseDone} aria-expanded={canExpand ? expanded : undefined} onClick={() => canExpand && setExpanded(value => !value)}>
                 <div className="calendar-task-card-brand">
                     {logoUrl ? (
                         <img src={logoUrl} alt={task.client?.name || 'Client'} className="calendar-task-card-logo" />
@@ -249,18 +251,18 @@ function DayTaskCard({
                         <div className="calendar-task-card-title">{task.client?.name || <span data-ui-copy="copy-6db82912f08f">{"Unknown client"}</span>}</div>
                         <div className="calendar-task-card-meta">
                             {task.work_type?.name && (
-                                <span className="badge" style={{ background: `${accentColor}18`, color: accentColor, border: `1px solid ${accentColor}30` }}>
+                                <span className="badge" style={{ background: `${badgeColor}18`, color: badgeColor, border: `1px solid ${badgeColor}30` }}>
                                     {task.work_type.name}
                                 </span>
                             )}
-                            {task.user?.name && <span className="calendar-task-employee"><img src={task.user.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt="" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/clients-calendar/images/user-placeholder.svg'; }}/><span>{task.user.name}</span></span>}
+                            <span className="task-assignee-group">{(task.assignees?.length ? task.assignees : task.user ? [task.user] : []).map(member => <span key={member.id} className="calendar-task-employee" title={member.name}><img src={member.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt={member.name}/>{(!task.assignees || task.assignees.length < 2) && <span>{member.name}</span>}</span>)}</span>
                         </div>
                     </div>
                 </div>
 
             </button>
 
-            {!!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references" data-ui-aria-label="copy-ff8a644dbe70">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
+            {!phaseDone && !!task.references?.some(reference => reference.preview_url) && <div className="calendar-reference-previews" aria-label="Image references" data-ui-aria-label="copy-ff8a644dbe70">{task.references.filter(reference => reference.preview_url).map(reference => <a key={reference.id} href={reference.url} title={reference.name}><img src={reference.preview_url!} alt={reference.name} loading="lazy" /></a>)}</div>}
 
             <div className="calendar-task-card-actions" data-completed={phaseDone}>
                 {canManageTaskPhases && (task.can_complete_phases?.includes(phase) ?? isSuperAdmin) && !phaseDone && (
@@ -274,11 +276,7 @@ function DayTaskCard({
                     </button>
                 )}
 
-                {phaseDone && isSuperAdmin && (
-                    <button type="button" className="btn btn-secondary btn-sm calendar-revert-action" onClick={() => onRevert({ task, phase })} data-ui-copy="copy-99918dec917d">
-                        Revert
-                    </button>
-                )}
+
             </div>
 
             {canExpand && expanded && (

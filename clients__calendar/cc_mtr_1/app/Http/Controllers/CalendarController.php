@@ -112,9 +112,9 @@ class CalendarController extends Controller
         } elseif ($previewClient) {
             $query->where('client_id', $previewClient->id);
         } elseif (! $user->hasWorkspaceOverview()) {
-            $query->where('user_id', $user->id);
+            $query->assignedTo($user->id);
         } elseif ($userId) {
-            $query->where('user_id', $userId);
+            $query->assignedTo($userId);
         }
 
         if ($overviewClientId) $query->where('client_id', $overviewClientId);
@@ -256,6 +256,7 @@ class CalendarController extends Controller
                 // Over tasks are logged from Workspace Tools, not the calendar form.
                 : WorkType::where('is_active', true)->where('slug', 'not like', 'over-%')->select('id', 'name', 'slug', 'color', 'prepare_bg_color', 'post_bg_color')->orderBy('name')->get(),
             'users' => $employees,
+            'assignmentRoles' => $canCreateTasks ? \App\Models\Role::whereHas('users', fn ($query) => $query->where('is_active', true))->orderBy('name')->get(['id', 'name']) : [],
             'canCreateTasks' => $canCreateTasks,
             'canFilterOverview' => $canFilterOverview,
             'recentScheduleImports' => $user->isSuperAdmin()
@@ -339,7 +340,7 @@ class CalendarController extends Controller
     private function serializeTask(Task $task, bool $hidePrivateFields, $allNodes, $connections, $assets): array
     {
         $payload = $task->toArray();
-        $payload['can_edit'] = auth()->user()->isSuperAdmin() || (!auth()->user()->isClient() && $task->user_id === auth()->id() && auth()->user()->hasPermission('edit-tasks'));
+        $payload['can_edit'] = auth()->user()->isSuperAdmin() || (!auth()->user()->isClient() && $task->isAssignedTo(auth()->id()) && auth()->user()->hasPermission('edit-tasks'));
         $payload['can_complete_phases'] = collect(['post', 'prepare', 'production', 'cgi'])->filter(fn ($phase) => auth()->user()->canCompleteWorkspaceTask($task, $phase))->values()->all();
         if (! $task->client && $task->external_name) $payload['client'] = ['id' => null, 'name' => $task->external_name];
         foreach (['scheduled_date', 'prepare_date', 'production_date', 'cgi_date'] as $field) {
