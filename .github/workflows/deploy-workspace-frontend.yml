@@ -1,0 +1,72 @@
+name: Deploy workspace frontend
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operation
+        type: choice
+        options: [preflight, deploy, rollback]
+        default: preflight
+      rollback_id:
+        description: Verified release or backup ID (rollback only)
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: workspace-frontend-production
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'deploy'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: node scripts/check-shared-utility-header.cjs
+      - run: npm run build:web
+      - run: python3 scripts/frontend-release/release.py pack dist frontend.tar.gz
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: production-frontend-${{ github.sha }}
+          path: frontend.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+  production:
+    needs: build
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((inputs.operation == 'deploy' && needs.build.result == 'success') ||
+       ((inputs.operation == 'preflight' || inputs.operation == 'rollback') && needs.build.result == 'skipped'))
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - if: inputs.operation == 'deploy'
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: production-frontend-${{ github.sha }}
+      - name: Verify access or publish reviewed frontend
+        env:
+          OPERATION: ${{ inputs.operation }}
+          ROLLBACK_ID: ${{ inputs.rollback_id }}
+          HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          HOSTINGER_SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          HOSTINGER_SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          HOSTINGER_SSH_KNOWN_HOSTS: ${{ vars.HOSTINGER_SSH_KNOWN_HOSTS }}
+          HOSTINGER_FRONTEND_PATH: ${{ vars.HOSTINGER_FRONTEND_PATH }}
+          HOSTINGER_DEPLOY_LOCK: ${{ vars.HOSTINGER_DEPLOY_LOCK }}
+          PRODUCTION_BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
+        run: python3 scripts/frontend-release/connect.py
