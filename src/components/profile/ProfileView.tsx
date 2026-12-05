@@ -53,11 +53,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const setActiveSubScreen = (section: SubScreenType) => setStoredSubScreen(section);
   const [showProvider, setShowProvider] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  useProfileContentMotion(root);
-  useEffect(() => { root.current?.scrollTo({ top: 0 }); }, [activeSubScreen]);
-  useEffect(() => root.current ? observeArrival(root.current, '.profile-identity, .profile-action-card, .profile-disclosure > summary, .settings-entry, .branding-settings > summary, .profile-identity img, .profile-identity h2, .profile-identity p, .profile-settings-content form > div, .profile-disclosure label, .branding-settings label', root.current) : undefined, [activeSubScreen]);
 
-  useEffect(() => root.current ? observeArrival(root.current, '.profile-edit-dialog label') : undefined, []);
+  useEffect(() => { root.current?.scrollTo({ top: 0 }); }, [activeSubScreen]);
+
 
   // Profile data
   const [profile, setProfile] = useState({
