@@ -3072,7 +3072,7 @@ html[data-ai-keyboard=open] .ai-studio-shell .ai-composer-box {
 .ai-studio-shell .ai-attachment-preview { flex: 0 0 auto; align-self: flex-start; }
 .ai-studio-shell .ai-attachment-preview:not(.ai-generated-image) img { display: block; width: 64px; height: 64px; object-fit: contain; }
 html[data-ai-keyboard=open] .ai-chat-content:has(.ai-reference-welcome) > div:first-child {
-  visibility: hidden;
+  visibility: visible;
 }
 
 .ai-studio-shell .ai-composer-controls[data-multiline="true"] textarea {
@@ -3967,3 +3967,19 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 }
 /* AI owns its top back/menu row, without a shared-header reservation. */
 #root main[data-appearance-section="ai"] { margin-top:0; }
+
+/* Keep the empty-chat animation present while the keyboard reduces the viewport. */
+html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > div:first-child {
+  padding-top:72px; padding-bottom:16px; overflow-y:auto;
+  align-items:safe center; justify-content:center;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #root .ai-chat-content:has(.ai-reference-welcome) > div:first-child {
+    transition:padding-top .25s ease,padding-bottom .25s ease;
+  }
+  #root .ai-reference-welcome { transition:gap .25s ease; }
+  #root .ai-studio-composer { transition:padding-bottom .25s ease,margin .25s ease; }
+  html:has(main[data-appearance-section="ai"]) .workspace-app-canvas {
+    transition:height .25s cubic-bezier(.2,.8,.2,1),top .25s ease;
+  }
+}
