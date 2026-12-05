@@ -89,3 +89,29 @@
 .tool-directory .tool-directory-card[data-tool="Work Timer"]:has(.tool-timer[data-overtime="true"]) { --timer-color:#f07171; }
 .tool-directory-card .timer-manager-chat { width:clamp(22px,10cqw,26px); height:clamp(22px,10cqw,26px); min-width:0; min-height:0; padding:0; box-sizing:border-box; top:clamp(8px,5cqw,12px); right:clamp(8px,5cqw,12px); color:var(--timer-color); background:color-mix(in srgb,var(--timer-color) 12%,transparent); border-color:color-mix(in srgb,var(--timer-color) 30%,transparent); }
 .timer-manager-chat svg { width:55%; height:55%; }
+
+/* Compact disc, consistent on mouse and touch; retain a 44px hit target. */
+#root .tool-directory-card .timer-manager-chat {
+  --chat-disc-size:clamp(20px,9cqw,24px);
+  width:44px; height:44px; min-width:44px; min-height:44px;
+  top:calc(clamp(8px,5cqw,12px) - (44px - var(--chat-disc-size))/2);
+  right:calc(clamp(8px,5cqw,12px) - (44px - var(--chat-disc-size))/2);
+  background:transparent; border:0; border-radius:50%;
+  isolation:isolate; touch-action:manipulation;
+}
+#root .tool-directory-card .timer-manager-chat::before {
+  content:""; position:absolute; pointer-events:none; z-index:-1;
+  width:var(--chat-disc-size); height:var(--chat-disc-size); box-sizing:border-box;
+  border:1px solid color-mix(in srgb,var(--timer-color) 30%,transparent);
+  border-radius:50%; background:color-mix(in srgb,var(--timer-color) 12%,transparent);
+}
+#root .tool-directory-card .timer-manager-chat svg {
+  width:calc(var(--chat-disc-size)*.55); height:calc(var(--chat-disc-size)*.55);
+  pointer-events:none;
+}
+#root .tool-directory-card .timer-manager-chat:hover::before {
+  background:color-mix(in srgb,var(--timer-color) 22%,transparent);
+}
+#root .tool-directory-card .timer-manager-chat:focus-visible {
+  outline:2px solid var(--timer-color); outline-offset:2px;
+}
