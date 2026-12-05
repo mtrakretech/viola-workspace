@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, Globe } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
 const defaults = { title: 'Viola Workspace', description: '', favicon: '', image: '', image_alt: '', canonical: '', theme_color: '#080808', robots: 'noindex' };
@@ -29,8 +28,7 @@ export function WorkspaceSeo() {
       setReady(true);
     }).catch(() => setStatus('Could not load SEO settings.'));
   }, []);
-  return <details className="profile-disclosure">
-    <summary className="profile-action"><span className="profile-action-icon"><Globe size={18}/></span><span className="profile-action-copy"><strong>SEO &amp; sharing</strong><small>Browser tab, search metadata and link previews</small></span><ChevronDown className="profile-disclosure-chevron"/></summary>
+  return <section className="profile-seo-page" aria-label="SEO & sharing">
     <form className="p-4 grid gap-4 border-t border-white/10" onSubmit={async event => {
       event.preventDefault();
       setSaving(true);
@@ -97,5 +95,5 @@ export function WorkspaceSeo() {
       <button disabled={!ready || saving} className="justify-self-start rounded-xl bg-[#f4e8be] px-4 py-2 text-zinc-950 disabled:opacity-50">{saving ? 'Saving…' : 'Save SEO settings'}</button>
       <p role="status" className="text-sm">{status}</p>
     </form>
-  </details>;
+  </section>;
 }

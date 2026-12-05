@@ -28,7 +28,7 @@ export function WorkspaceStorage() {
   return <div>
     <button type="button" className="profile-action profile-action-card" aria-expanded={open} onClick={() => { setOpen(!open); if (!open && !report && !loading) void load(); }}>
       <span className="profile-action-icon"><HardDrive size={18} /></span>
-      <span className="profile-action-copy"><strong>Storage &amp; cache</strong><small>Review disk usage and safe cleanup guidance</small></span>
+      <span className="profile-action-copy"><strong>Storage</strong><small>Review disk usage and safe cleanup guidance</small></span>
     </button>
     {open && <div className="mt-2 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm">
       <p>Calendar server files only. Databases, hosting backups, other tools and browser cache are not included.</p>

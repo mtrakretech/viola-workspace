@@ -1,0 +1,198 @@
+/* Reference geometry, using Viola colors. All content remains within its scroll surface. */
+html body #root main.workspace-page-canvas > div.profile-view.profile-view { background:#18181b !important; color:#f5f5f5; padding:0 !important; overflow-x:clip; scrollbar-gutter:stable; --profile-accent:var(--workspace-primary,#f4e8be); }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view * { box-sizing:border-box; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content { width:100%; max-width:660px; padding:0 4.6% calc(140px + env(safe-area-inset-bottom)); container-type:inline-size; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header:not([data-subscreen="true"]) { display:none; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-identity { border:0; border-radius:0; background:transparent; box-shadow:none; overflow:visible; margin:0 -5.07% 40px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-cover { height:clamp(218px,56vw,370px); margin:0; border-radius:0; background:var(--profile-cover,var(--workspace-primary,#f4e8be)) !important; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-identity > .profile-reference-person { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; margin-top:clamp(-120px,-18.7vw,-73px); padding:0 16px; gap:0; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-person > .profile-reference-avatar { width:clamp(146px,37.4vw,240px); height:clamp(146px,37.4vw,240px); margin:0; flex:none; position:relative; overflow:hidden; border-radius:50%; background:#e8e5da; color:#29271f; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-avatar > img { width:100%; height:100%; object-fit:cover; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-avatar > span { width:100%; height:100%; display:grid; place-items:center; font-size:52px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-avatar > button { position:absolute; inset:auto 0 0; width:100%; height:23%; min-height:36px; border:0; display:grid; place-items:center; color:white; background:#45443d80; cursor:pointer; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-person > h2 { align-self:center; max-width:100%; overflow-wrap:anywhere; margin:20px 0 0; font-size:clamp(22px,4.6vw,28px); font-weight:550; line-height:1.25; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-person > p { align-self:center; max-width:100%; overflow-wrap:anywhere; margin:9px 0 0; font-size:14px; color:#a1a1aa; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-card-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-action-card { display:flex; flex-direction:row; align-items:center; min-height:54px; gap:16px; padding:12px 2px; border:0; border-radius:0; background:transparent; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-copy { flex:1; min-width:0; padding:0 0 10px; border-bottom:1px solid #ffffff16; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-copy strong { font-size:16px; line-height:1.4; font-weight:500; overflow-wrap:anywhere; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-copy small, html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-group-title { display:none; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-card > svg { display:none; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content > section { margin-top:0; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-disclosure { border:0; border-radius:0; background:transparent; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-action-icon { width:28px; height:32px; flex:0 0 28px; border:0; border-radius:0; background:transparent; color:var(--profile-accent); }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-icon > svg { width:24px; height:24px; color:var(--profile-accent) !important; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-logout-row { display:flex; justify-content:flex-start; padding:14px 2px; gap:16px; min-height:56px; border:0; border-bottom:1px solid #ffffff16; border-radius:0; background:transparent; font-size:20px; font-weight:500; color:#fb6573; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-logout-row svg { width:28px; height:28px; flex:none; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header[data-subscreen="true"] { padding:90px 24px 24px; max-width:660px; width:100%; margin:0 auto; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header h1 { font-size:28px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(input,select,textarea) { min-width:0; max-width:100%; font-size:16px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(button,summary) { max-width:100%; overflow-wrap:anywhere; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-edit-dialog { width:100%; max-width:min(520px,100%); padding:24px; border-radius:24px; background:#202023; color:#f5f5f5; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-edit-dialog h3 { font-size:24px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-edit-dialog input:not([type="color"],[type="file"]) { width:100%; min-height:48px; font-size:16px; padding:12px; border:1px solid #ffffff20; border-radius:12px; background:#29292d; color:#f5f5f5; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-media-settings { border:1px solid #ffffff16; border-radius:16px; padding:12px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-media-settings > summary { min-height:44px; cursor:pointer; font-size:16px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-media-content { display:grid; gap:14px; padding-top:12px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-phone-field { display:grid; gap:8px; font-size:13px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-update-button { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:52px; padding:12px; border:0; border-radius:999px; background:var(--profile-accent); color:#211f18; font-size:17px; font-weight:650; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view :focus-visible { outline:2px solid var(--profile-accent); outline-offset:3px; }
+.profile-photo-overlay { display:flex; align-items:center; justify-content:center; padding:24px; background:#0008; backdrop-filter:blur(3px); }
+.profile-photo-menu { width:min(100%,330px); padding:14px; display:grid; gap:9px; border-radius:30px; background:linear-gradient(150deg,#ffffff16,#ffffff06),#242424ef; border:1px solid #ffffff25; box-shadow:0 20px 70px #0008,inset 0 1px 2px #ffffff30; max-height:calc(100dvh - 48px); overflow:auto; }
+.profile-photo-menu > button { width:100%; min-height:48px; border-radius:999px; background:#ffffff13; color:#fff; border:1px solid #ffffff08; font-size:15px; font-weight:600; cursor:pointer; }
+.profile-photo-menu > button:hover { background:#ffffff24; }
+.profile-photo-menu > button:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:2px; }
+.profile-photo-menu > button:disabled { opacity:.4; cursor:default; }
+.profile-photo-menu > .profile-photo-delete { color:#ff7e7e; }
+.profile-photo-menu > p { color:#ffb3b3; font-size:13px; }
+
+@media(max-width:360px) { html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-cover { height:202px; } html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-copy strong { font-size:17px; } }
+
+/* Keep navigation outside open profile dialogs and preserve usable small screens. */
+#root .workspace-app-canvas:has(.profile-view :is(.profile-edit-overlay,.profile-avatar-overlay)) nav[aria-label="Main Navigation"] { visibility:hidden; pointer-events:none; }
+html body #root .profile-view .profile-avatar-overlay { display:flex; justify-content:center; align-items:center; padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom)); }
+html body #root .profile-view .profile-avatar-overlay > div { max-height:calc(100dvh - 40px); overflow:auto; overflow-wrap:anywhere; }
+html body #root .profile-view .profile-settings-header[data-subscreen="true"] { flex:none; }
+html body #root .profile-view .notification-preferences-content { padding:12px; }
+html body #root .profile-view .profile-settings-content > :not(.profile-reference-identity) { min-width:0; max-width:100%; }
+html body #root .profile-view .profile-media-content :is(button,input[type=file]) { max-width:100%; white-space:normal; }
+html body #root .profile-view .profile-edit-dialog > div:first-child { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:start; gap:12px; }
+html body #root .profile-view .profile-edit-dialog > div:first-child > div { min-width:0; }
+html body #root .profile-view .profile-edit-dialog > div:first-child h3 { font-size:clamp(19px,5vw,24px); line-height:1.3; }
+html body #root .profile-view .profile-edit-dialog input[placeholder="Username"] { padding-inline-start:32px; }
+
+/* One consistent icon column and text column for every profile entry. */
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-cover { height:210px; background:var(--profile-cover,var(--workspace-primary,#f4e8be)) !important; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-identity { margin-bottom:28px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-identity > .profile-reference-person { margin-top:-64px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-person > .profile-reference-avatar { width:128px; height:128px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(.profile-action,.profile-logout-row) { display:grid; grid-template-columns:28px minmax(0,1fr) 24px; align-items:center; column-gap:14px; min-height:60px; padding:12px 0; margin:0; border:0; border-bottom:1px solid #ffffff12; background:transparent; border-radius:0; text-align:start; width:100%; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-action-icon { width:28px; height:28px; margin:0; padding:0; display:grid; place-items:center; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-icon > svg { width:22px; height:22px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-copy { border:0; padding:0; margin:0; min-width:0; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-copy strong { font-size:16px; line-height:1.45; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-disclosure { padding:0; margin:0; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-card-grid { margin:0 !important; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-logout-row { font-size:16px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-logout-row > svg { width:22px; height:22px; justify-self:center; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-media-content { padding-top:0; }
+@media(max-width:360px) { html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-cover { height:190px; } }
+
+/* Maintain contrast over either light solid colors or uploaded header images. */
+#root .workspace-app-canvas:has(.profile-view) .workspace-header-glass { background:#18181beF !important; color:#f4e8be; }
+/* Profile subpages share the dashboard canvas and one scrolling document. */
+html body #root main.workspace-page-canvas > div.profile-view.profile-view { background:var(--workspace-canvas,#0c0c0c) !important; }
+html body #root .profile-view .profile-settings-content { background:transparent !important; }
+html body #root .profile-view .profile-personal-page,html body #root .profile-view .profile-seo-page { display:grid; gap:22px; min-width:0; background:transparent; padding-bottom:24px; }
+html body #root .profile-view .profile-personal-page :is(.profile-media-settings,.profile-media-content > div),html body #root .profile-view .profile-settings-narrow > .space-y-4 > :is(div,section) { background:transparent !important; box-shadow:none; border:0; }
+html body #root .profile-view .profile-personal-page .profile-media-settings { padding:0; }
+html body #root .profile-view .profile-personal-page input:not([type=color],[type=file]) { display:block; width:100%; min-height:48px; margin-top:6px; padding:12px; font-size:16px; border:1px solid #ffffff20; border-radius:12px; background:#ffffff08; color:#f5f5f5; }
+html body #root .profile-view .profile-personal-page input[placeholder="Username"] { padding-inline-start:32px; }
+html body #root .profile-view .profile-phone-field { display:flex; flex-direction:column; align-items:stretch; width:100%; gap:6px; }
+html body #root .profile-view .profile-phone-field input { margin:0; }
+html body #root .profile-view .profile-seo-page > form { padding:0; border:0; }
+html body #root .profile-view .profile-seo-page :is(fieldset,.grid) { min-width:0; }
+html body #root .profile-view .profile-seo-page :is(input,select) { max-width:100%; min-height:44px; }
+html body #root .profile-view .profile-seo-page input[type=file] { white-space:normal; font-size:12px; }
+html body #root .profile-view .profile-seo-page > form > .overflow-hidden { background:transparent; }
+.profile-camera-overlay { position:fixed; inset:0; z-index:1300; display:flex; align-items:center; justify-content:center; padding:20px; background:#000c; }
+.profile-camera-panel { width:min(100%,540px); max-height:calc(100dvh - 40px); overflow:auto; display:grid; gap:16px; padding:20px; border-radius:24px; border:1px solid #ffffff20; background:var(--workspace-canvas,#0c0c0c); color:#f4f4f5; }
+.profile-camera-panel header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.profile-camera-panel button { min-height:44px; padding:10px 14px; border:1px solid #ffffff20; border-radius:999px; background:#ffffff10; color:inherit; cursor:pointer; }
+.profile-camera-panel video { display:block; width:100%; max-height:55dvh; min-height:160px; border-radius:16px; background:#000; object-fit:contain; }
+.profile-camera-panel p { font-size:14px; overflow-wrap:anywhere; }
+.profile-camera-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.profile-camera-actions button { display:flex; align-items:center; justify-content:center; gap:8px; flex:1; }
+.profile-camera-actions button:last-child { background:var(--workspace-primary,#f4e8be); color:#181818; }
+.profile-camera-panel button:disabled { opacity:.4; cursor:default; }
+.profile-camera-panel button:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:3px; }
+
+/* Profile settings use their own page heading, without the workspace masthead. */
+#root .workspace-app-canvas:has(.profile-view) > header.liquid-navigation-glass {
+  display: none !important;
+}
+
+/* Round the centered surface only once its 660px width leaves side gutters. */
+@media (min-width: 661px) {
+  html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content:not(.profile-settings-narrow) {
+    border-radius: 28px;
+    overflow: clip;
+    margin-block: 24px;
+  }
+}
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-personal-page .profile-media-settings,html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-personal-page .profile-media-content > div { border:0; border-radius:0; background:transparent !important; padding-inline:0; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-personal-page .profile-media-content > div:first-child { padding-top:0; }
+#root .workspace-app-canvas:has(.profile-camera-overlay) nav[aria-label="Main Navigation"] { visibility:hidden; pointer-events:none; }
+#root .workspace-app-canvas:has(.profile-personal-page) > nav[aria-label="Main Navigation"] { display:none; }
+
+/* Personal information uses the original rounded settings-card treatment. */
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-action.profile-personal-card { grid-template-columns:44px minmax(0,1fr); gap:16px; min-height:92px; padding:18px 20px; margin-bottom:12px; border:1px solid #ffffff16; border-radius:28px; background:#141819; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-personal-card .profile-action-icon { width:44px; height:44px; border-radius:50%; background:color-mix(in srgb,var(--workspace-primary,#f4e8be) 10%,#141819); }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-personal-card .profile-action-copy { display:grid; gap:4px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-personal-card .profile-action-copy small { display:block; font-size:13px; line-height:1.4; color:#a1a1aa; }
+@media(max-width:360px) { html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-action.profile-personal-card { padding:16px; gap:12px; border-radius:24px; } }
+
+/* Shared rounded treatment for every profile setting and the header corners. */
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-cover { border-radius:0; clip-path:none; }
+@media(min-width:661px) {
+  html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-cover { border-radius:32px 32px 0 0; clip-path:inset(0 round 32px 32px 0 0); }
+}
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(.profile-action,.profile-logout-row) { grid-template-columns:44px minmax(0,1fr); gap:16px; min-height:92px; padding:18px 20px; margin-bottom:12px; border:1px solid #ffffff16; border-radius:28px; background:#141819; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(.profile-action,.profile-logout-row) .profile-action-icon { width:44px; height:44px; border-radius:50%; background:color-mix(in srgb,var(--workspace-primary,#f4e8be) 10%,#141819); }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(.profile-action,.profile-logout-row) .profile-action-copy { display:grid; gap:4px; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-action-copy small { display:block; font-size:13px; line-height:1.4; color:#a1a1aa; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-logout-row .profile-action-icon > svg { color:#fb6573 !important; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-disclosure > summary::marker { content:''; }
+@media(max-width:360px) { html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(.profile-action,.profile-logout-row) { padding:16px; gap:12px; border-radius:24px; } }
+
+/* The background rectangle is the accessible native color-picker hit target. */
+html body #root .profile-view .profile-background-picker { display:block; position:relative; width:100%; height:96px; min-height:80px; border:1px solid #ffffff20; border-radius:14px; overflow:hidden; cursor:pointer; }
+html body #root .profile-view .profile-background-picker > .profile-background-color-input { position:absolute; inset:0; display:block; width:100%; height:100%; min-height:100%; margin:0; padding:0; border:0; opacity:0; cursor:pointer; }
+html body #root .profile-view .profile-background-picker:focus-within { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:3px; }
+
+/* Dark neutral settings surfaces, with a single background action entry. */
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(.profile-action,.profile-logout-row) { background:#101112 !important; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(.profile-action,.profile-logout-row) .profile-action-icon { background:#20211f; }
+/* Background actions expand in document flow rather than covering the preview. */
+.profile-background-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.profile-background-toggle { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 14px; border:1px solid #ffffff16; border-radius:999px; background:#222225; color:#f4f4f5; font-size:13px; font-weight:650; cursor:pointer; }
+.profile-background-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding-block:8px; }
+.profile-background-choices > button { display:flex; align-items:center; justify-content:center; gap:10px; min-width:0; min-height:56px; padding:12px; border:1px solid #ffffff18; border-radius:16px; background:#171719; color:#f4f4f5; font-size:14px; cursor:pointer; }
+.profile-background-choices > button > svg { flex:none; color:var(--workspace-primary,#f4e8be); }
+.profile-background-choices > button:hover { background:#222225; border-color:#ffffff30; }
+.profile-background-choices > button:focus-visible,.profile-background-toggle:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:2px; }
+@media(max-width:360px) { .profile-background-choices > button { flex-direction:column; gap:6px; font-size:13px; } }
+
+html body #root .profile-view .profile-personal-page :is(.profile-background-toggle,.profile-media-content > div:first-child button),
+html body #root .profile-view .profile-settings-content > .space-y-4 > div > .flex > button {width:160px;min-width:160px;min-height:40px;padding:9px 12px;font-size:12px;border-radius:999px;justify-content:center;flex-shrink:0;}
+html body #root .profile-view .profile-background-picker:focus-within {outline:none;}
+html body #root .profile-view .profile-background-picker:has(input:focus-visible) {outline:2px solid #a1a1aa;outline-offset:3px;}
+html body #root .profile-view #profile-edit-form {margin-top:24px;display:grid;gap:18px;}
+html body #root .profile-view #profile-edit-form > * {margin-top:0;}
+html body #root .profile-view #profile-edit-form .profile-update-button {margin-top:10px;}
+@media(max-width:480px) {
+html body #root .profile-view .profile-personal-page :is(.profile-background-toggle,.profile-media-content > div:first-child button),
+html body #root .profile-view .profile-settings-content > .space-y-4 > div > .flex > button {width:142px;min-width:142px;min-height:36px;font-size:11px;padding:8px 10px;}}
+
+.profile-email-form {display:grid;gap:20px;padding-top:20px;}
+.profile-email-form label {display:grid;gap:8px;font-size:13px;color:#a1a1aa;}
+.profile-email-form input {width:100%;min-width:0;padding:14px 16px;border:1px solid #ffffff20;border-radius:16px;background:#121212;color:white;}
+/* Security rows share fixed icon, flexible copy, and trailing action columns. */
+html body #root .profile-view .security-settings > div > .flex {display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:16px;align-items:center;}
+.security-row-copy,.security-settings > div > .flex > div:first-child {display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:12px;min-width:0;}
+.security-row-icon,.security-settings > div > .flex > div:first-child > div:first-child:has(svg) {display:flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:16px;background:#232420;color:var(--workspace-primary,#f4e8be);}
+.security-settings p {overflow-wrap:anywhere;}
+@media(max-width:480px) {html body #root .profile-view .security-settings > div > .flex {grid-template-columns:minmax(0,1fr) 142px;gap:12px;}}
+@media(max-width:380px) {html body #root .profile-view .security-settings > div > .flex {grid-template-columns:1fr;}html body #root .profile-view .security-settings > div > .flex > button {justify-self:end;}}
+/* Password editing follows the same unboxed layout as email editing. */
+html body #root .profile-view .profile-password-editor > div {padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;}
+html body #root .profile-view .profile-password-form {margin:0;gap:20px;}
+html body #root .profile-view .profile-password-form > div {margin:0;}
+html body #root .profile-view .profile-password-form label {font-size:13px;font-weight:400;margin-bottom:8px;}
+html body #root .profile-view .profile-password-form input {padding:14px 44px 14px 16px;font-size:14px;background:#121212!important;border:1px solid #ffffff20;border-radius:16px;min-height:52px;}
+html body #root .profile-view .profile-password-form > div:last-child {display:flex;flex-direction:column-reverse;gap:12px;padding-top:0;}
+html body #root .profile-view .profile-password-form button[type=submit] {width:100%;min-height:52px;justify-content:center;border-radius:999px;background:var(--workspace-primary,#f4e8be)!important;color:#181818!important;font-size:16px;box-shadow:none;}
+/* Security submit buttons share the same dimensions, type and icon spacing. */
+html body #root .profile-view .security-settings .profile-email-form button[type=submit] {display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:10px 20px;justify-content:center;border-radius:999px;background:var(--workspace-primary,#f4e8be)!important;color:#181818!important;font-size:16px;font-weight:600;line-height:1.5;box-shadow:none;}
+html body #root .profile-view .security-settings .profile-email-form button[type=submit] > svg {width:14px;height:14px;flex-shrink:0;}
+html body #root .profile-view .security-settings .profile-email-form button[type=submit].profile-update-button {font-size:16px!important;font-weight:600!important;letter-spacing:normal;}

@@ -74,7 +74,7 @@ class ProductionTeamController extends Controller
             ->with(['entries' => fn ($entries) => $entries->whereBetween('recorded_at', [$start, $end])->with('editor:id,name,avatar')])->get()->groupBy('client_id');
         $targets = ClientMonthlyTarget::whereBetween('month', [$firstMonth, $lastMonth])->get()->groupBy('client_id');
         $allClients = Client::query()->orderBy('name')->get()->keyBy('id');
-        $pendingEntries = fn ($query) => $query->where('editing', false)->where('cancelled', false)
+        $pendingEntries = fn ($query) => $query->where('posted', false)->where('cancelled', false)
             ->whereNotNull('recording_name')->where('recording_name', '!=', '');
         $pendingPlans = ProductionPlan::query()->whereHas('entries', $pendingEntries)->with(['entries' => fn ($query) => $pendingEntries($query)->with('editor:id,name,avatar')])->get();
         $recordingCredits = $this->recordingCredits($pendingPlans->flatMap->entries->concat(
@@ -90,6 +90,7 @@ class ProductionTeamController extends Controller
                     ?? $allTargets->get($client->id, collect())->firstWhere('month', $plan->month)?->reels ?? $client->monthly_reels;
                 return $plan->entries->filter(fn ($entry) => $entry->position <= $rowCount && trim((string) $entry->recording_name) !== '')
                     ->map(fn ($entry) => [
+                        'editing' => (bool) $entry->editing,
                         'editor_name' => $entry->editor?->name, 'editor_avatar' => $entry->editor?->avatar_url,
                         'recorded_by' => $recordingCredits[$entry->id] ?? null,
                         'client_id' => $client->id, 'client_name' => $client->name, 'logo_url' => $logoUrls->get($client->id),
@@ -156,7 +157,8 @@ class ProductionTeamController extends Controller
             'startDate' => $startDate,
             'endDate' => $endDate,
             'clients' => $clientRows,
-            'pendingEditing' => $pendingEditing,
+            'pendingEditing' => $pendingEditing->where('editing', false)->values(),
+            'pendingPosting' => $pendingEditing->where('editing', true)->values(),
         ]);
     }
 

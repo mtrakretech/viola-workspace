@@ -6,6 +6,7 @@ import { DeviceAlerts, type useDeviceAlerts } from '../overlays/DeviceAlerts';
 
 import { useProfileContentMotion } from './useProfileContentMotion';
 import './profile-motion.css';
+import './profile-reference.css';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { calendarPanel } from '../ai/calendarMotion';
 import { ToolMotionLayer } from '../viola/ToolMotionLayer';
@@ -13,11 +14,12 @@ import { AIInstructions } from './AIInstructions';
 import { observeArrival } from '../../lib/observeArrival';
 import { lazy, Suspense } from 'react';
 const AIProviderSettings = lazy(() => import('../ai/admin/Settings'));
+import { CameraCapture } from './CameraCapture';
 import { BannerCrop } from './BannerCrop';
 import React, { useState, useRef, useEffect } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
-import { Activity, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRoundPen, ArrowLeft, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
+import { Activity, Mail, ImageUp, Palette, Pencil, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRound, ArrowLeft, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
 
 interface ProfileViewProps {
   deviceAlerts: ReturnType<typeof useDeviceAlerts>;
@@ -26,16 +28,16 @@ interface ProfileViewProps {
   onLogout?: () => void;
 }
 
-function ProfileAction({ icon: Icon, title, description, onClick, iconTone }: { icon: LucideIcon; title: string; description: string; onClick: () => void; iconTone?: 'telegram' }) {
-  return <button type="button" className="profile-action profile-action-card" onClick={onClick}>
+function ProfileAction({ icon: Icon, title, description, onClick, iconTone, className = '' }: { className?: string; icon: LucideIcon; title: string; description: string; onClick: () => void; iconTone?: 'telegram' }) {
+  return <button type="button" className={`profile-action profile-action-card ${className}`} onClick={onClick}>
     <span className={`profile-action-icon${iconTone ? ` profile-action-icon--${iconTone}` : ''}`}><Icon size={18} /></span>
     <span className="profile-action-copy"><strong>{title}</strong><small>{description}</small></span>
     <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-zinc-400" />
   </button>;
 }
 
-type SubScreenType = 'security' | 'change-password' | null;
-const defaultBanner = 'linear-gradient(120deg, #303030 0%, #191919 54%, #4c3518 100%)';
+type SubScreenType = 'security' | 'change-password' | 'personal' | 'seo' | null;
+const defaultBanner = 'var(--workspace-primary, #f4e8be)';
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   deviceAlerts,
@@ -46,12 +48,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [showTracker, setShowTracker] = useState(false);
   const reduced = useReducedMotion();
   // Navigation
-  const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['security', 'change-password']);
+  const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['security', 'change-password', 'personal', 'seo']);
   const activeSubScreen = storedSubScreen as SubScreenType;
   const setActiveSubScreen = (section: SubScreenType) => setStoredSubScreen(section);
   const [showProvider, setShowProvider] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   useProfileContentMotion(root);
+  useEffect(() => { root.current?.scrollTo({ top: 0 }); }, [activeSubScreen]);
   useEffect(() => root.current ? observeArrival(root.current, '.profile-identity, .profile-action-card, .profile-disclosure > summary, .settings-entry, .branding-settings > summary, .profile-identity img, .profile-identity h2, .profile-identity p, .profile-settings-content form > div, .profile-disclosure label, .branding-settings label', root.current) : undefined, [activeSubScreen]);
 
   useEffect(() => root.current ? observeArrival(root.current, '.profile-edit-dialog label') : undefined, []);
@@ -92,16 +95,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
-  const [profileBanner, setProfileBanner] = useState(() => localStorage.getItem('viola_profile_banner') || defaultBanner);
+  const [profileBanner, setProfileBanner] = useState(() => { const saved = localStorage.getItem('viola_profile_banner_v2'); return saved && (/^#[0-9a-f]{6}$/i.test(saved) || saved.startsWith('data:image/')) ? saved : defaultBanner; });
 
   // Edit Mode
-  const [isEditing, setIsEditing] = useState(false);
+  const isEditing = activeSubScreen === 'personal';
+  const setIsEditing = (editing: boolean) => setActiveSubScreen(editing ? 'personal' : null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const emailInput = useRef<HTMLInputElement>(null);
   const [focusEmail, setFocusEmail] = useState(false);
   useEffect(() => {
     if (isEditing && focusEmail) emailInput.current?.focus();
   }, [isEditing, focusEmail]);
   const [editForm, setEditForm] = useState({ ...profile });
+  useEffect(() => { if (isEditing) setEditForm({ ...profile }); }, [isEditing, account?.id]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [usernameAvailability, setUsernameAvailability] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'error'>('idle');
@@ -111,13 +117,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const backgroundColorInputRef = useRef<HTMLInputElement>(null);
+  const [backgroundActionsOpen, setBackgroundActionsOpen] = useState(false);
   const coverRef = useRef<HTMLDivElement>(null);
+  const primaryColor = () => {
+    const color = getComputedStyle(coverRef.current ?? document.documentElement).getPropertyValue('--workspace-primary').trim();
+    return /^#[0-9a-f]{6}$/i.test(color) ? color : '#f4e8be';
+  };
   const [bannerCrop, setBannerCrop] = useState<string | null>(null);
   const [avatarCrop, setAvatarCrop] = useState<string | null>(null);
   const avatarUploading = useRef(false);
 
+  const photoMenuPanel = useRef<HTMLDivElement>(null);
+  useWorkspaceDialog(photoMenuPanel, showAvatarModal, () => { if (!isSaving) setShowAvatarModal(false); });
+
   // Logout Modal
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const logoutPanel = useRef<HTMLDivElement>(null);
+  useWorkspaceDialog(logoutPanel, showLogoutModal, () => setShowLogoutModal(false));
 
   // Settings State
 
@@ -168,6 +185,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const [emailCode, setEmailCode] = useState('');
   const [emailCodeSent, setEmailCodeSent] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [oldEmail, setOldEmail] = useState('');
   const requestEmailCode = async () => {
     setIsSaving(true);
     setProfileError('');
@@ -199,7 +219,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleBannerChange = (banner: string) => {
     try {
-      localStorage.setItem('viola_profile_banner', banner);
+      localStorage.setItem('viola_profile_banner_v2', banner);
     } catch {
       setSaveToast('Could not save this background. Try a smaller image.');
       setTimeout(() => setSaveToast(null), 3500);
@@ -212,7 +232,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const removeBanner = () => {
     try {
-      localStorage.removeItem('viola_profile_banner');
+      localStorage.removeItem('viola_profile_banner_v2');
       setProfileBanner(defaultBanner);
     } catch {
       setProfileError('Could not remove the profile background.');
@@ -293,16 +313,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       await accountRequest('password', 'PUT', { current_password: passwordForm.currentPassword, password: passwordForm.newPassword, password_confirmation: passwordForm.confirmPassword });
       setPasswordSuccess(true);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      setTimeout(() => { setPasswordSuccess(false); setActiveSubScreen('security'); }, 1500);
+      setTimeout(() => { setPasswordSuccess(false); setChangingPassword(false); setActiveSubScreen('security'); }, 1500);
     } catch (error) { setPasswordError(error instanceof Error ? error.message : 'Could not update your password.'); }
     finally { setIsChangingPassword(false); }
   };
 
-
-  const editorPanel = useRef<HTMLDivElement>(null);
-  useWorkspaceDialog(editorPanel, isEditing, () => {
-    if (!isSaving && !showAvatarModal && !bannerCrop && !avatarCrop) handleCancelEdit();
-  });
 
   return (
     <MotionConfig reducedMotion="user"><div ref={root} className="profile-view flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto transition-colors">
@@ -346,6 +361,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               onClick={() => {
                 if (activeSubScreen === 'change-password') {
                   setActiveSubScreen('security');
+                } else if (isEditing) {
+                  handleCancelEdit();
                 } else {
                   setActiveSubScreen(null);
                 }
@@ -361,6 +378,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <h1 className="font-display font-extrabold text-base sm:text-lg tracking-tight text-zinc-950 dark:text-white">
               {activeSubScreen === 'security' && <span data-ui-copy="copy-4d1d907eee17">{"Security"}</span>}
               {activeSubScreen === 'change-password' && <span data-ui-copy="copy-1c5db35f4097">{"Change Password"}</span>}
+              {activeSubScreen === 'personal' && 'Profile Information'}
+              {activeSubScreen === 'seo' && 'SEO Viola'}
               {!activeSubScreen && <span data-ui-copy="copy-0506e7f4a8eb">{"Profile & Settings"}</span>}
             </h1>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -380,39 +399,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ========================================================================== */}
         {!activeSubScreen && (
           <>
-            {/* 1. PROFILE HEADER CARD (Inspired by Reference Layout) */}
-            <div className="profile-identity relative rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] overflow-hidden shadow-sm">
-              {/* Top Curved Banner with Viola Brand Aesthetic */}
-              <div ref={coverRef} className="h-20 sm:h-24 w-full relative flex items-center justify-center overflow-hidden" style={profileBanner.startsWith('data:image/') ? { backgroundImage: `url("${profileBanner}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : { background: profileBanner }}>
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent opacity-70" />
-                <div className="absolute -top-10 -right-10 w-40 h-40 bg-violet-500/20 rounded-full blur-2xl" />
-                <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-amber-500/20 rounded-full blur-2xl" />
-              </div>
-
-              {/* Overlapping Profile Photo & Info */}
-              <div className="relative px-6 pb-6 pt-0 flex flex-col items-center text-center -mt-10 sm:-mt-12">
-                <div className="relative inline-block mb-3">
-                  {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)] shadow-xl shadow-black/10" /> : <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-zinc-800 text-white grid place-items-center text-2xl font-bold border-4 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]">{profile.displayName.slice(0, 1).toUpperCase()}</div>}
-                  {/* Pen button that opens Personal Information edit modal */}
-                  <button
-                    disabled={!canEditAccount || isSaving}
-                    onClick={handleStartEdit}
-                    title="Edit Personal Information"
-                    className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-lg transition-all border-2 border-white dark:border-[var(--ui-color-bc254dc297,#141819)]"
-                    aria-label="Edit personal information" data-ui-aria-label="copy-26b24c665b1d" data-ui-title="copy-594ec869e128"
-                  >
-                    <UserRoundPen size={14} />
-                  </button>
+            <div className="profile-identity profile-reference-identity">
+              <div ref={coverRef} className="profile-reference-cover" style={profileBanner !== defaultBanner ? { "--profile-cover": profileBanner.startsWith("data:image/") ? `url("${profileBanner}") center / cover` : profileBanner } as React.CSSProperties : undefined} />
+              <div className="profile-reference-person">
+                <div className="profile-reference-avatar">
+                  {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} /> : <span>{profile.displayName.slice(0,1).toUpperCase()}</span>}
+                  <button type="button" disabled={!canEditAccount || isSaving} onClick={() => { setProfileError(''); setShowAvatarModal(true); }} aria-label="Change profile photo" title="Change profile photo"><Pencil size={17} /></button>
                 </div>
-
-                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-zinc-950 dark:text-white tracking-tight">
-                  {profile.displayName}
-                </h2>
-                <p className="text-xs font-mono font-medium text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  {profile.username ? `@${profile.username}` : profile.email}
-                </p>
+                <h2>{profile.displayName}</h2>
+                <p>{profile.phone || (profile.username ? `@${profile.username}` : profile.email)}</p>
               </div>
             </div>
+            <ProfileAction className="profile-personal-card" icon={UserRound} title="Personal Information" description="Your name and contact details" onClick={handleStartEdit} />
 
             <section aria-labelledby="profile-account-title" className="space-y-3">
               <h3 id="profile-account-title" className="profile-group-title">Account preferences</h3>
@@ -440,14 +438,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <ProfileAction icon={Clock} title="Activity log" description="Review sign-ins and workspace activity" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
               </div>
 
-              <WorkspaceSeo />
+              <ProfileAction icon={Globe} title="SEO Viola" description="Browser tab and link previews" onClick={() => setActiveSubScreen('seo')} />
 
             </section>}
 
             <WorkspaceStorage />
-            <button type="button" onClick={() => setShowLogoutModal(true)} className="w-full p-4 rounded-2xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 text-rose-400 font-bold text-xs flex items-center justify-center gap-2">
-              <LogOut size={16} />
-              <span data-ui-copy="copy-2842ef6eabb2">Log Out</span>
+            <button type="button" onClick={() => setShowLogoutModal(true)} className="profile-logout-row w-full p-4 rounded-2xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 text-rose-400 font-bold text-xs flex items-center justify-center gap-2">
+              <span className="profile-action-icon"><LogOut size={18} /></span>
+              <span className="profile-action-copy"><strong data-ui-copy="copy-2842ef6eabb2">Log Out</strong></span>
             </button>
           </>
         )}
@@ -456,58 +454,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             NESTED SCREEN 4: SECURITY
         ========================================================================== */}
         {activeSubScreen === 'security' && (
-          <div className="space-y-4">
-            {/* Change Password Card */}
+          <div className="space-y-4 security-settings">
+            <button type="button" className="profile-action profile-action-card security-action-card" aria-expanded={changingPassword} disabled={!canEditAccount || isSaving} onClick={() => {setChangingPassword(open => !open);setChangingEmail(false);}}>
+              <span className="profile-action-icon"><Lock size={20} /></span>
+              <span className="profile-action-copy"><strong>Account Password</strong><small>Update your account password</small></span>
+            </button>
+
+        {changingPassword && (
+          <div className="profile-password-editor">
             <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-                    <KeyRound size={18} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-950 dark:text-white" data-ui-copy="copy-d82258233c0d">Account Password</h3>
-                    <p className="text-[11px] text-zinc-500" data-ui-copy="copy-6444b53b69f8">Update your account password</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setActiveSubScreen('change-password')}
-                  disabled={!canEditAccount || isSaving}
-                  className="px-3.5 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm"
-                >
-                  <Lock size={13} />
-                  <span data-ui-copy="copy-f7927bab0dfd">Change Password</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div><h3 className="text-xs font-bold">Account Email</h3><p className="text-[11px] text-zinc-500">{profile.email}</p><p className="mt-1 text-[11px] text-zinc-500">Changes require a code sent to your current email.</p></div>
-                <button type="button" disabled={!canEditAccount || isSaving} onClick={() => { handleStartEdit(); setFocusEmail(true); }} className="px-3.5 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold disabled:opacity-50">Change Email</button>
-              </div>
-            </div>
-
-            <section className="rounded-2xl border border-white/10 bg-white/[.03] p-4">
-              <div className="flex items-start gap-3"><span className="profile-action-icon"><ShieldCheck size={18} /></span><div className="min-w-0"><h3 className="text-sm font-semibold">Connection security</h3><p className="mt-1 text-xs leading-relaxed text-zinc-400">{window.location.protocol === 'https:' ? 'This page is connected over HTTPS.' : 'This page is using HTTP. Open the workspace over trusted HTTPS before entering sensitive information.'}</p></div></div>
-            </section>
-          </div>
-        )}
-
-        {/* =========================================================================
-            NESTED SCREEN 5: CHANGE PASSWORD
-        ========================================================================== */}
-        {activeSubScreen === 'change-password' && (
-          <div className="space-y-4">
-            <div className="rounded-[28px] border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] p-5 sm:p-6 shadow-sm space-y-4">
-              <div>
-                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-400 mb-1" data-ui-copy="copy-f7927bab0dfd">
-                  Change Password
-                </h3>
-                <p className="text-xs text-zinc-500" data-ui-copy="copy-90956cbdfd87">
-                  Enter your current password followed by your new password.
-                </p>
-              </div>
-
               {passwordError && (
                 <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs font-medium flex items-center gap-2">
                   <AlertCircle size={16} className="flex-shrink-0" />
@@ -522,7 +477,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               )}
 
-              <form onSubmit={handleChangePasswordSubmit} className="space-y-3.5">
+              <form onSubmit={handleChangePasswordSubmit} className="profile-email-form profile-password-form">
                 {/* Current Password */}
                 <div>
                   <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-fd897c1b1a56">
@@ -610,13 +565,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
 
                 <div className="pt-3 flex items-center justify-end gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSubScreen('security')}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                   data-ui-copy="copy-da646145f809">
-                    Cancel
-                  </button>
+
                   <button
                     type="submit"
                     disabled={isChangingPassword}
@@ -639,36 +588,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
         )}
+            <button type="button" className="profile-action profile-action-card security-action-card" aria-expanded={changingEmail} disabled={!canEditAccount || isSaving} onClick={() => {if(!changingEmail) {setEditForm({...profile,email:''});setOldEmail('');setEmailCode('');setEmailCodeSent(false);}setChangingEmail(open => !open);setChangingPassword(false);}}>
+              <span className="profile-action-icon"><Mail size={20} /></span>
+              <span className="profile-action-copy"><strong>Account Email</strong><small>{profile.email}</small></span>
+            </button>
 
-      </motion.div></AnimatePresence>
+          {changingEmail && <form className="profile-email-form" onSubmit={async event => {
+ event.preventDefault();
+ if(oldEmail.trim().toLowerCase() !== profile.email.toLowerCase()) {setProfileError('Current email does not match your account.');return;}
+ if(!emailCodeSent) {await requestEmailCode();return;}
+ setIsSaving(true);setProfileError('');
+ try {
+ await accountRequest('workspace/profile','POST',{name:profile.displayName,email:editForm.email.trim().toLowerCase(),email_code:emailCode,username:profile.username,phone:profile.phone,job_title:profile.jobTitle});
+ setProfile({...profile,email:editForm.email.trim().toLowerCase()});setChangingEmail(false);setSaveToast('Email updated successfully');
+ } catch(error) {setProfileError(error instanceof Error ? error.message : 'Unable to change email.');} finally {setIsSaving(false);}
+ }}>
+ <label>Current Email<input required type="email" value={oldEmail} onChange={event => setOldEmail(event.target.value)} /></label>
+ <label>New Email<input required type="email" value={editForm.email} onChange={event => {setEditForm({...editForm,email:event.target.value});setEmailCodeSent(false);setEmailCode('');}} /></label>
+ {emailCodeSent && <label>Verification Code<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={emailCode} onChange={event => setEmailCode(event.target.value)} /><small>Sent to your current email. Expires in 10 minutes.</small></label>}
+ {profileError && <p role="alert">{profileError}</p>}
+ <button type="submit" disabled={isSaving} className="profile-update-button"><Mail size={14} aria-hidden="true" />{isSaving ? 'Please wait…' : emailCodeSent ? 'Confirm Email Change' : 'Send Verification Code'}</button>
+ </form>}
+          </div>
+        )}
 
-      {/* =========================================================================
-          EDIT PERSONAL INFORMATION POPUP MODAL ("OPEN THE BOX")
-      ========================================================================== */}
-<AnimatePresence>{bannerCrop && <ToolMotionLayer key="crop" panelSelector=".crop-card"><BannerCrop source={bannerCrop} ratio={coverRef.current ? coverRef.current.clientWidth / coverRef.current.clientHeight : 8} onCancel={() => setBannerCrop(null)} onApply={image => { handleBannerChange(image); setBannerCrop(null); }} /></ToolMotionLayer>}</AnimatePresence>
-      <AnimatePresence>{isEditing && (<ToolMotionLayer key="edit" panelSelector=".profile-edit-dialog">
-        <div onClick={event => { if (event.target === event.currentTarget && !isSaving && !showAvatarModal && !bannerCrop && !avatarCrop) handleCancelEdit(); }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1200] flex items-center justify-center profile-edit-overlay workspace-centered-overlay" role="dialog" aria-modal="true" aria-label="Edit profile" data-ui-aria-label="copy-23b0feffc62a">
-          <div ref={editorPanel} className="profile-edit-dialog workspace-centered-panel glass-surface composer-glass rounded-2xl space-y-5">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/80 pb-3.5">
-              <div className="flex items-center gap-3">
-                <div>
-                  <h3 className="font-display font-extrabold text-base text-zinc-950 dark:text-white" data-ui-copy="copy-09377cd08b41">
-                    Edit profile
-                  </h3>
-                  <p className="text-[11px] text-zinc-500" data-ui-copy="copy-10ae1b048a5b">Your name and contact details.</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="submit" form="profile-edit-form" disabled={isSaving} aria-label={isSaving ? 'Saving profile' : 'Save changes'} title="Save changes" className="profile-edit-action bg-[var(--workspace-primary)] text-zinc-950 disabled:opacity-50">
-                  {isSaving ? <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" /> : <Check size={18} />}
-                </button>
-                <button type="button" onClick={handleCancelEdit} disabled={isSaving} aria-label="Cancel and close dialog" title="Cancel and close" data-workspace-back className="workspace-editor-close glass-surface glass-button profile-edit-action text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"><X size={18} /></button>
-              </div>
-            </div>
+        {/* =========================================================================
+            NESTED SCREEN 5: CHANGE PASSWORD
+        ========================================================================== */}
 
-            {profileError && <p role="alert" className="text-xs text-rose-500">{profileError}</p>}
-            {/* Quick Avatar Row */}
+
+        {isEditing && <section className="profile-personal-page" aria-label="Profile Information">            {profileError && <p role="alert" className="text-xs text-rose-500">{profileError}</p>}
+            <div className="profile-media-settings"><div className="profile-media-content">            {/* Quick Avatar Row */}
             <div className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60">
               <div className="flex items-center gap-3">
                 <div className="relative">
@@ -692,24 +642,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             <div className="space-y-2 rounded-2xl border border-zinc-200/60 dark:border-zinc-800/60 p-3.5">
-              <div className="flex items-center justify-between gap-3">
-                <h4 className="text-xs font-bold text-zinc-900 dark:text-white" data-ui-copy="copy-62cd6be4e1fd">Profile background</h4>
-                <div className="flex items-center gap-2">
-                {profileBanner !== defaultBanner && <button type="button" aria-label="Remove background" title="Remove background" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-rose-400/20 text-rose-300 hover:bg-rose-400/10" onClick={removeBanner}><Trash2 size={16} /></button>}
-                <button type="button" onClick={() => bannerInputRef.current?.click()} className="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-200/70 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold transition-colors" data-ui-copy="copy-af862e45fd7d">
-                  Upload image
-                </button></div>
+              <div className="profile-background-toolbar">
+                <h4 className="text-xs font-bold text-zinc-900 dark:text-white">Profile background</h4>
+                <button type="button" className="profile-background-toggle" aria-expanded={backgroundActionsOpen} aria-controls="profile-background-choices" onClick={() => setBackgroundActionsOpen(open => !open)}>Change background<ChevronDown size={16} style={{transform:backgroundActionsOpen ? 'rotate(180deg)' : undefined}} /></button>
               </div>
-              <div aria-label="Current profile background preview" className="h-20 sm:h-24 overflow-hidden rounded-xl border border-white/10" style={profileBanner.startsWith('data:image/') ? { backgroundImage: `url("${profileBanner}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : { background: profileBanner }}>
-                <span className="sr-only">Current profile background preview</span>
-              </div>
-              <p className="text-[11px] text-zinc-500">Upload an image to crop and position it before applying.</p>
-              <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs">Solid color<input aria-label="Profile background color" type="color" value={/^#[0-9a-f]{6}$/i.test(profileBanner) ? profileBanner : '#303030'} onChange={event => handleBannerChange(event.target.value)} className="profile-color-picker" /></label></div>
+              {backgroundActionsOpen && <div id="profile-background-choices" className="profile-background-choices" role="group" aria-label="Background options">
+                <button type="button" onClick={() => { setBackgroundActionsOpen(false); bannerInputRef.current?.click(); }}><ImageUp size={20} /><span>Upload image</span></button>
+                <button type="button" onClick={() => {
+                  setBackgroundActionsOpen(false);
+                  const input = backgroundColorInputRef.current;
+                  if (input?.showPicker) { try { input.showPicker(); } catch { input.click(); } } else input?.click();
+                }}><Palette size={20} /><span>Solid color</span></button>
+              </div>}
+              <label className="profile-background-picker" style={profileBanner.startsWith('data:image/') ? { backgroundImage: `url("${profileBanner}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : { background: profileBanner }}>
+                <span className="sr-only">Choose solid background color</span>
+                <input ref={backgroundColorInputRef} aria-label="Choose solid background color" type="color" value={/^#[0-9a-f]{6}$/i.test(profileBanner) ? profileBanner : primaryColor()} onChange={event => handleBannerChange(event.target.value)} className="profile-background-color-input" />
+              </label>
+              <p className="text-[11px] text-zinc-500">Choose a color or upload a background image.</p>
 
 
             </div>
 
             {/* Editable Form Inputs */}
+</div></div>
             <form
               id="profile-edit-form"
               onSubmit={(e) => {
@@ -720,7 +675,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             >
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-8447712bd9b8">
-                  Display Name
+                  Full Name
                 </label>
                 <input
                   type="text"
@@ -767,80 +722,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5">
-                <div>
-                  <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1" data-ui-copy="copy-d05379740a1d">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    disabled={!canEditAccount || isSaving}
-                    ref={emailInput}
-                    value={editForm.email}
-                    onChange={(e) => { setEditForm({ ...editForm, email: e.target.value }); setEmailCodeSent(false); setEmailCode(''); }}
-                    className="w-full px-4 py-2.5 rounded-2xl text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--workspace-primary)]/30 focus:border-[var(--workspace-primary)] transition-all"
-                    placeholder="Email address" data-ui-placeholder="copy-0c2627fc0cdf"
-                  />
-                </div>
-
-              </div>
-
-              {canEditAccount && editForm.email.trim().toLowerCase() !== profile.email.trim().toLowerCase() && <div className="space-y-2">
-                <p className="text-xs text-zinc-500">Verify this change with a code sent to your current email address.</p>
-                <button type="button" disabled={isSaving} onClick={requestEmailCode} className="rounded-full px-3 py-2 text-xs bg-zinc-100 dark:bg-zinc-800">{emailCodeSent ? 'Resend code' : 'Send verification code'}</button>
-                {emailCodeSent && <label className="block text-xs">Verification code<input value={emailCode} onChange={event => setEmailCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="mt-1 w-full border rounded-xl px-3 py-2" /><span className="block mt-1 text-zinc-500">Check your current email inbox. The code expires in 10 minutes.</span></label>}
-              </div>}
+              <label className="profile-phone-field">Phone Number<input type="tel" autoComplete="tel" value={editForm.phone} onChange={event => setEditForm({...editForm,phone:event.target.value})} disabled={!canEditAccount || isSaving} /></label>
+              <button type="submit" disabled={isSaving || !canEditAccount} className="profile-update-button"><Pencil size={20} />{isSaving ? 'Saving…' : 'Update Information'}</button>
               {!canEditAccount && <p className="text-[11px] text-zinc-500" data-ui-copy="copy-76306aeccb73">Your account type can update its photo; contact an administrator to change your name or email.</p>}
             </form>
-          </div>
-        </div>
-      </ToolMotionLayer>)}</AnimatePresence>
+</section>}
+        {activeSubScreen === 'seo' && account?.accountType === 'super-admin' && <WorkspaceSeo />}
+      </motion.div></AnimatePresence>
 
+      {/* =========================================================================
+          EDIT PERSONAL INFORMATION POPUP MODAL ("OPEN THE BOX")
+      ========================================================================== */}
+<AnimatePresence>{bannerCrop && <ToolMotionLayer key="crop" panelSelector=".crop-card"><BannerCrop source={bannerCrop} ratio={coverRef.current ? coverRef.current.clientWidth / coverRef.current.clientHeight : 8} onCancel={() => setBannerCrop(null)} onApply={image => { handleBannerChange(image); setBannerCrop(null); }} /></ToolMotionLayer>}</AnimatePresence>
       {/* =========================================================================
           CHANGE PROFILE PHOTO MODAL / SHEET
       ========================================================================== */}
-      <AnimatePresence>{showAvatarModal && (<ToolMotionLayer key="avatar" panelSelector=".fixed > div:first-child">
-        <div className="profile-avatar-overlay fixed inset-0 bg-black/75 backdrop-blur-sm z-[1250] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
-              <h3 className="font-display font-bold text-sm text-zinc-950 dark:text-white" data-ui-copy="copy-b114e7a92024">
-                Change Profile Photo
-              </h3>
-              <button
-                onClick={() => setShowAvatarModal(false)}
-                className="text-zinc-400 hover:text-zinc-950 dark:hover:text-white p-1"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {profileError && <p role="alert" className="text-xs text-rose-500">{profileError}</p>}
-              <button
-                onClick={() => cameraInputRef.current?.click()}
-                className="w-full p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white text-xs font-bold flex items-center gap-3 transition-colors"
-              >
-                <Camera size={18} className="text-amber-500" />
-                <span data-ui-copy="copy-cd1077b38473">Take Photo</span>
-              </button>
-
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white text-xs font-bold flex items-center gap-3 transition-colors"
-              >
-                <Folder size={18} className="text-indigo-500" />
-                <span data-ui-copy="copy-494efa0aaf21">Choose From Library</span>
-              </button>
-
-            </div>
-
-            <button
-              onClick={() => setShowAvatarModal(false)}
-              className="w-full py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 dark:hover:text-white text-xs font-semibold"
-             data-ui-copy="copy-da646145f809">
-              Cancel
-            </button>
+      <AnimatePresence>{showAvatarModal && (<ToolMotionLayer key="avatar" panelSelector=".profile-photo-menu">
+        <div className="profile-avatar-overlay profile-photo-overlay fixed inset-0 z-[1250]" onClick={event => { if(event.target === event.currentTarget && !isSaving) setShowAvatarModal(false); }}>
+          <div ref={photoMenuPanel} role="dialog" aria-modal="true" aria-label="Change profile photo" className="profile-photo-menu">
+            {profileError && <p role="alert">{profileError}</p>}
+            <button type="button" disabled={isSaving} onClick={() => fileInputRef.current?.click()}>Upload Photo</button>
+            <button type="button" disabled={isSaving} onClick={() => { setShowAvatarModal(false); setCameraOpen(true); }}>Take a new Photo</button>
+            <button type="button" className="profile-photo-delete" disabled={isSaving || !profile.avatar} onClick={async () => {
+              setIsSaving(true); setProfileError('');
+              try { await accountRequest('profile/avatar','DELETE',{}); setProfile(prev => ({...prev,avatar:''})); setEditForm(prev => ({...prev,avatar:''})); setShowAvatarModal(false); }
+              catch(error) { setProfileError(error instanceof Error ? error.message : 'Could not remove photo.'); }
+              finally { setIsSaving(false); }
+            }}>{isSaving ? 'Updating…' : 'Delete Photo'}</button>
+            <button type="button" disabled={isSaving} onClick={() => setShowAvatarModal(false)}>Cancel</button>
           </div>
         </div>
       </ToolMotionLayer>)}</AnimatePresence>
@@ -850,7 +759,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       ========================================================================== */}
       <AnimatePresence>{showLogoutModal && (<ToolMotionLayer key="logout" panelSelector=".fixed > div:first-child">
         <div className="profile-avatar-overlay fixed inset-0 bg-black/75 backdrop-blur-sm z-[1250] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-2xl text-center animate-in fade-in zoom-in-95 duration-150">
+          <div ref={logoutPanel} role="dialog" aria-modal="true" aria-label="Log out of Viola?" className="bg-white dark:bg-[var(--ui-color-bc254dc297,#141819)] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-2xl text-center animate-in fade-in zoom-in-95 duration-150">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
               <LogOut size={22} />
             </div>
@@ -889,6 +798,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
       </ToolMotionLayer>)}</AnimatePresence>
+    {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCapture={image => { setCameraOpen(false); setAvatarCrop(image); }} onFallback={() => { setCameraOpen(false); cameraInputRef.current?.click(); }} />}
     {showTracker && account && <ActivityTracker onClose={() => setShowTracker(false)} />}
     <AnimatePresence>{avatarCrop && <ToolMotionLayer key="avatar-crop" panelSelector=".crop-card"><BannerCrop source={avatarCrop} ratio={1} avatar onCancel={() => setAvatarCrop(null)} onApply={image => { void applyAvatarCrop(image); }} /></ToolMotionLayer>}</AnimatePresence>
     </div></MotionConfig>

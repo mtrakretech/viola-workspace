@@ -79,6 +79,15 @@ class ProfileController extends Controller
 
     }
 
+    public function removeAvatar(Request $request)
+    {
+        // Detach the image; retain the stored file so removal is recoverable.
+        $user = $request->user();
+        $user->avatar = null;
+        $user->save();
+        return response()->json(['ok' => true]);
+    }
+
     public function updateAvatar(Request $request)
     {
         $validated = $request->validate([

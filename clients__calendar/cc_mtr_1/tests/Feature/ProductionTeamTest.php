@@ -189,7 +189,11 @@ class ProductionTeamTest extends TestCase
             ->where('pendingEditing.1.recording_name', 'Undated XAM'));
         $plan->entries()->where('position', 1)->update(['editing' => true]);
         $this->get('/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page
-            ->has('pendingEditing', 1)->where('pendingEditing.0.recording_name', 'Undated XAM'));
+            ->has('pendingEditing', 1)->where('pendingEditing.0.recording_name', 'Undated XAM')
+            ->has('pendingPosting', 1)->where('pendingPosting.0.recording_name', 'Old XAM'));
+        $plan->entries()->where('position', 1)->update(['posted' => true]);
+        $this->get('/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page
+            ->has('pendingPosting', 0)->has('pendingEditing', 1));
     }
 
     public function test_directory_defaults_to_current_month_and_finds_old_plan_xam_by_actual_recording_date(): void

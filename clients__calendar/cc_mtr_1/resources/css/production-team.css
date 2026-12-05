@@ -27,11 +27,7 @@
 .production-needs-editing-logo-fallback { display: grid; place-items: center; color: #f1b4b4; }
 .production-needs-editing-item:hover { border-color: var(--ui-color-1a75dc9e39, #f87171); color: inherit; }
 .production-needs-editing-item.production-needs-editing-oldest { position: relative; border-color: #682633; background: #1b1118; }
-@property --production-border-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .production-comet { display: none; }
-.production-needs-editing-oldest::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none; background: conic-gradient(from var(--production-border-angle), transparent 0%, #b90016 16%, #ff0033 32%, transparent 48%, #8f0010 65%, #ff1744 80%, transparent 100%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: production-border-orbit 8s linear infinite; }
-@keyframes production-border-orbit { to { --production-border-angle: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .production-needs-editing-oldest::after { animation: none; } }
 .production-needs-editing-client { grid-column: 2; min-width: 0; overflow: hidden; color: var(--ui-color-4702b16c05, #f5f5f5); font-size: 12px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
 .production-needs-editing-date { grid-column: 2; color: var(--ui-color-c7a3f2477f, #ffb4b4); font-size: 11px; font-weight: 800; }
 .production-needs-editing-name { min-width: 0; overflow: hidden; color: var(--ui-color-4f8392640b, #aaaaaa); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
@@ -506,8 +502,6 @@
   }
 }
 
-/* Restore orbiting trail on the oldest dated XAM card, including phones. */
-.app-layout .production-needs-editing-item.production-needs-editing-oldest::after { display: block; }
 
 @media(min-width:641px) {
   .production-needs-editing-item .production-needs-editing-logo,

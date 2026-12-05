@@ -176,6 +176,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Every signed-in account can edit its own profile and avatar.
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
 
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

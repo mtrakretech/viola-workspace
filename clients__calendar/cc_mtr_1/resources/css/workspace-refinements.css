@@ -3349,3 +3349,17 @@ html body .calendar-reminders .calendar-reminder .reminder-details-card .reminde
 .production-client-page .production-client-xam-list .production-client-xam-item > strong { grid-column:1; grid-row:1; min-width:0; }
 .production-client-page .production-client-xam-list .production-client-xam-item > .production-client-xam-date { grid-column:2; grid-row:1; justify-self:end; white-space:nowrap; }
 .production-client-page .production-xam-progress li.is-active:first-child { color:var(--xam-stage-color); }
+
+/* Keep row actions at the trailing edge, even without contributor chips. */
+.production-client-page .production-entry-activity-bar { display:flex; align-items:center; gap:12px; width:100%; min-width:0; }
+.production-client-page .production-entry-activity-bar .production-row-activity { flex:1; min-width:0; flex-wrap:wrap; }
+.production-client-page .production-entry-activity-bar > .production-entry-actions { margin:0 0 0 auto; flex:0 0 auto; justify-content:flex-end; align-self:center; }
+/* The posting queue shares the editing queue geometry with blue accents. */
+.app-layout.workspace-embedded-layout .production-needs-editing.production-needs-posting { background:linear-gradient(135deg,rgba(29,65,127,.42),rgba(18,37,68,.3)) !important; border-color:#60a5fa4d; }
+.app-layout .production-needs-posting .production-needs-editing-heading strong { background:#2563eb; box-shadow:0 0 20px #3b82f633; }
+.app-layout .production-needs-posting .production-needs-editing-item { background:linear-gradient(135deg,rgba(29,65,127,.42),rgba(18,37,68,.3)) !important; border-color:#60a5fa29; }
+.app-layout .production-needs-posting .production-needs-editing-oldest::after { background:conic-gradient(from var(--production-border-angle),transparent 0%,#1d4ed8 16%,#60a5fa 32%,transparent 48%,#1e40af 65%,#3b82f6 80%,transparent 100%); }
+/* Compact two-column production statistics within every client card. */
+.production-client-details .production-client-summary {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:12px;}
+.production-client-details .production-client-summary > div {min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:baseline;}
+@media(max-width:380px) {.production-client-details .production-client-summary {column-gap:10px;}.production-client-details .production-client-summary dt {font-size:11px;}.production-client-details .production-client-summary dd {font-size:12px;}}
