@@ -1,0 +1,26 @@
+/* Exact shared material. Fixed positioning belongs to the existing shell wrappers
+ * so the controls retain their original flex sizing and alignment. */
+#root .liquid-glass-material.liquid-glass-material,
+#root [data-appearance-shell="navigation"] .liquid-navigation-glass.glass-surface {
+  border-radius:999px;
+  background:linear-gradient(135deg,rgba(255,255,255,.0425),transparent 50%),rgba(25,25,25,.07) !important;
+  backdrop-filter:blur(1px) saturate(250%);
+  -webkit-backdrop-filter:blur(1px) saturate(250%);
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 8px 32px rgba(0,0,0,.18),inset 0 1px 2px rgba(255,255,255,.17),inset 0 -1px 3px rgba(255,255,255,.068);
+}
+#root .liquid-glass-material.liquid-glass-material::before,
+#root .liquid-glass-material.liquid-glass-material::after,
+#root [data-appearance-shell="navigation"] .liquid-navigation-glass::before,
+#root [data-appearance-shell="navigation"] .liquid-navigation-glass::after { content:none; }
+
+/* Section themes may tint their content, never paint a backing strip behind
+ * shared floating controls (including lazy-loaded profile styles). */
+#root .workspace-app-canvas > header.workspace-utility-header[data-appearance-shell="header"] {
+  background:transparent !important;
+  background-image:none !important;
+  border:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}

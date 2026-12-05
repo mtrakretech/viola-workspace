@@ -30,6 +30,7 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
+import { ContactTeamPanel } from './components/overlays/ContactTeamPanel';
 const ViolaAgencyView = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.ViolaAgencyView })));
 const OverTaskModal = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.OverTaskModal })));
 import { WorkspaceActivityHeartbeat } from './components/viola/WorkspaceActivityHeartbeat';
@@ -341,7 +342,9 @@ export default function App() {
   const [showAssetsModal, setShowAssetsModal] = useState(false);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [showUniversalSearch, setShowUniversalSearch] = useState(false);
+  const [headerSearchQuery, setHeaderSearchQuery] = useState('');
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
+  const [showContactTeam, setShowContactTeam] = useState(false);
   const [showSocialModal, setShowSocialModal] = useState(false);
   useSwipeBack(frame => {
     const dialog = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], dialog[open], #ai-chat-settings'))
@@ -632,11 +635,15 @@ export default function App() {
         <ScrollEnhancer />
         {extraTaskOpen && <Suspense fallback={<DeferredLoading />}><OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} /></Suspense>}
 
-      {/* Top Bar with brand monogram, breadcrumbs, search, tools, notifications */}
-      {!showUniversalSearch && !daySheetOpen && !taskEditorOpen && !extraTaskOpen && !(activeTab === 'ai' || activeTab === 'notes' || activeTab === 'inspiration' || activeTab === 'social-brief' || activeTab === 'logo-brief' || activeTab === 'bio-link' || activeTab === 'branding-presentation' || activeTab === 'calendar' && calendarView === 'spaces') && <WorkspaceTopBar
+      {/* Shared search, notifications, and contact header */}
+      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
+        searchQuery={headerSearchQuery}
+        onSearchChange={value => { setHeaderSearchQuery(value); setShowUniversalSearch(true); }}
+        onCloseSearch={() => { setHeaderSearchQuery(''); setShowUniversalSearch(false); }}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
+        onOpenContact={() => setShowContactTeam(true)}
       />}
 
       {/* Dynamic Viewport */}
@@ -686,7 +693,7 @@ export default function App() {
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}
-      {!showUniversalSearch && !daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'notes' && activeTab !== 'ai' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
+      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'notes' && activeTab !== 'ai' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
           activeTab={activeTab}
           onTabChange={(tab) => {
             setNotificationDestination(null);
@@ -722,13 +729,16 @@ export default function App() {
         </div>
       )}
 
+      {showContactTeam && <ContactTeamPanel onClose={() => setShowContactTeam(false)} />}
+
       {showUniversalSearch && (
         <UniversalSearchModal
+          inlineQuery={headerSearchQuery}
           clientAccount={access.client}
           onOpenDestination={openNotificationDestination}
           canOpenProduction={access.canOpenCalendar('production')}
           canOpenBrief={access.canOpenTab('social-brief')}
-          onClose={() => setShowUniversalSearch(false)}
+          onClose={() => { setShowUniversalSearch(false); setHeaderSearchQuery(''); }}
           files={clientFiles}
           feedItems={feedItems}
           inspirationItems={inspirationItems}

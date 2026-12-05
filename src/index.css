@@ -3762,3 +3762,196 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
  visibility:hidden !important;
  pointer-events:none !important;
 }
+
+/* Shared utility header: one search capsule and two independent glass controls. */
+#root [data-appearance-shell="header"].workspace-utility-header {
+  display:flex; align-items:center; gap:8px;
+  width:min(390px, calc(100% - 32px)); max-width:calc(100% - 32px);
+  height:44px; min-height:44px; max-height:44px;
+  padding:0; margin:12px auto 0; top:env(safe-area-inset-top, 0px);
+  left:auto; right:auto; border:0; border-radius:0;
+  background:transparent; box-shadow:none; overflow:visible;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  container-type:normal;
+}
+#root .workspace-utility-header::before,
+#root .workspace-utility-header::after { display:none; }
+#root .workspace-utility-header > button {
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  height:44px; border-radius:999px; border:1px solid rgba(220,230,255,.22);
+  color:#f4f4f5; cursor:pointer;
+  background:linear-gradient(-75deg, #ffffff08, #ffffff20, #ffffff08), #18171b99;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.2),inset 0 -1px 2px rgba(220,230,255,.08),inset 0 0 8px rgba(185,205,255,.07);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  transition:background .18s ease, transform .18s ease;
+}
+#root .workspace-utility-header > button:hover { background-color:rgba(255,255,255,.12); }
+#root .workspace-utility-header > button:active { transform:scale(.97); }
+#root .workspace-utility-header > button:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:4px; }
+#root .workspace-utility-header > .workspace-header-search {
+  flex:1; min-width:0; width:auto; justify-content:flex-start; gap:10px;
+  padding:0 14px; color:#a1a1aa; text-align:start; font-size:14px;
+}
+#root .workspace-utility-header > .workspace-header-action { position:relative; width:44px; padding:0; }
+.workspace-header-badge { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; display:grid; place-items:center; padding:0 4px; border-radius:999px; background:#e34861; color:white; font-size:10px; font-weight:700; }
+#root [data-appearance-shell="header"].workspace-utility-header[data-scroll-hidden="true"] { min-height:0; height:0; max-height:0; margin-top:0; opacity:0; visibility:hidden; overflow:hidden; pointer-events:none; }
+.workspace-contact-panel { position:fixed; inset:0; margin:auto; width:min(440px,calc(100vw - 32px)); max-height:calc(100dvh - 48px); overflow:auto; padding:24px; border:1px solid #ffffff24; border-radius:28px; background:#16191df5; color:#f4f4f5; box-shadow:0 24px 90px #0009; }
+.workspace-contact-panel::backdrop { background:#0009; backdrop-filter:blur(12px); }
+.workspace-contact-heading { display:flex; align-items:center; gap:12px; }
+.workspace-contact-icon { display:grid; place-items:center; width:52px; height:52px; border:1px solid #ffffff20; border-radius:50%; background:#ffffff08; }
+.workspace-contact-heading h2 { margin:0; font-size:20px; font-weight:650; }
+.workspace-contact-heading p { margin:3px 0 0; color:#a1a1aa; font-size:13px; }
+.workspace-contact-heading button { margin-left:auto; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:#ffffff0a; color:inherit; cursor:pointer; }
+.workspace-contact-heading button:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:3px; }
+.workspace-contact-empty { padding:40px 8px 20px; display:flex; align-items:center; text-align:center; flex-direction:column; gap:15px; }
+.workspace-contact-empty > svg { color:#a1a1aa; }
+.workspace-contact-empty h3 { margin:0; font-size:18px; font-weight:600; }
+.workspace-contact-empty p { margin:0; color:#a1a1aa; font-size:14px; line-height:1.7; }
+.workspace-contact-empty span { padding:8px 14px; border:1px solid #ffffff14; border-radius:999px; color:#a1a1aa; font-size:12px; }
+/* Keep the floating row centered within the app canvas at every breakpoint. */
+#root [data-appearance-shell="header"].workspace-utility-header { left:0; right:0; margin-inline:auto; }
+
+#root .workspace-utility-header > button > svg { width:19px; height:19px; }
+
+/* Override appearance-shell gradients only on the transparent header wrapper. */
+#root [data-appearance-shell="header"].workspace-utility-header { background:transparent !important; background-image:none !important; }
+
+/* Material is reusable; header layout and foreground styling remain independent. */
+#root .workspace-utility-header > button > svg { width:20px; height:20px; }
+#root .workspace-utility-header > button { color:rgba(255,255,255,.72); }
+
+/* Fixed transparent chrome: content scrolls behind the actual glass controls. */
+#root [data-appearance-shell="header"].workspace-utility-header {
+  position:fixed; z-index:9999;
+  top:var(--workspace-header-top);
+  left:0; right:0; margin:0 auto;
+  width:calc(100% - 56px); max-width:1200px;
+  background:transparent !important; background-image:none !important;
+}
+#root nav[data-appearance-shell="navigation"] {
+  position:fixed; z-index:9999;
+  background:transparent; border:0; box-shadow:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+/* Critical overlays own the foreground, not the floating chrome. */
+.workspace-app-canvas:has([role="dialog"][aria-modal="true"],dialog[open],.notification-overlay,.extra-task-sheet-backdrop,.profile-edit-overlay) > :is(header.workspace-utility-header,nav[data-appearance-shell="navigation"]) {
+  visibility:hidden !important; pointer-events:none !important;
+}
+@media (max-width:380px) {
+  #root [data-appearance-shell="header"].workspace-utility-header { width:calc(100% - 32px); }
+}
+/* Match the dashboard's outer gutters without changing control heights. */
+#root [data-appearance-shell="header"].workspace-utility-header { width:calc(100% - 56px) !important; max-width:1200px; }
+@media (max-width:380px) { #root [data-appearance-shell="header"].workspace-utility-header { width:calc(100% - 32px) !important; } }
+
+/* Responsive edge alignment and a slightly taller header row. */
+#root [data-appearance-shell="header"].workspace-utility-header {
+  --utility-header-height:var(--workspace-header-height);
+  width:calc(100% - clamp(40px,8.4vw,160px)) !important;
+  max-width:none;
+  height:var(--utility-header-height);
+  min-height:var(--utility-header-height);
+  max-height:var(--utility-header-height);
+}
+#root .workspace-utility-header > button { height:var(--utility-header-height); }
+#root .workspace-utility-header > .workspace-header-action {
+  width:var(--utility-header-height); height:var(--utility-header-height);
+}
+
+/* Use the exact same responsive content edges as dashboard and embedded pages. */
+#root [data-appearance-shell="header"].workspace-utility-header {
+  left:var(--dashboard-page-left);
+  right:var(--dashboard-page-right);
+  width:auto !important;
+  max-width:none;
+  margin-inline:0;
+  box-sizing:border-box;
+}
+/* The original header capsule is now the input, not a popup launcher. */
+#root .workspace-utility-header > .workspace-header-search-field {
+  display:flex; align-items:center; flex:1; min-width:0; gap:10px;
+  height:var(--utility-header-height); padding:0 14px; color:rgba(255,255,255,.72);
+}
+.workspace-header-search-field input { flex:1; min-width:0; width:100%; background:transparent; border:0; outline:none; color:inherit; font:inherit; font-size:16px; }
+.workspace-header-search-field input::placeholder { color:#a1a1aa; opacity:1; }
+.workspace-header-search-field input::-webkit-search-cancel-button { display:none; }
+.workspace-header-search-field > svg { flex-shrink:0; }
+.workspace-header-search-field button { display:grid; place-items:center; width:28px; height:32px; flex-shrink:0; cursor:pointer; }
+.workspace-header-search-field:focus-within { outline:none; }
+#root .workspace-inline-search-results { position:fixed; z-index:9998; top:calc(20px + env(safe-area-inset-top,0px) + clamp(48px,3.8vw,56px)); left:var(--dashboard-page-left); right:var(--dashboard-page-right); }
+#root .workspace-inline-search-results .workspace-glass-search { width:100%; max-width:none; margin:0; padding:0; }
+
+/* Inline search has no modal padding or fixed-height input-card rules. */
+#root .workspace-inline-search-results { padding:0; margin:0; }
+#root .workspace-inline-search-results .workspace-glass-search > div { margin-top:0; height:auto; border-radius:18px; }
+#root .workspace-header-search-field input:focus,
+#root .workspace-header-search-field input:focus-visible { outline:none; box-shadow:none; border:0; background:transparent; }
+/* Keyboard-only focus stays accessible without adding a capsule around pointer taps. */
+#root .workspace-header-search-field:has(input:focus-visible) { outline:none; }
+#root .workspace-inline-search-results .workspace-glass-search,
+#root .workspace-inline-search-results .workspace-glass-search > .glass-surface {
+  min-height:0; height:auto; max-height:min(62dvh,520px);
+}
+#root .workspace-inline-search-results .workspace-glass-search > .glass-surface > div {
+  min-height:0; height:auto; max-height:min(48dvh,440px);
+}
+
+/* The same utility header is used on every ordinary workspace section.
+ * These full-height editors previously had no shell header: reserve a slot
+ * outside their own scroll surface so back buttons and editor tools remain usable. */
+#root .workspace-app-canvas > header.workspace-utility-header + main:is(
+  [data-appearance-section="ai"],[data-appearance-section="notes"],
+  [data-appearance-section="inspiration"],[data-appearance-section="social-brief"],
+  [data-appearance-section="logo-brief"],[data-appearance-section="bio-link"],
+  [data-appearance-section="branding"]
+) { margin-top:var(--workspace-header-clearance); }
+/* Local page headings no longer suppress the shared floating utility row. */
+#root .workspace-app-canvas > header.workspace-utility-header:not([data-scroll-hidden="true"]) { display:flex; }
+
+/* Icons follow the stretching selection lens, not just the destination tab. */
+#root nav[data-appearance-shell="navigation"] button[data-lens-covered="true"] { color:#090909 !important; }
+#root nav[data-appearance-shell="navigation"] button[data-lens-covered="false"]:not([data-nav-active="true"]) { color:#a1a1aa; }
+#root nav[data-appearance-shell="navigation"] button[data-lens-covered] { transition-property:transform,background-color; }
+
+/* Empty AI chat is centered as a group on larger displays. */
+@media (min-width:768px) {
+  #root .ai-studio-shell .ai-chat-content:has(.ai-reference-composer) { justify-content:safe center; padding-bottom:0; }
+  #root .ai-studio-shell .ai-chat-content .ai-reference-composer { position:relative; inset:auto; margin-inline:auto; padding-bottom:0; flex:none; }
+}
+/* On phones the composer occupies the same safe-area bottom slot as the dock. */
+@media (max-width:767px) {
+  #root .ai-studio-shell .ai-chat-content:has(.ai-reference-composer) { overflow:hidden; justify-content:flex-start; }
+  #root .ai-studio-shell .ai-chat-content:has(.ai-reference-composer) > div:first-child {
+    flex:1 1 0; min-height:0; overflow-y:auto; display:flex; align-items:safe center; justify-content:center;
+    padding-bottom:calc(var(--ai-composer-height,96px) + 32px + env(safe-area-inset-bottom,0px));
+  }
+  #root .ai-studio-shell .ai-chat-content .ai-reference-composer,
+  #root .ai-studio-shell .ai-chat-content .ai-chat-floating {
+    position:fixed; z-index:100; top:auto;
+    bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 6px);
+    left:var(--dashboard-page-left); right:var(--dashboard-page-right);
+    width:auto; max-width:none; margin:0; padding:0; transform:none;
+  }
+}
+/* visualViewport sizing already keeps the app above the software keyboard. */
+@media (max-width:767px) {
+  html[data-ai-keyboard=open] #root .ai-studio-shell .ai-chat-content .ai-studio-composer { position:relative; inset:auto; width:calc(100% - 32px); margin-inline:auto; padding-bottom:4px; }
+}
+
+/* Use the actual chrome boundary, not independent device-specific offsets.
+ * Full-height editors reserve it once outside their local scroll surface. */
+#root .workspace-app-canvas > header.workspace-utility-header + main {
+  scroll-padding-top:var(--workspace-header-clearance);
+}
+#root .workspace-app-canvas > header.workspace-utility-header + main .attendance-chat-room { padding-top:0; }
+#root .workspace-app-canvas > header.workspace-utility-header + main .attendance-chat-top {
+  top:var(--workspace-header-clearance);
+}
+#root .workspace-app-canvas > header.workspace-utility-header + main .attendance-chat-scroll {
+  padding-top:calc(var(--workspace-header-clearance) + 64px);
+  scroll-padding-top:calc(var(--workspace-header-clearance) + 64px);
+}
+#root .tool-motion-layer > .fixed:not(.feedback-page-overlay,.meta-ads-overlay,.workspace-centered-overlay) {
+  padding-top:var(--workspace-header-clearance);
+}
+#root .feedback-page-close { top:var(--workspace-header-clearance); }

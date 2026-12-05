@@ -1,5 +1,10 @@
 /* Shared by the Workspace shell and the embedded calendar application. */
 :root {
+    /* Shared viewport boundary for floating chrome and local navigation. */
+    --workspace-header-top: calc(12px + env(safe-area-inset-top, 0px));
+    --workspace-header-height: clamp(48px, 3.8vw, 56px);
+    --workspace-header-gap: 16px;
+    --workspace-header-clearance: calc(var(--workspace-header-top) + var(--workspace-header-height) + var(--workspace-header-gap));
     --dashboard-content-max-width: 1680px;
     --dashboard-inner-inline: 32px;
     --dashboard-inner-top: 32px;

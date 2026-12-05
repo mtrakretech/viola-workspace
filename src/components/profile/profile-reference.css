@@ -24,7 +24,7 @@ html body #root main.workspace-page-canvas > div.profile-view.profile-view .prof
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-action-icon > svg { width:24px; height:24px; color:var(--profile-accent) !important; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-logout-row { display:flex; justify-content:flex-start; padding:14px 2px; gap:16px; min-height:56px; border:0; border-bottom:1px solid #ffffff16; border-radius:0; background:transparent; font-size:20px; font-weight:500; color:#fb6573; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-logout-row svg { width:28px; height:28px; flex:none; }
-html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header[data-subscreen="true"] { padding:90px 24px 24px; max-width:660px; width:100%; margin:0 auto; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header[data-subscreen="true"] { padding:var(--workspace-header-clearance) 24px 24px; max-width:660px; width:100%; margin:0 auto; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header h1 { font-size:28px; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(input,select,textarea) { min-width:0; max-width:100%; font-size:16px; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(button,summary) { max-width:100%; overflow-wrap:anywhere; }
@@ -78,8 +78,7 @@ html body #root main.workspace-page-canvas > div.profile-view.profile-view .prof
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-media-content { padding-top:0; }
 @media(max-width:360px) { html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-cover { height:190px; } }
 
-/* Maintain contrast over either light solid colors or uploaded header images. */
-#root .workspace-app-canvas:has(.profile-view) .workspace-header-glass { background:#18181beF !important; color:#f4e8be; }
+/* Profile uses the shared transparent floating header material. */
 /* Profile subpages share the dashboard canvas and one scrolling document. */
 html body #root main.workspace-page-canvas > div.profile-view.profile-view { background:var(--workspace-canvas,#0c0c0c) !important; }
 html body #root .profile-view .profile-settings-content { background:transparent !important; }
@@ -107,10 +106,6 @@ html body #root .profile-view .profile-seo-page > form > .overflow-hidden { back
 .profile-camera-panel button:disabled { opacity:.4; cursor:default; }
 .profile-camera-panel button:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:3px; }
 
-/* Profile settings use their own page heading, without the workspace masthead. */
-#root .workspace-app-canvas:has(.profile-view) > header.liquid-navigation-glass {
-  display: none !important;
-}
 
 /* Round the centered surface only once its 660px width leaves side gutters. */
 @media (min-width: 661px) {

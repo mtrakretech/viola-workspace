@@ -48,7 +48,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           title.style.cssText = 'margin:0;font-size:20px;font-weight:700;';
           heading.append(back, title); doc.body.prepend(heading);
           const style = doc.createElement('style');
-          style.textContent = '@media screen{html{background:#0c0c0c!important;color-scheme:dark}body,#app,#app .main-content,.workspace-embedded-layout,.workspace-embedded-layout > .main-content > main.page-content{background:transparent!important}.workspace-embedded-layout > .main-content > main.page-content{padding-top:0!important}body{padding-top:0!important}#app > .main-content > div:first-child{padding-top:0!important}}@media(max-width:480px){.workspace-inline-tool-header{padding:88px 14px 16px!important}}@media print{.workspace-inline-tool-header{display:none!important}}';
+          style.textContent = dashboardSpacing + '@media screen{html{background:#0c0c0c!important;color-scheme:dark}body,#app,#app .main-content,.workspace-embedded-layout,.workspace-embedded-layout > .main-content > main.page-content{background:transparent!important}.workspace-embedded-layout > .main-content > main.page-content{padding-top:0!important}body{padding-top:0!important}#app > .main-content > div:first-child{padding-top:0!important}}@media(max-width:480px){.workspace-inline-tool-header{padding:88px 14px 16px!important}}@media print{.workspace-inline-tool-header{display:none!important}}';
           if (['Users', 'Roles', 'Activity Log', 'Client Assets'].includes(props.title || '')) {
             style.textContent += '@media screen{html body .workspace-inline-tool-header{box-sizing:border-box;padding:var(--dashboard-page-top) var(--dashboard-page-right) 16px var(--dashboard-page-left)!important}html body #app .workspace-embedded-layout > .main-content > main.page-content{padding-inline:var(--dashboard-page-left) var(--dashboard-page-right);padding-bottom:var(--dashboard-embedded-bottom)}}';
           }
@@ -61,6 +61,8 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
             style.textContent += '.dashboard{--dash-bg:#0c0c0c!important;--dash-card:#181818!important;--dash-ink:#f4f4f5!important;--dash-muted:#b8bbc4!important;background:transparent!important}.dashboard :is(.dashboard-sidebar,.dashboard-topbar){background:#151515!important}';
           }
           style.textContent += '@media screen{html,body,#app,.app-layout,.workspace-embedded-layout,.main-content,main.page-content,.workspace-inline-tool-header,html body #app .app-layout.workspace-embedded-layout .main-content main.page-content{background:#0c0c0c!important;background-image:none!important}html::before,html::after,body::before,body::after,.app-layout::before,.app-layout::after,.main-content::before,.main-content::after{background:none!important;box-shadow:none!important}}';
+          const belowChrome = ['branding', 'bio-link'].includes(event.currentTarget.closest('main')?.dataset.appearanceSection || '');
+          style.textContent += '@media screen{html body .workspace-inline-tool-header{padding-top:' + (belowChrome ? '16px' : 'var(--workspace-header-clearance)') + '!important}}';
           doc.head.append(style);
           cleanup.current = () => { heading.remove(); style.remove(); removeCanvas?.(); };
           event.currentTarget.style.opacity = '1';

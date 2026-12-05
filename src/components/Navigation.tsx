@@ -138,11 +138,22 @@ export const BottomTabBar: React.FC<{
   const highlight = useRef<HTMLSpanElement>(null);
   const previous = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const running = useRef<Animation | null>(null);
+  const colorFrame = useRef(0);
   useLayoutEffect(() => {
     const root = capsule.current;
     const pill = highlight.current;
     if (!root || !pill) return;
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const syncCoveredIcons = () => {
+      const rect = pill.getBoundingClientRect();
+      root.querySelectorAll<HTMLElement>('button[data-nav-active]').forEach(button => {
+        const icon = button.querySelector('svg');
+        const bounds = (icon || button).getBoundingClientRect();
+        const x = bounds.left + bounds.width / 2;
+        button.dataset.lensCovered = String(!pill.hidden && x >= rect.left && x <= rect.right);
+      });
+      if (running.current?.playState === 'running') colorFrame.current = requestAnimationFrame(syncCoveredIcons);
+    };
     const place = (animate = false) => {
       const selected = root.querySelector<HTMLElement>('[data-nav-active="true"]');
       if (!selected) {
@@ -172,6 +183,8 @@ export const BottomTabBar: React.FC<{
       if (animate && from && (from.left !== to.left || from.width !== to.width) && !preference.matches && pill.animate) {
         running.current = pill.animate(navigationStretch(from, to), { duration: 460 });
       }
+      cancelAnimationFrame(colorFrame.current);
+      syncCoveredIcons();
       previous.current = to;
     };
     place(true);
@@ -183,7 +196,7 @@ export const BottomTabBar: React.FC<{
     const changes = new MutationObserver(settle);
     changes.observe(root, { childList: true, attributes: true, subtree: true, attributeFilter: ['data-nav-active'] });
     preference.addEventListener('change', settle);
-    return () => { resize?.disconnect(); changes.disconnect(); preference.removeEventListener('change', settle); };
+    return () => { cancelAnimationFrame(colorFrame.current); resize?.disconnect(); changes.disconnect(); preference.removeEventListener('change', settle); };
   }, [activeTab, calendarSection]);
   useLayoutEffect(() => () => running.current?.cancel(), []);
   const tabs = [
