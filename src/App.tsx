@@ -636,7 +636,7 @@ export default function App() {
         {extraTaskOpen && <Suspense fallback={<DeferredLoading />}><OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} /></Suspense>}
 
       {/* Shared search, notifications, and contact header */}
-      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && <WorkspaceTopBar
+      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'ai' && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         searchQuery={headerSearchQuery}
         onSearchChange={value => { setHeaderSearchQuery(value); setShowUniversalSearch(true); }}

@@ -4,7 +4,7 @@ const app = fs.readFileSync('src/App.tsx','utf8');
 const profile = fs.readFileSync('src/components/profile/profile-reference.css','utf8');
 const material = fs.readFileSync('src/components/ui/liquid-glass-material.css','utf8');
 const gate = app.slice(app.indexOf('{/* Shared search'),app.indexOf('{/* Dynamic Viewport'));
-assert(!gate.includes('activeTab'), 'Ordinary routes must not exclude the shared header');
+assert(gate.includes('activeTab') && gate.includes('ai'), 'AI owns its own back/menu row');
 assert(gate.includes('!taskEditorOpen') && gate.includes('!daySheetOpen'), 'Keep focused task overlays safe');
 assert(!profile.includes('.workspace-header-glass { background:#18181beF'), 'No opaque profile masthead');
 assert(material.includes('background:transparent !important'), 'Wrapper must remain transparent across lazy-loaded sections');

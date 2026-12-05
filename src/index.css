@@ -3955,3 +3955,15 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
   padding-top:var(--workspace-header-clearance);
 }
 #root .feedback-page-close { top:var(--workspace-header-clearance); }
+
+/* Desktop chrome follows a bounded content column, not the full viewport. */
+.workspace-app-canvas { --workspace-chrome-max:1200px; }
+.workspace-app-canvas:has(> main[data-appearance-section="notifications-dashboard"]) { --workspace-chrome-max:768px; }
+.workspace-app-canvas:has(> main[data-appearance-section="profile"]) { --workspace-chrome-max:660px; }
+#root .workspace-app-canvas > .workspace-utility-header,
+#root .workspace-app-canvas > .workspace-inline-search-results {
+  left:max(var(--dashboard-page-left),calc((100% - var(--workspace-chrome-max))/2));
+  right:max(var(--dashboard-page-right),calc((100% - var(--workspace-chrome-max))/2));
+}
+/* AI owns its top back/menu row, without a shared-header reservation. */
+#root main[data-appearance-section="ai"] { margin-top:0; }
