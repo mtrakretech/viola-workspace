@@ -23,6 +23,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 LIVE = Path("/home/u621208804/domains/violakrd.com/workspace/hbuilds/current/nodejs/workspace-ui")
 PRIVATE = Path("/home/u621208804/.viola-workspace")
 ORIGIN = "https://workspace.violakrd.com"
+SHARED_LOCK = "publish.lock"
 IDENTIFIER = re.compile(r"(?:release|backup)-[0-9a-f]{40}-[0-9]+-[0-9]+")
 HASHED = re.compile(r"assets/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8,}\.[a-z0-9]+")
 EXTENSIONS = {".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".svg",
@@ -42,8 +43,11 @@ def require(condition, message):
 
 
 def digest(path):
+    checksum = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(chunk)
+    return checksum.hexdigest()
 
 
 def asset_path(name):
@@ -269,44 +273,52 @@ def interrupt(_number, _frame):
     raise ReleaseError("Deployment interrupted.")
 
 
+def acquire_lock(stack, name, flags=0):
+    path = PRIVATE / name
+    try:
+        descriptor = os.open(path, flags | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    except OSError:
+        raise ReleaseError(f"Cannot open the {name} deployment lock. Check that it exists and is writable.") from None
+    stack.callback(os.close, descriptor)
+    info = os.fstat(descriptor)
+    require(stat.S_ISREG(info.st_mode), "Unexpected deployment lock file type.")
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        if error.errno in {errno.EAGAIN, errno.EACCES}:
+            raise ReleaseError("Another deployment holds the lock.") from None
+        raise
+    current = path.lstat()
+    require((info.st_dev, info.st_ino) == (current.st_dev, current.st_ino),
+            "Deployment lock was replaced while acquiring it.")
+
+
 def operate(operation, sha, run, attempt, selected, configured_live, origin, lock_name):
-    require(sys.version_info >= (3, 11), "Hostinger must provide Python 3.11 or newer.")
+    require(sys.version_info >= (3, 9), "Hostinger must provide Python 3.9 or newer.")
     require(configured_live == str(LIVE) and origin == ORIGIN, "Unexpected production path or origin.")
+    require(lock_name == SHARED_LOCK, "HOSTINGER_DEPLOY_LOCK must be publish.lock.")
     require(re.fullmatch("[0-9a-f]{40}", sha) and run.isdecimal() and attempt.isdecimal(),
             "Invalid GitHub run identity.")
     require((operation == "rollback" and IDENTIFIER.fullmatch(selected)) or
             (operation in {"preflight", "deploy"} and not selected), "Invalid operation or rollback ID.")
-    root, identity = resolve_live()
-    require(os.access(root, os.W_OK | os.X_OK), "SSH user cannot write the live frontend.")
-    if operation == "preflight":
-        require(not (PRIVATE / "frontend-deploy.pending").exists(),
-                "An interrupted frontend deployment needs recovery.")
-        if lock_name:
-            require((PRIVATE / lock_name).is_file() and not (PRIVATE / lock_name).is_symlink(),
-                    "Configured shared lock must already exist as a regular file.")
-        baseline = files(root)
-        verify_public(root, baseline)
-        check_live(root, identity)
-        print(json.dumps({"operation": operation, "timestamp": timestamp(),
-                          "verification": "Live structure, public homepage and asset hashes verified"}))
-        return
-
-    os.umask(0o077)
-    private_dir(PRIVATE)
+    require(PRIVATE.is_dir() and not PRIVATE.is_symlink(), "Private deployment directory is missing or unsafe.")
     with ExitStack() as stack:
-        locks = [("frontend-deploy.lock", os.O_CREAT)]
-        if lock_name:
-            locks.append((lock_name, 0))
-        for name, flags in locks:
-            descriptor = os.open(PRIVATE / name, flags | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-            stack.callback(os.close, descriptor)
-            require(stat.S_ISREG(os.fstat(descriptor).st_mode), "Unexpected deployment lock file type.")
-            try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError as error:
-                if error.errno in {errno.EAGAIN, errno.EACCES}:
-                    raise ReleaseError("Another deployment holds the lock.") from None
-                raise
+        acquire_lock(stack, SHARED_LOCK)
+        root, identity = resolve_live()
+        require(os.access(root, os.W_OK | os.X_OK), "SSH user cannot write the live frontend.")
+        if operation == "preflight":
+            require(not (PRIVATE / "frontend-deploy.pending").exists(),
+                    "An interrupted frontend deployment needs recovery.")
+            baseline = files(root)
+            verify_public(root, baseline)
+            check_live(root, identity)
+            print(json.dumps({"operation": operation, "timestamp": timestamp(),
+                              "verification": "Shared lock, live structure, public entry routes and asset hashes verified"}))
+            return
+
+        os.umask(0o077)
+        private_dir(PRIVATE)
+        acquire_lock(stack, "frontend-deploy.lock", os.O_CREAT)
         publish(operation, sha, run, attempt, selected, root, identity)
 
 

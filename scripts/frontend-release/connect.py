@@ -9,18 +9,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-from release import IDENTIFIER, LIVE, ORIGIN, ReleaseError, require
+from release import IDENTIFIER, LIVE, ORIGIN, SHARED_LOCK, ReleaseError, require
 
 
 def main():
     names = ("HOSTINGER_SSH_PRIVATE_KEY", "HOSTINGER_SSH_HOST", "HOSTINGER_SSH_PORT",
              "HOSTINGER_SSH_USER", "HOSTINGER_SSH_KNOWN_HOSTS", "HOSTINGER_FRONTEND_PATH",
-             "PRODUCTION_BASE_URL")
+             "PRODUCTION_BASE_URL", "HOSTINGER_DEPLOY_LOCK")
     values = {name: os.environ.get(name, "") for name in names}
     missing = [name for name, value in values.items() if not value.strip()]
     require(not missing, "Missing GitHub production settings: " + ", ".join(missing))
-    key, host, port, user, known_hosts, live, origin = values.values()
-    lock = os.environ.get("HOSTINGER_DEPLOY_LOCK", "")
+    key, host, port, user, known_hosts, live, origin, lock = values.values()
     operation = os.environ["OPERATION"]
     selected = os.environ["ROLLBACK_ID"]
     sha = os.environ["GITHUB_SHA"]
@@ -32,8 +31,7 @@ def main():
             re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}", user),
             "Invalid SSH host, port or username.")
     require(live == str(LIVE) and origin == ORIGIN, "Unexpected production path or origin.")
-    require(not lock or re.fullmatch(r"[a-zA-Z0-9_.-]+\.lock", lock)
-            and lock != "frontend-deploy.lock", "Invalid shared lock filename.")
+    require(lock == SHARED_LOCK, "HOSTINGER_DEPLOY_LOCK must be publish.lock.")
     require(operation in {"preflight", "deploy", "rollback"} and
             (IDENTIFIER.fullmatch(selected) if operation == "rollback" else not selected),
             "Use an issued rollback ID only for rollback.")

@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import connect
 import release
 
 
@@ -21,6 +22,8 @@ class FrontendReleaseTest(unittest.TestCase):
         self.root = self.current.parent / "version-1/nodejs/workspace-ui"
         self.candidate = self.directory / "dist"
         self.private = self.directory / "private"
+        self.private.mkdir()
+        (self.private / release.SHARED_LOCK).touch()
         self.path = self.current / "nodejs/workspace-ui"
         self.build(self.root, "AAAAAAAA")
         self.build(self.candidate, "BBBBBBBB")
@@ -48,7 +51,7 @@ class FrontendReleaseTest(unittest.TestCase):
             return b'<meta name="description" content="Injected">' + (self.path / "index.html").read_bytes()
         return (self.path / route[1:]).read_bytes()
 
-    def operate(self, operation, run="1", selected="", lock=""):
+    def operate(self, operation, run="1", selected="", lock=release.SHARED_LOCK):
         data = self.archive.read_bytes() if operation == "deploy" else b""
         previous_umask = os.umask(0o077)
         try:
@@ -62,7 +65,7 @@ class FrontendReleaseTest(unittest.TestCase):
         (self.candidate / ".DS_Store").touch()
         release.pack(self.candidate, self.archive)
         self.operate("preflight")
-        self.assertFalse(self.private.exists())
+        self.assertEqual([release.SHARED_LOCK], [path.name for path in self.private.iterdir()])
         self.operate("deploy")
         self.assertIn("BBBBBBBB", (self.root / "index.html").read_text())
         self.assertTrue((self.root / "assets/index-AAAAAAAA.js").exists())
@@ -127,11 +130,47 @@ class FrontendReleaseTest(unittest.TestCase):
 
     def test_shared_lock_blocks_publish(self):
         release.pack(self.candidate, self.archive)
-        self.private.mkdir()
-        with (self.private / "legacy.lock").open("w") as lock:
+        with (self.private / release.SHARED_LOCK).open("r+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            with self.assertRaisesRegex(release.ReleaseError, "holds the lock"):
-                self.operate("deploy", lock="legacy.lock")
+            for operation in ("preflight", "deploy", "rollback"):
+                selected = f"backup-{self.sha}-2-1" if operation == "rollback" else ""
+                with self.subTest(operation=operation), self.assertRaisesRegex(release.ReleaseError, "holds the lock"):
+                    self.operate(operation, selected=selected)
+
+    def test_shared_lock_is_required_and_must_exist(self):
+        with self.assertRaisesRegex(release.ReleaseError, "must be publish.lock"):
+            self.operate("preflight", lock="")
+        lock = self.private / release.SHARED_LOCK
+        lock.unlink()
+        with self.assertRaisesRegex(release.ReleaseError, "Cannot open the publish.lock"):
+            self.operate("preflight")
+        self.assertFalse(lock.exists())
+        lock.symlink_to(self.root / "index.html")
+        with self.assertRaisesRegex(release.ReleaseError, "Cannot open the publish.lock"):
+            self.operate("preflight")
+
+    def test_runner_rejects_missing_or_wrong_lock_before_connecting(self):
+        values = {
+            "HOSTINGER_SSH_PRIVATE_KEY": "test placeholder",
+            "HOSTINGER_SSH_HOST": "example.com",
+            "HOSTINGER_SSH_PORT": "22",
+            "HOSTINGER_SSH_USER": "test",
+            "HOSTINGER_SSH_KNOWN_HOSTS": "test placeholder",
+            "HOSTINGER_FRONTEND_PATH": str(connect.LIVE),
+            "PRODUCTION_BASE_URL": connect.ORIGIN,
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_SHA": self.sha,
+            "GITHUB_RUN_ID": "1",
+            "GITHUB_RUN_ATTEMPT": "1",
+            "OPERATION": "preflight",
+            "ROLLBACK_ID": "",
+        }
+        with patch.dict(os.environ, values, clear=True):
+            with self.assertRaisesRegex(release.ReleaseError, "Missing.*HOSTINGER_DEPLOY_LOCK"):
+                connect.main()
+        with patch.dict(os.environ, dict(values, HOSTINGER_DEPLOY_LOCK="wrong.lock"), clear=True):
+            with self.assertRaisesRegex(release.ReleaseError, "must be publish.lock"):
+                connect.main()
 
     def test_rollback_id_cannot_select_arbitrary_path(self):
         with self.assertRaisesRegex(release.ReleaseError, "Invalid operation or rollback ID"):

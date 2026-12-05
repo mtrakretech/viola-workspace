@@ -23,7 +23,6 @@ jobs:
       - run: npm run lint
       - run: node scripts/check-shared-utility-header.cjs
       - run: npm run build:web
-      - run: python3 -B -m unittest discover -s scripts/frontend-release
       - run: python3 scripts/frontend-release/release.py pack dist frontend.tar.gz
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -31,3 +30,18 @@ jobs:
           path: frontend.tar.gz
           if-no-files-found: error
           retention-days: 7
+  release-tests:
+    name: Release tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9.25', '3.12']
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B -m unittest discover -s scripts/frontend-release
