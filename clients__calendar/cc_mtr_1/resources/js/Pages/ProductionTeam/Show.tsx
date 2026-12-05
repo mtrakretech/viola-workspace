@@ -1,6 +1,5 @@
 import type { RecordingCredit } from './types';
 import SatisfyingDeleteModal from '../../../../../../src/components/common/SatisfyingDeleteModal';
-import { closeOverlay } from '../Calendar/closeOverlay';
 import { useProductionMotion } from './useProductionMotion';
 import Icon from '@/Components/Icon';
 import { UnsavedChangesGuard, useDirtyProductionForm } from '@/Components/UnsavedChangesGuard';
@@ -10,7 +9,6 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type ProductionClient, type ProductionRow } from './types';
 import DatePopover from '@/Components/DatePopover';
-import ConfirmModal from '@/Components/ConfirmModal';
 
 interface Props extends PageProps {
     client: ProductionClient & { monthly_reels: number };
@@ -55,7 +53,7 @@ export default function ProductionClientPage() {
     const rowMonths = [...new Set(rows.map(row => row.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
     const monthLabel = (value: string) => value ? new Date(`${value}-01T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'No recording date';
     const renderXams = (xams: Props['allXams']) => <div className="production-client-xam-list">{xams.map(xam => <Link className="production-client-xam-item" key={`${xam.month}-${xam.position}`} href={`${url}?month=${xam.month}&page=${xam.page}#production-row-${xam.position}`} aria-label={`Go to ${xam.recording_name}, plan ${xam.month}, row ${xam.position}`}>
-        <strong>{xam.recording_name}</strong><span>{xam.recorded_at ? new Date(`${xam.recorded_at}T12:00:00`).toLocaleDateString() : <span data-ui-copy="copy-97201abdb41d">{"No recording date"}</span>}</span><span><span data-ui-copy="copy-46a137c3308b">Plan </span>{xam.month}<span data-ui-copy="copy-35cb085e3470">· row </span>{xam.position}</span><span className={`production-client-xam-status${!xam.cancelled && !xam.posted && !xam.editing ? ' is-waiting' : ''}`}>{xam.cancelled ? <span data-ui-copy="copy-c64551d6e13a">{"Canceled"}</span> : xam.posted ? <span data-ui-copy="copy-1fc5b3eb6031">{"Posted"}</span> : xam.editing ? <span data-ui-copy="copy-80466be4729b">{"Edited"}</span> : <span data-ui-copy="copy-28fbeca6d70d">{"Waiting"}</span>}</span>
+        <strong>{xam.recording_name}</strong><span className="production-client-xam-date">{xam.recorded_at ? new Date(`${xam.recorded_at}T12:00:00`).toLocaleDateString() : <span data-ui-copy="copy-97201abdb41d">{"No recording date"}</span>}</span>
     </Link>)}</div>;
     return <UnsavedChangesGuard><AuthenticatedLayout chrome={false} title="Production Team" data-ui-title="copy-6f82541e382a"><div className="production-client-page">
         <Head title={`${client.name} - Production Team`} />
@@ -66,7 +64,7 @@ export default function ProductionClientPage() {
                 </div>
         </header>
         {(pendingXams.length > 0 || finishedXam) && <section ref={progressRef} className="production-needs-editing" aria-labelledby="client-pending-xams-title">
-            <div className="production-needs-editing-heading"><div><h2 id="client-pending-xams-title">XAMs in progress</h2><p className="batch-task-help">XAM recordings by month</p></div><strong>{pendingXams.length}</strong></div>
+            <div className="production-needs-editing-heading"><div><h2 id="client-pending-xams-title">Progress</h2></div><strong>{pendingXams.length}</strong></div>
             {pendingMonths.map(recordingMonth => <div key={recordingMonth || 'undated'} className="production-client-xam-other">
                 <h3>{monthLabel(recordingMonth)}</h3>
                 {pendingXams.filter(xam => (xam.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(xam => <div key={xam.month + ':' + xam.position}>
@@ -101,7 +99,7 @@ function XamProgress({ xam }: { xam: Props['allXams'][number] }) {
     const finished = xam.posted || xam.cancelled;
     const stages = [!!xam.recording_name.trim(), !!xam.recorded_at, xam.editing, finished];
     return <ol className={'production-xam-progress' + (finished ? ' is-finished' : '')} aria-label={'XAM progress: ' + xam.recording_name}>
-        {(['XAM arrived', 'Date registered', 'Video edited', xam.cancelled ? 'Canceled' : 'Published'] as const).map((label, index) => <li key={index} className={stages[index] ? 'is-active' : ''}>
+        {(['Xam', 'Registered', 'Edited', xam.cancelled ? 'Canceled' : 'Posted'] as const).map((label, index) => <li key={index} className={stages[index] ? 'is-active' : ''}>
             <span className="production-xam-progress-circle">{index === 0 ? <img src="/clients-calendar/logo.png" alt="" /> : <Icon name={index === 3 && xam.cancelled ? 'close' : (['calendar', 'edit', 'send'] as const)[index - 1]} size={20} />}</span>
             <span>{label}</span><span className="sr-only">{stages[index] ? ' completed' : ' pending'}</span>
         </li>)}
@@ -135,8 +133,6 @@ function ProductionActivity({ row }: { row: ProductionRow }) {
 
 function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }: { row: ProductionRow; month: string; clientId: number; canFill: boolean; onProgressSaved: () => void }) {
     const form = useForm({ month, recording_name: row.recording_name, recorded_at: row.recorded_at, editing: row.editing, posted: row.posted, cancelled: row.cancelled, notes: row.notes, version: row.version });
-    const notify = useForm({ month, version: row.version });
-    const [confirmNotify, setConfirmNotify] = useState(false);
     const [confirmReset, setConfirmReset] = useState(false);
     const disabled = !canFill || row.can_edit === false || row.archived;
     const [nameWarning, setNameWarning] = useState(false);
@@ -180,11 +176,11 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
     return <form id={`production-row-${row.position}`} onSubmit={save} className={`production-entry${row.archived ? ' production-entry-archived' : ''}`} aria-label={`Production row ${row.position}`}>
         <div className="production-entry-heading"><h2><span data-ui-copy="copy-2646455366c5">Row </span>{String(row.position).padStart(2, '0')}</h2>
             <span className={`badge ${row.archived ? 'badge-warning' : row.version > 0 ? 'badge-success' : ''}`}>{row.archived ? <span data-ui-copy="copy-1669dad802a6">{"Archived · outside monthly plan"}</span> : row.version > 0 ? <span data-ui-copy="copy-3219511f6db3">{"Saved"}</span> : <span data-ui-copy="copy-b02e34b8f2ec">{"Not saved yet"}</span>}</span></div>
-         <div className="production-entry-activity-bar"><ProductionActivity row={row} />{!disabled && <><div className="production-entry-actions"><button type="button" className="production-notify-button production-reset-button" aria-label="Reset this row" title="Reset this row" disabled={form.processing || form.isDirty || (!form.data.recording_name && !form.data.recorded_at && !form.data.editing && !form.data.posted && !form.data.cancelled && !form.data.notes)} onClick={() => setConfirmReset(true)}><Icon name="refresh" size={19} /></button><button type="button" className="production-notify-button" aria-label="Notify managers and content writers" title="Notify managers and content writers" disabled={form.isDirty || form.processing || !row.version || !row.recording_name.trim()} onClick={() => setConfirmNotify(true)}><Icon name="bell" size={19} /></button></div></>}</div><fieldset disabled={disabled} className="production-entry-fields">
+         <div className="production-entry-activity-bar"><ProductionActivity row={row} />{!disabled && <><div className="production-entry-actions"><button type="button" className="production-notify-button production-reset-button" aria-label="Reset this row" title="Reset this row" disabled={form.processing || form.isDirty || (!form.data.recording_name && !form.data.recorded_at && !form.data.editing && !form.data.posted && !form.data.cancelled && !form.data.notes)} onClick={() => setConfirmReset(true)}><Icon name="refresh" size={19} /></button></div></>}</div><fieldset disabled={disabled} className="production-entry-fields">
             <div className="production-entry-reference-fields">
                 <label><span className="form-label" data-ui-copy="copy-419b35251d0f">Date</span><DatePopover value={form.data.recorded_at} onChange={value => { if (value && value !== form.data.recorded_at) shouldScroll.current = true; form.setData('recorded_at', value); }} disabled={disabled} beforeOpen={requireName} />
                     {form.errors.recorded_at && <span className="form-error">{form.errors.recorded_at}</span>}</label>
-                <label><span className="form-label">Content Idea</span><input key={shake} ref={nameRef} type="text" className={`form-input${nameWarning ? ' production-name-warning' : ''}`} maxLength={255} value={form.data.recording_name} onChange={e => { form.setData('recording_name', e.target.value); setNameWarning(!e.target.value.trim() && !!form.data.recorded_at); }} placeholder="Add Note" aria-invalid={nameWarning} />
+                <label><span className="form-label">Note</span><input key={shake} ref={nameRef} type="text" className={`form-input${nameWarning ? ' production-name-warning' : ''}`} maxLength={255} value={form.data.recording_name} onChange={e => { form.setData('recording_name', e.target.value); setNameWarning(!e.target.value.trim() && !!form.data.recorded_at); }} placeholder="Add Note" aria-invalid={nameWarning} />
                     {nameWarning && <span className="form-error" role="alert">Enter an XAM recording name before selecting a date.</span>}
                     {form.errors.recording_name && <span className="form-error">{form.errors.recording_name}</span>}</label>
             </div>
@@ -195,9 +191,6 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
             </div>
         </fieldset>
         {form.errors.version && <p className="form-error" role="alert">{form.errors.version}</p>}
-        {Object.values(notify.errors).map(error => <p className="form-error" role="alert" key={error}>{error}</p>)}
-        {notify.recentlySuccessful && <p role="status" className="production-notify-success">Notification sent.</p>}
-        <ConfirmModal isOpen={confirmNotify} title="Notify the team?" message="Send this update to managers and content writers." confirmText="Send notification" type="primary" isProcessing={notify.processing} onCancel={() => closeOverlay('.modal-backdrop', () => setConfirmNotify(false))} onConfirm={() => { notify.transform(() => ({ month, version: row.version })); notify.post('/clients-calendar/production-team/' + clientId + '/entries/' + row.position + '/notify', { preserveScroll: true, onSuccess: () => setConfirmNotify(false), onError: () => setConfirmNotify(false) }); }} />
         <SatisfyingDeleteModal isOpen={confirmReset} title="Reset this row?" description="This clears the date, content idea, notes, and statuses for everyone. The reset will be recorded under your name." confirmLabel="Reset row" onClose={() => setConfirmReset(false)} onConfirmDelete={() => new Promise<void>((resolve, reject) => {
             const cleared = { ...form.data, recording_name: '', recorded_at: '', editing: false, posted: false, cancelled: false, notes: '' };
             let settled = false;

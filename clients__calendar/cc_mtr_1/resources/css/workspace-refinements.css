@@ -3002,8 +3002,10 @@ body:has(.task-completion-backdrop) .page-content { overflow:hidden; }
 .app-layout .workspace-role-modal.workspace-centered-panel :is(.form-input,.form-textarea) { background-color:#0a0a0a; }
 
 .app-layout .workspace-centered-panel.client-editor-modal .modal-actions { grid-template-columns:minmax(0,1fr); }
-.app-layout .workspace-centered-panel.client-editor-modal .modal-actions .workspace-editor-primary { border-radius:999px; }
-.app-layout .workspace-centered-panel.client-editor-modal .client-editor-close { width:44px; height:44px; }
+.app-layout .workspace-centered-panel.client-editor-modal .modal-actions .workspace-editor-primary { width:100%; min-width:0; grid-column:1 / -1; border-radius:999px; }
+.app-layout .workspace-centered-panel.client-editor-modal .client-editor-heading { flex:1; min-width:0; }
+.app-layout .workspace-centered-panel.client-editor-modal .client-editor-heading > div { min-width:0; overflow-wrap:anywhere; }
+.app-layout .workspace-centered-panel.client-editor-modal :is(.client-editor-icon,.client-editor-close) { box-sizing:border-box; display:grid; place-items:center; width:44px; height:44px; min-width:44px; flex:0 0 44px; margin:0; padding:0; align-self:flex-start; }
 
 .app-layout .workspace-centered-panel.client-editor-modal { backdrop-filter:blur(16px); background:linear-gradient(-75deg,#ffffff08,#ffffff20,#ffffff08),#18171b99; }
 
@@ -3324,3 +3326,26 @@ html body .calendar-reminders .calendar-reminder .reminder-assignee-stack { flex
 html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when { gap:4px; justify-content:space-between; }
 html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when > :is(span,strong) { font-size:clamp(8px,4.5cqi,12px); gap:2px; }
 html body .calendar-reminders .calendar-reminder .reminder-details-card .reminder-when svg { width:10px; height:10px; flex-basis:10px; }
+
+/* Client XAM summary: neutral surfaces and distinct progress stages. */
+.app-layout .production-client-page .production-needs-editing { background:#242424 !important; border:1px solid #ffffff20; }
+.app-layout .production-client-page .production-client-xam-item { background:#303030 !important; border-color:#ffffff16; }
+.app-layout .production-client-page .production-client-xam-item:is(:hover,:focus-visible) { background:#3a3a3a !important; border-color:#ffffff40; }
+.production-client-page .production-xam-progress li { --xam-stage-color:#e62c3d; }
+.production-client-page .production-xam-progress li:nth-child(2) { --xam-stage-color:#a855f7; }
+.production-client-page .production-xam-progress li:nth-child(3) { --xam-stage-color:#3b82f6; }
+.production-client-page .production-xam-progress li:nth-child(4) { --xam-stage-color:#22c55e; }
+.production-client-page .production-xam-progress li:nth-child(n+2) { color:color-mix(in srgb,var(--xam-stage-color) 55%,#fff); }
+.production-client-page .production-xam-progress li:nth-child(n+2) .production-xam-progress-circle { color:color-mix(in srgb,var(--xam-stage-color) 55%,#fff); background:color-mix(in srgb,var(--xam-stage-color) 14%,#242424); border-color:color-mix(in srgb,var(--xam-stage-color) 50%,transparent); }
+.production-client-page .production-xam-progress li.is-active .production-xam-progress-circle { background:var(--xam-stage-color); border-color:var(--xam-stage-color); color:#fff; }
+.production-client-page .production-xam-progress li.is-active:not(:last-child)::after { background:linear-gradient(90deg,transparent 0%,var(--xam-stage-color) 48%,transparent 65%) -200% 0 / 200% 100% no-repeat,#ffffff24; }
+.production-client-page .production-xam-progress.is-finished li.is-active:not(:last-child)::after { background:var(--xam-stage-color); }
+@media(prefers-reduced-motion:reduce) { .production-client-page .production-xam-progress li.is-active:not(:last-child)::after { background:var(--xam-stage-color); } }
+
+/* Keep pending stages neutral and row dates beside their notes. */
+.production-client-page .production-xam-progress li:not(.is-active) { color:#a6a6a6; }
+.production-client-page .production-xam-progress li:not(.is-active) .production-xam-progress-circle { color:#a6a6a6; background:#303030; border-color:#ffffff30; }
+.production-client-page .production-client-xam-list .production-client-xam-item { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; }
+.production-client-page .production-client-xam-list .production-client-xam-item > strong { grid-column:1; grid-row:1; min-width:0; }
+.production-client-page .production-client-xam-list .production-client-xam-item > .production-client-xam-date { grid-column:2; grid-row:1; justify-self:end; white-space:nowrap; }
+.production-client-page .production-xam-progress li.is-active:first-child { color:var(--xam-stage-color); }

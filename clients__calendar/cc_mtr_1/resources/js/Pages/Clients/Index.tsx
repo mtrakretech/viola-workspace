@@ -345,7 +345,6 @@ export default function ClientsIndex() {
                             )}
 
                             <div className="modal-actions" style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} data-ui-copy="copy-3b22633d56a2">Cancel</button>
                                 <button type="submit" className="btn workspace-editor-primary glass-surface glass-button" disabled={isSubmitting}>
                                     {isSubmitting ? <span data-ui-copy="copy-8334f91410a1">{"Saving..."}</span> : editClient ? <span data-ui-copy="copy-452e19cf0c9d">{"Save Changes"}</span> : <span data-ui-copy="copy-7e58d1984e4d">{"Create Client"}</span>}
                                 </button>

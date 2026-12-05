@@ -65,10 +65,10 @@ export default function ProductionTeamIndex() {
                 {activeClients.map(client => <Link key={client.id} className={`card production-client-card ${client.row_count > 0 && client.posted_count === client.row_count ? 'production-client-complete' : ''}`} style={{ '--client-hover-color': /^#[0-9a-f]{6}$/i.test(client.primary_color ?? '') ? client.primary_color : '#a6a6a6' } as CSSProperties} href={`/clients-calendar/production-team/${client.id}?month=${startDate.slice(0, 7)}`}>
                 {client.logo_url ? <img className="production-client-logo" src={client.logo_url} alt={`${client.name} logo`} decoding="async" /> : <div className="production-client-logo production-logo-fallback"><Icon name="film" size={36} /></div>}
                 <div className="production-client-details"><h2>{client.name}</h2><dl className="production-client-summary">
-                    <div><dt>Client Package</dt><dd>{client.reel_target}</dd></div>
-                    <div><dt>Video XAM</dt><dd>{client.saved_count}</dd></div>
-                    <div><dt>Video Edited</dt><dd>{client.recordings.filter(recording => recording.editing && !recording.archived && !recording.cancelled).length}</dd></div>
-                    <div><dt>Video Posted</dt><dd>{client.posted_count}</dd></div>
+                    <div><dt>Package</dt><dd>{client.reel_target}</dd></div>
+                    <div><dt>XAM</dt><dd>{client.saved_count}</dd></div>
+                    <div><dt>Edited</dt><dd>{client.recordings.filter(recording => recording.editing && !recording.archived && !recording.cancelled).length}</dd></div>
+                    <div><dt>Posted</dt><dd>{client.posted_count}</dd></div>
                 </dl>{client.row_count > 0 && client.posted_count >= client.row_count && <span className="badge badge-success" data-ui-copy="copy-88b054358c73">All posted</span>}</div>
             </Link>)}
         </div>
