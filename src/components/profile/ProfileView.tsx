@@ -116,6 +116,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const openPhotoChooser = () => {
+    setProfileError('');
+    const appWindow = window as Window & { __violaBridge?: boolean; Capacitor?: { isNativePlatform?: () => boolean } };
+    const installed = /ViolaWorkspaceApp/.test(navigator.userAgent)
+      || appWindow.__violaBridge === true
+      || appWindow.Capacitor?.isNativePlatform?.() === true
+      || (navigator as Navigator & { standalone?: boolean }).standalone === true
+      || window.matchMedia('(display-mode: standalone)').matches;
+    if (installed) {
+      setShowAvatarModal(false);
+      fileInputRef.current?.click();
+    } else {
+      setShowAvatarModal(true);
+    }
+  };
+
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const backgroundColorInputRef = useRef<HTMLInputElement>(null);
   const [backgroundActionsOpen, setBackgroundActionsOpen] = useState(false);
@@ -404,10 +420,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="profile-reference-person">
                 <div className="profile-reference-avatar">
                   {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} /> : <span>{profile.displayName.slice(0,1).toUpperCase()}</span>}
-                  <button type="button" disabled={!canEditAccount || isSaving} onClick={() => { setProfileError(''); setShowAvatarModal(true); }} aria-label="Change profile photo" title="Change profile photo"><Pencil size={17} /></button>
+                  <button type="button" disabled={!canEditAccount || isSaving} onClick={openPhotoChooser} aria-label="Change profile photo" title="Change profile photo"><Pencil size={17} /></button>
                 </div>
                 <h2>{profile.displayName}</h2>
-                <p>{profile.phone || (profile.username ? `@${profile.username}` : profile.email)}</p>
+                <p>{profile.jobTitle.trim() || (profile.username.trim() ? '@' + profile.username.trim().replace(/^@/, '') : profile.email)}</p>
               </div>
             </div>
             <ProfileAction className="profile-personal-card" icon={UserRound} title="Personal Information" description="Your name and contact details" onClick={handleStartEdit} />
@@ -634,7 +650,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setShowAvatarModal(true)}
+                onClick={openPhotoChooser}
                 className="px-3 py-1.5 rounded-xl bg-zinc-200/70 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold transition-colors"
                data-ui-copy="copy-b3553a85a37b">
                 Change Photo
