@@ -73,6 +73,12 @@ class WorkspacePageEntryTest extends TestCase
         ])->assertRedirect(WorkspacePageLink::to('assets', '/clients-calendar/clients'));
     }
 
+    public function test_explicit_embed_marker_prevents_workspace_redirect(): void
+    {
+        $this->actingAs($this->admin());
+        $this->get('/clients?workspace_embed=1', ['Sec-Fetch-Dest' => 'document'])->assertOk();
+    }
+
     public function test_frame_context_does_not_grant_permission_to_other_clients_or_production(): void
     {
         $own = Client::create(['name' => 'Own', 'is_active' => true]);

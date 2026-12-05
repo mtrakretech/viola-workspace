@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowUpRight, Bell, CalendarDays, CheckCheck, ChevronDown, FileText, Inbox, MessageSquare, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bell, CalendarDays, CheckCheck, ChevronDown, Megaphone, FileText, Inbox, MessageSquare, X } from 'lucide-react';
 import type { ViolaNotification } from '../../types';
 import { useOverlayArrival } from './useOverlayArrival';
 
@@ -54,6 +54,8 @@ export function NotificationCenterModal({
   const list = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<ViolaNotification | null>(null);
+  const [category, setCategory] = useState<'primary' | 'announcements'>('primary');
+  const filtered = notifications.filter(item => category === 'announcements' ? item.kind === 'system' : item.kind !== 'system');
   const [marking, setMarking] = useState(false);
 
   useEffect(() => {
@@ -113,16 +115,20 @@ export function NotificationCenterModal({
           )}
           <button ref={closeButton} type="button" className="notification-icon-button" aria-label="Close notifications" onClick={close}><X size={19} /></button>
         </div>
+        {!selected && <div className="notification-category-tabs" aria-label="Notification categories">
+          <button type="button" aria-pressed={category === 'primary'} onClick={() => {setCategory('primary');setVisibleCount(PAGE_SIZE);}}><Bell size={20}/><span>Primary</span></button>
+          <button type="button" aria-pressed={category === 'announcements'} onClick={() => {setCategory('announcements');setVisibleCount(PAGE_SIZE);}}><Bell size={20}/><span>Notifications</span></button>
+        </div>}
         {error && <p role="alert" className="notification-error">{error}</p>}
 
         <div className="notification-list" ref={list} hidden={Boolean(selected)}>
           {footer}
-          {notifications.length === 0 && !error ? (
+          {filtered.length === 0 && !error ? (
             <div className="notification-empty" role="status">
               <Inbox size={25} aria-hidden="true" />
               <p data-ui-copy="copy-a46dff6471cf">You’re all caught up.</p>
             </div>
-          ) : notifications.slice(0, visibleCount).map(notification => (
+          ) : filtered.slice(0, visibleCount).map(notification => (
             <button type="button" className="notification-row" data-motion-record data-read={Boolean(notification.readAt)}
               key={notification.id} onClick={event => {
                 lastRow.current = event.currentTarget;
@@ -141,7 +147,7 @@ export function NotificationCenterModal({
               </span>
             </button>
           ))}
-          {visibleCount < notifications.length && (
+          {visibleCount < filtered.length && (
             <button type="button" className="notification-more" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>
               Show more <ChevronDown size={15} aria-hidden="true" />
             </button>

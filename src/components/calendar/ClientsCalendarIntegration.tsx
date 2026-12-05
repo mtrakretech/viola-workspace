@@ -30,6 +30,6 @@ export function ClientsCalendarIntegration({ section = 'calendar', toolTitle, on
     } catch { initialPath.current = prefix; }
   }
   return <div ref={container} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-    <WorkspaceFrame onLoad={event => { syncActivity(); try { const win = event.currentTarget.contentWindow; if (win && win.location.origin === window.location.origin && win.location.pathname.startsWith('/clients-calendar/')) sessionStorage.setItem('viola_calendar_current_path', win.location.pathname + win.location.search + win.location.hash); } catch {} }} key={section} title={toolTitle || "Clients Calendar"} onBack={onBack} src={initialPath.current}
+    <WorkspaceFrame onLoad={event => { syncActivity(); try { const win = event.currentTarget.contentWindow; if (win && win.location.origin === window.location.origin && win.location.pathname.startsWith('/clients-calendar/')) sessionStorage.setItem('viola_calendar_current_path', win.location.pathname + win.location.search + win.location.hash); } catch {} }} key={section} title={toolTitle || "Clients Calendar"} onBack={onBack} src={(() => { const url = new URL(initialPath.current!, window.location.origin); url.searchParams.set('workspace_embed', '1'); return url.pathname + url.search + url.hash; })()}
     className="h-full min-h-0 w-full flex-1 border-0 bg-[#0c0c0c]" data-ui-title="copy-0ab6c6ee0cc0" /></div>;
 }

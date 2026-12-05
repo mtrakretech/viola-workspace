@@ -25,10 +25,10 @@ class EnsureWorkspacePageEntry
 
         // This chooses the UI entry point. Existing auth and permissions still run.
         $destination = $request->header('Sec-Fetch-Dest');
-        if ($destination === 'iframe') return $next($request);
+        if ($destination === 'iframe' || $request->query('workspace_embed') === '1') return $next($request);
 
         $referer = parse_url($request->header('Referer', ''));
-        $embeddedNavigation = $destination === 'empty'
+        $embeddedNavigation = in_array($destination, ['empty', null], true)
             && $request->header('X-Inertia') === 'true'
             && ($referer['scheme'] ?? null) === $request->getScheme()
             && ($referer['host'] ?? null) === $request->getHost()
