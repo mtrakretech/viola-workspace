@@ -46,7 +46,6 @@ function AttendanceChat({ accountId, onBack, onRequest, requests, renderRequest,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [showJump, setShowJump] = useState(false);
-  const [showDemo, setShowDemo] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
 
@@ -104,7 +103,6 @@ function AttendanceChat({ accountId, onBack, onRequest, requests, renderRequest,
         finally { setBusy(false); }
       }}>Older messages</button>}
       {loadMoreRequests && <button type="button" onClick={loadMoreRequests}>Older attendance requests</button>}
-      {showDemo && <RequestCardDemo />}
       <ol className="attendance-request-chat" aria-label="Staff conversation">
         {timeline.map((entry, index) => {
           const day = entry.date.slice(0, 10);
@@ -123,30 +121,9 @@ function AttendanceChat({ accountId, onBack, onRequest, requests, renderRequest,
       <div className="attendance-chat-composer">
         <GlassButton size="icon" aria-label="New request" title="New request" onClick={onRequest}><ClipboardPlus size={21} aria-hidden="true" /></GlassButton>
         <div className="attendance-composer-space" aria-hidden="true" />
-        <button type="button" className="attendance-demo-toggle" aria-pressed={showDemo} onClick={() => { setShowDemo(value => !value); if (scroll.current) scroll.current.scrollTop = 0; }}>Status demo</button>
       </div>
     </div>
   </>;
-}
-
-function RequestCardDemo() {
-  const [states, setStates] = useState<Record<string, string>>({});
-  return <section className="attendance-status-demo" aria-label="Request card demo">
-    <small>Interactive demo · no attendance records changed</small>
-    {(['time_off', 'hours', 'check_in', 'check_out'] as const).map((kind, index) => <article key={kind} className="attendance-demo-request">
-      <div className="attendance-demo-person"><img src={index % 2 ? "/images/intro/memoji-2.png" : "/images/intro/faces-resting.png"} alt="Sample avatar" /><strong>{["Sara · Demo", "Omar · Demo", "Dilan · Demo", "Rana · Demo"][index]}</strong></div>
-      <p lang="ckb" dir="rtl">{requestTypeSorani[kind]}</p>
-      {kind !== 'time_off' && <div className="attendance-demo-proof"><img src={index % 2 ? '/images/intro/memoji-2.png' : '/images/intro/faces-resting.png'} alt="Illustrative demo proof — not an attendance photo" /><span>Sample proof image · demo only</span></div>}
-      {!states[kind] ? <div className="attendance-demo-decisions">
-        <button type="button" onClick={() => setStates(value => ({ ...value, [kind]: 'Accepted' }))}><Check size={20} />Accept</button>
-        <button type="button" onClick={() => setStates(value => ({ ...value, [kind]: 'Declined' }))}><X size={20} />Decline</button>
-      </div> : <div className={states[kind] === 'Accepted' ? 'attendance-demo-approved' : 'attendance-demo-declined'}>
-        <strong>{states[kind]}</strong>
-        {states[kind] === 'Accepted' && <p>{kind === 'check_out' ? 'Demo: check-out recorded at the requested time. Work timer stopped.' : kind === 'check_in' ? 'Demo: check-in recorded at the requested time. Work timer running.' : kind === 'time_off' ? 'Demo: requested dates marked as off-days in attendance.' : 'Demo: hours correction accepted for review.'}</p>}
-        <button type="button" onClick={() => setStates(value => ({ ...value, [kind]: '' }))}>Reset demo</button>
-      </div>}
-    </article>)}
-  </section>;
 }
 
 function LiveProof({ photo, onCapture }: { photo: Blob | null; onCapture: (photo: Blob | null) => void }) {

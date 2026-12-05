@@ -37,7 +37,7 @@ function ProfileAction({ icon: Icon, title, description, onClick, iconTone, clas
 }
 
 type SubScreenType = 'security' | 'change-password' | 'personal' | 'seo' | null;
-const defaultBanner = 'var(--workspace-primary, #f4e8be)';
+const defaultBanner = 'var(--workspace-canvas, #0c0c0c)';
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   deviceAlerts,
@@ -95,7 +95,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
-  const [profileBanner, setProfileBanner] = useState(() => { const saved = localStorage.getItem('viola_profile_banner_v2'); return saved && (/^#[0-9a-f]{6}$/i.test(saved) || saved.startsWith('data:image/')) ? saved : defaultBanner; });
+  const [profileBanner, setProfileBanner] = useState(() => { const saved = localStorage.getItem('viola_profile_banner_v3'); return saved && (/^#[0-9a-f]{6}$/i.test(saved) || saved.startsWith('data:image/')) ? saved : defaultBanner; });
 
   // Edit Mode
   const isEditing = activeSubScreen === 'personal';
@@ -219,7 +219,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleBannerChange = (banner: string) => {
     try {
-      localStorage.setItem('viola_profile_banner_v2', banner);
+      localStorage.setItem('viola_profile_banner_v3', banner);
     } catch {
       setSaveToast('Could not save this background. Try a smaller image.');
       setTimeout(() => setSaveToast(null), 3500);
@@ -232,7 +232,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const removeBanner = () => {
     try {
-      localStorage.removeItem('viola_profile_banner_v2');
+      localStorage.removeItem('viola_profile_banner_v3');
       setProfileBanner(defaultBanner);
     } catch {
       setProfileError('Could not remove the profile background.');
@@ -400,7 +400,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {!activeSubScreen && (
           <>
             <div className="profile-identity profile-reference-identity">
-              <div ref={coverRef} className="profile-reference-cover" style={profileBanner !== defaultBanner ? { "--profile-cover": profileBanner.startsWith("data:image/") ? `url("${profileBanner}") center / cover` : profileBanner } as React.CSSProperties : undefined} />
+              <div ref={coverRef} className="profile-reference-cover" aria-hidden="true" />
               <div className="profile-reference-person">
                 <div className="profile-reference-avatar">
                   {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} /> : <span>{profile.displayName.slice(0,1).toUpperCase()}</span>}
@@ -641,28 +641,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             </div>
 
-            <div className="space-y-2 rounded-2xl border border-zinc-200/60 dark:border-zinc-800/60 p-3.5">
-              <div className="profile-background-toolbar">
-                <h4 className="text-xs font-bold text-zinc-900 dark:text-white">Profile background</h4>
-                <button type="button" className="profile-background-toggle" aria-expanded={backgroundActionsOpen} aria-controls="profile-background-choices" onClick={() => setBackgroundActionsOpen(open => !open)}>Change background<ChevronDown size={16} style={{transform:backgroundActionsOpen ? 'rotate(180deg)' : undefined}} /></button>
-              </div>
-              {backgroundActionsOpen && <div id="profile-background-choices" className="profile-background-choices" role="group" aria-label="Background options">
-                <button type="button" onClick={() => { setBackgroundActionsOpen(false); bannerInputRef.current?.click(); }}><ImageUp size={20} /><span>Upload image</span></button>
-                <button type="button" onClick={() => {
-                  setBackgroundActionsOpen(false);
-                  const input = backgroundColorInputRef.current;
-                  if (input?.showPicker) { try { input.showPicker(); } catch { input.click(); } } else input?.click();
-                }}><Palette size={20} /><span>Solid color</span></button>
-              </div>}
-              <label className="profile-background-picker" style={profileBanner.startsWith('data:image/') ? { backgroundImage: `url("${profileBanner}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : { background: profileBanner }}>
-                <span className="sr-only">Choose solid background color</span>
-                <input ref={backgroundColorInputRef} aria-label="Choose solid background color" type="color" value={/^#[0-9a-f]{6}$/i.test(profileBanner) ? profileBanner : primaryColor()} onChange={event => handleBannerChange(event.target.value)} className="profile-background-color-input" />
-              </label>
-              <p className="text-[11px] text-zinc-500">Choose a color or upload a background image.</p>
-
-
-            </div>
-
             {/* Editable Form Inputs */}
 </div></div>
             <form
@@ -741,7 +719,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="profile-avatar-overlay profile-photo-overlay fixed inset-0 z-[1250]" onClick={event => { if(event.target === event.currentTarget && !isSaving) setShowAvatarModal(false); }}>
           <div ref={photoMenuPanel} role="dialog" aria-modal="true" aria-label="Change profile photo" className="profile-photo-menu">
             {profileError && <p role="alert">{profileError}</p>}
-            <button type="button" disabled={isSaving} onClick={() => fileInputRef.current?.click()}>Upload Photo</button>
+            <button type="button" disabled={isSaving} onClick={() => { setShowAvatarModal(false); fileInputRef.current?.click(); }}>Upload Photo</button>
             <button type="button" disabled={isSaving} onClick={() => { setShowAvatarModal(false); setCameraOpen(true); }}>Take a new Photo</button>
             <button type="button" className="profile-photo-delete" disabled={isSaving || !profile.avatar} onClick={async () => {
               setIsSaving(true); setProfileError('');

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 
 export function BannerCrop({ source, ratio, onApply, onCancel, avatar = false }: { source: string; ratio: number; onApply: (image: string) => void; onCancel: () => void; avatar?: boolean }) {
@@ -15,6 +15,23 @@ export function BannerCrop({ source, ratio, onApply, onCancel, avatar = false }:
   const pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    const target = canvas.current?.closest('.crop-overlay');
+    if (!target) return;
+    const bodyOverflow = document.body.style.overflow;
+    const htmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    const stop = (event: Event) => { if (event.cancelable) event.preventDefault(); };
+    const events = ['touchmove', 'wheel', 'gesturestart', 'gesturechange'];
+    events.forEach(name => target.addEventListener(name, stop, {passive:false}));
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      document.documentElement.style.overflow = htmlOverflow;
+      events.forEach(name => target.removeEventListener(name, stop));
+    };
+  }, []);
+
+  useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     cancel.current?.focus();
     const img = new Image();
@@ -23,7 +40,7 @@ export function BannerCrop({ source, ratio, onApply, onCancel, avatar = false }:
     img.src = source;
     return () => { img.onload = null; img.onerror = null; previous?.focus(); };
   }, [source]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const target = canvas.current; const img = image.current;
     if (!ready || !target || !img) return;
     const context = target.getContext('2d');
@@ -44,7 +61,7 @@ export function BannerCrop({ source, ratio, onApply, onCancel, avatar = false }:
     }}>
     <section className={`crop-card${avatar ? ' crop-card-avatar' : ''}`}>
       {!avatar && <header><h2 id="banner-crop-title" className="font-semibold" data-ui-copy="copy-69375bcd724b">Crop cover image</h2><p className="mt-1 text-sm text-zinc-400" data-ui-copy="copy-6a0faf6973c4">Drag to reposition. Use + or − to zoom.</p></header>}
-      <div className={`crop-frame${avatar ? ' crop-frame-avatar' : ''}${showGrid ? ' is-adjusting' : ''}`} onTouchStart={event => { if (avatar && event.touches.length === 2) { pinch.current = { distance: Math.hypot(event.touches[0].clientX-event.touches[1].clientX,event.touches[0].clientY-event.touches[1].clientY), zoom }; setShowGrid(true); } }} onTouchMove={event => { if (avatar && event.touches.length === 2 && pinch.current) { event.preventDefault(); const distance = Math.hypot(event.touches[0].clientX-event.touches[1].clientX,event.touches[0].clientY-event.touches[1].clientY); setZoom(Math.max(1,Math.min(3,pinch.current.zoom * distance / Math.max(1,pinch.current.distance)))); } }} onTouchEnd={() => { pinch.current = null; window.setTimeout(() => setShowGrid(false),450); }}>
+      <div className={`crop-frame${avatar ? ' crop-frame-avatar' : ''}${showGrid ? ' is-adjusting' : ''}`}>
       <canvas ref={canvas} width={avatar ? 900 : 1800} height={Math.round((avatar ? 900 : 1800) / ratio)} className="block w-full touch-none cursor-grab rounded-xl bg-black active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-white" style={{ aspectRatio: ratio }} tabIndex={0} aria-label="Image crop. Drag to move; pinch or use the mouse wheel to zoom."
         onPointerDown={event => {
           if (event.pointerType === 'touch') {
@@ -57,7 +74,7 @@ export function BannerCrop({ source, ratio, onApply, onCancel, avatar = false }:
               return;
             }
           }
-          if (event.button !== 0 || drag.current) return;
+          if ((event.pointerType !== 'touch' && event.button !== 0) || drag.current) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }}
@@ -72,13 +89,6 @@ export function BannerCrop({ source, ratio, onApply, onCancel, avatar = false }:
               return;
             }
           }
-          if (event.pointerType === 'touch' && pinch.current && pointers.current.size === 2) {
-            const [a, b] = [...pointers.current.values()];
-            const distance = Math.hypot(a.x - b.x, a.y - b.y);
-            setShowGrid(true);
-            setZoom(Math.max(1, Math.min(3, pinch.current.zoom * distance / Math.max(1, pinch.current.distance))));
-            return;
-          }
           const previous = drag.current, img = image.current, target = canvas.current;
           if (!previous || previous.id !== event.pointerId || !img || !target) return;
           const scale = Math.max(target.width / img.width, target.height / img.height) * zoom;
@@ -90,8 +100,8 @@ export function BannerCrop({ source, ratio, onApply, onCancel, avatar = false }:
           if (overflowY > 0) setY(value => Math.max(0, Math.min(100, value - dy / overflowY * 100)));
           drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }}
-        onPointerUp={event => { pointers.current.delete(event.pointerId); drag.current = null; pinch.current = null; if (pointers.current.size === 1) { const [id, point] = [...pointers.current.entries()][0]; drag.current = { id, x: point.x, y: point.y }; } window.setTimeout(() => setShowGrid(false), 450); }} onPointerCancel={event => { pointers.current.delete(event.pointerId); drag.current = null; pinch.current = null; }} onLostPointerCapture={event => { pointers.current.delete(event.pointerId); drag.current = null; }}
-        onWheel={event => { event.preventDefault(); setShowGrid(true); setZoom(value => Math.max(1,Math.min(3,value + (event.deltaY < 0 ? 0.08 : -0.08)))); window.clearTimeout((window as Window & { __cropGridTimer?: number }).__cropGridTimer); (window as Window & { __cropGridTimer?: number }).__cropGridTimer = window.setTimeout(() => setShowGrid(false), 450); }}
+        onPointerUp={event => { pointers.current.delete(event.pointerId); drag.current = null; pinch.current = null; if (pointers.current.size === 1) { const [id, point] = [...pointers.current.entries()][0]; drag.current = { id, x: point.x, y: point.y }; } window.setTimeout(() => setShowGrid(false), 450); }} onPointerCancel={event => { pointers.current.delete(event.pointerId); drag.current = null; pinch.current = null; }} onLostPointerCapture={event => { if (!pointers.current.has(event.pointerId)) return; pointers.current.delete(event.pointerId); if (drag.current?.id === event.pointerId) drag.current = null; pinch.current = null; }}
+        onWheel={event => { event.preventDefault(); setShowGrid(true); setZoom(value => Math.max(1,Math.min(3,value * Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.03 : 0.002))))); window.clearTimeout((window as Window & { __cropGridTimer?: number }).__cropGridTimer); (window as Window & { __cropGridTimer?: number }).__cropGridTimer = window.setTimeout(() => setShowGrid(false), 450); }}
         onKeyDown={event => {
           const step = event.shiftKey ? 10 : 2;
           if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','='].includes(event.key)) event.preventDefault();
