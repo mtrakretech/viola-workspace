@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowUpRight, Bell, CalendarDays, CheckCheck, ChevronDown, Megaphone, FileText, Inbox, MessageSquare, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bell, CalendarDays, CheckCheck, ChevronDown, AlarmClock, FileText, Inbox, MessageSquare, X } from 'lucide-react';
 import type { ViolaNotification } from '../../types';
 import { useOverlayArrival } from './useOverlayArrival';
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 6;
 const notificationTypes = {
   system: { icon: Bell, label: 'Announcement' },
   message: { icon: MessageSquare, label: 'Message' },
@@ -15,7 +15,7 @@ const notificationTypes = {
 function NotificationIcon({ notification }: { notification: ViolaNotification }) {
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const logo = notification.clientLogoUrl;
-  const Icon = notificationTypes[notification.kind].icon;
+  const Icon = notification.isReminder ? AlarmClock : notificationTypes[notification.kind].icon;
   return <span className="notification-kind-icon" data-kind={notification.kind} aria-hidden="true">
     {logo && failedLogo !== logo ? <img src={logo} alt="" onError={() => setFailedLogo(logo)} /> : <Icon size={17} />}
   </span>;
@@ -51,12 +51,67 @@ export function NotificationCenterModal({
   const closeButton = useRef<HTMLButtonElement>(null);
   const lastRow = useRef<HTMLButtonElement>(null);
   const listScroll = useRef(0);
+  const loadMore = useRef<HTMLButtonElement>(null);
+  const previousScroll = useRef(0);
   const list = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<ViolaNotification | null>(null);
-  const [category, setCategory] = useState<'primary' | 'announcements'>('primary');
-  const filtered = notifications.filter(item => category === 'announcements' ? item.kind === 'system' : item.kind !== 'system');
+  const [category, setCategory] = useState<'notifications' | 'reminders'>('notifications');
+  const filtered = notifications.filter(item => category === 'reminders' ? item.isReminder || item.kind === 'calendar' : !item.isReminder && item.kind !== 'calendar');
   const [marking, setMarking] = useState(false);
+  useEffect(() => {
+    const containers = [document.documentElement, document.body,
+      ...Array.from(document.querySelectorAll<HTMLElement>('.workspace-page-canvas, .profile-view'))];
+    const saved = containers.map(element => ({ element, overflow: element.style.overflow }));
+    saved.forEach(({ element }) => { element.style.overflow = 'hidden'; });
+    // Freeze background controls and embedded tools as well as page scrolling.
+    const background: {element: HTMLElement; inert: boolean}[] = [];
+    let layer: HTMLElement | null = root.current;
+    while (layer && layer !== document.body) {
+      for (const sibling of Array.from(layer.parentElement?.children ?? [])) {
+        if (sibling !== layer && sibling instanceof HTMLElement) {
+          background.push({element:sibling,inert:sibling.inert});
+          sibling.inert = true;
+        }
+      }
+      layer = layer.parentElement;
+    }
+    let touchY = 0;
+    const start = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? 0; };
+    const guard = (event: WheelEvent | TouchEvent) => {
+      if (('touches' in event && event.touches.length > 1) || ('ctrlKey' in event && event.ctrlKey)) {
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
+      const target = event.target instanceof Element ? event.target : null;
+      const area = target?.closest<HTMLElement>('.notification-list, .notification-detail');
+      if (!area || !panel.current?.contains(area)) {
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
+      const currentY = 'touches' in event ? event.touches[0]?.clientY ?? touchY : touchY;
+      const delta = 'deltaY' in event ? event.deltaY : touchY - currentY;
+      touchY = currentY;
+      const atTop = area.scrollTop <= 0;
+      const atBottom = area.scrollTop + area.clientHeight >= area.scrollHeight - 1;
+      if (area.scrollHeight <= area.clientHeight || (delta < 0 && atTop) || (delta > 0 && atBottom)) {
+        if (event.cancelable) event.preventDefault();
+      }
+    };
+    document.addEventListener('touchstart', start, { passive: true, capture: true });
+    document.addEventListener('touchmove', guard, { passive: false, capture: true });
+    document.addEventListener('wheel', guard, { passive: false, capture: true });
+    return () => {
+      background.forEach(({element,inert}) => {element.inert = inert;});
+      saved.forEach(({ element, overflow }) => { element.style.overflow = overflow; });
+      document.removeEventListener('touchstart', start, true);
+      document.removeEventListener('touchmove', guard, true);
+      document.removeEventListener('wheel', guard, true);
+    };
+  }, []);
+
+
+
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -116,12 +171,19 @@ export function NotificationCenterModal({
           <button ref={closeButton} type="button" className="notification-icon-button" aria-label="Close notifications" onClick={close}><X size={19} /></button>
         </div>
         {!selected && <div className="notification-category-tabs" aria-label="Notification categories">
-          <button type="button" aria-pressed={category === 'primary'} onClick={() => {setCategory('primary');setVisibleCount(PAGE_SIZE);}}><Bell size={20}/><span>Primary</span></button>
-          <button type="button" aria-pressed={category === 'announcements'} onClick={() => {setCategory('announcements');setVisibleCount(PAGE_SIZE);}}><Bell size={20}/><span>Notifications</span></button>
+          <button type="button" aria-pressed={category === 'notifications'} onClick={() => {setCategory('notifications');setVisibleCount(PAGE_SIZE);previousScroll.current = 0;if(list.current) list.current.scrollTop = 0;}}><Bell size={20}/><span>Notifications</span></button>
+          <button type="button" aria-pressed={category === 'reminders'} onClick={() => {setCategory('reminders');setVisibleCount(PAGE_SIZE);previousScroll.current = 0;if(list.current) list.current.scrollTop = 0;}}><AlarmClock size={20}/><span>Reminders</span></button>
         </div>}
         {error && <p role="alert" className="notification-error">{error}</p>}
 
-        <div className="notification-list" ref={list} hidden={Boolean(selected)}>
+        <div className="notification-list" ref={list} hidden={Boolean(selected)} onScroll={event => {
+          const area = event.currentTarget;
+          const movingDown = area.scrollTop > previousScroll.current;
+          previousScroll.current = area.scrollTop;
+          if (movingDown && area.scrollHeight - area.clientHeight - area.scrollTop < 100) {
+            setVisibleCount(count => Math.min(count + PAGE_SIZE, filtered.length));
+          }
+        }}>
           {footer}
           {filtered.length === 0 && !error ? (
             <div className="notification-empty" role="status">
@@ -148,7 +210,7 @@ export function NotificationCenterModal({
             </button>
           ))}
           {visibleCount < filtered.length && (
-            <button type="button" className="notification-more" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>
+            <button type="button" ref={loadMore} className="notification-more" onClick={() => setVisibleCount(count => Math.min(count + PAGE_SIZE, filtered.length))}>
               Show more <ChevronDown size={15} aria-hidden="true" />
             </button>
           )}

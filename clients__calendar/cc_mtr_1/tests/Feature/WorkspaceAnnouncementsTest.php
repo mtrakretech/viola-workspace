@@ -21,6 +21,26 @@ class WorkspaceAnnouncementsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_inbox_identifies_reminders_from_custom_title_template(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        \App\Models\Setting::set('reminder_notification_title', 'Reminder for {client} at {time}');
+        foreach (['Reminder for Viola at 10:00', 'Team announcement'] as $title) {
+            $id = DB::table('workspace_announcements')->insertGetId([
+                'created_by' => $user->id, 'title' => $title, 'body' => 'Message',
+                'audience' => 'task-update', 'sound' => 'chime', 'recipient_count' => 1,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('workspace_announcement_recipients')->insert([
+                'announcement_id' => $id, 'user_id' => $user->id,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $this->actingAs($user)->getJson('/workspace/notifications/inbox')->assertOk()
+            ->assertJsonPath('items.0.is_reminder', false)
+            ->assertJsonPath('items.1.is_reminder', true);
+    }
+
     private function device(string $id): array
     {
         return [

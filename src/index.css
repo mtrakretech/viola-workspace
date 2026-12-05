@@ -3747,3 +3747,11 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 .notification-category-tabs button[aria-pressed=true] {background-color:#ffffff16;}
 .notification-category-tabs button:focus-visible {outline:2px solid var(--workspace-primary,#f4e8be);outline-offset:2px;}
 @media(max-width:360px) {.notification-category-tabs button {flex-direction:column;gap:6px;font-size:12px;}}
+
+/* Size each category to its cards, then scroll when the viewport is full. */
+.notification-overlay .notification-center-panel {height:auto;}
+.notification-center-panel .notification-list {flex:0 1 auto;}
+
+/* Scroll gestures stay in the open notification list, including at its edges. */
+.notification-overlay {overscroll-behavior:none;touch-action:pan-y;}
+.notification-center-panel :is(.notification-list,.notification-detail) {overscroll-behavior:none;touch-action:pan-y;}

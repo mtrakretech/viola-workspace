@@ -46,13 +46,20 @@ class WorkspaceAnnouncementController extends Controller
     public function index(Request $request)
     {
         abort_unless($request->user()->is_active, 403);
+        // Match delivered reminders using their configured title template, including placeholders.
+        $template = \App\Models\Setting::get('reminder_notification_title', 'Calendar reminder');
+        $pattern = '~^'.implode('.*', array_map(fn ($part) => preg_quote($part, '~'), preg_split('/\{[^}]+\}/', $template))).'$~u';
         $recipients = DB::table('workspace_announcement_recipients as recipients')->where('recipients.user_id', $request->user()->id);
         $items = (clone $recipients)
             ->join('workspace_announcements as announcements', 'announcements.id', '=', 'recipients.announcement_id')
             ->orderByDesc('announcements.id')
             ->limit(100)
             ->get(['announcements.id', 'announcements.title', 'announcements.body', 'announcements.sound', 'announcements.client_logo_url', 'announcements.action_url', 'announcements.created_at', 'recipients.read_at'])
-            ->map(fn ($item) => $this->formatDates($item));
+            ->map(function ($item) use ($pattern) {
+                $item->is_reminder = preg_match($pattern, $item->title) === 1
+                    || str_starts_with($item->title, 'Calendar reminder');
+                return $this->formatDates($item);
+            });
         return response()->json(['items' => $items, 'unreadCount' => $recipients->whereNull('read_at')->count()])->header('Cache-Control', 'no-store');
     }
 
