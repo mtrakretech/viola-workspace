@@ -34,7 +34,7 @@ class WorkspaceApnsPush
 
         $aps = ['alert' => ['title' => (string) ($payload['title'] ?? 'Viola Workspace'), 'body' => (string) ($payload['body'] ?? '')]];
         if (empty($payload['silent'])) {
-            $aps['sound'] = 'default';
+            $aps['sound'] = 'm4.wav';
         }
         $body = json_encode(['aps' => $aps] + array_filter([
             'url' => $payload['url'] ?? null,
