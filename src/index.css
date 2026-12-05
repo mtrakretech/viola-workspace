@@ -4026,10 +4026,15 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
 .ai-pdf-preview > header { display:flex; align-items:center; gap:12px; min-height:48px; padding-inline:14px; }
 .ai-pdf-preview > header > strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ai-pdf-preview > header > :is(a,button) { display:grid; place-items:center; width:44px; height:44px; }
-.ai-pdf-preview iframe { border:0; min-height:0; flex:1; width:100%; background:#ededed; }
+.ai-pdf-page { min-height:0; flex:1; overflow:auto; background:#111; padding:8px; }
+.ai-pdf-page canvas:not([hidden]) { display:block; width:100%; height:auto; }
+.ai-pdf-preview > footer { display:flex; align-items:center; justify-content:center; gap:12px; padding-bottom:env(safe-area-inset-bottom,0px); }
+.ai-pdf-preview > footer > button { display:grid; place-items:center; width:44px; height:44px; }
+.ai-pdf-preview > footer > button:disabled { opacity:.4; }
 .ai-pdf-preview > p { padding:16px; }
 @media (max-width:1023px) {
   .ai-pdf-preview { position:absolute; inset:0; z-index:35; width:100%; }
+  [data-pdf-preview-open="true"] > .ai-chat-content { visibility:hidden; }
 }
 /* Keep large scrolling announcement surfaces out of the backdrop compositor. */
 .workspace-announcement-panel { background:linear-gradient(140deg,#242424,#181818); }
