@@ -2,9 +2,9 @@ import { DailyNotificationTemplates } from './DailyNotificationTemplates';
 import { GlassButton } from "../ui/glass-button";
 import { ToolHeader } from '../common/ToolHeader';
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Send, Volume2 } from 'lucide-react';
+import { ChevronDown, Send } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
-import { notificationSounds, playNotificationSound, unlockNotificationAudio, type NotificationSound } from '../../notifications/sounds';
+import { notificationSounds, type NotificationSound } from '../../notifications/sounds';
 
 type Audience = 'everyone' | 'employees' | 'clients';
 type Campaign = { id: string | number; title: string; message?: string; body?: string; audience: Audience; sound?: NotificationSound; createdAt: string; recipient_count?: number; status?: 'Draft' | 'Sent' };
@@ -20,8 +20,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
   const [audience, setAudience] = useState<Audience>('everyone');
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
-  const [sound, setSound] = useState<NotificationSound>('chime');
-  const [soundError, setSoundError] = useState('');
+  const sound: NotificationSound = 'chime';
   const [campaigns, setCampaigns] = useState<Campaign[]>(() => {
     try { const saved = localStorage.getItem('viola_notification_campaign_drafts'); return saved ? JSON.parse(saved) : []; } catch { return []; }
   });
@@ -43,25 +42,6 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
     });
     return () => { active = false; };
   }, []);
-
-  const previewSound = async () => {
-    setSoundError('');
-    try {
-      await unlockNotificationAudio();
-      if (!playNotificationSound(sound)) setSoundError('Your browser couldn’t play this sound.');
-    } catch {
-      setSoundError('Your browser couldn’t play this sound.');
-    }
-  };
-
-  const saveDraft = () => {
-    if (!title.trim() || !message.trim()) return;
-    const next = [{ id: `draft-${Date.now()}`, title: title.trim(), message: message.trim(), audience, sound, createdAt: new Date().toISOString() }, ...campaigns];
-    setCampaigns(next);
-    try { localStorage.setItem('viola_notification_campaign_drafts', JSON.stringify(next.filter(item => item.status !== 'Sent'))); } catch { /* Keep this session usable if browser storage is unavailable. */ }
-    setFailed(false);
-    setSavedMessage('Draft saved on this device. No notification was sent.');
-  };
 
   const sendAnnouncement = async () => {
     if (!title.trim() || !message.trim() || sending || !ready) return;
@@ -124,18 +104,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
           <label className={label} htmlFor="notice-message">Message</label>
           <textarea id="notice-message" dir="auto" className={`${field} resize-y text-start`} value={message} onChange={event => { setMessage(event.target.value); setSavedMessage(''); }} maxLength={2000} rows={4} />
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className={`${label} flex-1 basis-36`}>
-            Workspace sound
-            <select className={field} value={sound} onChange={event => { setSound(event.target.value as NotificationSound); setSoundError(''); }}>
-              {Object.entries(notificationSounds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-            </select>
-          </label>
-          <button type="button" disabled={sound === 'silent'} onClick={() => void previewSound()} className={`${secondaryButton} inline-flex items-center gap-2`}><Volume2 size={16} aria-hidden="true" /> Preview sound</button>
-        </div>
-        {soundError && <p role="status" className="text-xs text-rose-400">{soundError}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={saveDraft} disabled={!canCompose} className={secondaryButton}>Save draft</button>
           <GlassButton type="button" onClick={sendAnnouncement} disabled={!ready || !canCompose} className="announcement-submit"><span className="inline-flex items-center gap-2"><Send size={15} aria-hidden="true" />{sending ? 'Sending…' : 'Send announcement'}</span></GlassButton>
         </div>
         {savedMessage && <p role={failed ? 'alert' : 'status'} className={`text-sm ${failed ? 'text-rose-400' : 'text-emerald-400'}`}>{savedMessage}</p>}

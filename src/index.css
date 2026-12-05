@@ -3755,3 +3755,10 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 /* Scroll gestures stay in the open notification list, including at its edges. */
 .notification-overlay {overscroll-behavior:none;touch-action:pan-y;}
 .notification-center-panel :is(.notification-list,.notification-detail) {overscroll-behavior:none;touch-action:pan-y;}
+
+/* Hide shell chrome behind notifications without shifting the dashboard. */
+.workspace-app-canvas:has(.notification-overlay) [data-appearance-shell="header"],
+.workspace-app-canvas:has(.notification-overlay) [data-appearance-shell="navigation"] {
+ visibility:hidden !important;
+ pointer-events:none !important;
+}

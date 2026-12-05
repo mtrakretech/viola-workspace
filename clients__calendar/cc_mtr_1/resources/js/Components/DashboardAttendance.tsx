@@ -15,8 +15,8 @@ function formatAttendanceDate(date: string) {
     return `${weekdays[day.getUTCDay()]} ${day.getUTCDate()}/${day.getUTCMonth() + 1}`;
 }
 
-const digits = new Intl.NumberFormat('ckb-u-nu-arab', { useGrouping: false });
-const minutes = new Intl.NumberFormat('ckb-u-nu-arab', { minimumIntegerDigits: 2 });
+const digits = new Intl.NumberFormat('en-US-u-nu-latn', { useGrouping: false });
+const minutes = new Intl.NumberFormat('en-US-u-nu-latn', { minimumIntegerDigits: 2 });
 
 function punchTime(timestamp?: string | null) {
     if (!timestamp) return 'تۆمار نەکراوە';

@@ -3363,3 +3363,21 @@ html body .calendar-reminders .calendar-reminder .reminder-details-card .reminde
 .production-client-details .production-client-summary {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:12px;}
 .production-client-details .production-client-summary > div {min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:baseline;}
 @media(max-width:380px) {.production-client-details .production-client-summary {column-gap:10px;}.production-client-details .production-client-summary dt {font-size:11px;}.production-client-details .production-client-summary dd {font-size:12px;}}
+
+/* Keep reminder profile photos circular inside the narrow assignee tile. */
+html body .calendar-reminders .calendar-reminder .reminder-employee .reminder-square {
+ width:28px !important; height:28px !important;
+ min-width:28px !important; min-height:28px !important;
+ max-width:28px !important; max-height:28px !important;
+ flex:0 0 28px; aspect-ratio:1 / 1; padding:0 !important; box-sizing:border-box;
+ border-radius:50% !important; overflow:hidden; clip-path:circle(50%);
+}
+html body .calendar-reminders .calendar-reminder .reminder-employee .reminder-square img {
+ display:block; width:100% !important; height:100% !important;
+ max-width:100%; max-height:100%; min-width:0; min-height:0;
+ aspect-ratio:1 / 1; border-radius:50% !important; object-fit:cover !important;
+}
+
+/* Compact city picker without changing its glass styling or touch targets. */
+.weather-city-options { width:160px; box-sizing:border-box; }
+@media(max-width:640px) { .weather-city-options { width:140px; } }
