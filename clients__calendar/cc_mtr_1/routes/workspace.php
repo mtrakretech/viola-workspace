@@ -224,7 +224,7 @@ Route::middleware('auth')->group(function () {
         return back()->with('success', 'Report link saved.');
     });
 
-    Route::prefix('/workspace/attendance/requests')->middleware('throttle:30,1')->controller(\App\Http\Controllers\WorkspaceAttendanceRequestController::class)->group(function () {
+    Route::prefix('/workspace/attendance/requests')->middleware('throttle:30,1,attendance-requests:')->controller(\App\Http\Controllers\WorkspaceAttendanceRequestController::class)->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'store');
         Route::get('/chat', 'chat');
@@ -234,11 +234,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}/proof', 'proof')->whereUuid('id');
         Route::post('/{id}/decision', 'decide')->whereUuid('id');
     });
-    Route::get('/workspace/attendance/today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'today'])->middleware('throttle:30,1');
-    Route::get('/workspace/attendance/team-today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'teamToday'])->middleware('throttle:30,1');
-    Route::get('/workspace/attendance/employees', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'employees'])->middleware('throttle:30,1');
-    Route::post('/workspace/activity/heartbeat', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'heartbeat'])->middleware('throttle:120,1');
-    Route::get('/workspace/activity/tracker', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'snapshot'])->middleware('throttle:30,1');
+    Route::get('/workspace/attendance/today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'today'])->middleware('throttle:30,1,attendance-today:');
+    Route::get('/workspace/attendance/team-today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'teamToday'])->middleware('throttle:30,1,attendance-team:');
+    Route::get('/workspace/attendance/employees', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'employees'])->middleware('throttle:30,1,attendance-employees:');
+    Route::post('/workspace/activity/heartbeat', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'heartbeat'])->middleware('throttle:120,1,activity-heartbeat:');
+    Route::get('/workspace/activity/tracker', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'snapshot'])->middleware('throttle:30,1,activity-tracker:');
     Route::get('/workspace/passwords', function (Request $request) {
         abort_unless($request->user()->is_active && $request->user()->canUsePasswordManager(), 403);
         $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->leftJoin('users', 'users.id', '=', 'workspace_passwords.user_id')->where('workspace_passwords.is_team_shared', true)->orderByDesc('workspace_passwords.id')->get(['workspace_passwords.*', 'users.name as creator_name', 'users.avatar as creator_avatar']);
