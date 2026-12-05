@@ -32,7 +32,12 @@ class WorkspaceFcmPush
         $account = $this->account();
         $url = 'https://fcm.googleapis.com/v1/projects/'.$account['project_id'].'/messages:send';
 
+        $active = array_key_exists('sound_id', $payload) ? null : \App\Models\WorkspaceNotificationSound::active();
+        $payload['sound_id'] ??= $active?->id;
+        $payload['sound_url'] ??= $active?->publicUrl();
         $data = array_filter([
+            'sound_id' => isset($payload['sound_id']) ? (string) $payload['sound_id'] : null,
+            'sound_url' => isset($payload['sound_url']) ? (string) $payload['sound_url'] : null,
             'title' => (string) ($payload['title'] ?? 'Viola Workspace'),
             'body' => (string) ($payload['body'] ?? ''),
             'url' => isset($payload['url']) ? (string) $payload['url'] : null,

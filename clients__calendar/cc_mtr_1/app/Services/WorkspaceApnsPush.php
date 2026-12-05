@@ -34,7 +34,8 @@ class WorkspaceApnsPush
 
         $aps = ['alert' => ['title' => (string) ($payload['title'] ?? 'Viola Workspace'), 'body' => (string) ($payload['body'] ?? '')]];
         if (empty($payload['silent'])) {
-            $aps['sound'] = 'm4.wav';
+            // Active dashboard sound (downloaded by the app into Library/Sounds); bundled m4.wav otherwise.
+            $aps['sound'] = $payload['sound'] ?? (\App\Models\WorkspaceNotificationSound::active()?->fileName() ?? 'm4.wav');
         }
         $body = json_encode(['aps' => $aps] + array_filter([
             'url' => $payload['url'] ?? null,

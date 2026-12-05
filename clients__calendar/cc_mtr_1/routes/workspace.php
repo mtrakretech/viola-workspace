@@ -488,3 +488,17 @@ Route::get('/workspace/seo-image/{file}', function (string $file) {
 Route::post('/workspace/profile/email-code', [\App\Http\Controllers\ProfileController::class, 'emailCode'])->middleware(['auth', 'throttle:3,1']);
 
 Route::get('/workspace/storage', [\App\Http\Controllers\WorkspaceStorageController::class, 'index'])->middleware(['auth', 'throttle:6,1']);
+
+// ---- Notification sounds for the Viola phone apps ----
+// Public (the apps download the active sound; sounds are not sensitive).
+Route::get('/workspace/notification-sounds/active', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'active'])->middleware('throttle:120,1');
+Route::get('/workspace/notification-sounds/file/{id}.wav', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'file'])->whereNumber('id')->middleware('throttle:120,1');
+// Super-admin dashboard + API.
+Route::middleware('auth')->group(function () {
+    Route::get('/workspace/notification-sounds', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'page']);
+    Route::get('/workspace/notification-sounds/list', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'index']);
+    Route::post('/workspace/notification-sounds', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'store'])->middleware('throttle:20,1');
+    Route::post('/workspace/notification-sounds/{id}/activate', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'activate'])->whereNumber('id');
+    Route::post('/workspace/notification-sounds/{id}/test', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'test'])->whereNumber('id')->middleware('throttle:6,1');
+    Route::delete('/workspace/notification-sounds/{id}', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'destroy'])->whereNumber('id');
+});
