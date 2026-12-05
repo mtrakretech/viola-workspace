@@ -36,7 +36,7 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
       <label className="workspace-header-search liquid-glass-material workspace-header-search-field">
         <Search size={20} aria-hidden="true" />
         <input type="search" aria-label="Search workspace" placeholder="Search" value={searchQuery}
-          onFocus={onOpenSearch} onChange={event => onSearchChange(event.target.value)}
+          onFocus={onOpenSearch} onBlur={event => { if (!searchQuery && !event.currentTarget.parentElement?.contains(event.relatedTarget)) onCloseSearch(); }} onChange={event => onSearchChange(event.target.value)}
           onKeyDown={event => { if (event.key === 'Escape') { onCloseSearch(); event.currentTarget.blur(); } }} />
         {searchQuery && <button type="button" aria-label="Clear search" onClick={onCloseSearch}><X size={16} /></button>}
       </label>

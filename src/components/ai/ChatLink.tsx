@@ -2,12 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { chatLink } from '../../lib/chat-link';
 import { FileCard } from './FileCard';
 
-export function ChatLink({ href, children }: { href?: string; children: ReactNode }) {
+import type { PdfFile } from './PdfPreview';
+
+export function ChatLink({ href, children, onPreview }: { href?: string; children: ReactNode; onPreview?: (file: PdfFile) => void }) {
   const [playing, setPlaying] = useState<string | null>(null);
   if (href && /^\/api\/conversations\/[^/?#]+\/artifacts\?/.test(href)) {
     const query = new URLSearchParams(href.slice(href.indexOf('?') + 1));
     if (query.get('download') === '1' && query.has('name')) {
-      return <FileCard name={query.get('name')!} url={href} />;
+      return <FileCard name={query.get('name')!} url={href} onPreview={onPreview} />;
     }
   }
   const link = chatLink(href);

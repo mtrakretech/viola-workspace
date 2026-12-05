@@ -15,6 +15,7 @@ class ReminderDeliveryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['services.workspace_support.staff_automation' => true]);
         $this->travelTo(\Carbon\Carbon::parse('2026-11-16 12:00:00', 'Asia/Baghdad'));
     }
 

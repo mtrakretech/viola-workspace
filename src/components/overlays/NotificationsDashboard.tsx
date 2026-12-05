@@ -1,4 +1,3 @@
-import { DailyNotificationTemplates } from './DailyNotificationTemplates';
 import { GlassButton } from "../ui/glass-button";
 import { ToolHeader } from '../common/ToolHeader';
 import React, { useEffect, useRef, useState } from 'react';
@@ -78,7 +77,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
   const canCompose = Boolean(title.trim() && message.trim() && !sending);
   const sentCount = campaigns.filter(item => item.status === 'Sent').length;
   const draftCount = campaigns.length - sentCount;
-  const panel = 'glass-surface composer-glass rounded-2xl border border-white/10';
+  const panel = 'workspace-announcement-panel rounded-2xl border border-white/10';
   const field = 'mt-1.5 block w-full min-w-0 rounded-xl border border-white/15 px-3 py-2.5 text-sm';
   const label = 'block min-w-0 text-sm font-medium';
   const secondaryButton = 'rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium disabled:opacity-40';
@@ -161,7 +160,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
             {reminderStatus && <p role="status" className="text-xs text-zinc-300">{reminderStatus}</p>}
           </div>
         </details>
-        <DailyNotificationTemplates />
+        <p className="text-sm text-zinc-400">Automatic staff alerts are paused. Automatic client reminders pause on Fridays (Baghdad time).</p>
       </section>
     </div>
   </div>;

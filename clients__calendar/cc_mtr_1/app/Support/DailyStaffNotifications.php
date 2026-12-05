@@ -25,6 +25,7 @@ class DailyStaffNotifications {
         return json_decode(Setting::get('daily_staff_notifications', 'null'), true) ?? self::defaults();
     }
     public static function run(): int {
+        if (!config('services.workspace_support.staff_automation')) return 0;
         $now = Carbon::now('Asia/Baghdad'); $sent = 0;
         foreach (self::templates() as $template) {
             // Five-minute window tolerates scheduler jitter, but never backfills old reminders.

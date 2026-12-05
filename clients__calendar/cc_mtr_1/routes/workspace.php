@@ -176,6 +176,15 @@ Route::middleware('auth')->group(function () {
             'users' => \App\Models\User::where('is_active', true)->get(['id', 'email', 'name', 'avatar'])->map(fn ($user) => ['email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url]),
         ])->header('Cache-Control', 'no-store');
     });
+    Route::prefix('/workspace/support')->middleware('throttle:90,1,workspace-support:')->group(function () {
+        Route::get('/', [\App\Http\Controllers\WorkspaceSupportController::class, 'index']);
+        Route::get('/directory', [\App\Http\Controllers\WorkspaceSupportController::class, 'directory']);
+        Route::post('/', [\App\Http\Controllers\WorkspaceSupportController::class, 'create'])->middleware('throttle:10,1,workspace-support-write:');
+        Route::get('/{id}', [\App\Http\Controllers\WorkspaceSupportController::class, 'show'])->whereUuid('id');
+        Route::post('/{id}/approve', [\App\Http\Controllers\WorkspaceSupportController::class, 'approve'])->whereUuid('id');
+        Route::post('/{id}/reply', [\App\Http\Controllers\WorkspaceSupportController::class, 'reply'])->whereUuid('id');
+    });
+
     Route::get('/workspace/notifications/inbox', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'index'])->middleware('throttle:120,1,workspace-inbox:');
     Route::post('/workspace/notifications/read', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'markRead']);
     Route::post('/workspace/notifications/read-all', [\App\Http\Controllers\WorkspaceAnnouncementController::class, 'markAllRead']);

@@ -330,3 +330,13 @@ body .workspace-embedded-layout .space-shell > .space-viewport::before {
     padding: 8px clamp(32px, 7vw, 64px);
     pointer-events: none;
 }
+
+.workspace-embedded-layout .space-shell .space-canvas-controls {
+  --space-control-size:clamp(32px,5vw,46px);
+  left:clamp(8px,1.4vw,20px);
+}
+.workspace-embedded-layout .space-shell .space-canvas-controls button {
+  width:var(--space-control-size);
+  height:var(--space-control-size);
+}
+.workspace-embedded-layout .space-shell .space-zoom { bottom:max(16px,env(safe-area-inset-bottom)); }

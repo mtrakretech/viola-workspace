@@ -17,6 +17,7 @@ class NotificationLogoTest extends TestCase
         $user = User::factory()->create(['is_active' => true]);
         $other = User::factory()->create(['is_active' => true]);
         Setting::set('reminder_notification_push', '0');
+        config(['services.workspace_support.staff_automation' => true]);
         ReminderDelivery::send($user->id, $user->id, 'Test client', 'Test note', $user->name, now()->toDateTimeString(), '/storage/clients/test.png');
         $this->assertDatabaseHas('workspace_announcements', ['client_logo_url' => '/storage/clients/test.png']);
         $request = \Illuminate\Http\Request::create('/');

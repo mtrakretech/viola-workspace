@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { FileCard } from './FileCard';
 
-export function ChatFiles({ conversationId, busy, linkedContent = '' }: { conversationId: string; busy: boolean; linkedContent?: string }) {
+import type { PdfFile } from './PdfPreview';
+
+export function ChatFiles({ conversationId, busy, linkedContent = '', onPreview }: { conversationId: string; busy: boolean; linkedContent?: string; onPreview?: (file: PdfFile) => void }) {
   const [files, setFiles] = useState<{ name: string }[]>([]);
   useEffect(() => {
     setFiles([]);
@@ -16,6 +18,6 @@ export function ChatFiles({ conversationId, busy, linkedContent = '' }: { conver
   const unlinkedFiles = files.filter(file => !linkedContent.includes('/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(file.name)));
   if (!unlinkedFiles.length) return null;
   return <div className="flex flex-wrap gap-2" aria-label="Chat files">
-    {unlinkedFiles.map(file => <FileCard key={file.name} name={file.name} url={'/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(file.name)} />)}
+    {unlinkedFiles.map(file => <FileCard key={file.name} name={file.name} onPreview={onPreview} url={'/api/conversations/' + encodeURIComponent(conversationId) + '/artifacts?download=1&name=' + encodeURIComponent(file.name)} />)}
   </div>;
 }

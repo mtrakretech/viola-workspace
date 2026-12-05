@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'workspace_support' => [
+        'staff_automation' => env('VIOLA_STAFF_AUTOMATION', false),
+        'phone' => env('VIOLA_SUPPORT_PHONE'),
+        'email' => env('VIOLA_SUPPORT_EMAIL'),
+    ],
+
 
     'weatherkit' => [
         'team' => env('WEATHERKIT_TEAM_ID'),

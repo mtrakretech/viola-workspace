@@ -12,6 +12,9 @@ class ReminderDelivery
     // Called inside the reminder row's delivery transaction. Push must wait for commit.
     public static function send(int $creator, int $recipient, string $client, string $note, string $employee, string $remindAt, ?string $clientLogoUrl = null): void
     {
+        $user = \App\Models\User::find($recipient);
+        if (!$user?->is_active) return;
+        if ($user->isClient() ? now('Asia/Baghdad')->isFriday() : !config('services.workspace_support.staff_automation')) return;
         $now = now();
         $scheduled = Carbon::parse($remindAt, config('app.timezone'))->setTimezone('Asia/Baghdad');
         $placeholders = [

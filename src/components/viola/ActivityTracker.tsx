@@ -1,7 +1,7 @@
-import { GlassButton } from '../ui/glass-button';
+import { ToolBackButton } from '../common/ToolHeader';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { useEffect, useRef, useState } from 'react';
-import { Activity, RefreshCw, ArrowLeft } from 'lucide-react';
+import { Activity, RefreshCw } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { formatWorkTimer } from './workTimer';
 import './activity-tracker.css';
@@ -13,9 +13,9 @@ type Snapshot = { today: string; weekStart: string; monthStart: string; refreshe
 const labels: Record<Period, string> = { day: 'Today', week: 'This week', month: 'This month' };
 const valueFor = (member: Member, period: Period) => period === 'day' ? member.daySeconds : period === 'week' ? member.weekSeconds : member.monthSeconds;
 
-export function ActivityTracker({ onClose }: { onClose: () => void }) {
+export function ActivityTracker({ onClose, page = false }: { onClose: () => void; page?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useWorkspaceDialog(dialog, true);
+  useWorkspaceDialog(dialog, !page);
   const [period, setPeriod] = useState<Period>('day');
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState('');
@@ -56,9 +56,9 @@ export function ActivityTracker({ onClose }: { onClose: () => void }) {
   const visibleMembers = members.filter(member => member.name.toLowerCase().includes(search.toLowerCase()));
   const max = Math.max(8 * 3600, ...members.map(member => valueFor(member, period)));
 
-  return <dialog ref={dialog} className="activity-tracker workspace-centered-panel glass-surface composer-glass" aria-labelledby="activity-tracker-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+  const content = <>
     <header className="activity-tracker-head">
-<GlassButton size="icon" aria-label="Close Screen Time" onClick={onClose}><ArrowLeft size={20} /></GlassButton>
+<ToolBackButton label="Back from Screen Time" onClick={onClose} />
       <div className="activity-tracker-heading"><h2 id="activity-tracker-title">Screen Time</h2><p>Active time in Viola Workspace · visible and recent activity</p></div>
     </header>
     <div className="activity-tracker-toolbar">
@@ -80,5 +80,8 @@ export function ActivityTracker({ onClose }: { onClose: () => void }) {
       })}
     </div> : <div className="activity-tracker-message">No active workspace members were found.</div>}
     <footer className="activity-tracker-foot"><span>Times use Asia/Baghdad and exclude idle or hidden periods.</span>{dateLabel && <span>{period === 'day' ? dateLabel : `Since ${dateLabel}`}</span>}</footer>
-  </dialog>;
+  </>;
+  return page
+    ? <section className="activity-tracker workspace-focused-page" aria-labelledby="activity-tracker-title">{content}</section>
+    : <dialog ref={dialog} className="activity-tracker workspace-centered-panel glass-surface composer-glass" aria-labelledby="activity-tracker-title" onCancel={event => { event.preventDefault(); onClose(); }}>{content}</dialog>;
 }

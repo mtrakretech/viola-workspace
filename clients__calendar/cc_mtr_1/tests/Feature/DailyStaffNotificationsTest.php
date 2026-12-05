@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 class DailyStaffNotificationsTest extends TestCase {
  use RefreshDatabase;
  public function test_schedule_is_role_scoped_once_daily_and_can_be_disabled(): void {
+  config(['services.workspace_support.staff_automation' => true]);
   $admin=User::factory()->create(['is_active'=>true]);$admin->roles()->attach(Role::firstOrCreate(['slug'=>'super-admin'],['name'=>'Super Admin']));
   $staff=User::factory()->create(['is_active'=>true]);$staff->roles()->attach(Role::firstOrCreate(['slug'=>'viola-staff'],['name'=>'Viola Staff']));
   $this->travelTo(\Carbon\Carbon::parse('2026-12-02 10:10:00','Asia/Baghdad'));

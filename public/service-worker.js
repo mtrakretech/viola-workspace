@@ -23,7 +23,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil((async () => {
     const url = event.notification.data?.url;
-    const destination = typeof url === 'string' && (url.startsWith('/clients-calendar/') || url === '/?approvals=1') ? url : null;
+    const destination = typeof url === 'string' && (url.startsWith('/clients-calendar/') || url === '/?approvals=1' || /^\/\?support=[0-9a-f-]{36}$/i.test(url)) ? url : null;
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
       if (new URL(client.url).pathname !== '/' || !('focus' in client)) continue;

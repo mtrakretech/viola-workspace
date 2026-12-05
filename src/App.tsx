@@ -30,6 +30,8 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
+import { ActivityTracker } from './components/viola/ActivityTracker';
+import { ToolBackButton } from './components/common/ToolHeader';
 import { ContactTeamPanel } from './components/overlays/ContactTeamPanel';
 const ViolaAgencyView = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.ViolaAgencyView })));
 const OverTaskModal = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.OverTaskModal })));
@@ -120,6 +122,12 @@ export default function App() {
     if (url.pathname === '/' && url.searchParams.get('approvals') === '1') {
       url = new URL('/clients-calendar/users?approvals=1', window.location.origin);
     }
+    if (url.pathname === '/' && url.searchParams.has('support')) {
+      setSupportThread(url.searchParams.get('support'));
+      setActiveTab('support');
+      setShowNotificationCenter(false);
+      return true;
+    }
     if (!url.pathname.startsWith('/clients-calendar/')) return false;
     const section = url.pathname.slice('/clients-calendar/'.length).split('/')[0];
     const tab: TabType = ({ users: 'users', roles: 'roles', dashboard: 'feed', clients: 'assets', 'production-team': 'calendar', reports: 'calendar' } as Record<string, TabType>)[section] || 'calendar';
@@ -133,12 +141,13 @@ export default function App() {
   };
   useEffect(() => {
     const url = new URL(window.location.href);
-    let destination = url.searchParams.get('destination') || (url.searchParams.get('approvals') === '1' ? '/?approvals=1' : undefined);
+    let destination = url.searchParams.get('destination') || (url.searchParams.has('support') ? '/?support=' + encodeURIComponent(url.searchParams.get('support')!) : url.searchParams.get('approvals') === '1' ? '/?approvals=1' : undefined);
     if (destination && url.hash && !destination.includes('#')) destination += url.hash;
     if (destination && openNotificationDestination(destination)) {
       url.hash = '';
       url.searchParams.delete('destination');
       url.searchParams.delete('approvals');
+      url.searchParams.delete('support');
       window.history.replaceState(window.history.state, '', url);
     }
     const receive = (event: MessageEvent) => {
@@ -344,7 +353,15 @@ export default function App() {
   const [showUniversalSearch, setShowUniversalSearch] = useState(false);
   const [headerSearchQuery, setHeaderSearchQuery] = useState('');
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
-  const [showContactTeam, setShowContactTeam] = useState(false);
+  const [contactReturn, setContactReturn] = useState<TabType>('feed');
+  const [supportThread, setSupportThread] = useState<string | null>(null);
+  const [trackerReturn, setTrackerReturn] = useState<TabType>('profile');
+  const openTracker = () => { setTrackerReturn(activeTab); setActiveTab('screen-time'); };
+  const closeSearch = () => { setShowUniversalSearch(false); setHeaderSearchQuery(''); };
+  const focusedPage = activeTab === 'support' || activeTab === 'screen-time' || (activeTab === 'calendar' && calendarView === 'spaces');
+  useEffect(() => {
+    closeSearch();
+  }, [focusedPage, activeTab]);
   const [showSocialModal, setShowSocialModal] = useState(false);
   useSwipeBack(frame => {
     const dialog = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], dialog[open], #ai-chat-settings'))
@@ -356,7 +373,7 @@ export default function App() {
       else buttons(dialog)?.click();
       return;
     }
-    if (showUniversalSearch) { setShowUniversalSearch(false); return; }
+    if (showUniversalSearch) { closeSearch(); return; }
     if (showCalendarModal) { setShowCalendarModal(false); return; }
     if (frame) {
       const back = frame.contentDocument && buttons(frame.contentDocument);
@@ -619,6 +636,7 @@ export default function App() {
           key={sectionResets.profile} deviceAlerts={deviceAlerts}
           onLogout={() => window.postMessage({ type: 'viola:signout' }, window.location.origin)}
           onOpenAIAdmin={() => { sessionStorage.setItem('viola_ai_section', 'admin'); setActiveTab('ai'); window.dispatchEvent(new Event('viola:ai-admin')); }}
+          onOpenScreenTime={openTracker}
           onOpenWorkspaceAdmin={section => { if (section === 'notifications-dashboard') setAnnouncementsReturn('profile'); setActiveTab(section); }}
         />
       );
@@ -636,19 +654,22 @@ export default function App() {
         {extraTaskOpen && <Suspense fallback={<DeferredLoading />}><OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} /></Suspense>}
 
       {/* Shared search, notifications, and contact header */}
-      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'ai' && <WorkspaceTopBar
+      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'ai' && !focusedPage && <WorkspaceTopBar
         unreadNotifCount={totalUnreadNotifs}
         searchQuery={headerSearchQuery}
         onSearchChange={value => { setHeaderSearchQuery(value); setShowUniversalSearch(true); }}
-        onCloseSearch={() => { setHeaderSearchQuery(''); setShowUniversalSearch(false); }}
+        onCloseSearch={closeSearch}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
-        onOpenContact={() => setShowContactTeam(true)}
+        onOpenContact={() => { setContactReturn(activeTab); setSupportThread(null); setActiveTab('support'); }}
       />}
 
       {/* Dynamic Viewport */}
       <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className="workspace-page-canvas flex-1 min-h-0 overflow-hidden relative flex flex-col text-zinc-100">
         {['social-brief','logo-brief'].includes(activeTab) && <ToolHeader iconOnly={['logo-brief','social-brief'].includes(activeTab)} title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
+        {activeTab === 'support' && <ContactTeamPanel threadId={supportThread} client={access.client} onClose={() => setActiveTab(contactReturn)} />}
+        {activeTab === 'screen-time' && access.admin && <ActivityTracker page onClose={() => setActiveTab(trackerReturn)} />}
+        {activeTab === 'calendar' && calendarView === 'spaces' && <div className="workspace-spaces-back"><ToolBackButton label="Back to calendar" onClick={() => setCalendarSection('calendar')} /></div>}
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         {account && ['feed', 'calendar'].filter(tab => access.canOpenTab(tab as TabType) && (visitedCalendarTabs.includes(tab) || activeTab === tab)).map(tab => (
           <div key={tab + account.id} className={activeTab === tab && notificationDestination?.tab !== tab ? 'flex min-h-0 flex-1 flex-col' : 'hidden'} inert={activeTab !== tab || notificationDestination?.tab === tab}>
@@ -693,7 +714,7 @@ export default function App() {
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}
-      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'notes' && activeTab !== 'ai' && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
+      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'notes' && activeTab !== 'ai' && !focusedPage && !showUniversalSearch && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
           activeTab={activeTab}
           onTabChange={(tab) => {
             setNotificationDestination(null);
@@ -729,9 +750,7 @@ export default function App() {
         </div>
       )}
 
-      {showContactTeam && <ContactTeamPanel onClose={() => setShowContactTeam(false)} />}
-
-      {showUniversalSearch && (
+      {showUniversalSearch && !focusedPage && (
         <UniversalSearchModal
           inlineQuery={headerSearchQuery}
           clientAccount={access.client}
@@ -753,6 +772,8 @@ export default function App() {
       {showDeviceSetup && !showNotificationCenter && (
         <div className="device-onboarding-backdrop"><aside role="dialog" aria-modal="true" aria-label="Set up device alerts" className="device-onboarding-glass">
           <button type="button" aria-label="Dismiss device alert setup" onClick={() => setDismissedDeviceSetup(notificationUser)} className="device-setup-dismiss">Not now</button>
+          <h2 className="mb-2 text-lg font-semibold">Device access</h2>
+          <p className="mb-3 text-sm text-zinc-400">Enable notifications for chat replies and workspace updates. Uploads and downloads use your device’s file picker when you choose a file.</p>
           {deviceAlerts.needsInstall && <p className="mb-3 text-sm text-zinc-300">Add Viola Workspace to your Home Screen first.</p>}
           {deviceAlerts.message && <p role="status" className="mb-3 text-sm text-zinc-300">{deviceAlerts.message}</p>}
           <button type="button" disabled={deviceAlerts.busy} onClick={() => {

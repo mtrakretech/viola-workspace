@@ -1,6 +1,6 @@
+import { ToolBackButton } from '../common/ToolHeader';
 import { useWorkspaceDialog } from "../../lib/useWorkspaceDialog";
 import { WorkspaceStorage } from './WorkspaceStorage';
-import { ActivityTracker } from '../viola/ActivityTracker';
 import { WorkspaceSeo } from "./WorkspaceSeo";
 import { DeviceAlerts, type useDeviceAlerts } from '../overlays/DeviceAlerts';
 
@@ -24,6 +24,7 @@ import { Activity, Mail, ImageUp, Palette, Pencil, Megaphone, Trash2, Calendar, 
 interface ProfileViewProps {
   deviceAlerts: ReturnType<typeof useDeviceAlerts>;
   onOpenAIAdmin: () => void;
+  onOpenScreenTime: () => void;
   onOpenWorkspaceAdmin: (section: 'users' | 'roles' | 'telegram-settings' | 'calendar-settings' | 'activity-log' | 'notifications-dashboard') => void;
   onLogout?: () => void;
 }
@@ -42,10 +43,10 @@ const defaultBanner = 'var(--workspace-canvas, #0c0c0c)';
 export const ProfileView: React.FC<ProfileViewProps> = ({
   deviceAlerts,
   onOpenAIAdmin,
+  onOpenScreenTime,
   onOpenWorkspaceAdmin,
   onLogout,
 }) => {
-  const [showTracker, setShowTracker] = useState(false);
   const reduced = useReducedMotion();
   // Navigation
   const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['security', 'change-password', 'personal', 'seo']);
@@ -368,25 +369,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}</AnimatePresence>
 
       {/* TOP HEADER */}
-      <div className="profile-settings-header" data-subscreen={Boolean(activeSubScreen)}>
+      <div className="profile-settings-header" data-subscreen={Boolean(activeSubScreen)} data-private-page={isEditing || activeSubScreen === "security" || activeSubScreen === "change-password"}>
         <div className="flex items-center gap-3">
-          {activeSubScreen && (
-            <button
-              onClick={() => {
-                if (activeSubScreen === 'change-password') {
-                  setActiveSubScreen('security');
-                } else if (isEditing) {
-                  handleCancelEdit();
-                } else {
-                  setActiveSubScreen(null);
-                }
-              }}
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors"
-              aria-label="Back" data-workspace-back data-ui-aria-label="copy-87f503f96500"
-            >
-              <ArrowLeft size={18} />
-            </button>
-          )}
+          {activeSubScreen && <ToolBackButton label="Back from profile settings" onClick={() => {
+            if (activeSubScreen === 'change-password') setActiveSubScreen('security');
+            else if (isEditing) handleCancelEdit();
+            else setActiveSubScreen(null);
+          }} />}
 
           <div>
             <h1 className="font-display font-extrabold text-base sm:text-lg tracking-tight text-zinc-950 dark:text-white">
@@ -440,7 +429,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <h3 id="profile-super-admin-title" className="profile-group-title">Advanced Features</h3>
               <div className="profile-card-grid">
                 <ProfileAction icon={Clock} title="Activity log" description="Your workspace actions" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
-                <ProfileAction icon={Clock} title="Screen Time" description="Team workspace screen time" onClick={() => setShowTracker(true)} />
+                <ProfileAction icon={Clock} title="Screen Time" description="Team workspace screen time" onClick={() => onOpenScreenTime()} />
                 {account?.accountType === 'super-admin' && <ProfileAction icon={Megaphone} title="Announcements" description="Manage workspace announcements" onClick={() => onOpenWorkspaceAdmin('notifications-dashboard')} />}
               </div>
             </section>}
@@ -791,7 +780,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </ToolMotionLayer>)}</AnimatePresence>
     {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCapture={image => { setCameraOpen(false); setAvatarCrop(image); }} onFallback={() => { setCameraOpen(false); cameraInputRef.current?.click(); }} />}
-    {showTracker && account && <ActivityTracker onClose={() => setShowTracker(false)} />}
     <AnimatePresence>{avatarCrop && <ToolMotionLayer key="avatar-crop" panelSelector=".crop-card"><BannerCrop source={avatarCrop} ratio={1} avatar onCancel={() => setAvatarCrop(null)} onApply={image => { void applyAvatarCrop(image); }} /></ToolMotionLayer>}</AnimatePresence>
     </div></MotionConfig>
   );
