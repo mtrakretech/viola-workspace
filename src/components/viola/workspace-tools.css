@@ -92,7 +92,7 @@
 
 /* Compact disc, consistent on mouse and touch; retain a 44px hit target. */
 #root .tool-directory-card .timer-manager-chat {
-  --chat-disc-size:clamp(20px,9cqw,24px);
+  --chat-disc-size:clamp(30px,14cqw,34px);
   width:44px; height:44px; min-width:44px; min-height:44px;
   top:calc(clamp(8px,5cqw,12px) - (44px - var(--chat-disc-size))/2);
   right:calc(clamp(8px,5cqw,12px) - (44px - var(--chat-disc-size))/2);
@@ -106,7 +106,7 @@
   border-radius:50%; background:color-mix(in srgb,var(--timer-color) 12%,transparent);
 }
 #root .tool-directory-card .timer-manager-chat svg {
-  width:calc(var(--chat-disc-size)*.55); height:calc(var(--chat-disc-size)*.55);
+  width:calc(var(--chat-disc-size)*.60); height:calc(var(--chat-disc-size)*.60);
   pointer-events:none;
 }
 #root .tool-directory-card .timer-manager-chat:hover::before {
