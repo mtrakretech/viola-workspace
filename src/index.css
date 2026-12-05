@@ -4000,7 +4000,6 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
 .workspace-focused-page .activity-tracker-head { padding:0 0 18px; }
 .workspace-spaces-back { position:absolute; z-index:45; top:var(--workspace-header-top); left:var(--dashboard-page-left); }
 .workspace-app-canvas:has(.profile-settings-header[data-private-page="true"]) .workspace-utility-header { display:none !important; }
-html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header[data-private-page="true"] { padding-top:var(--workspace-header-top); }
 .workspace-support-page { display:flex; flex-direction:column; gap:16px; }
 .workspace-support-card { border:1px solid #ffffff16; background:#181818; border-radius:20px; padding:4px 14px; }
 .workspace-support-card > :is(a,button,span) { display:flex; align-items:center; gap:12px; min-height:56px; width:100%; text-align:start; color:inherit; }

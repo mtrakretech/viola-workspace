@@ -25,6 +25,7 @@ html body #root main.workspace-page-canvas > div.profile-view.profile-view .prof
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-logout-row { display:flex; justify-content:flex-start; padding:14px 2px; gap:16px; min-height:56px; border:0; border-bottom:1px solid #ffffff16; border-radius:0; background:transparent; font-size:20px; font-weight:500; color:#fb6573; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-logout-row svg { width:28px; height:28px; flex:none; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header[data-subscreen="true"] { padding:var(--workspace-header-clearance) 24px 24px; max-width:660px; width:100%; margin:0 auto; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header[data-private-page="true"] { padding-top:var(--workspace-header-top); }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header h1 { font-size:28px; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(input,select,textarea) { min-width:0; max-width:100%; font-size:16px; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content :is(button,summary) { max-width:100%; overflow-wrap:anywhere; }
