@@ -46,6 +46,13 @@ import {
   ExternalLink
 } from 'lucide-react';
 
+function InspirationCover({ src, name, fallback }: { src?: string; name: string; fallback: React.ReactNode }) {
+  const [attempt, setAttempt] = useState(0);
+  if (!src || attempt >= 2) return <div className="inspiration-cover-fallback" aria-label={name}>{fallback}</div>;
+  return <img src={attempt ? src : inspirationThumbnail(src)} alt={name} loading="lazy" decoding="async"
+    onError={() => setAttempt(value => value + 1)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />;
+}
+
 interface ClientInspirationModalProps {
   items: InspirationItem[];
   initialClientId?: string;
@@ -251,7 +258,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             }}>
               <label htmlFor="inspiration-category">New category</label>
               <input id="inspiration-category" autoFocus placeholder="Category name" maxLength={60} required value={categoryName} onChange={event => { setCategoryName(event.target.value); setCategoryError(''); }} onKeyDown={event => { if (event.key === 'Escape') { setCategoryFormOpen(false); setCategoryError(''); } }} />
-              <GlassButton type="submit" disabled={!categoryName.trim() || categoryBusy}><Plus size={16} />{categoryBusy ? 'Adding…' : 'Add category'}</GlassButton>
+              <GlassButton type="submit" size="sm" contentClassName="inspiration-category-submit-content" disabled={!categoryName.trim() || categoryBusy}><Plus size={16} />{categoryBusy ? 'Adding…' : 'Add category'}</GlassButton>
               {categoryError && <p role="alert">{categoryError}</p>}
             </form>}
             {/* Grid */}
@@ -276,11 +283,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                     >
                       {/* Top Cover Image Thumbnail */}
                       <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 mb-2.5">
-                        {coverImage ? <img
-                          src={inspirationThumbnail(coverImage)} onError={event => { if (event.currentTarget.getAttribute("src") !== coverImage) event.currentTarget.src = coverImage; }}
-                          alt={pl.name}
-                          loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        /> : <div className="grid h-full place-items-center text-zinc-400">{getSectionIcon(categoryIcon(pl.name), 26)}</div>}
+                        <InspirationCover key={coverImage} src={coverImage} name={pl.name} fallback={getSectionIcon(categoryIcon(pl.name), 32)} />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
                         
                         {/* Count Badge */}

@@ -2502,11 +2502,26 @@ html body .calendar-reminder-form label {min-width:0;font-size:12px;color:#c4c4c
 #root .inspiration-shell .inspiration-item-delete{pointer-events:auto;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:0;}
 #root .inspiration-shell .inspiration-item-delete svg{width:13px;height:13px;}
 
-#root .inspiration-shell .inspiration-category-form{box-sizing:border-box;width:min(360px,calc(100% - 48px));margin:8px auto 16px!important;padding:12px!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;}
+#root .inspiration-shell .inspiration-category-form{position:relative;box-sizing:border-box;align-self:flex-start;flex:none;width:min(620px,100%);margin:8px 0 4px!important;padding:16px!important;grid-template-columns:minmax(0,1fr) auto!important;gap:10px 12px!important;align-items:center;}
 #root .inspiration-shell .inspiration-category-form label{grid-column:1/-1;font-size:11px;}
-#root .inspiration-shell .inspiration-category-form input{min-height:38px;padding:8px 10px;font-size:13px;}
-#root .inspiration-shell .inspiration-category-form button{min-height:38px;padding:8px 10px;font-size:11px;}
+#root .inspiration-shell .inspiration-category-form input{grid-column:1;grid-row:2;width:100%;min-width:0;min-height:44px;height:44px;padding:10px 12px;font-size:14px;}
+#root .inspiration-shell .inspiration-category-form > .glass-button-wrap{grid-column:2;grid-row:2;align-self:center;}
+#root .inspiration-shell .inspiration-category-form button{min-height:44px;height:44px;padding:0;font-size:13px;}
+#root .inspiration-shell .inspiration-category-submit-content{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;white-space:nowrap;}
 #root .inspiration-shell .inspiration-category-form p{grid-column:1/-1;}
+#root .inspiration-shell .inspiration-category-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));align-items:start;gap:20px;}
+#root .inspiration-shell .inspiration-category-card{width:100%;min-width:0;}
+#root .inspiration-shell .inspiration-cover-fallback{display:grid;place-items:center;height:100%;width:100%;color:var(--inspiration-muted);background:radial-gradient(ellipse at 30% 20%,#ffffff0b,transparent 70%),linear-gradient(145deg,#202223,#141617);}
+@media(max-width:600px){
+  #root .inspiration-shell .inspiration-category-form{width:100%;padding:12px!important;gap:8px!important;}
+  #root .inspiration-shell .inspiration-category-form input{font-size:16px;}
+  #root .inspiration-shell .inspiration-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  #root .inspiration-shell .inspiration-category-card{padding:9px;border-radius:16px;}
+}
+@media(max-width:360px){
+  #root .inspiration-shell .inspiration-category-form{grid-template-columns:minmax(0,1fr)!important;}
+  #root .inspiration-shell .inspiration-category-form > .glass-button-wrap{grid-column:1;grid-row:3;justify-self:start;}
+}
 
 /* Keep the logo questionnaire back control in its own top row. */
 main[data-appearance-section="logo-brief"] > .workspace-tool-header-icon-only {position:relative;top:auto;left:auto;right:auto;align-self:flex-start;margin:12px 16px 0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;min-height:42px;}

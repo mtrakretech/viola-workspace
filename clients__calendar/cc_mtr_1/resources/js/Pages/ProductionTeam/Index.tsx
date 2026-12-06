@@ -36,12 +36,12 @@ export default function ProductionTeamIndex() {
 
     return <AuthenticatedLayout chrome={false} title="Production Team" data-ui-title="copy-8d99f23a4a01">
         <Head title="Production Team" data-ui-title="copy-8d99f23a4a01" />
-        <header className="production-page-header">
+        <header className="production-page-header production-page-header-responsive">
             <div className="production-header-copy"><h1 className="production-page-title" style={{ display: "flex", alignItems: "center", gap: 10, color: "#ffffff" }}><Video size={24} aria-hidden="true" /><span data-ui-copy="copy-b83f4140ddf4">Production Team</span></h1><p>Track recordings and editing.</p></div>
             <div className="production-date-range" aria-label="Production date range" data-ui-aria-label="copy-675d5fdc2d01">
-                <label><span data-ui-copy="copy-76929162c331">From</span><input aria-label="Range start date" className="form-input" type="date" value={range.start} onChange={event => { const value = event.target.value; if (value) selectRange(value, value > range.end ? value : range.end); }} data-ui-aria-label="copy-a5bcc19fedac" /></label>
+                <label><span data-ui-copy="copy-76929162c331">From</span><input required aria-label="Range start date" className="form-input" type="date" value={range.start} onChange={event => { const value = event.target.value; if (value) selectRange(value, value > range.end ? value : range.end); }} data-ui-aria-label="copy-a5bcc19fedac" /></label>
                 <span data-ui-copy="copy-ad7a914446b7">to</span>
-                <label><span data-ui-copy="copy-aee8cb566806">Through</span><input aria-label="Range end date" className="form-input" type="date" value={range.end} onChange={event => { const value = event.target.value; if (value) selectRange(value < range.start ? value : range.start, value); }} data-ui-aria-label="copy-dd6f2f60e743" /></label>
+                <label><span data-ui-copy="copy-aee8cb566806">Through</span><input required aria-label="Range end date" className="form-input" type="date" value={range.end} onChange={event => { const value = event.target.value; if (value) selectRange(value < range.start ? value : range.start, value); }} data-ui-aria-label="copy-dd6f2f60e743" /></label>
             </div>
         </header>
         {pendingEditing.length > 0 && <section className="production-needs-editing" aria-labelledby="production-needs-editing-title">

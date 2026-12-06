@@ -1,0 +1,65 @@
+/* Viola glass controls. Shared by the workspace and its same-origin tools. */
+html body input[data-vdp-enhanced] {
+  box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px;
+  padding-inline: 13px 40px; padding-inline-end: 40px !important; border-radius: 13px; color-scheme: dark; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23c9c6bb' stroke-width='1.6' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='4'/%3E%3Cpath d='M16 3v4M8 3v4M3 11h18m-13 5h2m4 0h2'/%3E%3C/svg%3E") !important;
+  background-position: right 13px center !important; background-repeat: no-repeat !important; background-size: 18px !important;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+html body input[data-vdp-enhanced]::-webkit-calendar-picker-indicator { display: none; }
+html body input[data-vdp-enhanced]::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+html body input[data-vdp-enhanced]:focus-visible,
+html body input[data-vdp-enhanced][aria-expanded="true"] { outline: 0; border-color: var(--workspace-primary, #f4e8be); box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-primary, #f4e8be) 15%, transparent); }
+html body input[data-vdp-enhanced]:disabled { cursor: not-allowed; }
+html body .viola-date-picker {
+  all: initial; --vdp-accent: var(--workspace-primary, #f4e8be);
+  position: fixed; inset: auto; z-index: 2147483646; display: block;
+  box-sizing: border-box; width: min(332px, calc(100vw - 24px)); margin: 0; padding: 16px;
+  overflow: auto; overscroll-behavior: contain; border: 1px solid #ffffff29; border-radius: 23px;
+  background: linear-gradient(145deg, #ffffff0e, #ffffff02 55%), #191919f5;
+  color: #f4f2ec; color-scheme: dark; font: 14px/1.4 'Viola Krd', 'Viola Eng', sans-serif;
+  box-shadow: inset 0 1px 0 #ffffff14, 0 24px 72px #0008, 0 4px 16px #0004;
+  backdrop-filter: blur(28px) saturate(1.25); -webkit-backdrop-filter: blur(28px) saturate(1.25);
+  isolation: isolate; direction: ltr; text-align: left;
+  animation: vdp-arrive 160ms cubic-bezier(.2,.8,.2,1);
+}
+html body .viola-date-picker *, html body .viola-date-picker *::before, html body .viola-date-picker *::after { box-sizing: border-box; }
+html body .viola-date-picker .vdp-button {
+  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 0; min-height: 36px; margin: 0; padding: 6px 10px; border: 1px solid transparent;
+  border-radius: 10px; color: inherit; background: transparent; font: inherit; line-height: 1;
+  cursor: pointer; user-select: none; touch-action: manipulation; transition: background 140ms ease, border-color 140ms ease;
+}
+html body .viola-date-picker .vdp-button:hover:not(:disabled) { background: #ffffff0d; border-color: #ffffff16; }
+html body .viola-date-picker :is(.vdp-button,select):focus-visible { outline: 2px solid var(--vdp-accent); outline-offset: 2px; }
+html body .viola-date-picker .vdp-button:disabled { opacity: .28; cursor: not-allowed; }
+html body .viola-date-picker .vdp-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -4px 8px 4px; }
+html body .viola-date-picker .vdp-eyebrow { color: #aaa79f; font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+html body .viola-date-picker .vdp-close { width: 32px; min-height: 32px; font-size: 22px; color: #b7b5af; }
+html body .viola-date-picker .vdp-navigation { display: grid; grid-template-columns: 36px minmax(0,1fr) 36px; align-items: center; gap: 5px; margin-bottom: 12px; }
+html body .viola-date-picker .vdp-titles { display: flex; align-items: center; justify-content: center; gap: 0; }
+html body .viola-date-picker .vdp-title { font-weight: 600; padding-inline: 7px; }
+html body .viola-date-picker .vdp-arrow { width: 36px; height: 36px; border-color: #ffffff12; font-size: 25px; }
+html body .viola-date-picker .vdp-weekdays, html body .viola-date-picker .vdp-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
+html body .viola-date-picker .vdp-weekdays { margin-bottom: 6px; text-align: center; color: #85847f; font-size: 11px; }
+html body .viola-date-picker .vdp-row { display: contents; }
+html body .viola-date-picker .vdp-cell { width: 100%; min-height: 36px; padding: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+html body .viola-date-picker .vdp-cell.vdp-outside { color: #85847f; }
+html body .viola-date-picker .vdp-cell[aria-current="date"] { border-color: color-mix(in srgb, var(--vdp-accent) 55%, transparent); color: var(--vdp-accent); }
+html body .viola-date-picker .vdp-cell[aria-selected="true"] { background: var(--vdp-accent); color: #191814; font-weight: 700; border-color: transparent; box-shadow: 0 3px 12px #0003; }
+html body .viola-date-picker .vdp-cell[aria-selected="true"]:hover { background: var(--vdp-accent); color: #191814; }
+html body .viola-date-picker :is(.vdp-months,.vdp-years) { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+html body .viola-date-picker :is(.vdp-months,.vdp-years) .vdp-cell { min-height: 48px; }
+html body .viola-date-picker .vdp-footer { display: flex; align-items: center; gap: 6px; padding-top: 12px; margin-top: 12px; border-top: 1px solid #ffffff10; }
+html body .viola-date-picker .vdp-footer .vdp-button { font-size: 12px; }
+html body .viola-date-picker .vdp-today { color: var(--vdp-accent); }
+html body .viola-date-picker .vdp-clear { color: #a6a49e; }
+html body .viola-date-picker .vdp-apply { margin-left: auto; color: #191814; background: var(--vdp-accent); font-weight: 600; padding-inline: 16px; }
+html body .viola-date-picker .vdp-time { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: #b7b5af; font-size: 12px; }
+html body .viola-date-picker .vdp-time > span { margin-right: auto; }
+html body .viola-date-picker .vdp-time-select { width: 66px; min-height: 38px; padding: 6px 8px; border: 1px solid #ffffff21; border-radius: 10px; background: #ffffff08; color: #f4f2ec; font: inherit; font-size: 16px; }
+@keyframes vdp-arrive { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
+@media (pointer: coarse) { html body .viola-date-picker .vdp-cell { min-height: 40px; } html body input[data-vdp-enhanced] { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { html body .viola-date-picker { animation: none; } html body .viola-date-picker .vdp-button { transition: none; } }
+@media (forced-colors: active) { html body .viola-date-picker { background: Canvas; color: CanvasText; border-color: CanvasText; } html body .viola-date-picker .vdp-cell[aria-selected="true"] { background: Highlight; color: HighlightText; } }
+@media print { html body .viola-date-picker { display: none !important; } }

@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head><meta name="color-scheme" content="dark"><style>html,body{margin:0;background:#0c0c0c!important;color:#f4f4f5;color-scheme:only dark;overscroll-behavior-y:none}</style>
         <meta charset="utf-8">
+        <script defer src="/workspace-date-picker.js?v=1"></script>
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <link rel="stylesheet" href="/viola-fonts.css">
         <meta name="viewport" content="width=device-width, initial-scale=1">
