@@ -154,7 +154,7 @@ const STUDIO_TOOLS: StudioTool[] = [
 ];
 
 type AttendanceToday = { state: 'ready'; seconds: number; estimated: boolean; date: string; receivedAt: number } | { state: 'unlinked'; date: string } | { state: 'missing'; date: string };
-type WorkspaceCard = { adminOnly?: boolean; accessLocked?: boolean; comingSoon?: boolean; id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void; timerLinked?: boolean; timerSeconds?: number; timerRunning?: boolean; timerUpdatedAt?: number };
+type WorkspaceCard = { unread?: number; adminOnly?: boolean; accessLocked?: boolean; comingSoon?: boolean; id: string; title: string; description: string; count?: string; detail?: string; icon: React.ElementType; onClick?: () => void; timerLinked?: boolean; timerSeconds?: number; timerRunning?: boolean; timerUpdatedAt?: number };
 
 function WorkTimerTile({ card, active }: { card: WorkspaceCard; active: boolean }) {
   const [now, setNow] = useState(Date.now());
@@ -245,6 +245,7 @@ function SortableWorkspaceCard({ card, active, canReorder = false, onTalk }: { c
         {card.adminOnly && <small className="tool-admin-label">Super Admin only</small>}
         {card.comingSoon && <small className="tool-coming-soon-label">Coming soon</small>}
       </>}
+      {Boolean(card.unread) && <span className="tool-update-badge" aria-label={String(card.unread) + ' unread updates'}>{Math.min(card.unread || 0,99)}{(card.unread || 0)>99?'+':''}</span>}
     </CardElement>
     {card.id === "Work Timer" && onTalk && <button type="button" className="timer-manager-chat" onClick={onTalk} aria-label="Talk with Manager" title="Talk with Manager"><MessagesSquare size={20} /></button>}
     {canReorder && !card.comingSoon && !card.adminOnly && !card.accessLocked && <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" className="tool-directory-drag" aria-label={`Reorder ${card.title}`} title="Drag to reorder"><GripVertical size={15} /></button>}
@@ -370,6 +371,20 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       ? [{ title: 'Attendance Requests', onClick: () => setShowAttendanceRequests(true), icon: MessagesSquare }]
       : []),
   ];
+  const [sectionUpdates, setSectionUpdates] = useState<{counts: Record<string,number>; through: Record<string,number>}>({counts:{},through:{}});
+  const [updateError,setUpdateError] = useState('');
+  useEffect(() => {
+    let active=true;
+    const refresh=async()=>{if(document.hidden)return;try{const data=await workspaceRequest('section-updates');if(active){setSectionUpdates(data);setUpdateError('');}}catch{if(active)setUpdateError('نیشانەی نوێکارییەکان نوێ نەکرایەوە.');}};
+    void refresh(); const timer=window.setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
+    return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);};
+  },[account?.id]);
+  const withUpdates=(card:WorkspaceCard):WorkspaceCard=>({...card,unread:sectionUpdates.counts[card.id],onClick:card.onClick?()=>{
+    card.onClick?.();
+    if(card.id==='Client Assets')return;
+    if(sectionUpdates.counts[card.id])void workspaceRequest('section-updates',{section:card.id,through:sectionUpdates.through[card.id]||0}).then(setSectionUpdates).catch(()=>setUpdateError('نیشانەی خوێندنەوە پاشەکەوت نەکرا.'));
+  }:undefined});
   const [cardOrder, setCardOrder] = useState<string[]>([]);
   const [orderReady, setOrderReady] = useState(false);
   const [orderError, setOrderError] = useState('');
@@ -452,6 +467,10 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     setActiveStudioTool(toolId);
   };
 
+  useEffect(()=>{
+    const open=(event:Event)=>{const tool=(event as CustomEvent<string>).detail;if(tool==='feedback'){setFeedbackFeed(true);setActiveModal('feedback');void openFeedbackFeed();}else if(tool==='attendance-requests')setShowAttendanceRequests(true);else if(tool==='password-manager')openStudioTool(tool);};
+    window.addEventListener('viola:open-tool',open);return()=>window.removeEventListener('viola:open-tool',open);
+  });
   const closeStudioTool = () => {
     setActiveStudioTool(null);
     setToolDraft({});
@@ -522,21 +541,22 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div inert={Boolean(activeStudioTool || activeModal || newSection || showTeamTime || showActivityTracker)} className="workspace-tools-content space-y-6 w-full">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
+          {updateError && <p role="status">{updateError}</p>}
           {!orderReady && <div aria-label="Loading tool arrangement" role="status" className="workspace-tools-grid grid grid-cols-3 gap-4">{Array.from({length:12},(_,i)=><div key={i} className="tool-loading-placeholder" />)}</div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
           {account && orderReady && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={sortedCards.filter(card => !card.adminOnly && !card.comingSoon).map(card => card.id)} strategy={rectSortingStrategy}>
               <div className="workspace-tools-grid grid grid-cols-3 gap-4">
-                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && card.id !== 'Attendance Requests' && !clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard onTalk={sortedCards.some(item => item.id === "Attendance Requests") ? () => setShowAttendanceRequests(true) : undefined} active={sectionActive} key={card.id} card={card} canReorder={admin} />)}
+                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && card.id !== 'Attendance Requests' && !clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard onTalk={sortedCards.some(item => item.id === "Attendance Requests") ? () => setShowAttendanceRequests(true) : undefined} active={sectionActive} key={card.id} card={withUpdates(card)} canReorder={admin} />)}
               </div>
               <section aria-label="Clients" className="space-y-3 pt-4"><h2 className="font-semibold">Clients</h2><div className="workspace-tools-grid grid grid-cols-3 gap-4">
-                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard onTalk={sortedCards.some(item => item.id === "Attendance Requests") ? () => setShowAttendanceRequests(true) : undefined} active={sectionActive} key={card.id} card={card} canReorder={admin} />)}
+                {sortedCards.filter(card => !card.comingSoon && !card.adminOnly && clientToolIds.has(card.id)).map(card => <SortableWorkspaceCard onTalk={sortedCards.some(item => item.id === "Attendance Requests") ? () => setShowAttendanceRequests(true) : undefined} active={sectionActive} key={card.id} card={withUpdates(card)} canReorder={admin} />)}
               </div></section>
             </SortableContext>
           </DndContext>}
           {account && orderReady && (['Super Admin', 'Coming soon'] as const).map((label, index) => {
             const cards = sortedCards.filter(card => cardGroup(card) === index + 1);
-            return cards.length ? <section key={label} aria-label={label} className="space-y-3 pt-4"><h2 className="font-semibold">{label}</h2><div className="workspace-tools-grid grid grid-cols-3 gap-4">{cards.map(card => <SortableWorkspaceCard onTalk={sortedCards.some(item => item.id === "Attendance Requests") ? () => setShowAttendanceRequests(true) : undefined} active={sectionActive} key={card.id} card={card} />)}</div></section> : null;
+            return cards.length ? <section key={label} aria-label={label} className="space-y-3 pt-4"><h2 className="font-semibold">{label}</h2><div className="workspace-tools-grid grid grid-cols-3 gap-4">{cards.map(card => <SortableWorkspaceCard onTalk={sortedCards.some(item => item.id === "Attendance Requests") ? () => setShowAttendanceRequests(true) : undefined} active={sectionActive} key={card.id} card={withUpdates(card)} />)}</div></section> : null;
           })}
         </section>
 

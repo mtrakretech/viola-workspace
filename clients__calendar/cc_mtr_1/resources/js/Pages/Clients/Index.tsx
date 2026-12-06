@@ -1,3 +1,4 @@
+import { workspaceRequest } from '../../../../../../src/lib/workspace-request';
 import { useWorkspaceDialog } from "../../../../../../src/lib/useWorkspaceDialog";
 import FolderFloat from '@/Components/FolderFloat';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -15,6 +16,8 @@ interface ClientsProps extends PageProps {
 
 export default function ClientsIndex() {
     const { clients, auth, folderAssets, canDownloadFolderAssets } = usePage<ClientsProps>().props;
+    const [updates,setUpdates]=useState<{clients:Record<string,number>;through:Record<string,number>}>({clients:{},through:{}});
+    useEffect(()=>{let active=true;workspaceRequest('section-updates').then(data=>{if(active)setUpdates(data);}).catch(()=>{});return()=>{active=false;};},[]);
     const [showModal, setShowModal] = useState(false);
     const editorPanel = useRef<HTMLDivElement>(null);
     useWorkspaceDialog(editorPanel, showModal, () => setShowModal(false));
@@ -189,6 +192,7 @@ export default function ClientsIndex() {
                                     setOpenMenu(client.id);
                                 }
                             } : undefined} style={{ '--client-folder-color': active && /^#[0-9a-f]{6}$/i.test(client.print_primary_color || '') ? client.print_primary_color : '#303036' } as CSSProperties}>
+                                {(updates.clients[String(client.id)]>0) && <span className="client-update-badge" aria-label={updates.clients[String(client.id)]+' unread updates'} style={{position:'absolute',top:8,right:8,zIndex:4,display:'grid',placeItems:'center',minWidth:20,height:20,boxSizing:'border-box',borderRadius:999,padding:'0 4px',background:'#dc2626',color:'#fff',fontSize:11,lineHeight:1,fontWeight:700,pointerEvents:'none'}}>{updates.clients[String(client.id)]>99?'99+':updates.clients[String(client.id)]}</span>}
                                 <FolderFloat client={client} assets={folderAssets[String(client.id)] ?? []} canDownload={canDownloadFolderAssets} open={openFolderId === client.id} onOpenChange={open => setOpenFolderId(open ? client.id : null)} />
                                 {auth.isSuperAdmin && openMenu === client.id && <div className="workspace-client-menu client-admin-context" data-open={openMenu === client.id} onKeyDown={event => {
                                     if (event.key !== 'Escape' || openMenu !== client.id) return;

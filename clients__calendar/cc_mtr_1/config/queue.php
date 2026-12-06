@@ -41,7 +41,7 @@ return [
             'table' => 'jobs',
             'queue' => 'workspace-push',
             'retry_after' => 90,
-            'after_commit' => false,
+            'after_commit' => true,
         ],
 
         'database' => [

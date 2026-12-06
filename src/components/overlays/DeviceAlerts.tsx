@@ -53,7 +53,7 @@ export function useDeviceAlerts(userId: number | undefined) {
         if (current && status && !status.subscribed && config.publicKey && !optedOut) {
           const oldKey = current.options.applicationServerKey;
           const key = applicationKey(config.publicKey);
-          if (oldKey && oldKey.byteLength === key.length && new Uint8Array(oldKey).every((byte, index) => byte === key[index])) {
+          if (nativeApp || (oldKey && oldKey.byteLength === key.length && new Uint8Array(oldKey).every((byte, index) => byte === key[index]))) {
             const { endpoint, keys } = current.toJSON();
             try {
               status = await workspaceRequest('notifications/push/subscribe', { endpoint, keys });
@@ -79,7 +79,8 @@ export function useDeviceAlerts(userId: number | undefined) {
     };
     void load();
     window.addEventListener('focus', load);
-    return () => { active = false; window.removeEventListener('focus', load); };
+    window.addEventListener('viola-push-token', load);
+    return () => { active = false; window.removeEventListener('focus', load); window.removeEventListener('viola-push-token', load); };
   }, [supported, needsInstall, userId, optedOut]);
 
   async function change(action: 'enable' | 'disable' | 'test') {
@@ -127,7 +128,7 @@ export function useDeviceAlerts(userId: number | undefined) {
       } else {
         if (!currentSubscription) throw new Error('Enable alerts on this device first.');
         await workspaceRequest('notifications/push/test', { endpoint: currentSubscription.endpoint });
-        setMessage('Test alert queued for this device. You can lock your screen now.');
+        setMessage('نامەی تاقیکردنەوە بۆ ئەم ئامێرە نێردرا بۆ ڕیز؛ گەیشتنی بەستراوەتەوە بە تۆڕ و ڕێکخستنەکانی ئامێر.');
       }
     } catch (error) {
       setMessage(Notification.permission === 'denied' ? 'Allow Viola Workspace notifications in your device settings, then try again.' : error instanceof Error ? error.message : 'Could not update device alerts.');

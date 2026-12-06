@@ -14,19 +14,21 @@ class ReminderDelivery
     {
         $user = \App\Models\User::find($recipient);
         if (!$user?->is_active) return;
-        if ($user->isClient() ? now('Asia/Baghdad')->isFriday() : !config('services.workspace_support.staff_automation')) return;
+        if (now('Asia/Baghdad')->isFriday() || (!$user->isClient() && !config('services.workspace_support.staff_automation'))) return;
         $now = now();
         $scheduled = Carbon::parse($remindAt, config('app.timezone'))->setTimezone('Asia/Baghdad');
         $placeholders = [
-            '{client}' => $client, '{note}' => $note, '{employee}' => $employee,
+            '{client}' => $client, '{note}' => $note, '{employee}' => $employee, '{name}' => $user->name,
             '{date}' => $scheduled->format('Y-m-d'), '{time}' => $scheduled->format('H:i'),
         ];
+        $title = Setting::get('reminder_notification_title', 'بیرخستنەوە 🔔');
+        if (str_starts_with($title, 'Calendar reminder')) $title = 'بیرخستنەوە 🔔';
         $sound = Setting::get('reminder_notification_sound', 'chime');
         $notice = DB::table('workspace_announcements')->insertGetId([
             'created_by' => $creator,
             'client_logo_url' => $clientLogoUrl,
-            'title' => strtr(Setting::get('reminder_notification_title', 'Calendar reminder'), $placeholders),
-            'body' => strtr(Setting::get('reminder_notification_message', '{client} · {note}'), $placeholders),
+            'title' => strtr($title, $placeholders),
+            'body' => 'سڵاو @'.$user->name.'، بیرخستنەوەت هەیە: '.strtr(Setting::get('reminder_notification_message', '{client} · {note}'), $placeholders),
             'action_url' => route('dashboard', [], false),
             'audience' => 'task-update',
             'sound' => in_array($sound, ['chime', 'bell', 'ping', 'silent'], true) ? $sound : 'chime',

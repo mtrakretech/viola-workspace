@@ -207,3 +207,22 @@ html body #root .profile-view .crop-card-avatar {
 /* Keep crop gestures inside the image without moving the page. */
 html body #root .profile-view :is(.crop-overlay-avatar,.crop-card-avatar,.crop-frame-avatar) {touch-action:none;overscroll-behavior:none;}
 html body #root .profile-view .crop-frame-avatar {overflow:hidden;}
+
+.profile-action-card { position:relative; }
+.profile-action-badge { position:absolute; right:20px; top:50%; transform:translateY(-50%); display:grid; place-items:center; min-width:20px; height:20px; padding:0 4px; box-sizing:border-box; border-radius:999px; background:#dc2626; color:#fff; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; }
+html body #root .profile-view .profile-action-card:has(.profile-action-badge) .profile-action-copy { padding-right:32px; }
+.storage-report { padding:clamp(16px,4vw,24px); margin:0 0 16px; border:1px solid #ffffff16; border-radius:24px; background:linear-gradient(135deg,#ffffff06,transparent 65%),#101112; color:#f4f4f5; font-size:13px; }
+.storage-report-heading { display:flex; align-items:center; gap:12px; }
+.storage-report-heading h4 { margin:0; font-size:15px; font-weight:600; }
+.storage-report-heading p,.storage-scope,.storage-measured { margin:4px 0 0; color:#a1a1aa; font-size:12px; line-height:1.6; }
+.storage-scope { margin-block:14px; }
+.storage-row-icon { display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:11px; background:#f4e8be0c; color:var(--workspace-primary,#f4e8be); }
+.storage-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; padding-block:13px; border-top:1px solid #ffffff0f; }
+.storage-row dt { display:flex; align-items:center; gap:10px; min-width:0; font-weight:500; line-height:1.5; }
+.storage-row dt span:last-child { overflow-wrap:anywhere; }
+.storage-size { align-self:center; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.storage-guidance { grid-column:1/-1; margin-left:44px; color:#a1a1aa; font-size:12px; line-height:1.6; }
+.storage-measured { margin-block:14px; }
+.storage-refresh { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:42px; padding:10px 14px; border:1px solid #f4e8be25; border-radius:14px; color:var(--workspace-primary,#f4e8be); background:#f4e8be08; }
+.storage-refresh:disabled { opacity:.5; cursor:wait; }
+.storage-refresh:focus-visible { outline:2px solid var(--workspace-primary,#f4e8be); outline-offset:3px; }

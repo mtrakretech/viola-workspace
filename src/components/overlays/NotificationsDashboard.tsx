@@ -3,7 +3,8 @@ import { ToolHeader } from '../common/ToolHeader';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Send } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
-import { notificationSounds, type NotificationSound } from '../../notifications/sounds';
+import { type NotificationSound } from '../../notifications/sounds';
+import { DailyNotificationTemplates } from './DailyNotificationTemplates';
 
 type Audience = 'everyone' | 'employees' | 'clients';
 type Campaign = { id: string | number; title: string; message?: string; body?: string; audience: Audience; sound?: NotificationSound; createdAt: string; recipient_count?: number; status?: 'Draft' | 'Sent' };
@@ -11,7 +12,10 @@ type Campaign = { id: string | number; title: string; message?: string; body?: s
 const audienceLabels: Record<Audience, string> = { everyone: 'All workspace users', employees: 'Employees', clients: 'Clients' };
 
 export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
-  const [reminderSettings, setReminderSettings] = useState({ title: 'Calendar reminder', message: '{client} · {note}', sound: 'chime', push: true });
+  const [deliveryHealth,setDeliveryHealth]=useState<any>(null);
+  const [healthError,setHealthError]=useState('');
+  useEffect(()=>{let active=true;workspaceRequest('notifications/delivery-health').then(data=>{if(active)setDeliveryHealth(data);}).catch(()=>{if(active)setHealthError('زانیاریی گەیاندن بار نەکرا.');});return()=>{active=false;};},[]);
+  const [reminderSettings, setReminderSettings] = useState({ title: 'بیرخستنەوە 🔔', message: '{client} · {note}', sound: 'chime', push: true });
   const [reminderSettingsReady, setReminderSettingsReady] = useState(false);
   const [reminderStatus, setReminderStatus] = useState('');
   const [savingReminderSettings, setSavingReminderSettings] = useState(false);
@@ -135,15 +139,14 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
             <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-zinc-400 group-open:rotate-180" />
           </summary>
           <div className="space-y-4 border-t border-white/10 p-4 sm:p-5">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div>
               <label className={label}>Notification title<input dir="auto" className={`${field} text-start`} maxLength={120} value={reminderSettings.title} onChange={event => setReminderSettings(settings => ({ ...settings, title: event.target.value }))} /></label>
-              <label className={label}>Sound<select className={field} value={reminderSettings.sound} onChange={event => setReminderSettings(settings => ({ ...settings, sound: event.target.value }))}>{Object.entries(notificationSounds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
             </div>
             <div>
               <label className={label} htmlFor="notice-reminder-message">Message template</label>
               <textarea id="notice-reminder-message" dir="auto" className={`${field} text-start`} maxLength={1000} rows={2} value={reminderSettings.message} onChange={event => setReminderSettings(settings => ({ ...settings, message: event.target.value }))} />
             </div>
-            <p className="text-xs text-zinc-400">Template fields {'{client}, {note}, {employee}, {date}, {time}'}</p>
+            <p className="text-xs text-zinc-400">خانەکانی نامە {'{client}, {note}, {employee}, {name}, {date}, {time}'}</p>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reminderSettings.push} onChange={event => setReminderSettings(settings => ({ ...settings, push: event.target.checked }))} /> Send device alerts to the assigned user</label>
             <button type="button" disabled={!reminderSettingsReady || savingReminderSettings} className={secondaryButton} onClick={async () => {
               setSavingReminderSettings(true);
@@ -160,8 +163,14 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
             {reminderStatus && <p role="status" className="text-xs text-zinc-300">{reminderStatus}</p>}
           </div>
         </details>
-        <p className="text-sm text-zinc-400">Automatic staff alerts are paused. Automatic client reminders pause on Fridays (Baghdad time).</p>
+        <p className="px-4 pb-4 text-sm text-zinc-400">Automatic messages pause on Fridays (Baghdad time). Manual announcements remain available.</p>
       </section>
+      <DailyNotificationTemplates />
+      <section className={panel} dir="rtl"><details><summary className={disclosure}>دۆخی گەیاندنی ئاگادارکردنەوە</summary><div className="space-y-2 p-4 text-sm">
+        {healthError && <p role="alert">{healthError}</p>}
+        {deliveryHealth && <><p>ئامێرە تۆمارکراوەکان: ئاپڵ {deliveryHealth.devices.apple||0} · ئەندرۆید {deliveryHealth.devices.android||0} · وێب {deliveryHealth.devices.web||0}</p><p>لە ڕیزدا: {deliveryHealth.queued} · سەرنەکەوتوو: {deliveryHealth.failed}</p>{deliveryHealth.recent.map((row:any)=><p key={row.platform+row.status}>{row.platform} · {row.status==='accepted'?'لەلایەن خزمەتگوزارییەکەوە وەرگیراوە':'هەوڵی سەرنەکەوتوو'}: {row.total}</p>)}</>}
+        <p className="text-xs text-zinc-400">وەرگرتنی نامە لەلایەن ئاپڵ یان گووگڵەوە بە مانای دەرکەوتنی لەسەر شاشە نییە. کاتی گەیشتن بەستراوەتەوە بە تۆڕ و ڕێکخستنەکانی ئامێر.</p>
+      </div></details></section>
     </div>
   </div>;
 }

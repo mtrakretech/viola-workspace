@@ -146,6 +146,7 @@ Route::middleware('auth')->group(function () {
                 return;
             }
             \Illuminate\Support\Facades\DB::table('workspace_feedback')->insert(['user_id' => $request->user()->id, 'rating' => $data['rating'], 'message' => trim($data['message']), 'share_publicly' => $data['share_publicly'], 'created_at' => now(), 'updated_at' => now()]);
+            if ($data['share_publicly']) \App\Services\WorkspaceSectionNotification::added($request->user(), 'بۆچوونەکان', '', '/?tool=feedback');
         });
         return response()->json(['ok' => true], 201);
     })->middleware('throttle:10,1');
@@ -248,6 +249,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/workspace/attendance/employees', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'employees'])->middleware('throttle:30,1,attendance-employees:');
     Route::post('/workspace/activity/heartbeat', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'heartbeat'])->middleware('throttle:120,1,activity-heartbeat:');
     Route::get('/workspace/activity/tracker', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'snapshot'])->middleware('throttle:30,1,activity-tracker:');
+    Route::get('/workspace/notifications/delivery-health', function(Request $request) {
+        abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(),403);
+        $devices=[];
+        foreach(\Illuminate\Support\Facades\DB::table('workspace_push_subscriptions')->get(['subscription']) as $device) {
+            try {$platform=\App\Services\WorkspaceWebPush::platform($device);}catch(\Throwable){$platform='invalid';}
+            $devices[$platform]=($devices[$platform] ?? 0)+1;
+        }
+        $db=\Illuminate\Support\Facades\DB::class;
+        return response()->json(['devices'=>$devices,'queued'=>$db::table('jobs')->where('queue','like','workspace-push%')->count(),'failed'=>$db::table('failed_jobs')->where('queue','like','workspace-push%')->count(),'recent'=>$db::table('workspace_push_deliveries')->where('created_at','>=',now()->subDay())->selectRaw('platform,status,COUNT(*) AS total,MAX(duration_ms) AS max_ms')->groupBy('platform','status')->get()])->header('Cache-Control','no-store');
+    });
+    Route::match(['get','post'], '/workspace/section-updates', \App\Http\Controllers\WorkspaceSectionUpdatesController::class);
     Route::get('/workspace/passwords', function (Request $request) {
         abort_unless($request->user()->is_active && $request->user()->canUsePasswordManager(), 403);
         $items = \Illuminate\Support\Facades\DB::table('workspace_passwords')->leftJoin('users', 'users.id', '=', 'workspace_passwords.user_id')->where('workspace_passwords.is_team_shared', true)->orderByDesc('workspace_passwords.id')->get(['workspace_passwords.*', 'users.name as creator_name', 'users.avatar as creator_avatar']);
@@ -278,6 +290,7 @@ Route::middleware('auth')->group(function () {
                 $query->update(['encrypted_data' => $encrypted, 'updated_at' => now()]);
             } else {
                 \Illuminate\Support\Facades\DB::table('workspace_passwords')->insert(['user_id' => $request->user()->id, 'is_team_shared' => true, 'encrypted_data' => $encrypted, 'created_at' => now(), 'updated_at' => now()]);
+                \App\Services\WorkspaceSectionNotification::added($request->user(), 'بەڕێوەبەری وشەی نهێنی', '', '/?tool=password-manager');
             }
         }
         return response()->json(['ok' => true])->header('Cache-Control', 'no-store');
@@ -502,6 +515,8 @@ Route::get('/workspace/storage', [\App\Http\Controllers\WorkspaceStorageControll
 // Public (the apps download the active sound; sounds are not sensitive).
 Route::get('/workspace/notification-sounds/active', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'active'])->middleware('throttle:120,1');
 Route::get('/workspace/notification-sounds/file/{id}.wav', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'file'])->whereNumber('id')->middleware('throttle:120,1');
+Route::post('/workspace/notification-sounds/installed', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'installed'])->middleware('throttle:30,1')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
 // Super-admin dashboard + API.
 Route::middleware('auth')->group(function () {
     Route::get('/workspace/notification-sounds', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'page']);

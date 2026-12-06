@@ -125,6 +125,11 @@ class WorkspaceAttendanceRequestController extends Controller
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
                 $this->addMessage($id, $user->id, $data['body']);
+                \App\Services\RoleTaskNotification::send(
+                    $user, 'داواکاریی ئامادەبوون 🔔',
+                    'سڵاو @{name}، @'.$user->name.' داواکارییەکی نوێی ئامادەبوونی ناردووە. تکایە بۆ پەسەندکردن یان ڕەتکردنەوە بیپشکنە.',
+                    '/?tool=attendance-requests', ['manager'], 'attendance-request',
+                );
             });
         } catch (\Throwable $error) {
             if (isset($data['proof'])) Storage::disk('local')->delete($proofPath);

@@ -26,7 +26,7 @@ class WorkspaceAnnouncementController extends Controller
             }
         }
         return response()->json([
-            'title' => \App\Models\Setting::get('reminder_notification_title', 'Calendar reminder'),
+            'title' => str_starts_with(\App\Models\Setting::get('reminder_notification_title', 'Calendar reminder'), 'Calendar reminder') ? 'بیرخستنەوە 🔔' : \App\Models\Setting::get('reminder_notification_title'),
             'message' => \App\Models\Setting::get('reminder_notification_message', '{client} · {note}'),
             'sound' => \App\Models\Setting::get('reminder_notification_sound', 'chime'),
             'push' => \App\Models\Setting::get('reminder_notification_push', '1') === '1',
@@ -55,7 +55,8 @@ class WorkspaceAnnouncementController extends Controller
             ->orderByDesc('announcements.id')
             ->limit(100)
             ->get(['announcements.id', 'announcements.title', 'announcements.body', 'announcements.sound', 'announcements.client_logo_url', 'announcements.action_url', 'announcements.created_at', 'recipients.read_at'])
-            ->map(function ($item) use ($pattern) {
+            ->map(function ($item) use ($pattern, $request) {
+                $item->body = \App\Support\DailyStaffNotifications::personalized($item->body, $request->user()->name);
                 $item->is_reminder = preg_match($pattern, $item->title) === 1
                     || str_starts_with($item->title, 'Calendar reminder');
                 return $this->formatDates($item);

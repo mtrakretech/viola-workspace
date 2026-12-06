@@ -42,6 +42,7 @@ class WorkspaceClientAssetController extends Controller
             Storage::disk('local')->delete($path);
             throw $error;
         }
+        \App\Services\WorkspaceSectionNotification::added($request->user(), 'فایلەکانی کڕیار', $client->name, '/clients-calendar/clients/'.$client->id, $client->id);
         return back()->with('success', 'Asset uploaded.');
     }
 
@@ -66,6 +67,7 @@ class WorkspaceClientAssetController extends Controller
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
+        \App\Services\WorkspaceSectionNotification::added($request->user(), 'فایلەکانی کڕیار', $client->name, '/clients-calendar/clients/'.$client->id, $client->id);
         return back()->with('success', 'Entry saved.');
     }
 
@@ -139,6 +141,7 @@ class WorkspaceClientAssetController extends Controller
                         'created_at' => now(), 'updated_at' => now(),
                     ]);
                     $asset = ['id' => $id];
+                    \App\Services\WorkspaceSectionNotification::added($request->user(), 'فایلەکانی کڕیار', $client->name, '/clients-calendar/clients/'.$client->id, $client->id);
                 } catch (\Throwable $error) {
                     rename($disk->path($final), $partial);
                     throw $error;

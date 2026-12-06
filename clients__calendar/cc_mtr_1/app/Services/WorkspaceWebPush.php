@@ -38,6 +38,15 @@ class WorkspaceWebPush
             || str_ends_with($host, '.notify.windows.com');
     }
 
+    public static function platform(object $device): string
+    {
+        $subscription = json_decode(Crypt::decryptString($device->subscription), true, flags: JSON_THROW_ON_ERROR);
+        $endpoint = $subscription['endpoint'];
+        if (WorkspaceApnsPush::isApnsEndpoint($endpoint) || str_contains((string)parse_url($endpoint, PHP_URL_HOST), 'web.push.apple.com')) return 'apple';
+        if (WorkspaceFcmPush::isFcmEndpoint($endpoint) || parse_url($endpoint, PHP_URL_HOST) === 'fcm.googleapis.com') return 'android';
+        return 'web';
+    }
+
     public function send(object $device, array $payload): MessageSentReport
     {
         $keys = DB::table('workspace_push_keys')->find(1);

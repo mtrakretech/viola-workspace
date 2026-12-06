@@ -8,14 +8,16 @@ use Illuminate\Support\Facades\DB;
 
 class RoleTaskNotification
 {
-    public static function send(User $sender, string $title, string $body, string $url, array $recipientRoles = ['manager', 'content-writer']): void
+    public static function send(User $sender, string $title, string $body, string $url, array $recipientRoles = ['manager', 'content-writer'], string $audience = 'task-update'): void
     {
-        $recipients = User::where('is_active', true)->whereHas('roles', fn ($roles) => $roles->whereIn('slug', $recipientRoles))->pluck('id');
+        if ($audience === 'task-update' && now('Asia/Baghdad')->isFriday()) return;
+        if (!str_contains($body, '{name}')) $body = 'سڵاو @{name}، '.$body;
+        $recipients = User::where('is_active', true)->whereHas('roles', fn ($roles) => $roles->whereIn('slug', $recipientRoles))->whereDoesntHave('roles',fn($roles)=>$roles->where('slug','client'))->pluck('id');
         if ($recipients->isEmpty()) return;
         $now = now();
         $id = DB::table('workspace_announcements')->insertGetId([
             'created_by' => $sender->id, 'title' => $title, 'body' => $body, 'action_url' => $url,
-            'audience' => 'task-update', 'sound' => 'silent', 'recipient_count' => $recipients->count(), 'created_at' => $now, 'updated_at' => $now,
+            'audience' => $audience, 'sound' => 'chime', 'recipient_count' => $recipients->count(), 'created_at' => $now, 'updated_at' => $now,
         ]);
         foreach ($recipients->chunk(500) as $chunk) DB::table('workspace_announcement_recipients')->insert($chunk->map(fn ($userId) => [
             'announcement_id' => $id, 'user_id' => $userId, 'delivered_at' => $now, 'created_at' => $now, 'updated_at' => $now,

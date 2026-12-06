@@ -72,7 +72,7 @@ class WorkspaceApnsPush
         }
         $reason = json_decode((string) $raw, true)['reason'] ?? 'OK';
         // Map dead tokens to 410 so the job deletes the device (isSubscriptionExpired()).
-        if (in_array($reason, ['BadDeviceToken', 'Unregistered', 'DeviceTokenNotForTopic'], true)) {
+        if (in_array($reason, ['Unregistered'], true)) {
             $status = 410;
         }
         if ($reason === 'ExpiredProviderToken' || $reason === 'InvalidProviderToken') {

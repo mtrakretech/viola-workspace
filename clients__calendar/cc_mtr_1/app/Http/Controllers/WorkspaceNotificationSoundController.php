@@ -37,17 +37,36 @@ class WorkspaceNotificationSoundController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
-    /** Public: the phones ask which sound is active and download it. */
-    public function active()
+    /** Diagnostics: one line per phone request in storage/logs/notification-sounds.log */
+    private static function log(Request $request, string $what): void
     {
+        $ua = substr((string) $request->userAgent(), 0, 160);
+        $who = str_contains($ua, 'ViolaWorkspaceApp') ? 'iPhone app' : (str_contains($ua, 'ViolaWorkspaceAndroid') ? 'Android app' : 'browser');
+        @file_put_contents(storage_path('logs/notification-sounds.log'),
+            now()->toDateTimeString().' '.$who.' '.$what.' ip='.$request->ip().' ua='.$ua."\n", FILE_APPEND | LOCK_EX);
+    }
+
+    /** Public: the app reports whether saving the sound on the phone worked. */
+    public function installed(Request $request)
+    {
+        $d = $request->validate(['file' => ['nullable', 'string', 'max:80'], 'ok' => ['required', 'boolean'], 'error' => ['nullable', 'string', 'max:200'], 'where' => ['nullable', 'string', 'max:40']]);
+        self::log($request, 'installed file='.($d['file'] ?? '-').' ok='.($d['ok'] ? 'yes' : 'no').' via='.($d['where'] ?? '-').' err='.($d['error'] ?? '-'));
+        return response()->json(['ok' => true]);
+    }
+
+    /** Public: the phones ask which sound is active and download it. */
+    public function active(Request $request)
+    {
+        self::log($request, 'asked active');
         $s = Sound::active();
         return response()->json($s ? $s->toApi() + ['version' => $s->id] : ['id' => null, 'file' => 'm4.wav', 'version' => 0])
             ->header('Cache-Control', 'public, max-age=60');
     }
 
     /** Public: the sound file itself (not sensitive). */
-    public function file(int $id)
+    public function file(Request $request, int $id)
     {
+        self::log($request, 'downloaded file '.$id);
         $s = Sound::findOrFail($id);
         abort_unless(Storage::disk('local')->exists($s->path), 404);
         return response()->file(Storage::disk('local')->path($s->path), [

@@ -131,6 +131,7 @@ class WorkspaceInspirationController extends Controller
             }
             unset($item);
             abort_unless($disk->put($path, json_encode($data, JSON_THROW_ON_ERROR)), 500);
+            if ($scope === 'viola-staff-team' && collect($data['items'])->contains(fn ($item) => !$authors->has($item['id']))) \App\Services\WorkspaceSectionNotification::added($user, 'سەرچاوەی ئیلهام', '', '/?tool=inspiration');
             return response()->json(['ok' => true, 'board' => $data])->header('Cache-Control', 'private, no-store');
         };
         return $scope === 'viola-staff-team'

@@ -5,8 +5,11 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('telegram:work --seconds=55')->everyMinute()->withoutOverlapping(2);
-Schedule::command('queue:work workspace-push --queue=workspace-push --stop-when-empty --max-time=50 --timeout=25 --sleep=1')
-    ->everyMinute()->withoutOverlapping(5)->runInBackground();
+foreach (['apple','android','web'] as $platform) {
+    $queues='workspace-push-'.$platform.($platform==='web'?',workspace-push':'');
+    Schedule::command('queue:work workspace-push --queue='.$queues.' --max-time=55 --timeout=25 --sleep=1')
+        ->everyMinute()->withoutOverlapping(5)->runInBackground();
+}
 
 Artisan::command('workspace:push-setup {subject : Contact mailto: address or HTTPS workspace URL}', function () {
     $subject = $this->argument('subject');
@@ -61,7 +64,7 @@ Artisan::command('workspace:task-reminders', function () {
             $recipient = \App\Models\User::find($reminder->user_id);
             $client = \App\Models\Client::find($reminder->client_id);
             $now = now();
-            if ($recipient?->is_active && !$recipient->isClient() && (($client && $client->is_active) || (!$reminder->client_id && $reminder->subject_name))) {
+            if ($recipient?->is_active && (($client && $client->is_active) || (!$reminder->client_id && $reminder->subject_name))) {
                 \App\Support\ReminderDelivery::send($reminder->created_by, $recipient->id, $client?->name ?? $reminder->subject_name, $reminder->note, $recipient->name, $reminder->remind_at, $client?->main_logo_url);
             }
             \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->update(['delivered_at' => $now, 'updated_at' => $now]);
@@ -94,3 +97,10 @@ Artisan::command('activity:prune', function () {
     $this->info("Removed {$count} expired activity records.");
 })->purpose('Remove activity records and archived attachments after two months');
 Schedule::command('activity:prune')->hourly()->withoutOverlapping();
+
+Artisan::command('workspace:section-updates', function () {
+    $this->info('New logo briefs: '.\App\Support\LogoBriefUpdates::scan());
+});
+Schedule::command('workspace:section-updates')->everyMinute()->withoutOverlapping(5);
+
+Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('workspace_push_deliveries')->where('created_at','<',now()->subDays(30))->delete())->daily()->name('workspace-push-log-retention')->withoutOverlapping();

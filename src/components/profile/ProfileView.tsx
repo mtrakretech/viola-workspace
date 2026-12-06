@@ -29,10 +29,11 @@ interface ProfileViewProps {
   onLogout?: () => void;
 }
 
-function ProfileAction({ icon: Icon, title, description, onClick, iconTone, className = '' }: { className?: string; icon: LucideIcon; title: string; description: string; onClick: () => void; iconTone?: 'telegram' }) {
+function ProfileAction({ icon: Icon, title, description, onClick, iconTone, className = '', badge = 0, badgeLabel = 'users awaiting approval' }: { className?: string; icon: LucideIcon; title: string; description: string; onClick: () => void; iconTone?: 'telegram'; badge?: number; badgeLabel?: string }) {
   return <button type="button" className={`profile-action profile-action-card ${className}`} onClick={onClick}>
     <span className={`profile-action-icon${iconTone ? ` profile-action-icon--${iconTone}` : ''}`}><Icon size={18} /></span>
     <span className="profile-action-copy"><strong>{title}</strong><small>{description}</small></span>
+    {badge > 0 && <span className="profile-action-badge" aria-label={`${badge} ${badgeLabel}`}>{badge > 99 ? '99+' : badge}</span>}
     <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-zinc-400" />
   </button>;
 }
@@ -70,6 +71,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   });
   const [account, setAccount] = useState<{ id: number; accountType: string; permissions: string[] } | null>(null);
   const [profileError, setProfileError] = useState('');
+  const [pendingUsers, setPendingUsers] = useState(0);
+  const [activityUpdates, setActivityUpdates] = useState({count:0, through:0});
+  useEffect(() => {
+    if (account?.accountType !== 'super-admin') return;
+    let active = true;
+    const refresh = () => {
+      if (document.hidden) return;
+      void workspaceRequest('approval-requests').then(result => {
+        if (active && Array.isArray(result.users)) setPendingUsers(result.users.length);
+      }).catch(() => { /* Keep the last confirmed count until the next refresh. */ });
+      void workspaceRequest('section-updates').then(result => { if (active) setActivityUpdates({count:result.counts?.['activity-log'] || 0, through:result.through?.['activity-log'] || 0}); }).catch(() => {});
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
+  }, [account?.accountType]);
   const canEditAccount = Boolean(account);
   useEffect(() => {
     let active = true;
@@ -436,9 +454,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {account?.accountType === 'super-admin' && <section aria-labelledby="profile-admin-title" className="space-y-3">
               <h3 id="profile-admin-title" className="profile-group-title" data-ui-copy="copy-2abc1790b0bc">Workspace administration</h3>
               <div className="profile-card-grid">
-                <ProfileAction icon={UsersRound} title="Users" description="Manage workspace accounts" onClick={() => onOpenWorkspaceAdmin('users')} />
+                <ProfileAction icon={UsersRound} title="Users" description="Manage workspace accounts" badge={pendingUsers} onClick={() => onOpenWorkspaceAdmin('users')} />
                 <ProfileAction icon={Shield} title="Roles" description="Manage roles and permissions" onClick={() => onOpenWorkspaceAdmin('roles')} />
-                <ProfileAction icon={Clock} title="Activity log" description="Review sign-ins and workspace activity" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
+                <ProfileAction icon={Clock} title="Activity log" description="Review sign-ins and workspace activity" badge={activityUpdates.count} badgeLabel="unread activities" onClick={() => { void workspaceRequest('section-updates', {section:'activity-log', through:activityUpdates.through}).catch(() => {}); onOpenWorkspaceAdmin('activity-log'); }} />
               </div>
 
               <ProfileAction icon={Globe} title="SEO Viola" description="Browser tab and link previews" onClick={() => setActiveSubScreen('seo')} />

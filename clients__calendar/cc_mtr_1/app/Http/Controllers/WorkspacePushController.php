@@ -68,7 +68,7 @@ class WorkspacePushController extends Controller
     {
         $device = $this->device($request)->first();
         abort_unless($device, 404, 'Enable alerts on this device first.');
-        DeliverWorkspaceWebPush::dispatch($device->id, $device->user_id)->delay(now()->addSeconds(8));
+        DeliverWorkspaceWebPush::dispatch($device->id, $device->user_id);
         return response()->json(['ok' => true], 202);
     }
 

@@ -2,7 +2,8 @@
 
 return [
     'workspace_support' => [
-        'staff_automation' => env('VIOLA_STAFF_AUTOMATION', false),
+        'logo_database' => env('WORKSPACE_LOGO_DATABASE', base_path('../../logo-viola/data/logo-questionnaire.sqlite')),
+        'staff_automation' => env('VIOLA_STAFF_AUTOMATION', true),
         'phone' => env('VIOLA_SUPPORT_PHONE'),
         'email' => env('VIOLA_SUPPORT_EMAIL'),
     ],

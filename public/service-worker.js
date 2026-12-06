@@ -7,7 +7,7 @@ self.addEventListener('push', event => {
   event.waitUntil(Promise.all([
     self.registration.showNotification(notice.title || 'Viola Workspace', {
       dir: 'auto',
-      body: notice.body || 'Open Viola Workspace to view your notifications.',
+      body: notice.body || 'بۆ بینینی ئاگادارکردنەوەکان، ڤیۆلا وۆرکسپەیس بکەرەوە.',
       icon: '/viola-app-192-v2.png',
       silent: notice.silent === true,
       tag: notice.id ? 'announcement-' + notice.id : 'workspace-device-test',
@@ -23,7 +23,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil((async () => {
     const url = event.notification.data?.url;
-    const destination = typeof url === 'string' && (url.startsWith('/clients-calendar/') || url === '/?approvals=1' || /^\/\?support=[0-9a-f-]{36}$/i.test(url)) ? url : null;
+    const destination = typeof url === 'string' && (url.startsWith('/clients-calendar/') || (/^[/][?]tool=(password-manager|feedback|inspiration|logo-branding-brief|attendance-requests)$/.test(url)) || url === '/?approvals=1' || /^\/\?support=[0-9a-f-]{36}$/i.test(url)) ? url : null;
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
       if (new URL(client.url).pathname !== '/' || !('focus' in client)) continue;

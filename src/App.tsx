@@ -128,6 +128,13 @@ export default function App() {
       setShowNotificationCenter(false);
       return true;
     }
+    if (url.pathname === '/' && url.searchParams.has('tool')) {
+      const tool=url.searchParams.get('tool')!;
+      if (tool==='logo-branding-brief') setActiveTab('logo-brief');
+      else if(tool==='inspiration') setActiveTab('inspiration');
+      else { setActiveTab('viola'); window.setTimeout(()=>window.dispatchEvent(new CustomEvent('viola:open-tool',{detail:tool})),200); }
+      setShowNotificationCenter(false); return true;
+    }
     if (!url.pathname.startsWith('/clients-calendar/')) return false;
     const section = url.pathname.slice('/clients-calendar/'.length).split('/')[0];
     const tab: TabType = ({ users: 'users', roles: 'roles', dashboard: 'feed', clients: 'assets', 'production-team': 'calendar', reports: 'calendar' } as Record<string, TabType>)[section] || 'calendar';
@@ -141,13 +148,14 @@ export default function App() {
   };
   useEffect(() => {
     const url = new URL(window.location.href);
-    let destination = url.searchParams.get('destination') || (url.searchParams.has('support') ? '/?support=' + encodeURIComponent(url.searchParams.get('support')!) : url.searchParams.get('approvals') === '1' ? '/?approvals=1' : undefined);
+    let destination = url.searchParams.get('destination') || (url.searchParams.has('support') ? '/?support=' + encodeURIComponent(url.searchParams.get('support')!) : url.searchParams.get('approvals') === '1' ? '/?approvals=1' : url.searchParams.has('tool') ? '/?tool='+encodeURIComponent(url.searchParams.get('tool')!) : undefined);
     if (destination && url.hash && !destination.includes('#')) destination += url.hash;
     if (destination && openNotificationDestination(destination)) {
       url.hash = '';
       url.searchParams.delete('destination');
       url.searchParams.delete('approvals');
       url.searchParams.delete('support');
+      url.searchParams.delete('tool');
       window.history.replaceState(window.history.state, '', url);
     }
     const receive = (event: MessageEvent) => {

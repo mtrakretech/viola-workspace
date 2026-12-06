@@ -12,7 +12,7 @@
 .tool-directory-icon { display: grid; place-items: center; flex: none; width: clamp(44px,4.5vw,64px); height: clamp(44px,4.5vw,64px); border-radius: 28%; color: var(--tool-accent); background: color-mix(in srgb,var(--tool-accent) 12%,transparent); border: 1px solid color-mix(in srgb,var(--tool-accent) 20%,transparent); }
 .tool-directory-icon svg { width: 48%; height: 48%; }
 .tool-directory-name { max-width: 100%; margin: 0; font-size: clamp(12px,1.1vw,16px); font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
-.tool-directory-drag { position: absolute; top: 7px; right: 7px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: transparent; background: transparent; cursor: grab; touch-action: none; opacity: 0; }
+.tool-directory-drag { position: absolute; top: 7px; left: 7px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: transparent; background: transparent; cursor: grab; touch-action: none; opacity: 0; }
 .tool-directory-drag:focus-visible { color: #888; background: #8882; opacity: 1; }
 .tool-directory .tool-directory-open:focus-visible, .tool-directory-drag:focus-visible { outline: 2px solid var(--tool-accent,var(--workspace-primary,#bfa76b)); outline-offset: 3px; }
 .tool-directory .tool-directory-card.is-dragging { opacity: .7; box-shadow: 0 14px 50px #0005; }
@@ -115,3 +115,5 @@
 #root .tool-directory-card .timer-manager-chat:focus-visible {
   outline:2px solid var(--timer-color); outline-offset:2px;
 }
+
+.tool-update-badge{position:absolute;top:12px;right:12px;display:grid;place-items:center;min-width:20px;height:20px;box-sizing:border-box;padding:0 4px;border:0;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}

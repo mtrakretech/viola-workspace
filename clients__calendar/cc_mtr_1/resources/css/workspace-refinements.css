@@ -1510,8 +1510,9 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
 }
 
 .client-registry-folder { position:relative; }
-.client-registry-folder .client-registry-motion { display:block; max-width:100%; }
-.client-registry-folder .folder-float__folder { max-width:100%; }
+.client-registry-folder .client-registry-motion { display:block; width:calc(100% - 12px); margin-inline:6px; max-width:100%; }
+.client-registry-folder .folder-float__folder { width:100%; height:auto; aspect-ratio:200 / 148; }
+.client-registry-folder .folder-float__label { overflow-wrap:anywhere; line-height:1.35; }
 .client-registry-folder .folder-float__trigger:focus-visible,
 .client-registry-folder .folder-float__item:focus-visible { outline:2px solid #ebe0b4; outline-offset:2px; }
 .client-registry-folder .client-registry-logo {
@@ -2620,7 +2621,7 @@ html[data-workspace-tool-header] .workspace-embedded-layout .page-content > .man
 .client-assets-toolbar .management-page-meta { margin: 0; }
 .client-assets-toolbar .management-page-actions { min-width: 0; margin-left: auto; }
 @media (max-width: 480px) {
-    .workspace-client-group .workspace-client-folders { gap: 12px 8px; }
+    .workspace-client-group .workspace-client-folders { gap: 24px; }
     .client-assets-toolbar .btn { white-space: normal; }
 }
 

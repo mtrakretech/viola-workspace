@@ -156,9 +156,11 @@ class BriefDraftController extends Controller
         // Updates the EXISTING record in-place — never creates a new record.
         // Same ID, same token, same attachments — only status and data change.
         $draft->syncFromData($fullData);
+        $firstSubmission = $draft->status !== BriefSubmission::STATUS_SUBMITTED;
         $draft->status = BriefSubmission::STATUS_SUBMITTED;
         $draft->submitted_at = now();
         $draft->save();
+        if ($firstSubmission) \App\Services\WorkspaceSectionNotification::added($request->user(), 'بریفی سۆشیال میدیا', $draft->business_name ?? '', '/clients-calendar/social-brief/admin/submissions', $draft->client_id, 'social-brief:'.$draft->id);
 
         return response()->json([
             'status' => $draft->status,

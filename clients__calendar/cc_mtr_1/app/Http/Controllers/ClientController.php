@@ -62,6 +62,8 @@ class ClientController extends Controller
     {
         $user = $request->user();
         abort_unless(ClientAssetAccess::canRead($user, $client), 403);
+        $through=(int)DB::table('workspace_section_updates')->where('section','Client Assets')->where('client_id',$client->id)->max('id');
+        DB::table('workspace_section_reads')->upsert([['user_id'=>$user->id,'section'=>'Client Assets:'.$client->id,'last_id'=>$through]],['user_id','section'],['last_id']);
         return Inertia::render('Clients/Show', [
             'client' => $client,
             'canDownloadAssets' => ClientAssetAccess::canDownload($user),
@@ -92,7 +94,8 @@ class ClientController extends Controller
 
         $validated = array_merge($this->withDefaultPrintColors($validated, true), $this->storeUploadedLogos($request));
         unset($validated['main_logo'], $validated['prepare_logo'], $validated['post_logo'], $validated['production_logo'], $validated['cgi_logo']);
-        Client::create($validated);
+        $client = Client::create($validated);
+        \App\Services\WorkspaceSectionNotification::added($request->user(), 'کڕیارەکان', $client->name, '/clients-calendar/clients/'.$client->id, $client->id);
 
         return back()->with('success', 'Client created successfully.');
     }

@@ -7,7 +7,7 @@ class DailyStaffNotificationController extends Controller {
     public function settings(Request $request) {
         abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(),403);
         if ($request->isMethod('post')) {
-            $data=$request->validate(['templates'=>['required','array','size:5'],'templates.*.id'=>['required','distinct','in:morning,design,production,manager,tomorrow'],'templates.*.enabled'=>['required','boolean'],'templates.*.time'=>['required','date_format:H:i'],'templates.*.role'=>['required','in:viola-staff,designer,production-team,manager'],'templates.*.title'=>['required','string','max:120'],'templates.*.description'=>['required','string','max:2000']]);
+            $data=$request->validate(['templates'=>['required','array','size:6'],'templates.*.id'=>['required','distinct','in:morning,design,production,manager,tomorrow,updates'],'templates.*.enabled'=>['required','boolean'],'templates.*.time'=>['required','date_format:H:i'],'templates.*.role'=>['required','in:viola-staff,designer,production-team,manager'],'templates.*.title'=>['required','string','max:120'],'templates.*.description'=>['required','string','max:2000']]);
             $json = json_encode($data['templates'],JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
             if (is_file(base_path('daily-notifications.json'))) {
                 $temp = tempnam(base_path(), 'daily-');
@@ -16,6 +16,6 @@ class DailyStaffNotificationController extends Controller {
             }
             Setting::set('daily_staff_notifications',$json);
         }
-        return response()->json(['templates'=>DailyStaffNotifications::templates(),'timezone'=>'Asia/Baghdad']);
+        return response()->json(['templates'=>DailyStaffNotifications::templates(),'timezone'=>'Asia/Baghdad','automationEnabled'=>(bool) config('services.workspace_support.staff_automation')]);
     }
 }
