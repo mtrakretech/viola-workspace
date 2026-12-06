@@ -25,6 +25,11 @@ class WorkspaceInspirationTest extends TestCase
         $shared = ['items' => [['id' => 'shared', 'title' => 'Shared', 'category' => 'Ideas']], 'categories' => []];
         $this->actingAs($owner)->postJson('/workspace/inspiration', $private)->assertOk();
         $this->postJson('/workspace/inspiration?team=1', $shared)->assertOk()->assertJsonPath('board.revision', 1);
+        Storage::fake('public')->put('avatars/current.jpg', 'fixture');
+        $owner->forceFill(['avatar' => 'avatars/current.jpg'])->save();
+        $this->actingAs($teammate)->getJson('/workspace/inspiration?team=1')->assertJsonPath('board.items.0.author.avatar', $owner->avatar_url);
+        Storage::disk('public')->delete('avatars/current.jpg');
+        $this->getJson('/workspace/inspiration?team=1')->assertJsonPath('board.items.0.author.avatar', null);
         $this->actingAs($teammate)->getJson('/workspace/inspiration?team=1')->assertOk()->assertJsonPath('board.items.0.id', 'shared');
         $this->getJson('/workspace/inspiration')->assertOk()->assertJsonPath('board', null);
         $this->postJson('/workspace/inspiration?team=1', $shared)->assertConflict();

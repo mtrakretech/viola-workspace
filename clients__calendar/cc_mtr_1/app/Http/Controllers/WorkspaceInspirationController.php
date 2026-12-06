@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 
 class WorkspaceInspirationController extends Controller
@@ -75,13 +76,18 @@ class WorkspaceInspirationController extends Controller
         if ($request->isMethod('get')) {
             $board = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : null;
             if ($board) {
+                $ids = collect($board['items'])->pluck('author.id')->filter(fn ($id) => is_scalar($id) && ctype_digit((string) $id))->unique()->values();
+                $authors = User::whereKey($ids->all())->get(['id', 'avatar'])->keyBy('id');
                 foreach ($board['items'] as &$item) {
                     if ($scope === 'viola-staff-team') {
                         $canonical = static fn ($url) => preg_replace('~^(/clients-calendar/workspace/inspiration/images/)([a-zA-Z0-9]+[.](?:jpg|jpeg|png|gif|webp))[?]team=1$~i', '$1team-$2', $url);
                         if (isset($item['imageUrl'])) $item['imageUrl'] = $canonical($item['imageUrl']);
                         if (isset($item['images'])) $item['images'] = array_map($canonical, $item['images']);
                     }
-                    if (($item['author']['id'] ?? null) == $user->id) $item['author']['avatar'] = $user->avatar_url;
+                    if (isset($item['author']['id'])) {
+                        $author = $authors->get($item['author']['id']);
+                        $item['author']['avatar'] = $author?->avatar && Storage::disk('public')->exists($author->avatar) ? $author->avatar_url : null;
+                    }
                 }
                 unset($item);
             }
