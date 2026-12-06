@@ -230,12 +230,9 @@ export default function App() {
 
   const [notificationUser, setNotificationUser] = useState<number>();
   const deviceAlerts = useDeviceAlerts(notificationUser);
-  const [dismissedDeviceSetup, setDismissedDeviceSetup] = useState<number>();
-  const devicePromptKey = 'viola_device_prompt_' + notificationUser;
-  const showDeviceSetup = notificationUser !== undefined && dismissedDeviceSetup !== notificationUser
-    && !deviceAlerts.busy && !deviceAlerts.enabled && !deviceAlerts.optedOut && !localStorage.getItem(devicePromptKey) && (
-      deviceAlerts.needsInstall || (deviceAlerts.registration && deviceAlerts.publicKey && deviceAlerts.permission !== 'denied')
-    );
+
+  const showDeviceSetup = notificationUser !== undefined && !deviceAlerts.busy && !deviceAlerts.enabled
+    && Boolean(deviceAlerts.needsInstall || deviceAlerts.supported);
   const [notifications, setNotifications] = useState<ViolaNotification[]>([]);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const [notificationError, setNotificationError] = useState('');
@@ -777,21 +774,22 @@ export default function App() {
       )}
 
       {showDeviceSetup && !showNotificationCenter && (
-        <div className="device-onboarding-backdrop"><aside role="dialog" aria-modal="true" aria-label="Set up device alerts" className="device-onboarding-glass">
-          <button type="button" aria-label="Dismiss device alert setup" onClick={() => setDismissedDeviceSetup(notificationUser)} className="device-setup-dismiss">Not now</button>
-          <h2 className="mb-2 text-lg font-semibold">Device access</h2>
-          <p className="mb-3 text-sm text-zinc-400">Enable notifications for chat replies and workspace updates. Uploads and downloads use your device’s file picker when you choose a file.</p>
+        <div className="device-onboarding-backdrop"><aside role="dialog" aria-modal="true" aria-label="Enable notifications" className="device-onboarding-glass notification-warning-red">
+          
+          <h2 className="mb-2 text-lg font-semibold">Enable notifications</h2>
+          <p className="mb-3 text-sm text-zinc-400">Hi {account?.name || 'there'}, notifications are disabled on this device. Enable notifications, alerts, and sounds for Viola Workspace so you don’t miss important tasks, reminders, and updates.</p>
+          {deviceAlerts.permission === 'denied' && <p className="mb-3 text-sm text-zinc-300">Open your device or browser Settings, select Viola Workspace, then allow notifications, alerts, and sounds. Return here after enabling them.</p>}
           {deviceAlerts.needsInstall && <p className="mb-3 text-sm text-zinc-300">Add Viola Workspace to your Home Screen first.</p>}
           {deviceAlerts.message && <p role="status" className="mb-3 text-sm text-zinc-300">{deviceAlerts.message}</p>}
           <button type="button" disabled={deviceAlerts.busy} onClick={() => {
             sessionStorage.setItem('viola_alerts_intro', '1');
-            localStorage.setItem(devicePromptKey, '1');
-            setDismissedDeviceSetup(notificationUser);
-            if (deviceAlerts.needsInstall) setShowNotificationCenter(true);
+
+
+            if (deviceAlerts.needsInstall || deviceAlerts.permission === 'denied') setShowNotificationCenter(true);
             else void deviceAlerts.change('enable');
           }} className="device-notification-control">
             <div className="device-onboarding-bell" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><g className="device-bell-body"><path d="M14 45c5-6 5-11 5-20a13 13 0 0 1 26 0c0 9 0 14 5 20H14Z"/><path d="M29 10V7h6v3"/></g><path className="device-bell-clapper" d="M26 50a6 6 0 0 0 12 0"/><path className="device-bell-rings" d="M9 21c-3 5-3 11-1 16M55 21c3 5 3 11 1 16"/></svg></div>
-            <span>{deviceAlerts.busy ? 'Enabling…' : 'Enable Notification'}</span>
+            <span>{deviceAlerts.busy ? 'Enabling…' : deviceAlerts.permission === 'denied' ? 'Open Settings' : 'Enable Notifications'}</span>
           </button>
         </aside></div>
       )}

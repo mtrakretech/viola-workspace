@@ -4448,3 +4448,7 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
 }
 .navigation-tile-icon { position:relative; }
 .production-update-badge { position:absolute; top:-5px; right:-5px; display:grid; place-items:center; min-width:18px; height:18px; padding:0 4px; box-sizing:border-box; border-radius:999px; background:#dc2626; color:#fff; font-size:10px; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; pointer-events:none; }
+
+#root .device-onboarding-glass.notification-warning-red { background:linear-gradient(135deg,#ff727224,#ffffff03),#351317; border:1px solid #ff74745c; color:#fff; }
+#root .notification-warning-red .device-onboarding-bell { color:#ffaaaa; }
+#root .notification-warning-red p { color:#e4cacc; }

@@ -1,6 +1,6 @@
 import type { TabType } from '../types';
 
-export type WorkspaceAccount = { id: number; accountType: string; roles: string[]; permissions: string[]; attendanceEmployeeId?: string | null };
+export type WorkspaceAccount = { id: number; name?: string; accountType: string; roles: string[]; permissions: string[]; attendanceEmployeeId?: string | null };
 
 export function workspaceAccess(account: WorkspaceAccount | null) {
   const admin = account?.accountType === 'super-admin';
