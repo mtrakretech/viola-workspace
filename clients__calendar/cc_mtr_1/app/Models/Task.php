@@ -8,6 +8,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
 {
+    protected static function booted(): void
+    {
+        // Keep stored work intact so reactivating a client restores its tasks.
+        static::addGlobalScope('active_client', function (\Illuminate\Database\Eloquent\Builder $query) {
+            $query->where(fn ($tasks) => $tasks->whereNull('tasks.client_id')
+                ->orWhereHas('client', fn ($clients) => $clients->where('clients.is_active', true)));
+        });
+    }
+
     protected $with = ['assignees:id,name,avatar'];
     public function assignees(): \Illuminate\Database\Eloquent\Relations\BelongsToMany { return $this->belongsToMany(User::class, 'task_assignees'); }
     public function isAssignedTo($id): bool { return (int) $this->user_id === (int) $id || $this->assignees->contains('id', $id); }

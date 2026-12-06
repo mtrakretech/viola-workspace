@@ -20,7 +20,8 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
 
         if ($user) {
-            $user->loadMissing('client:id,name,main_logo_path,prepare_logo_path,post_logo_path,production_logo_path,cgi_logo_path,print_primary_color,print_accent_color,print_reel_color');
+            $user->loadMissing('client:id,name,is_active,main_logo_path,prepare_logo_path,post_logo_path,production_logo_path,cgi_logo_path,print_primary_color,print_accent_color,print_reel_color');
+            if ($user->client && !$user->client->is_active) $user->setRelation('client', null);
         }
 
         return [
@@ -33,7 +34,7 @@ class HandleInertiaRequests extends Middleware
                 'isProductionOnly' => fn () => $user ? $user->isProductionOnly() : false,
                 'postOnly' => fn () => $user ? $user->hasPostOnlyAccess() : false,
                 'accountType' => fn () => $user ? $user->accountType() : null,
-                'client' => fn () => $user?->client ? [
+                'client' => fn () => $user?->client?->is_active ? [
                     'id' => $user->client->id,
                     'name' => $user->client->name,
                     'main_logo_url' => $user->client->main_logo_url,

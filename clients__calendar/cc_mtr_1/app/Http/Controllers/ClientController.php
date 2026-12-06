@@ -36,7 +36,7 @@ class ClientController extends Controller
         return Inertia::render('Clients/Index', [
             'clients' => $clients,
             'folderAssets' => (ClientAssetAccess::canDownload($user))
-                ? DB::table('workspace_client_assets')->whereIn('client_id', $clients->modelKeys())->orderByDesc('id')->get(['id', 'client_id', 'category', 'name'])->groupBy('client_id')
+                ? DB::table('workspace_client_assets')->whereIn('client_id', $clients->where('is_active', true)->modelKeys())->orderByDesc('id')->get(['id', 'client_id', 'category', 'name'])->groupBy('client_id')
                 : (object) [],
             'canDownloadFolderAssets' => ClientAssetAccess::canDownload($user),
         ]);

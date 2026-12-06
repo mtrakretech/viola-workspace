@@ -74,7 +74,7 @@ class SpaceController extends Controller
                 $data['assets'] = $assets->get($node->id, collect())->map(fn ($asset) => ['id' => $asset->id, 'kind' => $asset->kind, 'name' => $asset->name, 'url' => $asset->kind === 'file' ? '/clients-calendar/spaces/assets/'.$asset->id : $asset->value]);
                 return $data;
             }),
-            'connections' => DB::table('space_connections')->join('space_nodes', 'space_nodes.id', '=', 'space_connections.source_id')->where('space_nodes.space_id', $space->id)->select('space_connections.id', 'source_id', 'target_id')->get(),
+            'connections' => DB::table('space_connections')->join('space_nodes', 'space_nodes.id', '=', 'space_connections.source_id')->where('space_nodes.space_id', $space->id)->whereIn('source_id', $nodes->modelKeys())->whereIn('target_id', $nodes->modelKeys())->select('space_connections.id', 'source_id', 'target_id')->get(),
             'library' => DB::table('space_library')->select('id', 'title', 'kind')->orderByDesc('id')->get(),
             'tasks' => $request->user()->scopeWorkspaceTasks(Task::with(['user:id,name,avatar', 'workType:id,name', 'client:id,name,main_logo_path']))->orderByDesc('id')->get()->map(function ($task) {
                 $data = $task->toArray();
@@ -267,7 +267,7 @@ class SpaceController extends Controller
     public function assetFile(Request $request, int $asset)
     {
         $item = DB::table('space_assets')->where('id', $asset)->where('kind', 'file')->first();
-        abort_unless($item && Storage::disk('local')->exists($item->value), 404);
+        abort_unless($item && SpaceNode::whereKey($item->space_node_id)->exists() && Storage::disk('local')->exists($item->value), 404);
         $mime = Storage::disk('local')->mimeType($item->value);
         if (in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm'], true)) {
             return Storage::disk('local')->response($item->value, null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; sandbox"]);

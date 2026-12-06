@@ -176,7 +176,7 @@ class ProductionTeamTest extends TestCase
 
     public function test_editing_reminders_include_all_months_and_clients_outside_the_selected_range(): void
     {
-        $client = Client::create(['name' => 'Previous client', 'monthly_reels' => 0, 'is_active' => false]);
+        $client = Client::create(['name' => 'Previous client', 'monthly_reels' => 0, 'is_active' => true]);
         $plan = ProductionPlan::create(['client_id' => $client->id, 'month' => '2025-12', 'source_count' => 3, 'override_count' => 2]);
         $plan->entries()->create(['position' => 1, 'recording_name' => 'Old XAM', 'recorded_at' => '2025-12-20', 'notes' => str_repeat('Long note ', 100)."\nSecond line"]);
         $plan->entries()->create(['position' => 2, 'recording_name' => 'Undated XAM']);
@@ -194,6 +194,9 @@ class ProductionTeamTest extends TestCase
         $plan->entries()->where('position', 1)->update(['posted' => true]);
         $this->get('/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page
             ->has('pendingPosting', 0)->has('pendingEditing', 1));
+        $client->update(['is_active' => false]);
+        $this->get('/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page
+            ->has('pendingPosting', 0)->has('pendingEditing', 0));
     }
 
     public function test_directory_defaults_to_current_month_and_finds_old_plan_xam_by_actual_recording_date(): void
@@ -271,15 +274,15 @@ class ProductionTeamTest extends TestCase
         $this->get('/production-team?month=2026-11')->assertInertia(fn (Assert $page) => $page->has('clients', 1)->where('clients.0.id', $hidden->id));
     }
 
-    public function test_directory_lists_inactive_clients_after_active_clients(): void
+    public function test_directory_excludes_inactive_clients(): void
     {
         $inactive = Client::create(['name' => 'A Inactive', 'monthly_reels' => 2, 'is_active' => false]);
         $active = Client::create(['name' => 'Z Active', 'monthly_reels' => 1, 'is_active' => true]);
 
         $this->actingAs($this->team())->get('/production-team?month=2026-10')->assertInertia(fn (Assert $page) => $page
-            ->has('clients', 2)
-            ->where('clients.0.id', $active->id)
-            ->where('clients.1.id', $inactive->id));
+            ->has('clients', 1)
+            ->where('clients.0.id', $active->id));
+        $this->get('/production-team/'.$inactive->id)->assertNotFound();
     }
 
     public function test_production_role_can_fill_forms_but_not_other_areas_or_monthly_counts(): void

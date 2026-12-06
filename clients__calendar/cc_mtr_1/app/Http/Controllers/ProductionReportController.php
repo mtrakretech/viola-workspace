@@ -27,6 +27,7 @@ class ProductionReportController extends Controller
         $query = DB::table('production_entries as entries')
             ->join('production_plans as plans', 'plans.id', '=', 'entries.production_plan_id')
             ->join('clients', 'clients.id', '=', 'plans.client_id')
+            ->where('clients.is_active', true)
             ->leftJoin('users as editors', 'editors.id', '=', 'entries.updated_by')
             ->when(request()->user()->isClient(), fn ($q) => $q->whereIn('clients.id', request()->user()->workspaceClients()->select('id')))
             ->where('plans.month', $filters['month'])
@@ -55,7 +56,7 @@ class ProductionReportController extends Controller
     public function data(Request $request, bool $includeEntries = true): array
     {
         $filters = $this->filters($request);
-        $clients = Client::query()->when($request->user()->isClient(), fn ($q) => $q->whereIn('id', $request->user()->workspaceClients()->select('id')))->orderBy('name')->get(['id', 'name', 'monthly_reels', 'main_logo_path']);
+        $clients = Client::query()->where('is_active', true)->when($request->user()->isClient(), fn ($q) => $q->whereIn('id', $request->user()->workspaceClients()->select('id')))->orderBy('name')->get(['id', 'name', 'monthly_reels', 'main_logo_path']);
         $firstMonth = $request->filled('start_date') ? \Carbon\Carbon::parse($request->input('start_date'))->startOfMonth() : \Carbon\Carbon::parse($filters['month'].'-01');
         $lastMonth = $request->filled('end_date') ? \Carbon\Carbon::parse($request->input('end_date'))->startOfMonth() : $firstMonth->copy();
         $months = [];
@@ -65,6 +66,7 @@ class ProductionReportController extends Controller
         $targets = \App\Models\ClientMonthlyTarget::whereIn('month', $months)->get()->groupBy('client_id');
         $counts = DB::table('production_entries as entries')->join('production_plans as plans', 'plans.id', '=', 'entries.production_plan_id')
             ->join('clients', 'clients.id', '=', 'plans.client_id')
+            ->where('clients.is_active', true)
             ->leftJoin('client_monthly_targets as targets', function ($join) { $join->on('targets.client_id', '=', 'plans.client_id')->on('targets.month', '=', 'plans.month'); })
             ->where('entries.cancelled', false)
             ->whereNotNull('entries.recording_name')->where('entries.recording_name', '<>', '')

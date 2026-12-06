@@ -75,6 +75,7 @@ class CalendarReminderController extends Controller
         $reminders = DB::table('calendar_reminders as reminders')
             ->join('users', 'users.id', '=', 'reminders.user_id')
             ->leftJoin('clients', 'clients.id', '=', 'reminders.client_id')
+            ->where(fn ($q) => $q->whereNull('reminders.client_id')->orWhere('clients.is_active', true))
             ->whereBetween('reminders.remind_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
             ->when($user->isClient(), fn ($q) => $q->whereIn('reminders.client_id', $user->workspaceClients()->select('id')))
             ->when(!$user->isClient() && !$sharedDashboard && !$user->hasWorkspaceOverview(), fn ($query) => $query->where('reminders.user_id', $user->id))

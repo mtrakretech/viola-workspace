@@ -123,7 +123,7 @@ class TaskController extends Controller
         $validator = Validator::make($request->all(), [
             'user_id' => ['nullable', 'required_without:role_id', 'prohibits:role_id', Rule::exists('users', 'id')->where('is_active', true)],
             'role_id' => ['nullable', 'required_without:user_id', 'prohibits:user_id', 'exists:roles,id'],
-            'client_id' => ['required', 'exists:clients,id'],
+            'client_id' => ['required', Rule::exists('clients', 'id')->where('is_active', true)],
             'tasks' => ['required', 'array', 'min:1', 'max:50'],
             'tasks.*.work_type_id' => ['required', 'exists:work_types,id'],
             'tasks.*.task_mode' => ['required', Rule::in(self::PHASE_FILTERS)],
@@ -588,7 +588,7 @@ class TaskController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'user_id' => ['required', 'exists:users,id'],
-            'client_id' => ['required', 'exists:clients,id'],
+            'client_id' => ['required', Rule::exists('clients', 'id')->where('is_active', true)],
             'work_type_id' => ['required', 'exists:work_types,id'],
             'task_mode' => ['required', Rule::in(self::PHASE_FILTERS)],
             'scheduled_date' => ['nullable', 'date'],

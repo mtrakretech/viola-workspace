@@ -16,7 +16,7 @@ class ReportController extends Controller
     {
         $user = $request->user();
         if ($user->isClient()) abort_unless($user->is_active && $user->workspaceClients()->exists(), 403);
-        $visibleClients = $user->isClient() ? $user->workspaceClients()->pluck('id') : Client::query()->pluck('id');
+        $visibleClients = $user->isClient() ? $user->workspaceClients()->pluck('id') : Client::query()->where('is_active', true)->pluck('id');
         $request->merge(['status' => 'all']);
         $request->validate(['client_id' => 'nullable|integer|exists:clients,id', 'status' => 'sometimes|in:all,pending,editing,posted,archived', 'start_date' => 'nullable|date', 'end_date' => 'nullable|date|after_or_equal:start_date']);
 

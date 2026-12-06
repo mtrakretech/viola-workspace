@@ -20,6 +20,7 @@ class WorkspaceAssetUploadTest extends TestCase
         });
         $client = new Client;
         $client->id = 36;
+        $client->is_active = true;
         $controller = new WorkspaceClientAssetController;
         $categories = ['Brief', 'Logos', 'Fonts', 'Brand Assets', 'Video Outro', 'Notes', 'Links'];
         foreach ($categories as $category) {

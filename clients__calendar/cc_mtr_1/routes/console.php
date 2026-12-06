@@ -61,7 +61,7 @@ Artisan::command('workspace:task-reminders', function () {
             $recipient = \App\Models\User::find($reminder->user_id);
             $client = \App\Models\Client::find($reminder->client_id);
             $now = now();
-            if ($recipient?->is_active && !$recipient->isClient() && ($client || $reminder->subject_name)) {
+            if ($recipient?->is_active && !$recipient->isClient() && (($client && $client->is_active) || (!$reminder->client_id && $reminder->subject_name))) {
                 \App\Support\ReminderDelivery::send($reminder->created_by, $recipient->id, $client?->name ?? $reminder->subject_name, $reminder->note, $recipient->name, $reminder->remind_at, $client?->main_logo_url);
             }
             \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->update(['delivered_at' => $now, 'updated_at' => $now]);

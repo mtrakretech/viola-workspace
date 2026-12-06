@@ -73,7 +73,7 @@ class ProductionTeamController extends Controller
                 ->orWhereHas('entries', fn ($entries) => $entries->whereBetween('recorded_at', [$start, $end])))
             ->with(['entries' => fn ($entries) => $entries->whereBetween('recorded_at', [$start, $end])->with('editor:id,name,avatar')])->get()->groupBy('client_id');
         $targets = ClientMonthlyTarget::whereBetween('month', [$firstMonth, $lastMonth])->get()->groupBy('client_id');
-        $allClients = Client::query()->orderBy('name')->get()->keyBy('id');
+        $allClients = Client::query()->where('is_active', true)->orderBy('name')->get()->keyBy('id');
         $pendingEntries = fn ($query) => $query->where('posted', false)->where('cancelled', false)
             ->whereNotNull('recording_name')->where('recording_name', '!=', '');
         $pendingPlans = ProductionPlan::query()->whereHas('entries', $pendingEntries)->with(['entries' => fn ($query) => $pendingEntries($query)->with('editor:id,name,avatar')])->get();
@@ -164,6 +164,7 @@ class ProductionTeamController extends Controller
 
     public function show(Request $request, Client $client)
     {
+        abort_unless($client->is_active, 404);
         $month = $this->month($request);
         $clientPlans = ProductionPlan::query()->where('client_id', $client->id)
             ->with('entries.editor:id,name,avatar')->get();
@@ -270,6 +271,7 @@ class ProductionTeamController extends Controller
 
     public function updatePlan(Request $request, Client $client)
     {
+        abort_unless($client->is_active, 404);
         abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && $request->user()->hasRole('production-team')), 403);
         $month = $this->month($request);
         $validated = $request->validate(['action' => 'sometimes|in:set,add', 'override_count' => 'present|nullable|integer|min:0|max:10000', 'add_count' => 'sometimes|integer|min:1|max:10000']);
@@ -291,6 +293,7 @@ class ProductionTeamController extends Controller
 
     public function updateEntry(Request $request, Client $client, ?int $position = null)
     {
+        abort_unless($client->is_active, 404);
         abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && ($request->user()->hasRole('production-team') || $request->user()->hasRole('manager'))), 403);
         $month = $this->month($request);
         $validated = $request->validate([
@@ -375,6 +378,7 @@ class ProductionTeamController extends Controller
 
     public function notifyEntry(Request $request, Client $client, int $position)
     {
+        abort_unless($client->is_active, 404);
         $data = $request->validate(['month' => 'required|date_format:Y-m', 'version' => 'required|integer|min:1']);
         DB::transaction(function () use ($request, $client, $position, $data) {
             $plan = ProductionPlan::where('client_id', $client->id)->where('month', $data['month'])->lockForUpdate()->firstOrFail();
