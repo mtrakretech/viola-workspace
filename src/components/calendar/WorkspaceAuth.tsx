@@ -1,3 +1,4 @@
+import './auth-neutral-dark.css';
 import { WorkspaceIntro } from "./WorkspaceIntro";
 import { Camera, Eye, EyeOff, Folder, MessageCircle, Settings } from 'lucide-react';
 import { OtpVerificationCard } from './OtpVerificationCard';

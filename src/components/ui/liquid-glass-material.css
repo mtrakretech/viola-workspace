@@ -14,13 +14,8 @@
 #root [data-appearance-shell="navigation"] .liquid-navigation-glass::before,
 #root [data-appearance-shell="navigation"] .liquid-navigation-glass::after { content:none; }
 
-/* Section themes may tint their content, never paint a backing strip behind
- * shared floating controls (including lazy-loaded profile styles). */
+/* Only the three controls carry glass; the header row has no outer capsule. */
 #root .workspace-app-canvas > header.workspace-utility-header[data-appearance-shell="header"] {
-  background:transparent !important;
-  background-image:none !important;
-  border:0;
-  box-shadow:none;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
+  background:transparent !important; background-image:none !important;
+  border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
 }

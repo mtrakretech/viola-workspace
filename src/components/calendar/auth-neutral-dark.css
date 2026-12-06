@@ -1,0 +1,21 @@
+/* Neutral authentication palette: shared black canvas and charcoal controls. */
+html body #root main.workspace-login {
+  background: #0c0c0c;
+}
+html body #root .workspace-login .workspace-avatar-banner {
+  background: #101010;
+  border-color: #242424;
+}
+html body #root .workspace-login-form input:not([type="file"]) {
+  background: #141414;
+  border-color: #2a2a2a;
+  color: #f6f5f1;
+}
+html body #root .workspace-login-form input:not([type="file"]):-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #141414 inset;
+  -webkit-text-fill-color: #f6f5f1;
+}
+html body #root .workspace-login-form.is-validated input:not([type="file"]):invalid,
+html body #root .workspace-login-form.is-validated input[aria-invalid="true"] {
+  border-color: #f87171a8;
+}

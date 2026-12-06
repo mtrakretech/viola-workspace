@@ -45,6 +45,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Dashboard
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+        Route::get('/activity-logs/{log}/files/{file}', [ActivityLogController::class, 'file'])->where('file', '[a-f0-9]{64}')->name('activity-logs.file');
         Route::get('/activity-logs/feed', [ActivityLogController::class, 'feed'])->name('activity-logs.feed');
     Route::get('/weather/{city}', \App\Http\Controllers\DashboardWeatherController::class)->middleware('throttle:30,1');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

@@ -3399,3 +3399,14 @@ html body .production-page-header-responsive .production-date-range input { widt
 @media(max-width:350px) {
     html body .production-page-header-responsive .production-date-range { grid-template-columns:minmax(0,1fr); }
 }
+
+/* All three desktop calendar cards share a single stretched grid row. */
+@media screen and (min-width:1101px) {
+ html body .calendar-three-column { align-items:stretch; }
+ html body .calendar-three-column > :is(.calendar-client-panel,.calendar-shell,.calendar-client-details) {
+  align-self:stretch; box-sizing:border-box; margin-top:0; margin-bottom:0;
+ }
+ html body .calendar-three-column > .calendar-client-panel {
+  height:auto; max-height:none; min-height:0; contain:size; overflow:hidden;
+ }
+}

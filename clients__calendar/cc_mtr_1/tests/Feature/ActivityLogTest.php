@@ -15,14 +15,14 @@ class ActivityLogTest extends TestCase
 
     private function admin(): User
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['is_active' => true]);
         $user->roles()->attach(Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
         return $user;
     }
 
     public function test_successful_login_is_logged_without_recording_secret_values(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['is_active' => true]);
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.20', 'HTTP_USER_AGENT' => 'Example Chrome Windows'])
             ->post('/login', ['email' => $user->email, 'password' => 'password'])
             ->assertRedirect();
@@ -68,10 +68,10 @@ class ActivityLogTest extends TestCase
         $this->getJson('/activity-logs/feed?category=other&before_id='.$oldest)
             ->assertOk()->assertJsonCount(1, 'logs.items')->assertJsonPath('logs.hasMore', false);
 
-        $this->actingAs(User::factory()->create())->get('/activity-logs')->assertForbidden();
+        $this->actingAs(User::factory()->create(['is_active' => true]))->getJson('/activity-logs/feed')->assertOk()->assertJsonCount(0, 'logs.items');
     }
 
-    public function test_activity_log_defaults_to_today_and_filters_to_exact_times(): void
+    public function test_activity_log_defaults_to_two_months_and_filters_to_exact_times(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-01 14:35:00', 'Asia/Baghdad'));
         try {
@@ -89,9 +89,9 @@ class ActivityLogTest extends TestCase
             }
 
             $this->actingAs($admin)->get('/activity-logs')->assertInertia(fn ($page) => $page
-                ->where('filters.from', '2026-11-01T00:00')
+                ->where('filters.from', '2026-09-01T14:35')
                 ->where('filters.to', '2026-11-01T23:59')
-                ->has('logs.items', 2));
+                ->has('logs.items', 3));
 
             $this->getJson('/activity-logs/feed?from=2026-11-01T11%3A00&to=2026-11-01T11%3A59&category=other')
                 ->assertOk()->assertJsonCount(1, 'logs.items')->assertJsonPath('logs.items.0.description', 'Morning');

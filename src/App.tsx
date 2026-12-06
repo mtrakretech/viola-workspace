@@ -669,7 +669,6 @@ export default function App() {
         {['social-brief','logo-brief'].includes(activeTab) && <ToolHeader iconOnly={['logo-brief','social-brief'].includes(activeTab)} title={({ 'google-maps-review':'Review Google Maps','bio-link':'Bio Link','monthly-report':'Monthly Report','branding-presentation':'Branding Presentation','social-brief':'Social Media Brief','logo-brief':'Logo Branding Brief',users:'Users',roles:'Roles','activity-log':'Activity Log','telegram-settings':'Telegram','calendar-settings':'Calendar Settings',assets:'Client Assets'} as Record<string,string>)[activeTab]} onBack={() => setActiveTab('viola')} />}
         {activeTab === 'support' && <ContactTeamPanel threadId={supportThread} client={access.client} onClose={() => setActiveTab(contactReturn)} />}
         {activeTab === 'screen-time' && access.admin && <ActivityTracker page onClose={() => setActiveTab(trackerReturn)} />}
-        {activeTab === 'calendar' && calendarView === 'spaces' && <div className="workspace-spaces-back"><ToolBackButton label="Back to calendar" onClick={() => setCalendarSection('calendar')} /></div>}
         <Suspense fallback={<DeferredLoading label="Loading workspace…" />}>{renderTabContent()}</Suspense>
         {account && ['feed', 'calendar'].filter(tab => access.canOpenTab(tab as TabType) && (visitedCalendarTabs.includes(tab) || activeTab === tab)).map(tab => (
           <div key={tab + account.id} className={activeTab === tab && notificationDestination?.tab !== tab ? 'flex min-h-0 flex-1 flex-col' : 'hidden'} inert={activeTab !== tab || notificationDestination?.tab === tab}>
@@ -714,7 +713,7 @@ export default function App() {
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}
-      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'notes' && activeTab !== 'ai' && !focusedPage && !showUniversalSearch && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
+      {!daySheetOpen && !taskEditorOpen && !extraTaskOpen && activeTab !== 'notes' && activeTab !== 'ai' && (!focusedPage || (activeTab === 'calendar' && calendarView === 'spaces')) && !showUniversalSearch && <BottomTabBar onResetSection={resetSection} calendarSection={calendarView} onCalendarSectionChange={section => { setNotificationDestination(null); setCalendarSection(section); }} canOpenCalendar={access.canOpenCalendar} canOpenTab={access.canOpenTab}
           activeTab={activeTab}
           onTabChange={(tab) => {
             setNotificationDestination(null);

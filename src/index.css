@@ -4059,3 +4059,101 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
 @media (max-width:767px) {
   .workspace-app-canvas:has(.calendar-notification-dashboard :is(input,textarea,select):focus) > nav[data-appearance-shell="navigation"] { display:none; }
 }
+
+/* Keep navigation on the Spaces list, but give the individual canvas full focus. */
+.workspace-app-canvas:has(iframe[data-space-editor-open="true"]) > nav[data-appearance-shell="navigation"] { display: none; }
+.workspace-app-canvas:has(iframe[data-space-editor-open="true"]) .workspace-spaces-back { display: none; }
+
+/* Scrolling down leaves a compact current-page circle, as in the reference. */
+#root nav[data-appearance-shell="navigation"][data-collapsed="true"] {
+  left: var(--navigation-content-left, var(--dashboard-page-left)); transform: none; translate: none;
+}
+#root nav[data-appearance-shell="navigation"][data-collapsed="true"] button:not([data-nav-active="true"]) { display: none; }
+#root nav[data-appearance-shell="navigation"][data-collapsed="true"] .liquid-navigation-glass { padding: 5px; gap: 0; }
+#root nav[data-appearance-shell="navigation"][data-collapsed="true"] .navigation-selection { scale: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  #root nav[data-appearance-shell="navigation"] { transition: transform 260ms ease; }
+}
+
+
+/* Larger screens reveal the active destination beside its icon. */
+.navigation-active-label { display:none; }
+@media (min-width:768px) {
+  /* Desktop scroll mode keeps the current destination readable. */
+  #root nav[data-appearance-shell="navigation"][data-collapsed="true"] button[data-nav-active="true"] {
+    width:auto; min-width:144px; height:var(--workspace-chrome-control);
+    padding-inline:22px; gap:10px;
+  }
+  #root nav[data-appearance-shell="navigation"][data-collapsed="true"] button[data-nav-active="true"] .navigation-active-label {
+    display:inline; font-size:14px; line-height:20px; font-weight:600; white-space:nowrap;
+  }
+  #root nav[data-appearance-shell="navigation"]:not([data-collapsed="true"]) .liquid-navigation-glass { padding:8px; gap:12px; }
+  #root nav[data-appearance-shell="navigation"]:not([data-collapsed="true"]) button {
+    width:60px; height:56px; flex-shrink:0;
+  }
+  #root nav[data-appearance-shell="navigation"]:not([data-collapsed="true"]) button[data-nav-active="true"] {
+    width:auto; min-width:144px; padding-inline:22px; gap:10px;
+  }
+  #root nav[data-appearance-shell="navigation"]:not([data-collapsed="true"]) button[data-nav-active="true"] .navigation-active-label {
+    display:inline; font-size:14px; line-height:20px; font-weight:600; white-space:nowrap;
+  }
+  #root nav[data-appearance-shell="navigation"] .navigation-selection-main { scale:1; }
+}
+
+/* One sizing system for both visible bars, independent of mount order and page. */
+.workspace-app-canvas {
+  --workspace-chrome-width:min(320px, calc(100vw - 24px));
+  --workspace-chrome-control:clamp(44px, 11.25vw, 52px);
+  --workspace-chrome-padding:6px;
+  --workspace-chrome-gap:2px;
+  --workspace-chrome-height:calc(var(--workspace-chrome-control) + 2 * var(--workspace-chrome-padding) + 2px);
+}
+@media (min-width:768px) {
+  .workspace-app-canvas {
+    --workspace-chrome-width:456px;
+    --workspace-chrome-control:56px;
+    --workspace-chrome-padding:8px;
+    --workspace-chrome-gap:12px;
+  }
+}
+#root .workspace-app-canvas > header.workspace-utility-header[data-appearance-shell="header"] {
+  --utility-header-height:var(--workspace-chrome-control);
+  left:50%; right:auto; transform:translateX(-50%); margin:0;
+  width:var(--workspace-chrome-width) !important; max-width:calc(100vw - 24px);
+  height:var(--workspace-chrome-control); min-height:var(--workspace-chrome-control); max-height:var(--workspace-chrome-control);
+  padding:0; gap:8px;
+}
+#root nav[data-appearance-shell="navigation"]:not([data-collapsed="true"]) {
+  width:var(--workspace-chrome-width); max-width:calc(100vw - 24px);
+}
+#root nav[data-appearance-shell="navigation"]:not([data-collapsed="true"]) .liquid-navigation-glass {
+  box-sizing:border-box; width:100%; height:var(--workspace-chrome-height);
+  padding:var(--workspace-chrome-padding); gap:var(--workspace-chrome-gap); justify-content:space-between;
+}
+#root nav[data-appearance-shell="navigation"]:not([data-collapsed="true"]) button,
+#root .workspace-utility-header > :is(.workspace-header-search-field,.workspace-header-action) {
+  height:var(--workspace-chrome-control); min-height:var(--workspace-chrome-control);
+}
+#root .workspace-utility-header > .workspace-header-action { width:var(--workspace-chrome-control); }
+#root .workspace-utility-header > .workspace-header-search-field { padding-inline:10px; }
+#root .workspace-utility-header > :is(.workspace-header-search-field,.workspace-header-action) > svg { width:22px; height:22px; }
+
+/* Float only the glass capsule; no opaque footer strip behind it. */
+#root .workspace-app-canvas > nav[data-appearance-shell="navigation"] {
+  position:fixed !important;
+  top:auto !important; right:auto !important;
+  bottom:max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  left:50% !important; transform:translateX(-50%) !important; translate:none !important;
+  display:block; min-height:0; box-sizing:border-box; margin:0;
+  max-width:calc(100% - var(--dashboard-page-left) - var(--dashboard-page-right));
+  background:transparent !important; box-shadow:none; border:0; transition:none;
+}
+#root .workspace-app-canvas > nav[data-appearance-shell="navigation"][data-collapsed="true"] {
+  left:var(--navigation-content-left, var(--dashboard-page-left)) !important;
+  transform:none !important; width:max-content; margin:0;
+}
+/* Editors and dedicated full-screen views still own their whole canvas. */
+#root .workspace-app-canvas:has(iframe[data-space-editor-open="true"],iframe[data-role-editor-open="true"],.attendance-chat-room) > nav[data-appearance-shell="navigation"] { display:none !important; }
+@media (max-width:767px) {
+  #root .workspace-app-canvas:has(.calendar-notification-dashboard :is(input,textarea,select):focus) > nav[data-appearance-shell="navigation"] { display:none !important; }
+}

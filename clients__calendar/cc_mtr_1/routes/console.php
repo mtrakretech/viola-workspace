@@ -74,3 +74,23 @@ Artisan::command('workspace:daily-staff-notifications', function () {
     $this->info('Scheduled campaigns sent: '.\App\Support\DailyStaffNotifications::run());
 });
 Schedule::command('workspace:daily-staff-notifications')->everyMinute()->withoutOverlapping(5);
+
+// Calendar-month retention; the feed also enforces the cutoff between runs.
+Artisan::command('activity:prune', function () {
+    $cutoff = now()->subMonthsNoOverflow(2);
+    $expired = \App\Models\ActivityLog::where('created_at', '<', $cutoff)->get(['id', 'metadata']);
+    $paths = $expired->flatMap(fn ($log) => collect($log->metadata['files'] ?? [])->pluck('path'))->unique();
+    $count = \App\Models\ActivityLog::where('created_at', '<', $cutoff)->delete();
+    foreach ($paths as $path) {
+        if (preg_match('~^activity-archive/\d{4}-\d{2}-\d{2}/[a-f0-9]{64}$~', $path)
+            && !\App\Models\ActivityLog::where('metadata', 'like', '%'.basename($path).'%')->exists())
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+    }
+    foreach (\Illuminate\Support\Facades\Storage::disk('local')->directories('activity-archive') as $directory) {
+        $day = basename($directory);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) && $day < $cutoff->format('Y-m-d'))
+            \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory($directory);
+    }
+    $this->info("Removed {$count} expired activity records.");
+})->purpose('Remove activity records and archived attachments after two months');
+Schedule::command('activity:prune')->hourly()->withoutOverlapping();
