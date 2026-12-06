@@ -776,6 +776,7 @@ export default function App() {
       {showDeviceSetup && !showNotificationCenter && (
         <div className="device-onboarding-backdrop"><aside role="dialog" aria-modal="true" aria-label="Enable notifications" className="device-onboarding-glass notification-warning-red">
           
+          <div className="device-onboarding-bell" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><g className="device-bell-body"><path d="M14 45c5-6 5-11 5-20a13 13 0 0 1 26 0c0 9 0 14 5 20H14Z"/><path d="M29 10V7h6v3"/></g><path className="device-bell-clapper" d="M26 50a6 6 0 0 0 12 0"/><path className="device-bell-rings" d="M9 21c-3 5-3 11-1 16M55 21c3 5 3 11 1 16"/></svg></div>
           <h2 className="mb-2 text-lg font-semibold">Enable notifications</h2>
           <p className="mb-3 text-sm text-zinc-400">Hi {account?.name || 'there'}, notifications are disabled on this device. Enable notifications, alerts, and sounds for Viola Workspace so you don’t miss important tasks, reminders, and updates.</p>
           {deviceAlerts.permission === 'denied' && <p className="mb-3 text-sm text-zinc-300">Open your device or browser Settings, select Viola Workspace, then allow notifications, alerts, and sounds. Return here after enabling them.</p>}
@@ -788,9 +789,10 @@ export default function App() {
             if (deviceAlerts.needsInstall || deviceAlerts.permission === 'denied') setShowNotificationCenter(true);
             else void deviceAlerts.change('enable');
           }} className="device-notification-control">
-            <div className="device-onboarding-bell" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><g className="device-bell-body"><path d="M14 45c5-6 5-11 5-20a13 13 0 0 1 26 0c0 9 0 14 5 20H14Z"/><path d="M29 10V7h6v3"/></g><path className="device-bell-clapper" d="M26 50a6 6 0 0 0 12 0"/><path className="device-bell-rings" d="M9 21c-3 5-3 11-1 16M55 21c3 5 3 11 1 16"/></svg></div>
-            <span>{deviceAlerts.busy ? 'Enabling…' : deviceAlerts.permission === 'denied' ? 'Open Settings' : 'Enable Notifications'}</span>
+
+            <span>{deviceAlerts.busy ? 'Enabling…' : 'Enable Notifications'}</span>
           </button>
+          <button type="button" className="notification-warning-settings" onClick={() => setShowNotificationCenter(true)}>Open Settings</button>
         </aside></div>
       )}
       {showNotificationCenter && (

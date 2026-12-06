@@ -4452,3 +4452,13 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
 #root .device-onboarding-glass.notification-warning-red { background:linear-gradient(135deg,#ff727224,#ffffff03),#351317; border:1px solid #ff74745c; color:#fff; }
 #root .notification-warning-red .device-onboarding-bell { color:#ffaaaa; }
 #root .notification-warning-red p { color:#e4cacc; }
+
+#root .device-onboarding-glass.notification-warning-red { display:flex; flex-direction:column; align-items:stretch; gap:0; width:min(440px,100%); padding:30px; border-radius:30px; text-align:left; direction:ltr; max-height:calc(100dvh - 40px); overflow-y:auto; }
+#root .notification-warning-red > .device-onboarding-bell { display:grid; place-items:center; width:60px; height:60px; min-height:60px; margin:0 0 24px; padding:14px; background:#ff72721a; border:1px solid #ff929245; border-radius:20px; }
+#root .notification-warning-red > .device-onboarding-bell svg { width:30px; height:30px; }
+#root .notification-warning-red h2 { margin:0 0 16px; padding:0; font-size:23px; line-height:1.3; text-align:left; }
+#root .notification-warning-red > p { margin:0 0 16px; padding:0; font-size:15px; line-height:1.65; text-align:left; }
+#root .notification-warning-red .device-notification-control,#root .notification-warning-red .notification-warning-settings { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; padding:14px; margin:10px 0 0; border-radius:15px; font-size:14px; line-height:1.4; font-weight:650; }
+#root .notification-warning-red .device-notification-control { background:#f4e8be; color:#171717; border:0; box-shadow:none; }
+#root .notification-warning-red .notification-warning-settings { background:#ffffff06; color:#eee; border:1px solid #ffffff25; }
+@media(max-width:360px) { #root .device-onboarding-glass.notification-warning-red { padding:24px; } }
