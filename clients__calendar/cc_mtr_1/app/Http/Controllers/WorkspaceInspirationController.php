@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\Storage;
 
 class WorkspaceInspirationController extends Controller
 {
-    private function scope(Request $request): string
+    private function scope(Request $request, bool $teamImage = false): string
     {
         $user = $request->user();
         abort_unless($user->is_active && ($user->isSuperAdmin() || (!$user->isClient() && ($user->hasRole('viola-staff') || $user->hasPermission('workspace-inspiration')))), 403);
-        if (!$request->boolean('team')) return (string) $user->id;
+        if (!$teamImage && !$request->boolean('team')) return (string) $user->id;
         abort_unless($user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff')), 403);
         return 'viola-staff-team';
     }
@@ -23,13 +23,14 @@ class WorkspaceInspirationController extends Controller
         $request->validate(['image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:204800']]);
         $path = $request->file('image')->store("workspace-inspiration-images/{$scope}", 'local');
         abort_unless($path, 500, 'Could not store the image.');
-        return response()->json(['url' => '/clients-calendar/workspace/inspiration/images/'.basename($path).($request->boolean('team') ? '?team=1' : '')], 201);
+        return response()->json(['url' => '/clients-calendar/workspace/inspiration/images/'.($scope === 'viola-staff-team' ? 'team-' : '').basename($path)], 201);
     }
 
     public function image(Request $request, string $name)
     {
-        $user = $request->user();
-        $scope = $this->scope($request);
+        $teamImage = str_starts_with($name, 'team-');
+        $scope = $this->scope($request, $teamImage);
+        if ($teamImage) $name = substr($name, 5);
         abort_unless(preg_match('/^[a-zA-Z0-9]+\.(jpg|jpeg|png|gif|webp)$/i', $name), 404);
         $disk = Storage::disk('local');
         $path = "workspace-inspiration-images/{$scope}/{$name}";
@@ -75,6 +76,11 @@ class WorkspaceInspirationController extends Controller
             $board = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : null;
             if ($board) {
                 foreach ($board['items'] as &$item) {
+                    if ($scope === 'viola-staff-team') {
+                        $canonical = static fn ($url) => preg_replace('~^(/clients-calendar/workspace/inspiration/images/)([a-zA-Z0-9]+[.](?:jpg|jpeg|png|gif|webp))[?]team=1$~i', '$1team-$2', $url);
+                        if (isset($item['imageUrl'])) $item['imageUrl'] = $canonical($item['imageUrl']);
+                        if (isset($item['images'])) $item['images'] = array_map($canonical, $item['images']);
+                    }
                     if (($item['author']['id'] ?? null) == $user->id) $item['author']['avatar'] = $user->avatar_url;
                 }
                 unset($item);

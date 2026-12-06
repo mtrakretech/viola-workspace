@@ -30,5 +30,10 @@ class WorkspaceInspirationTest extends TestCase
         $this->postJson('/workspace/inspiration?team=1', $shared)->assertConflict();
         $this->actingAs($outsider)->getJson('/workspace/inspiration?team=1')->assertForbidden();
         $this->actingAs($owner)->getJson('/workspace/inspiration')->assertOk()->assertJsonPath('board.items.0.id', 'private');
+        Storage::disk('local')->put('workspace-inspiration-images/viola-staff-team/sample.png', 'fixture');
+        $image = '/workspace/inspiration/images/team-sample.png';
+        $this->actingAs($teammate)->get($image)->assertOk();
+        $this->get('/workspace/inspiration/images/sample.png?team=1')->assertOk();
+        $this->actingAs($outsider)->get($image)->assertForbidden();
     }
 }
