@@ -6,7 +6,7 @@ self.addEventListener('push', event => {
   try { notice = event.data?.json() || {}; } catch { /* Show a generic notice for an unreadable payload. */ }
   event.waitUntil(Promise.all([
     self.registration.showNotification(notice.title || 'Viola Workspace', {
-      dir: 'auto',
+      dir: notice.dir === 'rtl' || notice.dir === 'ltr' ? notice.dir : (/[\u0600-\u06ff]/u.test((notice.title || '') + (notice.body || '')) ? 'rtl' : 'ltr'),
       body: notice.body || 'بۆ بینینی ئاگادارکردنەوەکان، ڤیۆلا وۆرکسپەیس بکەرەوە.',
       icon: '/viola-app-192-v2.png',
       silent: notice.silent === true,

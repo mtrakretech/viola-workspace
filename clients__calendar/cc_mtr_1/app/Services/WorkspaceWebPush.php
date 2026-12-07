@@ -63,6 +63,12 @@ class WorkspaceWebPush
         if (!self::supportsEndpoint($subscription['endpoint'])) {
             throw new \UnexpectedValueException('Unsupported browser push service.');
         }
+        // Browser toasts (including Windows Edge) may ignore automatic RTL.
+        // Supply both the notification direction and explicit paragraph marks.
+        foreach (['title', 'body'] as $field) {
+            $payload[$field] = \App\Support\DailyStaffNotifications::androidText((string) ($payload[$field] ?? ''));
+        }
+        $payload['dir'] = preg_match('/[\x{0600}-\x{06ff}]/u', $payload['title'].$payload['body']) ? 'rtl' : 'ltr';
         $factory = new HttpFactory();
         $push = new WebPush(
             ['VAPID' => [
