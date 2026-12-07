@@ -231,7 +231,8 @@ export default function App() {
   const [notificationUser, setNotificationUser] = useState<number>();
   const deviceAlerts = useDeviceAlerts(notificationUser);
 
-  const showDeviceSetup = notificationUser !== undefined && !deviceAlerts.busy && !deviceAlerts.enabled
+  const [closedDeviceWarning, setClosedDeviceWarning] = useState<number>();
+  const showDeviceSetup = closedDeviceWarning !== notificationUser && notificationUser !== undefined && !deviceAlerts.busy && !deviceAlerts.enabled
     && Boolean(deviceAlerts.needsInstall || deviceAlerts.supported);
   const [notifications, setNotifications] = useState<ViolaNotification[]>([]);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
@@ -792,7 +793,7 @@ export default function App() {
 
             <span>{deviceAlerts.busy ? 'Enabling…' : 'Enable Notifications'}</span>
           </button>
-          <button type="button" className="notification-warning-settings" onClick={() => setShowNotificationCenter(true)}>Open Settings</button>
+          <button type="button" className="notification-warning-settings" onClick={() => setClosedDeviceWarning(notificationUser)}>Close</button>
         </aside></div>
       )}
       {showNotificationCenter && (
