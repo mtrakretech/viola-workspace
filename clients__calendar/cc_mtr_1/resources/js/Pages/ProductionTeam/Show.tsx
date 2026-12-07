@@ -147,6 +147,25 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
         return false;
     };
     useEffect(() => { if (shake) nameRef.current?.focus(); }, [shake]);
+    useEffect(() => {
+        const input = nameRef.current;
+        if (!input) return;
+        let timer = 0;
+        const reveal = () => {
+            if (document.activeElement !== input) return;
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+                input.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+            }, 120);
+        };
+        input.addEventListener('focus', reveal);
+        window.visualViewport?.addEventListener('resize', reveal);
+        return () => {
+            window.clearTimeout(timer);
+            input.removeEventListener('focus', reveal);
+            window.visualViewport?.removeEventListener('resize', reveal);
+        };
+    }, []);
     const shouldScroll = useRef(false);
     const latest = useRef(form.data);
     latest.current = form.data;
@@ -187,9 +206,9 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
                     {form.errors.recording_name && <span className="form-error">{form.errors.recording_name}</span>}</label>
             </div>
             <div className="production-entry-status">
-                <button type="button" className="production-status-toggle edited" role="checkbox" aria-checked={form.data.editing} aria-label="Edited" onClick={() => { if (!form.data.editing) shouldScroll.current = true; form.setData('editing', !form.data.editing); }}><span data-ui-copy="copy-114c05529d48">Edited</span><Icon name="check" />{form.data.editing && row.editing_at && <small className="production-status-time">{row.editing_at.slice(11, 16)}</small>}</button>
-                <button type="button" className="production-status-toggle posted" role="checkbox" aria-checked={form.data.posted} aria-label="Posted" onClick={() => { if (!form.data.posted) shouldScroll.current = true; form.setData('posted', !form.data.posted); }}><span data-ui-copy="copy-b40bde88256c">Posted</span><Icon name="check" />{form.data.posted && row.posted_at && <small className="production-status-time">{row.posted_at.slice(11, 16)}</small>}</button>
-                <button type="button" className="production-status-toggle cancelled" role="checkbox" aria-checked={form.data.cancelled} aria-label="Canceled" onClick={() => { if (!form.data.cancelled) shouldScroll.current = true; form.setData('cancelled', !form.data.cancelled); }}><span data-ui-copy="copy-7b7029b732ff">Canceled</span><Icon name="close" />{form.data.cancelled && row.cancelled_at && <small className="production-status-time">{row.cancelled_at.slice(11, 16)}</small>}</button>
+                <button type="button" className="production-status-toggle edited" role="checkbox" aria-checked={form.data.editing} aria-label="Edited" onClick={() => { if (!form.data.editing) shouldScroll.current = true; form.setData('editing', !form.data.editing); }}><span data-ui-copy="copy-114c05529d48">Edited</span><Icon name="check" /></button>
+                <button type="button" className="production-status-toggle posted" role="checkbox" aria-checked={form.data.posted} aria-label="Posted" onClick={() => { if (!form.data.posted) shouldScroll.current = true; form.setData('posted', !form.data.posted); }}><span data-ui-copy="copy-b40bde88256c">Posted</span><Icon name="check" /></button>
+                <button type="button" className="production-status-toggle cancelled" role="checkbox" aria-checked={form.data.cancelled} aria-label="Canceled" onClick={() => { if (!form.data.cancelled) shouldScroll.current = true; form.setData('cancelled', !form.data.cancelled); }}><span data-ui-copy="copy-7b7029b732ff">Canceled</span><Icon name="close" /></button>
             </div>
         </fieldset>
         {form.errors.version && <p className="form-error" role="alert">{form.errors.version}</p>}

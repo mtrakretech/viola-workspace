@@ -190,6 +190,7 @@ export const BottomTabBar: React.FC<{
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape); };
   }, [calendarMenuOpen]);
+  const [editing, setEditing] = useState(false);
   const [contentLeft, setContentLeft] = useState<number>();
   const [iconPress, setIconPress] = useState<{ label: string; sequence: number } | null>(null);
   useEffect(() => {
@@ -267,6 +268,7 @@ export const BottomTabBar: React.FC<{
   }, [activeTab, calendarSection, collapsed, calendarMenuOpen]);
   useEffect(() => {
     setCollapsed(false);
+    setEditing(false);
     const attached = new Map<Document, () => void>();
     const frames = new Map<HTMLIFrameElement, () => void>();
     const attach = (doc: Document, frame?: HTMLIFrameElement) => {
@@ -287,8 +289,27 @@ export const BottomTabBar: React.FC<{
         if (top < 32 || distance < -16) setCollapsed(false);
         else if (top > 80 && distance > 24) setCollapsed(true);
       };
+      const checkEditing = () => {
+        const focused = (root: Document): boolean => {
+          const active = root.activeElement as HTMLElement | null;
+          if (active?.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), [contenteditable="true"], [role="textbox"]')) return true;
+          if (active?.tagName === 'IFRAME') {
+            try { const child = (active as HTMLIFrameElement).contentDocument; return child ? focused(child) : false; } catch { return false; }
+          }
+          return false;
+        };
+        setEditing(focused(document));
+      };
+      const onFocusOut = () => { queueMicrotask(checkEditing); };
+      checkEditing();
+      doc.addEventListener('focusin', checkEditing);
+      doc.addEventListener('focusout', onFocusOut);
       doc.addEventListener('scroll', onScroll, { capture: true, passive: true });
-      attached.set(doc, () => doc.removeEventListener('scroll', onScroll, true));
+      attached.set(doc, () => {
+        doc.removeEventListener('scroll', onScroll, true);
+        doc.removeEventListener('focusin', checkEditing);
+        doc.removeEventListener('focusout', onFocusOut);
+      });
     };
     const discover = () => {
       document.querySelectorAll('iframe').forEach(frame => {
@@ -428,7 +449,7 @@ export const BottomTabBar: React.FC<{
   ];
 
   return (
-    <nav data-appearance-shell="navigation" data-collapsed={collapsed && !calendarMenuOpen} data-menu-open={calendarMenuOpen} style={contentLeft === undefined ? undefined : { '--navigation-content-left': `${contentLeft}px` } as React.CSSProperties}
+    <nav data-editing={editing} data-appearance-shell="navigation" data-collapsed={collapsed && !calendarMenuOpen} data-menu-open={calendarMenuOpen} style={contentLeft === undefined ? undefined : { '--navigation-content-left': `${contentLeft}px` } as React.CSSProperties}
       onClickCapture={event => {
         const button = (event.target as Element).closest('button[aria-label]');
         if (button && !button.hasAttribute('disabled') && event.nativeEvent.isTrusted) navigationHaptic();

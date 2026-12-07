@@ -264,7 +264,7 @@ export default function CalendarIndex() {
         const scopeName = singlePrintClient?.name || selectedEmployee?.name || 'All Clients';
         const title = scopeName + ' & Viola Agency - ' + DEFAULT_MONTH_NAMES[month - 1] + ' ' + year;
         if (!openCalendarPrint(document.querySelector<HTMLElement>('.print-container-active'), title)) {
-            window.alert('Please allow pop-ups for this site, then tap Print again.');
+            window.alert('Print preview could not open. Please open this page in Safari or Chrome and try again.');
         }
     };
 

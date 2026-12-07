@@ -5,7 +5,8 @@ export default function DatePopover({ value, onChange, disabled = false, beforeO
     disabled?: boolean;
     beforeOpen?: () => boolean;
 }) {
-    return <div className="date-popover-wrap">
+    return <div className={"date-popover-wrap recording-date-field" + (value ? " has-value" : " is-empty")}>
+        <span className="recording-date-preview" aria-hidden="true">{value ? value.slice(8, 10) + "/" + value.slice(5, 7) : "Date"}</span>
         <input
             type="date"
             aria-label="Recording date"

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronRight, Mail, MessageCircle, Phone, Send } from 'lucide-react';
+import { ChevronRight, Headphones, Mail, MessageCircle, Phone, Send } from 'lucide-react';
 import { ToolBackButton } from '../common/ToolHeader';
 import { workspaceRequest } from '../../lib/workspace-request';
 
@@ -120,12 +120,35 @@ export function ContactTeamPanel({ onClose, client, threadId }: { onClose: () =>
       <h1>{selected ? 'Conversation' : chat ? 'Support chat' : 'Support'}</h1>
     </div>
     {error && <p role="alert" className="text-rose-300">{error}</p>}
-    {!chat ? <div className="workspace-support-card">
-      <button type="button" onClick={() => setChat(true)}><MessageCircle size={22} /> Chat with Viola <ChevronRight size={18} /></button>
-      {canCall ? <a href={'tel:' + phone}><Phone size={22} /> Call Viola <ChevronRight size={18} /></a>
-        : <span><Phone size={22} /> Call Viola <small>Unavailable</small></span>}
-      {canEmail ? <a href={'mailto:' + email}><Mail size={22} /> Email Viola <ChevronRight size={18} /></a>
-        : <span><Mail size={22} /> Email Viola <small>Unavailable</small></span>}
+    {!chat ? <div className="workspace-support-home">
+      <div className="workspace-support-intro">
+        <span className="workspace-support-emblem"><Headphones size={30} strokeWidth={1.5} /></span>
+        <span className="workspace-support-eyebrow">VIOLA SUPPORT</span>
+        <h2>Let’s talk.</h2>
+        <p>Questions, feedback, or a little guidance.<br />Your Viola team is here to help.</p>
+      </div>
+      <div className="workspace-support-options">
+        <button className="workspace-support-option workspace-support-option-primary" type="button" onClick={() => setChat(true)}>
+          <span className="workspace-support-option-icon"><MessageCircle size={24} strokeWidth={1.6} /></span>
+          <span className="workspace-support-option-copy"><strong>Chat with Viola</strong><span>Start a conversation with our team</span></span>
+          <ChevronRight className="workspace-support-chevron" size={20} />
+        </button>
+        {canCall ? <a className="workspace-support-option" href={'tel:' + phone}>
+          <span className="workspace-support-option-icon"><Phone size={22} strokeWidth={1.6} /></span>
+          <span className="workspace-support-option-copy"><strong>Call Viola</strong><span>Speak with the team</span></span><ChevronRight className="workspace-support-chevron" size={20} />
+        </a> : <div className="workspace-support-option" aria-disabled="true">
+          <span className="workspace-support-option-icon"><Phone size={22} strokeWidth={1.6} /></span>
+          <span className="workspace-support-option-copy"><strong>Call Viola</strong><span>Phone support is not available yet</span></span><small>Unavailable</small>
+        </div>}
+        {canEmail ? <a className="workspace-support-option" href={'mailto:' + email}>
+          <span className="workspace-support-option-icon"><Mail size={22} strokeWidth={1.6} /></span>
+          <span className="workspace-support-option-copy"><strong>Email Viola</strong><span>Send us an email</span></span><ChevronRight className="workspace-support-chevron" size={20} />
+        </a> : <div className="workspace-support-option" aria-disabled="true">
+          <span className="workspace-support-option-icon"><Mail size={22} strokeWidth={1.6} /></span>
+          <span className="workspace-support-option-copy"><strong>Email Viola</strong><span>Email support is not available yet</span></span><small>Unavailable</small>
+        </div>}
+      </div>
+      <p className="workspace-support-note">For the best support, include a few details about what you need.</p>
     </div> : selected ? current && <>
       <p role="status" className="text-sm text-zinc-400">{current.thread.approved ? topicLabel(current.thread.topic) : 'Waiting for manager approval'}</p>
       <ol className="workspace-support-messages">
