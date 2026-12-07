@@ -6,12 +6,15 @@ import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { type NotificationSound } from '../../notifications/sounds';
 import { DailyNotificationTemplates } from './DailyNotificationTemplates';
 
-type Audience = 'everyone' | 'employees' | 'clients';
+type Audience = 'everyone' | 'employees' | 'clients' | 'task-update' | 'attendance-request';
 type Campaign = { id: string | number; title: string; message?: string; body?: string; audience: Audience; sound?: NotificationSound; createdAt: string; recipient_count?: number; status?: 'Draft' | 'Sent' };
 
-const audienceLabels: Record<Audience, string> = { everyone: 'All workspace users', employees: 'Employees', clients: 'Clients' };
+const audienceLabels: Record<Audience, string> = { everyone: 'All workspace users', employees: 'Employees', clients: 'Clients', 'task-update': 'Automatic / task / reminder', 'attendance-request': 'Attendance request' };
 
 export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
+  const [nextBefore,setNextBefore]=useState<number|null>(null);
+  const [loadingMore,setLoadingMore]=useState(false);
+  const [historyError,setHistoryError]=useState('');
   const [deliveryHealth,setDeliveryHealth]=useState<any>(null);
   const [healthError,setHealthError]=useState('');
   useEffect(()=>{let active=true;workspaceRequest('notifications/delivery-health').then(data=>{if(active)setDeliveryHealth(data);}).catch(()=>{if(active)setHealthError('زانیاریی گەیاندن بار نەکرا.');});return()=>{active=false;};},[]);
@@ -37,6 +40,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
     let active = true;
     workspaceRequest('notifications/campaigns').then(data => {
       if (!active || !Array.isArray(data.items)) return;
+      setNextBefore(data.nextBefore ?? null);
       const sent = data.items.map((item: any) => ({ id: item.id, title: item.title, message: item.body, audience: item.audience, sound: item.sound, createdAt: item.created_at, recipient_count: item.recipient_count, status: 'Sent' as const }));
       setCampaigns(previous => [...previous.filter(item => item.status !== 'Sent' && !sent.some((campaign: Campaign) => campaign.title === item.title && campaign.message === item.message)), ...sent].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
       setReady(true);
@@ -116,7 +120,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
       <section className={panel}>
         <details className="group">
           <summary className={disclosure}>
-            <span className="text-sm font-semibold">Recent announcements</span>
+            <span className="text-sm font-semibold">Notification history</span>
             <span className="flex shrink-0 items-center gap-2 text-xs text-zinc-400">
               {ready && `${sentCount} sent`}{ready && draftCount > 0 && ' · '}{draftCount > 0 && `${draftCount} drafts`}
               <ChevronDown size={17} aria-hidden="true" className="group-open:rotate-180" />
@@ -126,8 +130,11 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
             {campaigns.length ? <div className="divide-y divide-white/10">{campaigns.map(item => <article key={item.id} className="space-y-1 py-3">
               <h3 dir="auto" className="text-start text-sm font-medium">{item.title}</h3>
               <p dir="auto" className="whitespace-pre-wrap text-start text-sm text-zinc-300">{item.message || item.body}</p>
-              <p className="text-xs text-zinc-400">{audienceLabels[item.audience]} · {item.status || 'Draft'}{item.recipient_count ? ` · ${item.recipient_count} users` : ''}</p>
+              <p className="text-xs text-zinc-400">{audienceLabels[item.audience] || item.audience} · {new Date(item.createdAt).toLocaleString()} · {item.status || 'Draft'}{item.recipient_count ? ` · ${item.recipient_count} users` : ''}</p>
+              {item.status === 'Sent' && <NotificationHistoryDetails id={item.id} />}
             </article>)}</div> : <p className="py-3 text-sm text-zinc-400">{ready ? 'No announcements yet.' : failed ? 'Could not load announcements.' : 'Loading announcements…'}</p>}
+            {historyError && <p role="alert">{historyError}</p>}
+            {nextBefore && <button type="button" disabled={loadingMore} className="my-3 rounded-xl border border-white/15 px-4 py-2 text-sm" onClick={async()=>{setLoadingMore(true);setHistoryError('');try{const data=await workspaceRequest('notifications/campaigns?before='+nextBefore);setCampaigns(previous=>[...previous,...data.items.map((item:any)=>({...item,message:item.body,createdAt:item.created_at,status:'Sent' as const}))]);setNextBefore(data.nextBefore??null);}catch{setHistoryError('Could not load older notifications. Try again.');}finally{setLoadingMore(false);}}}>{loadingMore?'Loading…':'Load older notifications'}</button>}
           </div>
         </details>
       </section>
@@ -173,4 +180,13 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
       </div></details></section>
     </div>
   </div>;
+}
+
+function NotificationHistoryDetails({id}:{id:string|number}) {
+ const [data,setData]=useState<any>(null);const [error,setError]=useState('');const [busy,setBusy]=useState(false);
+ async function load(){if(busy)return;setBusy(true);setError('');try{setData(await workspaceRequest('notifications/campaigns?id='+id));}catch{setError('Could not load delivery details.');}finally{setBusy(false);}}
+ return <details className="rounded-xl border border-white/10 p-3" onToggle={e=>{if(e.currentTarget.open&&!data)void load();}}><summary className="cursor-pointer text-xs">Recipients & delivery details</summary>
+ {busy&&<p role="status">Loading…</p>}{error&&<button type="button" onClick={()=>void load()}>{error} Retry</button>}
+ {data&&<div className="space-y-3 pt-3 text-xs"><p className="text-zinc-400">Provider acceptance does not confirm that an alert appeared on the device. Older deliveries may have no retained logs.</p>{data.deliveries.map((d:any)=><p key={d.platform+d.status}>{d.platform} · {d.status} · {d.total} attempts</p>)}{!data.deliveries.length&&<p>No recorded push attempts.</p>}{data.recipients.map((r:any)=><div key={r.id} className="border-t border-white/10 pt-2"><strong>{r.name}</strong><span className="ml-2 text-zinc-400">{r.readAt?'Read':'Unread'}</span><p dir="auto" className="mt-1 whitespace-pre-wrap">{r.message}</p></div>)}</div>}
+ </details>;
 }

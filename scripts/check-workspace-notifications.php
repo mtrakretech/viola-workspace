@@ -67,6 +67,12 @@ try {
  $before=$DB::table('workspace_announcements')->count();$service::added($a,'بۆچوونەکان','','/?tool=feedback');
  check($DB::table('workspace_announcements')->count()===$before,'Friday section update records no automatic campaign');
  check($DB::table('workspace_section_updates')->where('section','shortcut:feedback')->where('actor_id',$a->id)->exists(),'Friday update still tracks unread activity');
+ $Carbon::setTestNow($Carbon::parse('2035-01-02 13:00','Asia/Baghdad'));
+ $before=$DB::table('workspace_announcements')->count();
+ $updatesBefore=$DB::table('workspace_section_updates')->count();
+ $service::added($a,'فایلەکانی کڕیار','Fixture','/?tool=assets');
+ check($DB::table('workspace_announcements')->count()===$before,'weekday section addition creates no inbox or device campaign');
+ check($DB::table('workspace_section_updates')->count()===$updatesBefore+1,'weekday section addition preserves unread badge');
  $Request=cls('Illuminate/Http/Request');$Controller=cls('App/Http/Controllers/WorkspaceSectionUpdatesController');
  $controller=new $Controller();
  $query=$Request::create('/workspace/section-updates','GET');$query->setUserResolver(fn()=>$b);

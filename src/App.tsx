@@ -232,7 +232,7 @@ export default function App() {
   const deviceAlerts = useDeviceAlerts(notificationUser);
 
   const [closedDeviceWarning, setClosedDeviceWarning] = useState<number>();
-  const showDeviceSetup = closedDeviceWarning !== notificationUser && notificationUser !== undefined && !deviceAlerts.busy && !deviceAlerts.enabled
+  const showDeviceSetup = closedDeviceWarning !== notificationUser && notificationUser !== undefined && !deviceAlerts.busy && deviceAlerts.permission !== 'granted' && !deviceAlerts.enabled
     && Boolean(deviceAlerts.needsInstall || deviceAlerts.supported);
   const [notifications, setNotifications] = useState<ViolaNotification[]>([]);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);

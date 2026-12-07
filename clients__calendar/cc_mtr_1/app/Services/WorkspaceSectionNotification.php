@@ -12,9 +12,6 @@ final class WorkspaceSectionNotification
             $inserted = \Illuminate\Support\Facades\DB::table('workspace_section_updates')->insertOrIgnore(['section'=>$keys[$section],'actor_id'=>$actor?->id,'client_id'=>$clientId,'source_key'=>$sourceKey,'created_at'=>now()]);
             if (!$inserted) return;
         }
-        $sender = $actor ?: User::where('is_active',true)->whereHas('roles',fn($q)=>$q->where('slug','super-admin'))->first();
-        if (!$sender) return;
-        $roles = ['viola-staff','super-admin'];
-        RoleTaskNotification::send($sender, 'نوێکاری لە '.$section.' 🔔', 'سڵاو @{name}، '.($actor ? \App\Support\DailyStaffNotifications::firstName($actor->name) : 'کڕیار').' زانیاریی نوێی زیاد کرد لە '.$section.($detail ? ' · '.$detail : ''), $url, $roles);
+        // Section additions only update unread badges; they do not create inbox or device alerts.
     }
 }

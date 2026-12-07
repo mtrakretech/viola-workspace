@@ -37,6 +37,7 @@ export function useDeviceAlerts(userId: number | undefined) {
     let active = true;
     const load = async () => {
       if (changing.current) return;
+      setPermission(Notification.permission);
       try {
         const [config] = await Promise.all([
           workspaceRequest('notifications/push'),
@@ -44,7 +45,11 @@ export function useDeviceAlerts(userId: number | undefined) {
         ]);
         const worker = await navigator.serviceWorker.ready;
         if (!worker.pushManager) throw new Error('This browser does not support push alerts. You can still read announcements in the inbox.');
-        const current = await worker.pushManager.getSubscription();
+        let current = await worker.pushManager.getSubscription();
+        // Rebuild an expired/missing subscription using existing permission.
+        if (!current && Notification.permission === 'granted' && config.publicKey && !optedOut) {
+          current = await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:applicationKey(config.publicKey)});
+        }
         let status = current && Notification.permission === 'granted'
           ? await workspaceRequest('notifications/push/status', { endpoint: current.endpoint })
           : null;
@@ -78,9 +83,11 @@ export function useDeviceAlerts(userId: number | undefined) {
       }
     };
     void load();
+    const visible = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', visible);
     window.addEventListener('focus', load);
     window.addEventListener('viola-push-token', load);
-    return () => { active = false; window.removeEventListener('focus', load); window.removeEventListener('viola-push-token', load); };
+    return () => { active = false; document.removeEventListener('visibilitychange', visible); window.removeEventListener('focus', load); window.removeEventListener('viola-push-token', load); };
   }, [supported, needsInstall, userId, optedOut]);
 
   async function change(action: 'enable' | 'disable' | 'test') {
