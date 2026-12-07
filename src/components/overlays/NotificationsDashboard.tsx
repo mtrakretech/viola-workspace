@@ -129,7 +129,7 @@ export function NotificationsDashboard({ onExit }: { onExit: () => void }) {
           <div className="border-t border-white/10 px-4 sm:px-5">
             {campaigns.length ? <div className="divide-y divide-white/10">{campaigns.map(item => <article key={item.id} className="space-y-1 py-3">
               <h3 dir="auto" className="text-start text-sm font-medium">{item.title}</h3>
-              <p dir="auto" className="whitespace-pre-wrap text-start text-sm text-zinc-300">{item.message || item.body}</p>
+              <p dir="auto" className="whitespace-pre-wrap [unicode-bidi:plaintext] text-start text-sm text-zinc-300">{item.message || item.body}</p>
               <p className="text-xs text-zinc-400">{audienceLabels[item.audience] || item.audience} · {new Date(item.createdAt).toLocaleString()} · {item.status || 'Draft'}{item.recipient_count ? ` · ${item.recipient_count} users` : ''}</p>
               {item.status === 'Sent' && <NotificationHistoryDetails id={item.id} />}
             </article>)}</div> : <p className="py-3 text-sm text-zinc-400">{ready ? 'No announcements yet.' : failed ? 'Could not load announcements.' : 'Loading announcements…'}</p>}
@@ -187,6 +187,6 @@ function NotificationHistoryDetails({id}:{id:string|number}) {
  async function load(){if(busy)return;setBusy(true);setError('');try{setData(await workspaceRequest('notifications/campaigns?id='+id));}catch{setError('Could not load delivery details.');}finally{setBusy(false);}}
  return <details className="rounded-xl border border-white/10 p-3" onToggle={e=>{if(e.currentTarget.open&&!data)void load();}}><summary className="cursor-pointer text-xs">Recipients & delivery details</summary>
  {busy&&<p role="status">Loading…</p>}{error&&<button type="button" onClick={()=>void load()}>{error} Retry</button>}
- {data&&<div className="space-y-3 pt-3 text-xs"><p className="text-zinc-400">Provider acceptance does not confirm that an alert appeared on the device. Older deliveries may have no retained logs.</p>{data.deliveries.map((d:any)=><p key={d.platform+d.status}>{d.platform} · {d.status} · {d.total} attempts</p>)}{!data.deliveries.length&&<p>No recorded push attempts.</p>}{data.recipients.map((r:any)=><div key={r.id} className="border-t border-white/10 pt-2"><strong>{r.name}</strong><span className="ml-2 text-zinc-400">{r.readAt?'Read':'Unread'}</span><p dir="auto" className="mt-1 whitespace-pre-wrap">{r.message}</p></div>)}</div>}
+ {data&&<div className="space-y-3 pt-3 text-xs"><p className="text-zinc-400">Provider acceptance does not confirm that an alert appeared on the device. Older deliveries may have no retained logs.</p>{data.deliveries.map((d:any)=><p key={d.platform+d.status}>{d.platform} · {d.status} · {d.total} attempts</p>)}{!data.deliveries.length&&<p>No recorded push attempts.</p>}{data.recipients.map((r:any)=><div key={r.id} className="border-t border-white/10 pt-2"><strong>{r.name}</strong><span className="ml-2 text-zinc-400">{r.readAt?'Read':'Unread'}</span><p dir="auto" className="mt-1 whitespace-pre-wrap [unicode-bidi:plaintext]">{r.message}</p></div>)}</div>}
  </details>;
 }

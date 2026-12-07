@@ -201,7 +201,7 @@ export function NotificationCenterModal({
               <NotificationIcon notification={notification} />
               <span className="notification-row-content">
                 <span className="notification-row-title text-start" dir="auto">{notification.title}</span>
-                <span className="notification-preview text-start" dir="auto">{notification.body}</span>
+                <span className="notification-preview text-start whitespace-pre-wrap [unicode-bidi:plaintext]" dir="auto">{notification.body}</span>
               </span>
               <span className="notification-row-meta" dir="auto">
                 <NotificationTime value={notification.createdAt} />
@@ -223,7 +223,7 @@ export function NotificationCenterModal({
               <div><strong>{notificationTypes[selected.kind].label}</strong><NotificationTime value={selected.createdAt} full /></div>
             </div>
             <h3 dir="auto" className="text-start">{selected.title}</h3>
-            <p dir="auto" className="text-start">{selected.body}</p>
+            <p dir="auto" className="text-start whitespace-pre-wrap [unicode-bidi:plaintext]">{selected.body}</p>
             {actionUrl && <a className="notification-action" href={actionUrl}>Open in Calendar <ArrowUpRight size={16} aria-hidden="true" /></a>}
           </article>
         ) : null}

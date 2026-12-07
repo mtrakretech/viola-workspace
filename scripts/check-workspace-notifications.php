@@ -44,7 +44,7 @@ try {
  $Carbon::setTestNow($Carbon::parse('2035-01-02 10:30','Asia/Baghdad'));
  app()->instance($attendance,new class{public function fetch():array{throw new RuntimeException('Fixture unavailable');}});
  check($Daily::run()===0,'attendance outage sends no false absence alert');
- check(str_contains($Daily::personalized($Daily::messageTemplate($Daily::defaults()[0]),'Muhamed'),'بەیانی باش Muhamed'),'Sorani name mention');
+ check(str_contains(preg_replace('/[\x{2066}-\x{2069}]/u', '', $Daily::personalized($Daily::messageTemplate($Daily::defaults()[0]),'Muhamed')),'بەیانی باش Muhamed'),'Sorani name mention');
  foreach(['apple'=>'https://web.push.apple.com/test-fixture','android'=>'https://fcm.googleapis.com/test-fixture'] as $platform=>$endpoint){
   $device=$DB::table('workspace_push_subscriptions')->insertGetId(['user_id'=>$a->id,'endpoint_hash'=>hash('sha256',$endpoint),'subscription'=>$Crypt::encryptString(json_encode(['endpoint'=>$endpoint,'keys'=>[]])),'created_at'=>now(),'updated_at'=>now()]);
   $job=new $Job($device,$a->id,$notice->id);check($job->queue==='workspace-push-'.$platform,"$platform uses independent queue");

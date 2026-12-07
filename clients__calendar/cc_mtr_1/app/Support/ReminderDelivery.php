@@ -18,7 +18,7 @@ class ReminderDelivery
         $now = now();
         $scheduled = Carbon::parse($remindAt, config('app.timezone'))->setTimezone('Asia/Baghdad');
         $placeholders = [
-            '{client}' => $client, '{note}' => $note, '{employee}' => $employee, '{name}' => $user->name,
+            '{client}' => DailyStaffNotifications::isolate($client), '{note}' => DailyStaffNotifications::isolate($note), '{employee}' => DailyStaffNotifications::isolate(DailyStaffNotifications::firstName($employee)), '{name}' => DailyStaffNotifications::isolate(DailyStaffNotifications::firstName($user->name)),
             '{date}' => $scheduled->format('Y-m-d'), '{time}' => $scheduled->format('H:i'),
         ];
         $title = Setting::get('reminder_notification_title', 'بیرخستنەوە 🔔');
@@ -28,7 +28,7 @@ class ReminderDelivery
             'created_by' => $creator,
             'client_logo_url' => $clientLogoUrl,
             'title' => strtr($title, $placeholders),
-            'body' => 'سڵاو '.\App\Support\DailyStaffNotifications::firstName($user->name).'، بیرخستنەوەت هەیە: '.strtr(Setting::get('reminder_notification_message', '{client} · {note}'), $placeholders),
+            'body' => 'سڵاو '.\App\Support\DailyStaffNotifications::isolate(DailyStaffNotifications::firstName($user->name)).'، بیرخستنەوەت هەیە: '.strtr(Setting::get('reminder_notification_message', '{client} · {note}'), $placeholders),
             'action_url' => route('dashboard', [], false),
             'audience' => 'task-update',
             'sound' => in_array($sound, ['chime', 'bell', 'ping', 'silent'], true) ? $sound : 'chime',

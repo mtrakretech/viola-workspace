@@ -127,7 +127,7 @@ class WorkspaceAttendanceRequestController extends Controller
                 $this->addMessage($id, $user->id, $data['body']);
                 \App\Services\RoleTaskNotification::send(
                     $user, 'داواکاریی ئامادەبوون 🔔',
-                    'سڵاو @{name}، '.\App\Support\DailyStaffNotifications::firstName($user->name).' داواکارییەکی نوێی ئامادەبوونی ناردووە. تکایە بۆ پەسەندکردن یان ڕەتکردنەوە بیپشکنە.',
+                    'سڵاو {name}، داواکارییەکی نوێی ئامادەبوون نێردراوە. تکایە بۆ پەسەندکردن یان ڕەتکردنەوە بیپشکنە.'.\App\Support\DailyStaffNotifications::senderLine($user->name),
                     '/?tool=attendance-requests', ['manager'], 'attendance-request',
                 );
             });

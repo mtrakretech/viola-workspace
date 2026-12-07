@@ -9,8 +9,21 @@ class DailyStaffNotifications {
     public static function firstName(string $name): string {
         return preg_split('/\s+/u', trim($name), 2)[0] ?? '';
     }
+    // Isolate dynamic values in plain-text payloads as well as HTML views.
+    public static function isolate(string $text): string {
+        $text = preg_replace('/[\x{2066}-\x{2069}]/u', '', trim($text));
+        return "\u{2068}".$text."\u{2069}";
+    }
+    public static function senderLine(string $name): string {
+        return PHP_EOL.'لە لایەن '.self::isolate(self::firstName($name));
+    }
     public static function personalized(string $text, string $name): string {
-        return strtr($text, ['@{name}' => self::firstName($name), '{name}' => self::firstName($name), '@'.$name => self::firstName($name)]);
+        $first = self::isolate(self::firstName($name));
+        $text = strtr($text, ['@{name}' => $first, '{name}' => $first, '@'.$name => $first]);
+        // Explicit LTR runs prevent Latin names, client names and punctuation
+        // from being reordered when the surrounding paragraph is Sorani/Arabic.
+        return preg_replace_callback('/[A-Za-z0-9][A-Za-z0-9 _.,:!\/\-]*/u',
+            fn ($match) => "\u{2066}".rtrim($match[0])."\u{2069}".substr($match[0], strlen(rtrim($match[0]))), $text);
     }
     public static function messageTemplate(array $template): string {
         $body = $template['description'];
