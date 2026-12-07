@@ -9,6 +9,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type ProductionClient, type ProductionRow } from './types';
 import DatePopover from '@/Components/DatePopover';
+import ProductionRequestFeedback from './ProductionRequestFeedback';
 
 interface Props extends PageProps {
     client: ProductionClient & { monthly_reels: number };
@@ -57,6 +58,7 @@ export default function ProductionClientPage() {
     </Link>)}</div>;
     return <UnsavedChangesGuard><AuthenticatedLayout chrome={false} title="Production Team" data-ui-title="copy-6f82541e382a"><div className="production-client-page">
         <Head title={`${client.name} - Production Team`} />
+        <ProductionRequestFeedback />
         <Link className="btn btn-ghost production-back" href={`/clients-calendar/production-team?month=${month}`} aria-label="All production clients" title="All production clients">←</Link>
 <header className="production-client-header">
             {client.logo_url ? <img className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}

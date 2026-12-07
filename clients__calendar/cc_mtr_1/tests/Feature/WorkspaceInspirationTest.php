@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use Illuminate\Http\UploadedFile;
 
 class WorkspaceInspirationTest extends TestCase
 {
@@ -40,5 +41,41 @@ class WorkspaceInspirationTest extends TestCase
         $this->actingAs($teammate)->get($image)->assertOk();
         $this->get('/workspace/inspiration/images/sample.png?team=1')->assertOk();
         $this->actingAs($outsider)->get($image)->assertForbidden();
+    }
+
+    public function test_private_board_add_edit_clear_and_remove_persist(): void
+    {
+        Storage::fake('local');
+        $role = Role::firstOrCreate(['slug' => 'viola-staff'], ['name' => 'Viola Staff']);
+        $user = User::factory()->create(['is_active' => true]);
+        $user->roles()->attach($role);
+        $this->actingAs($user);
+        $board = ['items' => [['id' => 'test-idea', 'title' => 'Test idea', 'category' => 'Test', 'note' => 'First note', 'images' => ['https://example.com/image.jpg']]], 'categories' => [['id' => 'custom-test', 'name' => 'Test']]];
+        $this->postJson('/workspace/inspiration', $board)->assertOk();
+        $board['items'][0]['note'] = 'Updated note';
+        $this->postJson('/workspace/inspiration', $board)->assertOk();
+        $this->getJson('/workspace/inspiration')->assertJsonPath('board.items.0.note', 'Updated note');
+        $board['items'][0]['note'] = '';
+        $this->postJson('/workspace/inspiration', $board)->assertOk();
+        $this->getJson('/workspace/inspiration')->assertJsonPath('board.items.0.note', null);
+        $board['items'] = [];
+        $this->postJson('/workspace/inspiration', $board)->assertOk();
+        $this->getJson('/workspace/inspiration')->assertJsonCount(0, 'board.items');
+    }
+
+    public function test_image_upload_validation_and_private_access(): void
+    {
+        Storage::fake('local');
+        $role = Role::firstOrCreate(['slug' => 'viola-staff'], ['name' => 'Viola Staff']);
+        $owner = User::factory()->create(['is_active' => true]);
+        $other = User::factory()->create(['is_active' => true]);
+        $owner->roles()->attach($role);
+        $other->roles()->attach($role);
+        $this->actingAs($owner)->postJson('/workspace/inspiration/images', ['image' => UploadedFile::fake()->create('bad.txt', 1, 'text/plain')])->assertUnprocessable();
+        $response = $this->postJson('/workspace/inspiration/images', ['image' => UploadedFile::fake()->image('test.png')])->assertCreated();
+        $url = str_replace('/clients-calendar', '', $response->json('url'));
+        $this->get($url)->assertOk();
+        $this->get($url.'?thumbnail=1')->assertOk();
+        $this->actingAs($other)->get($url)->assertNotFound();
     }
 }

@@ -79,6 +79,28 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
     };
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
     const [uploadError, setUploadError] = useState('');
+    const [deletingAsset, setDeletingAsset] = useState<number | null>(null);
+    const [deleteError, setDeleteError] = useState('');
+    const deleteAsset = async (asset: ClientAsset) => {
+        if (deletingAsset !== null || !window.confirm(`Delete ${asset.name}?`)) return;
+        setDeletingAsset(asset.id);
+        setDeleteError('');
+        try {
+            const { data } = await axios.get('/clients-calendar/workspace/csrf', {
+                headers: { Accept: 'application/json' }, timeout: 15000,
+            });
+            if (typeof data.token !== 'string' || !data.token) throw new Error('Missing session token');
+            router.delete(`/clients-calendar/clients/${client.id}/assets/${asset.id}`, {
+                headers: { 'X-CSRF-TOKEN': data.token },
+                preserveScroll: true,
+                onError: () => setDeleteError('Could not delete this asset. Please try again.'),
+                onFinish: () => setDeletingAsset(null),
+            });
+        } catch {
+            setDeleteError('Could not refresh your session. Please reload and try again.');
+            setDeletingAsset(null);
+        }
+    };
     const [pending, setPending] = useState<UploadItem[]>([]);
     const uploading = useRef(false);
     const [readingDrop, setReadingDrop] = useState(false);
@@ -254,6 +276,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
             </div>
             {section ? <section className="client-folder-section" tabIndex={0}>
                 <header className="client-assets-heading"><div><h1>{section}</h1><p>{sectionAssets.length} {isEntryFolder ? (sectionAssets.length === 1 ? 'item' : 'items') : (sectionAssets.length === 1 ? 'file' : 'files')}</p></div></header>
+                {deleteError && <p role="alert">{deleteError}</p>}
                 {section === 'Logos' && client.main_logo_url ? <div className="client-folder-content"><img className="client-folder-saved-logo" src={client.main_logo_url} alt={`${client.name} logo`} />{fileLink(`/clients-calendar/clients/${client.id}/assets/original-logo`, `${client.name} main logo`, client.main_logo_path?.split('/').pop() || `${client.name} logo`)}</div>
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
                     : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">{isEntryFolder ? `No ${section.toLowerCase()} yet.` : 'No files added yet.'}</div>}
@@ -273,7 +296,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                         </>}
                         <div className="client-asset-actions">
                         {!asset.is_entry && fileLink(url, asset.relative_path || asset.name, asset.name, true)}
-                        {canEdit && <button aria-label={`Delete ${asset.name}`} title="Delete" className="btn btn-ghost client-asset-delete" type="button" onClick={() => { if (window.confirm(`Delete ${asset.name}?`)) router.delete(url, { preserveScroll: true }); }}><Icon name="trash" size={18} /></button>}
+                        {canEdit && <button aria-label={`Delete ${asset.name}`} title="Delete" className="btn btn-ghost client-asset-delete" type="button" disabled={deletingAsset !== null} onClick={() => void deleteAsset(asset)}><Icon name="trash" size={18} /></button>}
                         </div>
                     </li>;
                 })}</ul>

@@ -7,6 +7,7 @@ import { type PageProps } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { type ProductionClient } from './types';
 import { type CSSProperties, useEffect, useState } from 'react';
+import ProductionRequestFeedback from './ProductionRequestFeedback';
 
 type Recording = {
     month: string; position: number; recording_name: string; recorded_at: string;
@@ -36,6 +37,7 @@ export default function ProductionTeamIndex() {
 
     return <AuthenticatedLayout chrome={false} title="Production Team" data-ui-title="copy-8d99f23a4a01">
         <Head title="Production Team" data-ui-title="copy-8d99f23a4a01" />
+        <ProductionRequestFeedback />
         <header className="production-page-header production-page-header-responsive">
             <div className="production-header-copy"><h1 className="production-page-title" style={{ display: "flex", alignItems: "center", gap: 10, color: "#ffffff" }}><Video size={24} aria-hidden="true" /><span data-ui-copy="copy-b83f4140ddf4">Production Team</span></h1><p>Track recordings and editing.</p></div>
             <div className="production-date-range" aria-label="Production date range" data-ui-aria-label="copy-675d5fdc2d01">

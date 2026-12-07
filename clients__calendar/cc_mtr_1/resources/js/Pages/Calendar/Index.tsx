@@ -31,6 +31,7 @@ import ScheduleImportModal from './ScheduleImportModal';
 import TaskFormModal from './TaskFormModal';
 import PrintLayout from './PrintLayout';
 import PortraitPrintLayout from './PortraitPrintLayout';
+import { openCalendarPrint } from '@/lib/calendarPrint';
 
 type PrintMode = 'legacy' | 'portrait';
 
@@ -258,26 +259,12 @@ export default function CalendarIndex() {
         setShowCreateModal(true);
     };
 
-    const runPrint = async (mode: PrintMode) => {
-        flushSync(() => {
-            setPrintMode(mode);
-            });
-
-        await nextFrame();
-        await nextFrame();
-        await waitForViolaFonts();
-
-        const previousTitle = document.title;
+    const runPrint = (mode: PrintMode) => {
+        flushSync(() => setPrintMode(mode));
         const scopeName = singlePrintClient?.name || selectedEmployee?.name || 'All Clients';
-        // The browser uses the document title as the suggested Save as PDF filename.
-        document.title = `${scopeName} & Viola Agency - ${DEFAULT_MONTH_NAMES[month - 1]}`.replace(/[\\/:*?"<>|]/g, '-');
-        const restoreTitle = () => { document.title = previousTitle; };
-        window.addEventListener('afterprint', restoreTitle, { once: true });
-        try {
-            window.print();
-        } finally {
-            restoreTitle();
-            window.removeEventListener('afterprint', restoreTitle);
+        const title = scopeName + ' & Viola Agency - ' + DEFAULT_MONTH_NAMES[month - 1] + ' ' + year;
+        if (!openCalendarPrint(document.querySelector<HTMLElement>('.print-container-active'), title)) {
+            window.alert('Please allow pop-ups for this site, then tap Print again.');
         }
     };
 
@@ -590,31 +577,7 @@ export default function CalendarIndex() {
     );
 }
 
-function nextFrame(): Promise<void> {
-    return new Promise(resolve => window.requestAnimationFrame(() => resolve()));
-}
-
 function getCurrentMonthValue(): string {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
-
-async function waitForViolaFonts(): Promise<void> {
-    if (!('fonts' in document)) {
-        return;
-    }
-
-    const fonts = document.fonts;
-    const printFontFaces = [
-        '400 8pt "ViolaEng"',
-        '400 15pt "ViolaEng"',
-        '400 21pt "ViolaEng"',
-        '400 32pt "ViolaEng"',
-        '400 43pt "ViolaEng"',
-        '400 49pt "ViolaEng"',
-        '700 8pt "ViolaEng"',
-    ];
-
-    await Promise.all(printFontFaces.map(fontFace => fonts.load(fontFace).catch(() => [])));
-    await fonts.ready;
 }

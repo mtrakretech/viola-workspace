@@ -19,7 +19,7 @@ final class ClientAssetAccess
 
     public static function canRead(User $user, Client $client): bool
     {
-        return $client->is_active && self::canBrowse($user)
+        return ($client->is_active || $user->isSuperAdmin() || self::isStaff($user)) && self::canBrowse($user)
             && ($user->isSuperAdmin() || (!$user->isClient() && self::isStaff($user)) || $user->workspaceClients()->whereKey($client->id)->exists());
     }
 

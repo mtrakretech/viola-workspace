@@ -12,19 +12,23 @@ class WorkspaceAttendanceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_attendance_permission_can_be_granted_and_revoked(): void
+    public function test_attendance_requires_an_employee_link_and_unlinking_revokes_access(): void
     {
         Http::swap(new \Illuminate\Http\Client\Factory());
-        Http::fake();
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($this->fixture())]);
         $user = User::factory()->create(['is_active' => true]);
         $user->roles()->attach(Role::firstOrCreate(['slug' => 'client'], ['name' => 'Client']));
         $this->actingAs($user)->getJson('/workspace/attendance/today')->assertForbidden();
         $this->grantAttendance($user);
-        $this->getJson('/workspace/attendance/today')->assertOk()->assertJsonPath('state', 'unlinked');
+        $this->getJson('/workspace/attendance/today')->assertForbidden();
+        Http::assertNothingSent();
+        $user->update(['attendance_employee_id' => '00000001']);
+        $this->getJson('/workspace/attendance/today')->assertOk()->assertJsonPath('state', 'ready');
         $user->permissions()->detach();
+        $this->getJson('/workspace/attendance/today')->assertOk();
+        $user->update(['attendance_employee_id' => null]);
         $this->getJson('/workspace/attendance/today')->assertForbidden();
         $this->getJson('/workspace/attendance/employees')->assertForbidden();
-        Http::assertNothingSent();
     }
 
     public function test_designer_and_production_work_time_cannot_select_another_employee(): void
@@ -140,9 +144,11 @@ class WorkspaceAttendanceTest extends TestCase
         Http::fake();
         $user = User::factory()->create(['is_active' => true]);
         $this->grantAttendance($user);
-        $this->actingAs($user)->getJson('/workspace/attendance/today')->assertJsonPath('state', 'unlinked')->assertJsonMissingPath('seconds');
+        $this->actingAs($user)->getJson('/workspace/attendance/today')->assertForbidden();
+        $this->actingAs($this->admin())->getJson('/workspace/attendance/today')->assertOk()->assertJsonPath('state', 'unlinked')->assertJsonMissingPath('seconds');
         Http::assertNothingSent();
         $user->update(['attendance_employee_id' => '00000001']);
+        $this->actingAs($user);
         $data = $this->fixture();
         $data['records'] = [];
         Http::swap(new \Illuminate\Http\Client\Factory());

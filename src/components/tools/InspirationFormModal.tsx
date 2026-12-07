@@ -53,7 +53,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
     setPreviewError(false);
     setImageFile(null);
     if (editingItem) {
-      setImageUrl(editingItem.images?.[0] || '');
+      setImageUrl(editingItem.images?.[0] || editingItem.imageUrl || '');
       setTextValue(editingItem.note || editingItem.sourceUrl || '');
       setTitle(editingItem.title || '');
     } else {
@@ -113,11 +113,11 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
       industryType: defaultIndustryType,
       industryName: 'Restaurant',
       postLayout: 'single',
-      title: title.trim() || (isLink ? 'Web Resource' : trimmedText ? trimmedText.slice(0, 30) : 'Food Idea'),
+      title: title.trim() || (isLink ? 'Web Resource' : trimmedText ? trimmedText.slice(0, 30) : 'Inspiration'),
       note: trimmedText,
       sourceUrl: isLink ? trimmedText : undefined,
       images: [normalizedUrl],
-      tags: [],
+      tags: editingItem?.tags || [],
       category: editingItem?.category || 'Main Dishes',
       author: {
         id: currentUser.id,
@@ -176,6 +176,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
           const file = Array.from(event.clipboardData.items).find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile();
           if (file) { event.preventDefault(); handleFileUpload(file); }
         }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+          <fieldset disabled={saving} className="contents">
           {imageError && <p role="alert" className="text-sm text-rose-300">{imageError}</p>}
           {/* 1. Image Section: Upload or URL */}
           <div>
@@ -187,7 +188,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             {imageUrl && (imageFile || /^(https?:\/\/|data:image\/|\/clients-calendar\/)/i.test(imageUrl)) ? (
               <div className="relative w-full aspect-video sm:aspect-[16/9] rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-700/60 mb-2.5">
                 <img
-                  src={imageUrl}
+                  key={imageUrl} src={imageUrl}
                   alt="Preview"
                   className="w-full h-full object-cover"
                   onLoad={() => setPreviewError(false)}
@@ -251,8 +252,8 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
               Note or Link
             </label>
             <div className="relative">
-              <input
-                type="text" aria-label="Note or link" maxLength={2000}
+              <textarea
+                rows={3} aria-label="Note or link" maxLength={2000}
                 value={textValue}
                 onChange={(e) => setTextValue(e.target.value)}
                 placeholder="Add a note (e.g. Herb-crusted ribeye) or paste a link..."
@@ -267,6 +268,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
               </div>
             </div>
           </div>
+          </fieldset>
         </form>
 
         {/* Footer Actions */}

@@ -61,8 +61,8 @@ interface ClientInspirationModalProps {
   error?: string;
   onClose: () => void;
   onAddItem: (item: InspirationItem) => Promise<boolean>;
-  onUpdateItem: (item: InspirationItem) => void;
-  onDeleteItem: (itemId: string) => void;
+  onUpdateItem: (item: InspirationItem) => Promise<boolean>;
+  onDeleteItem: (itemId: string) => Promise<boolean>;
   onTogglePin?: (itemId: string) => void;
   onToggleLike?: (itemId: string) => void;
   teamBoard?: boolean;
@@ -202,7 +202,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   // Handler to update note or link directly from card
   const handleUpdateNote = (itemId: string, newNote: string) => {
     const target = items.find((i) => i.id === itemId);
-    if (!target) return;
+    if (!target) return Promise.resolve(false);
 
     const isLink = newNote.startsWith('http://') || 
                    newNote.startsWith('https://') || 
@@ -211,10 +211,10 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
     const updated: InspirationItem = {
       ...target,
       note: newNote,
-      sourceUrl: isLink ? newNote : target.sourceUrl,
+      sourceUrl: isLink ? newNote : undefined,
       updatedAt: new Date().toISOString()
     };
-    onUpdateItem(updated);
+    return onUpdateItem(updated);
   };
 
   return (
@@ -243,7 +243,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               </div>
             </div>
 
-            {onAddCategory && categoryFormOpen && <form className="inspiration-category-form glass-surface" onSubmit={async event => {
+            {onAddCategory && categoryFormOpen && <form className="inspiration-category-form" onSubmit={async event => {
               event.preventDefault();
               const name = categoryName.trim();
               if (!name || categoryBusy) return;
@@ -256,9 +256,9 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               try { if (await onAddCategory(name)) { setCategoryName(''); setCategoryFormOpen(false); } }
               finally { setCategoryBusy(false); }
             }}>
-              <label htmlFor="inspiration-category">New category</label>
+              <label htmlFor="inspiration-category" className="sr-only">Category name</label>
               <input id="inspiration-category" autoFocus placeholder="Category name" maxLength={60} required value={categoryName} onChange={event => { setCategoryName(event.target.value); setCategoryError(''); }} onKeyDown={event => { if (event.key === 'Escape') { setCategoryFormOpen(false); setCategoryError(''); } }} />
-              <GlassButton type="submit" size="sm" contentClassName="inspiration-category-submit-content" disabled={!categoryName.trim() || categoryBusy}><Plus size={16} />{categoryBusy ? 'Adding…' : 'Add category'}</GlassButton>
+              <button type="submit" className="inspiration-category-submit" disabled={!categoryName.trim() || categoryBusy}><Plus size={16} aria-hidden="true" /><span>{categoryBusy ? 'Adding…' : 'Add'}</span></button>
               {categoryError && <p role="alert">{categoryError}</p>}
             </form>}
             {/* Grid */}

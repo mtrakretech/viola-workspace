@@ -70,7 +70,7 @@ Route::post('/workspace/logout', function (Request $request) {
     return response()->json(['ok' => true]);
 });
 
-Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()]));
+Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()])->header('Cache-Control', 'no-store, private'));
 
 Route::post('/workspace/pending-avatar', function (Request $request) {
     $pending = \App\Models\User::find($request->session()->get('workspace_pending_user'));

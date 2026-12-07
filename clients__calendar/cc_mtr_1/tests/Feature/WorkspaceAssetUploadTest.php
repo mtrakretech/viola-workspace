@@ -5,22 +5,16 @@ use App\Models\Client;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Database\Schema\Blueprint;
 use Tests\TestCase;
 class WorkspaceAssetUploadTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
     public function test_categories_preserve_bytes_and_retries_do_not_duplicate_assets(): void
     {
         Storage::fake('local');
-        Schema::create('workspace_client_assets', function (Blueprint $table) {
-            $table->id(); $table->integer('client_id'); $table->string('category');
-            $table->string('path'); $table->text('relative_path')->nullable(); $table->string('name'); $table->timestamps();
-        });
-        $client = new Client;
-        $client->id = 36;
-        $client->is_active = true;
+        $client = Client::create(['name' => 'Test client', 'is_active' => true]);
+        \App\Models\User::factory()->create(['id' => 1]);
         $controller = new WorkspaceClientAssetController;
         $categories = ['Brief', 'Logos', 'Fonts', 'Brand Assets', 'Video Outro', 'Notes', 'Links'];
         foreach ($categories as $category) {

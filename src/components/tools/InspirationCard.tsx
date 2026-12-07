@@ -20,11 +20,11 @@ interface InspirationCardProps {
   canPin?: boolean;
   onSelect?: (item: InspirationItem) => void;
   onEdit?: (item: InspirationItem) => void;
-  onDelete?: (itemId: string) => void;
+  onDelete?: (itemId: string) => Promise<boolean>;
   onTogglePin?: (itemId: string) => void;
   onToggleLike?: (itemId: string) => void;
   onTagClick?: (tag: string) => void;
-  onUpdateNote?: (itemId: string, newNote: string) => void;
+  onUpdateNote?: (itemId: string, newNote: string) => Promise<boolean>;
 }
 
 export const InspirationCard: React.FC<InspirationCardProps> = ({
@@ -38,6 +38,8 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [noteText, setNoteText] = useState(item.note || item.sourceUrl || '');
   const inputRef = useRef<HTMLInputElement>(null);
+  const [noteSaving, setNoteSaving] = useState(false);
+  const notePending = useRef(false);
 
   useEffect(() => {
     setNoteText(item.note || item.sourceUrl || '');
@@ -72,11 +74,12 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
     return `https://${url}`;
   };
 
-  const handleSaveNote = () => {
-    setIsEditingNote(false);
-    if (onUpdateNote) {
-      onUpdateNote(item.id, noteText.trim());
-    }
+  const handleSaveNote = async () => {
+    if (notePending.current) return;
+    notePending.current = true;
+    setNoteSaving(true);
+    try { if (onUpdateNote && await onUpdateNote(item.id, noteText.trim())) setIsEditingNote(false); }
+    finally { notePending.current = false; setNoteSaving(false); }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -112,7 +115,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
           {/* Right: Delete button */}
           {canDelete && onDelete && (
             <button
-              onClick={(e) => {
+              disabled={noteSaving} onClick={(e) => {
                 e.stopPropagation();
                 setShowDeleteModal(true);
               }}
@@ -131,16 +134,15 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
           <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-amber-500/70 shadow-sm">
             <input
               ref={inputRef}
-              type="text"
+              type="text" aria-label="Edit inspiration note" maxLength={2000} disabled={noteSaving}
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
               onKeyDown={handleKeyDown}
-              onBlur={handleSaveNote}
               placeholder="Type a note or link..."
               className="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none" data-ui-placeholder="copy-7fe2473d6700"
             />
             <button
-              onMouseDown={(e) => {
+              disabled={noteSaving} onClick={(e) => {
                 e.preventDefault();
                 handleSaveNote();
               }}
@@ -150,7 +152,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
               <Check size={13} />
             </button>
             <button
-              onMouseDown={(e) => {
+              disabled={noteSaving} onClick={(e) => {
                 e.preventDefault();
                 setIsEditingNote(false);
                 setNoteText(item.note || item.sourceUrl || '');
@@ -204,7 +206,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
           description="Are you sure you want to delete this inspiration from your moodboard? This action cannot be undone."
           onClose={() => setShowDeleteModal(false)}
           onConfirmDelete={async () => {
-            onDelete(item.id);
+            if (!await onDelete(item.id)) throw new Error('Could not delete the inspiration. Please try again.');
           }} data-ui-title="copy-9f06209752b5"
         />
       )}

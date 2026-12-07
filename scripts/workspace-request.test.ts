@@ -93,3 +93,50 @@ test('validation errors and status codes are preserved for every reader', async 
     }
   }
 });
+
+test('failed CSRF reads never send writes', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => json({ message: 'Database unavailable' }, 500));
+  await assert.rejects(workspaceRequest('activity/heartbeat', { active: true }), { message: 'Database unavailable', status: 500 });
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('missing CSRF tokens never send writes', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => json({}));
+  await assert.rejects(workspaceRequest('activity/heartbeat', { active: true }), /refresh your session/);
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('a CSRF rejection refreshes the token and retries once', async t => {
+  let tokens = 0; let writes = 0;
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    if (url.endsWith('/csrf')) {
+      assert.equal(init.cache, 'no-store');
+      return json({ token: `token-${++tokens}` });
+    }
+    writes++;
+    assert.equal((init.headers as Record<string, string>)['X-CSRF-TOKEN'], `token-${writes}`);
+    return writes === 1 ? json({}, 419) : json({ ok: true });
+  });
+  assert.equal((await workspaceRequest('activity/heartbeat', { active: true })).ok, true);
+  assert.equal(writes, 2);
+});
+
+test('repeated CSRF rejection stops after one retry', async t => {
+  let writes = 0;
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (url.endsWith('/csrf')) return json({ token: 'token' });
+    writes++; return json({}, 419);
+  });
+  await assert.rejects(workspaceRequest('test/save', {}), { status: 419 });
+  assert.equal(writes, 2);
+});
+
+test('server errors never replay writes', async t => {
+  let writes = 0;
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (url.endsWith('/csrf')) return json({ token: 'token' });
+    writes++; return json({}, 500);
+  });
+  await assert.rejects(workspaceRequest('test/save', {}), { status: 500 });
+  assert.equal(writes, 1);
+});
