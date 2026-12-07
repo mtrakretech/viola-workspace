@@ -44,6 +44,10 @@ class DailyStaffNotifications {
     }
     private static function withUpdateTemplate(array $templates): array {
         if (!in_array('updates',array_column($templates,'id'),true)) $templates[]=self::updateTemplate();
+        foreach ($templates as &$template) {
+            $template['description'] = str_replace('@{name}', '{name}', self::messageTemplate($template));
+        }
+        unset($template);
         return $templates;
     }
     public static function run(): int {

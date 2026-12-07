@@ -147,6 +147,8 @@ class ActivityRecorder
     {
         foreach (self::clean($attributes) as $key => $value) {
             if (!is_string($value) || !preg_match('/file|path|image|avatar|logo|attachment|value/', (string) $key)) continue;
+            // Settings values can contain JSON or multiline text, not file paths.
+            if (strlen($value) > 1024 || preg_match('/[\x00-\x1f\x7f]/', $value) || str_starts_with(ltrim($value), '[') || str_starts_with(ltrim($value), '{')) continue;
             if (str_contains($value, '..') || str_starts_with($value, '/') || str_contains($value, '://')) continue;
             foreach (['local', 'public'] as $diskName) {
                 $disk = Storage::disk($diskName);

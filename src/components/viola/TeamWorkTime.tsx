@@ -13,7 +13,7 @@ const punchClock = new Intl.DateTimeFormat('en-US', {
 
 function punchLabel(timestamp?: string | null) {
   const date = timestamp ? new Date(timestamp + '+03:00') : null;
-  return date && Number.isFinite(date.getTime()) ? punchClock.format(date) : '—';
+  return date && Number.isFinite(date.getTime()) ? punchClock.format(date) : '';
 }
 export function TeamWorkTime({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -68,7 +68,7 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
           </th>
           <td>{punchLabel(member.arrival)}</td>
           <td>{punchLabel(member.departure)}</td>
-          <td>{seconds === null ? <span className="team-time-not-recorded">—</span> : formatWorkTimer(seconds)}</td>
+          <td>{seconds === null ? null : formatWorkTimer(seconds)}</td>
         </tr>;
       })}</tbody>
     </table>}
