@@ -16,11 +16,11 @@ try {
  $staff=$User::where('is_active',true)->whereHas('roles',fn($q)=>$q->where('slug','viola-staff'))->whereDoesntHave('roles',fn($q)=>$q->where('slug','client'))->get();
  check($staff->count()>=2,'staff role fixtures available');
  $a=$staff[0];$b=$staff[1];
- $User::whereKey($a->id)->update(['attendance_employee_id'=>'notify-test-punched']);
+ $User::whereKey($a->id)->update(['attendance_employee_id'=>'9001']);
  $User::whereKey($b->id)->update(['attendance_employee_id'=>'notify-test-absent']);
  $attendance=cls('App/Services/Attendance');
  $fake=new class {
-  public function fetch():array{return ['employees'=>[['employee_id'=>'notify-test-punched'],['employee_id'=>'notify-test-absent']],'punches'=>[['employee_id'=>'notify-test-punched','timestamp'=>'2035-01-02T09:00:00']],'records'=>[]];}
+  public function fetch():array{return ['employees'=>[['employee_id'=>'00000009001'],['employee_id'=>'9001'],['employee_id'=>'notify-test-absent']],'punches'=>[['employee_id'=>'00000009001','timestamp'=>'2035-01-02T09:00:00'],['employee_id'=>'9001','timestamp'=>'2035-01-02T09:00:00']],'records'=>[]];}
  };
  app()->instance($attendance,$fake);
  foreach(['09:00'=>0,'10:10'=>1,'18:00'=>3,'22:00'=>1,'23:00'=>1] as $time=>$expected){
@@ -44,7 +44,7 @@ try {
  $Carbon::setTestNow($Carbon::parse('2035-01-02 10:30','Asia/Baghdad'));
  app()->instance($attendance,new class{public function fetch():array{throw new RuntimeException('Fixture unavailable');}});
  check($Daily::run()===0,'attendance outage sends no false absence alert');
- check(str_contains($Daily::personalized($Daily::messageTemplate($Daily::defaults()[0]),'Muhamed'),'بەیانی باش @Muhamed'),'Sorani name mention');
+ check(str_contains($Daily::personalized($Daily::messageTemplate($Daily::defaults()[0]),'Muhamed'),'بەیانی باش Muhamed'),'Sorani name mention');
  foreach(['apple'=>'https://web.push.apple.com/test-fixture','android'=>'https://fcm.googleapis.com/test-fixture'] as $platform=>$endpoint){
   $device=$DB::table('workspace_push_subscriptions')->insertGetId(['user_id'=>$a->id,'endpoint_hash'=>hash('sha256',$endpoint),'subscription'=>$Crypt::encryptString(json_encode(['endpoint'=>$endpoint,'keys'=>[]])),'created_at'=>now(),'updated_at'=>now()]);
   $job=new $Job($device,$a->id,$notice->id);check($job->queue==='workspace-push-'.$platform,"$platform uses independent queue");
@@ -62,7 +62,7 @@ try {
   $job=new $Job($device,$a->id,$notice->id);$job->handle($fakePush);
   check($DB::table('workspace_push_deliveries')->where('device_id',$device)->where('status','accepted')->exists(),"$platform provider acceptance recorded");
  }
- check(count($fakePush->payloads)===2 && $fakePush->payloads[0]['body']===$fakePush->payloads[1]['body'] && str_contains($fakePush->payloads[0]['body'],'@'.$a->name),'same personalized payload reaches both platform send paths');
+ check(count($fakePush->payloads)===2 && $fakePush->payloads[0]['body']===$fakePush->payloads[1]['body'] && str_contains($fakePush->payloads[0]['body'],\App\Support\DailyStaffNotifications::firstName($a->name)),'same personalized payload reaches both platform send paths');
  $service=cls('App/Services/WorkspaceSectionNotification');$Carbon::setTestNow($Carbon::parse('2035-01-05 13:00','Asia/Baghdad'));
  $before=$DB::table('workspace_announcements')->count();$service::added($a,'بۆچوونەکان','','/?tool=feedback');
  check($DB::table('workspace_announcements')->count()===$before,'Friday section update records no automatic campaign');

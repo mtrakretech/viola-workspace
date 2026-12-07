@@ -6,8 +6,11 @@ use App\Jobs\DeliverWorkspaceWebPush;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 class DailyStaffNotifications {
+    public static function firstName(string $name): string {
+        return preg_split('/\s+/u', trim($name), 2)[0] ?? '';
+    }
     public static function personalized(string $text, string $name): string {
-        return strtr($text, ['{name}' => trim($name)]);
+        return strtr($text, ['@{name}' => self::firstName($name), '{name}' => self::firstName($name), '@'.$name => self::firstName($name)]);
     }
     public static function messageTemplate(array $template): string {
         $body = $template['description'];
@@ -74,7 +77,7 @@ class DailyStaffNotifications {
                     $known = collect($attendance['employees'])->pluck('employee_id')->all();
                     $punched = collect($attendance['punches'] ?? [])->filter(fn ($p) => str_starts_with($p['timestamp'] ?? '', $now->toDateString().'T'))->pluck('employee_id');
                     $present = collect($attendance['records'])->where('date', $now->toDateString())->filter(fn ($r) => $r['seconds'] > 0 || in_array($r['status'], ['Checked in', 'Checked out', 'Open session — unverified'], true))->pluck('employee_id');
-                    $recipients = User::whereIn('id', $recipients)->whereIn('attendance_employee_id', $known)->whereNotIn('attendance_employee_id', $punched->merge($present)->unique()->all())->pluck('id');
+                    $recipients = User::whereIn('id', $recipients)->whereIn('attendance_employee_id', $known)->whereNotIn('attendance_employee_id', $punched->merge($present)->uniqueStrict()->values()->all())->pluck('id');
                 }
                 if ($recipients->isEmpty()) return 0;
                 $id=DB::table('workspace_announcements')->insertGetId(['created_by'=>$creator,'request_id'=>$requestId,'title'=>$template['title'],'body'=>self::messageTemplate($template),'audience'=>'task-update','sound'=>'chime','action_url'=>($template['id'] === 'weekly-review' ? '/clients-calendar/reports' : route('dashboard',[],false)),'recipient_count'=>$recipients->count(),'created_at'=>now(),'updated_at'=>now()]);

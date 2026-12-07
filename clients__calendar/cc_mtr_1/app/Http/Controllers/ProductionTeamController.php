@@ -370,7 +370,7 @@ class ProductionTeamController extends Controller
             if (trim((string) ($before['recording_name'] ?? '')) === '' && trim((string) $entry->recording_name) !== '') {
                 DB::table('workspace_section_updates')->insert(['section'=>'production', 'actor_id'=>$request->user()->id, 'client_id'=>$client->id, 'created_at'=>now()]);
                 $url = '/clients-calendar/production-team/'.$client->id.'?'.http_build_query(['month'=>$month, 'page'=>(int) ceil($position / 20)]).'#production-row-'.$position;
-                RoleTaskNotification::send($request->user(), 'خامێکی نوێ زیاد کرا 🎬', 'سڵاو @{name}، @'.$request->user()->name.' خامێکی نوێی زیاد کرد بۆ '.$client->name.' · '.$entry->recording_name, $url, ['viola-staff']);
+                RoleTaskNotification::send($request->user(), 'خامێکی نوێ زیاد کرا 🎬', 'سڵاو @{name}، '.\App\Support\DailyStaffNotifications::firstName($request->user()->name).' خامێکی نوێی زیاد کرد بۆ '.$client->name.' · '.$entry->recording_name, $url, ['viola-staff']);
             }
             $history = DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->orderByDesc('id')->limit(12)->get()->reverse()->map(fn ($item) => [
                 'actor' => $item->actor, 'changes' => json_decode($item->changes, true, flags: JSON_THROW_ON_ERROR),
@@ -404,7 +404,7 @@ class ProductionTeamController extends Controller
             if (!$actions) throw ValidationException::withMessages(['notification' => 'No current actions to notify about.']);
             $page = (int) ceil($position / 20);
             $url = '/clients-calendar/production-team/'.$client->id.'?'.http_build_query(['month' => $data['month'], 'page' => $page]).'#production-row-'.$position;
-            RoleTaskNotification::send($request->user(), 'نوێکاریی پرۆدەکشن 🎬', 'سڵاو @{name}، @'.$request->user()->name.' نوێکاری کرد بۆ '.$client->name.' · '.implode(', ', $actions), $url);
+            RoleTaskNotification::send($request->user(), 'نوێکاریی پرۆدەکشن 🎬', 'سڵاو @{name}، '.\App\Support\DailyStaffNotifications::firstName($request->user()->name).' نوێکاری کرد بۆ '.$client->name.' · '.implode(', ', $actions), $url);
         });
         return back();
     }

@@ -38,7 +38,7 @@ class DeliverWorkspaceWebPush implements ShouldQueue
             return;
         }
 
-        $payload = ['title' => 'تاقیکردنەوەی ئاگادارکردنەوە 🔔', 'body' => 'سڵاو @'.$device->recipient_name.'، ئاگادارکردنەوە لەسەر ئەم ئامێرە کار دەکات.'];
+        $payload = ['title' => 'تاقیکردنەوەی ئاگادارکردنەوە 🔔', 'body' => 'سڵاو '.\App\Support\DailyStaffNotifications::firstName($device->recipient_name).'، ئاگادارکردنەوە لەسەر ئەم ئامێرە کار دەکات.'];
         if ($this->announcementId !== null) {
             $announcement = DB::table('workspace_announcement_recipients as recipients')
                 ->join('workspace_announcements as notices', 'notices.id', '=', 'recipients.announcement_id')

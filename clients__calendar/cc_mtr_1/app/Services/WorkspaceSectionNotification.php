@@ -15,6 +15,6 @@ final class WorkspaceSectionNotification
         $sender = $actor ?: User::where('is_active',true)->whereHas('roles',fn($q)=>$q->where('slug','super-admin'))->first();
         if (!$sender) return;
         $roles = ['viola-staff','super-admin'];
-        RoleTaskNotification::send($sender, 'نوێکاری لە '.$section.' 🔔', 'سڵاو @{name}، '.($actor ? '@'.$actor->name : 'کڕیار').' زانیاریی نوێی زیاد کرد لە '.$section.($detail ? ' · '.$detail : ''), $url, $roles);
+        RoleTaskNotification::send($sender, 'نوێکاری لە '.$section.' 🔔', 'سڵاو @{name}، '.($actor ? \App\Support\DailyStaffNotifications::firstName($actor->name) : 'کڕیار').' زانیاریی نوێی زیاد کرد لە '.$section.($detail ? ' · '.$detail : ''), $url, $roles);
     }
 }
