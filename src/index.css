@@ -4003,7 +4003,7 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
   #root .ai-reference-welcome { transition:gap .25s ease; }
   #root .ai-studio-composer { transition:padding-bottom .25s ease,margin .25s ease; }
   html:has(main[data-appearance-section="ai"]) .workspace-app-canvas {
-    transition:height .25s cubic-bezier(.2,.8,.2,1),top .25s ease;
+    transition:none;
   }
 }
 
@@ -4528,4 +4528,23 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
 }
 @media (max-width:767px) {
   #root nav[data-appearance-shell="navigation"][data-collapsed="true"] .liquid-navigation-glass > button:not([data-nav-active="true"]) { display:none; }
+}
+
+/* Track the native keyboard directly rather than animating after its resize. */
+html[data-ai-keyboard="open"] #root .ai-studio-composer,
+html[data-ai-keyboard="open"] #root .ai-reference-welcome,
+html[data-ai-keyboard="open"] #root .ai-chat-content > div:first-child { transition:none; }
+.ai-pdf-preview { min-height:0; overflow:hidden; background:#101214; color:#f5f5f5; }
+.ai-pdf-preview > header { flex-shrink:0; gap:4px; padding:8px 12px; border-bottom:1px solid #ffffff18; }
+.ai-pdf-preview > header > strong { font-size:14px; padding-inline:6px; }
+.ai-pdf-preview > header > :is(a,button) { flex-shrink:0; border-radius:50%; color:#f4e8be; }
+.ai-pdf-preview > header > :is(a,button):focus-visible { outline:2px solid #f4e8be; }
+.ai-pdf-page { overscroll-behavior:contain; scrollbar-gutter:stable; padding:12px; }
+.ai-pdf-page canvas { box-shadow:0 4px 24px #0005; }
+.ai-pdf-preview > footer { flex-shrink:0; min-height:56px; padding:4px 12px max(4px,env(safe-area-inset-bottom)); border-top:1px solid #ffffff18; font-size:13px; }
+@media (max-width:1023px) {
+  .ai-pdf-preview { padding-top:0; z-index:60; }
+  .ai-studio-shell:has([data-pdf-preview-open="true"]) > .ai-conversation-dock { visibility:hidden; }
+  main:has([data-pdf-preview-open="true"]) > .ai-exit-button { visibility:hidden; }
+  .ai-pdf-preview > header { padding-top:max(8px,env(safe-area-inset-top)); }
 }

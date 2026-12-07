@@ -8,7 +8,6 @@ export function useKeyboardViewport(enabled: boolean) {
     let baseline = viewport.height;
     let width = viewport.width;
     let open = false;
-    let frame = 0;
     function clear() {
       delete root.dataset.aiKeyboard;
       root.style.removeProperty('--ai-visible-height');
@@ -23,7 +22,7 @@ export function useKeyboardViewport(enabled: boolean) {
         width = viewport!.width;
         baseline = viewport!.height;
       }
-      open = (editing || open) && Math.max(baseline, root.clientHeight) - viewport!.height > 100;
+      open = (editing || open) && Math.max(baseline, root.clientHeight) - viewport!.height > 20;
       if (open) {
         root.dataset.aiKeyboard = 'open';
         root.style.setProperty('--ai-visible-height', Math.floor(viewport!.height) + 'px');
@@ -34,15 +33,13 @@ export function useKeyboardViewport(enabled: boolean) {
       }
     }
     function schedule() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
+      update();
     }
     viewport.addEventListener('resize', schedule);
     viewport.addEventListener('scroll', schedule);
     document.addEventListener('focusin', schedule);
     document.addEventListener('focusout', schedule);
     return () => {
-      cancelAnimationFrame(frame);
       viewport.removeEventListener('resize', schedule);
       viewport.removeEventListener('scroll', schedule);
       document.removeEventListener('focusin', schedule);

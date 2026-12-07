@@ -711,6 +711,8 @@ export default function App() {
         </Suspense></div>}
         {activeTab === 'ai' && <GlassButton size="icon" className="ai-exit-button" aria-label="Exit Viola AI"
           onClick={() => {
+            const closePreview = new Event('viola:ai-close-preview', { cancelable: true });
+            if (!window.dispatchEvent(closePreview)) return;
             const screen = document.querySelector('main[data-appearance-section="ai"]');
             if (screen?.querySelector('.ai-reference-composer') || !screen?.querySelector('.ai-studio-shell')) setActiveTab('feed');
             else resetSection('ai');

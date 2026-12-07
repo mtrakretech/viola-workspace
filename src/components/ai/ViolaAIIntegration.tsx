@@ -116,6 +116,17 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
   conversationIdRef.current = conversationId;
   const [pdfPreview, setPdfPreview] = useState<PdfFile | null>(null);
   useEffect(() => setPdfPreview(null), [conversationId]);
+  useEffect(() => {
+    if (!pdfPreview || !active) return;
+    const close = (event: Event) => { event.preventDefault(); setPdfPreview(null); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') close(event); };
+    window.addEventListener('viola:ai-close-preview', close);
+    window.addEventListener('keydown', escape);
+    return () => {
+      window.removeEventListener('viola:ai-close-preview', close);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [pdfPreview, active]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [alternatives, setAlternatives] = useState<ChatAlternative[]>([]);
   const [prompt, setPrompt] = useState('');
