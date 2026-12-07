@@ -69,7 +69,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     avatar: '',
     isOnline: true,
   });
-  const [account, setAccount] = useState<{ id: number; accountType: string; permissions: string[] } | null>(null);
+  const [account, setAccount] = useState<{ id: number; accountType: string; roles?: string[]; permissions: string[] } | null>(null);
   const [profileError, setProfileError] = useState('');
   const [pendingUsers, setPendingUsers] = useState(0);
   const [activityUpdates, setActivityUpdates] = useState({count:0, through:0});
@@ -447,7 +447,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <h3 id="profile-super-admin-title" className="profile-group-title">Advanced Features</h3>
               <div className="profile-card-grid">
                 <ProfileAction icon={Clock} title="Activity log" description="Your workspace actions" onClick={() => onOpenWorkspaceAdmin('activity-log')} />
-                <ProfileAction icon={Clock} title="Screen Time" description="Team workspace screen time" onClick={() => onOpenScreenTime()} />
+                <ProfileAction icon={Clock} title="Screen Time" description={account.accountType === 'super-admin' || account.roles?.includes('manager') ? 'Team workspace screen time' : 'Your workspace screen time'} onClick={() => onOpenScreenTime()} />
                 {account?.accountType === 'super-admin' && <ProfileAction icon={Megaphone} title="Announcements" description="Manage workspace announcements" onClick={() => onOpenWorkspaceAdmin('notifications-dashboard')} />}
               </div>
             </section>}

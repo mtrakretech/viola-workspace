@@ -10,6 +10,21 @@ class ViolaStaffAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_screen_time_scope(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        User::factory()->create(['is_active' => true]);
+        $this->actingAs($user->fresh())->getJson('/workspace/activity/tracker')
+            ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $user->id);
+        foreach (['manager', 'super-admin'] as $slug) {
+            $role = Role::firstOrCreate(['slug' => $slug], ['name' => $slug]);
+            $user->roles()->sync([$role->id]);
+            $user->unsetRelation('roles');
+            $this->actingAs($user->fresh())->getJson('/workspace/activity/tracker')
+                ->assertOk()->assertJsonCount(2, 'items');
+        }
+    }
+
     public function test_staff_sees_shared_tasks_but_only_completes_assigned_work(): void
     {
         $this->seed(ViolaStaffSeeder::class);

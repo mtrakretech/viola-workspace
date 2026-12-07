@@ -13,7 +13,7 @@ type Snapshot = { today: string; weekStart: string; monthStart: string; refreshe
 const labels: Record<Period, string> = { day: 'Today', week: 'This week', month: 'This month' };
 const valueFor = (member: Member, period: Period) => period === 'day' ? member.daySeconds : period === 'week' ? member.weekSeconds : member.monthSeconds;
 
-export function ActivityTracker({ onClose, page = false }: { onClose: () => void; page?: boolean }) {
+export function ActivityTracker({ onClose, page = false, team = false }: { onClose: () => void; page?: boolean; team?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useWorkspaceDialog(dialog, !page);
   const [period, setPeriod] = useState<Period>('day');
@@ -59,17 +59,17 @@ export function ActivityTracker({ onClose, page = false }: { onClose: () => void
   const content = <>
     <header className="activity-tracker-head">
 <ToolBackButton label="Back from Screen Time" onClick={onClose} />
-      <div className="activity-tracker-heading"><h2 id="activity-tracker-title">Screen Time</h2><p>Active time in Viola Workspace · visible and recent activity</p></div>
+      <div className="activity-tracker-heading"><h2 id="activity-tracker-title">Screen Time</h2><p>{team ? 'Team active time in Viola Workspace' : 'Your active time in Viola Workspace'}</p></div>
     </header>
     <div className="activity-tracker-toolbar">
       <div className="activity-tracker-tabs" role="tablist" aria-label="Activity period">
         {(['day', 'week', 'month'] as const).map(value => <button key={value} type="button" role="tab" aria-selected={period === value} className={period === value ? 'is-active' : ''} onClick={() => setPeriod(value)}>{labels[value]}</button>)}
       </div>
-      <input type="search" aria-label="Search activity by name" placeholder="Search name…" value={search} onChange={event => setSearch(event.target.value)} />
+      {team && <input type="search" aria-label="Search activity by name" placeholder="Search name…" value={search} onChange={event => setSearch(event.target.value)} />}
       <span className="activity-tracker-updated">{refreshing ? 'Refreshing…' : snapshot?.refreshedAt ? `Updated ${new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',timeZone:'Asia/Baghdad'}).format(new Date(snapshot.refreshedAt))}` : 'Updates every 5 min'}</span>
     </div>
     {error && <div className="activity-tracker-error" role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(value => value + 1)}><RefreshCw size={15} /> Retry</button></div>}
-    {loading && !snapshot ? <p className="activity-tracker-message" role="status">Loading team activity…</p> : !snapshot ? null : members.length ? <div className="activity-tracker-list" aria-live="polite">
+    {loading && !snapshot ? <p className="activity-tracker-message" role="status">Loading screen time…</p> : !snapshot ? null : members.length ? <div className="activity-tracker-list" aria-live="polite">
       {visibleMembers.map(member => {
         const seconds = valueFor(member, period);
         return <article className="activity-tracker-member" key={member.id}>
