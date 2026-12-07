@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { RenderTask } from 'pdfjs-dist/types/src/display/api';
@@ -11,20 +12,21 @@ export type PdfFile = { name: string; url: string };
 function PdfPage({ pdf, pageNumber }: { pdf: PDFDocumentProxy; pageNumber: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const observer = new ResizeObserver(entries => {
-      setWidth(Math.max(1, Math.floor(entries[0].contentRect.width)));
+      const { width, height } = entries[0].contentRect;
+      setSize({ width: Math.max(1, Math.floor(width)), height: Math.max(1, Math.floor(height)) });
     });
     observer.observe(containerRef.current!);
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!width) return;
+    if (!size.width) return;
     const canvas = canvasRef.current!;
     setReady(false);
     setFailed(false);
@@ -33,8 +35,11 @@ function PdfPage({ pdf, pageNumber }: { pdf: PDFDocumentProxy; pageNumber: numbe
 
     void pdf.getPage(pageNumber).then(async page => {
       if (cancelled) return;
-      const pixels = width * Math.min(window.devicePixelRatio || 1, 2);
-      const viewport = page.getViewport({ scale: pixels / page.getViewport({ scale: 1 }).width });
+      const original = page.getViewport({ scale: 1 });
+      const scale = Math.min(size.width / original.width, size.height / original.height);
+      const viewport = page.getViewport({ scale: scale * Math.min(window.devicePixelRatio || 1, 2) });
+      canvas.style.width = scale * original.width + 'px';
+      canvas.style.height = scale * original.height + 'px';
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
       rendering = page.render({ canvas, viewport });
@@ -46,7 +51,7 @@ function PdfPage({ pdf, pageNumber }: { pdf: PDFDocumentProxy; pageNumber: numbe
       cancelled = true;
       rendering?.cancel();
     };
-  }, [pdf, pageNumber, width]);
+  }, [pdf, pageNumber, size]);
 
   return <div className="ai-pdf-page" ref={containerRef}>
     {!ready && <p role={failed ? 'alert' : 'status'}>{failed ? 'This page could not be rendered. You can still download the PDF.' : 'Rendering page…'}</p>}
@@ -58,6 +63,14 @@ export default function PdfPreview({ file, onClose }: { file: PdfFile; onClose: 
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => { dialog.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,7 +98,7 @@ export default function PdfPreview({ file, onClose }: { file: PdfFile; onClose: 
     };
   }, [file.url]);
 
-  return <aside className="ai-pdf-preview" aria-label="PDF preview">
+  return createPortal(<dialog ref={dialogRef} className="ai-pdf-preview ai-pdf-modal" aria-label="PDF preview" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header><button type="button" aria-label="Back to conversation" onClick={onClose}><ChevronLeft size={20} /></button><strong title={file.name}>{file.name}</strong>
       <a aria-label="Download PDF" href={file.url} download={file.name}><Download size={19} /></a>
       <button type="button" aria-label="Close PDF preview" onClick={onClose}><X size={20} /></button>
@@ -97,5 +110,5 @@ export default function PdfPreview({ file, onClose }: { file: PdfFile; onClose: 
       <span aria-live="polite">Page {page} of {pdf.numPages}</span>
       <button type="button" aria-label="Next page" disabled={page === pdf.numPages} onClick={() => setPage(page + 1)}><ChevronRight size={18} /></button>
     </footer>}
-  </aside>;
+  </dialog>, document.body);
 }
