@@ -25,6 +25,14 @@ class DailyStaffNotifications {
         return preg_replace_callback('/[A-Za-z0-9][A-Za-z0-9 _.,:!\/\-]*/u',
             fn ($match) => "\u{2066}".rtrim($match[0])."\u{2069}".substr($match[0], strlen(rtrim($match[0]))), $text);
     }
+    public static function androidText(string $text): string {
+        return implode("\n", array_map(function (string $line): string {
+            // Give each paragraph an explicit base direction without reversing
+            // isolated English names or changing their internal letter order.
+            return preg_match('/[\x{0600}-\x{06ff}]/u', $line)
+                ? "\u{200F}\u{202B}".$line."\u{202C}\u{200F}" : $line;
+        }, explode("\n", $text)));
+    }
     public static function messageTemplate(array $template): string {
         $body = $template['description'];
         if (str_contains($body, '{name}')) return $body;

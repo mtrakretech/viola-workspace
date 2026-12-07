@@ -38,8 +38,8 @@ class WorkspaceFcmPush
         $data = array_filter([
             'sound_id' => isset($payload['sound_id']) ? (string) $payload['sound_id'] : null,
             'sound_url' => isset($payload['sound_url']) ? (string) $payload['sound_url'] : null,
-            'title' => (string) ($payload['title'] ?? 'Viola Workspace'),
-            'body' => (string) ($payload['body'] ?? ''),
+            'title' => \App\Support\DailyStaffNotifications::androidText((string) ($payload['title'] ?? 'Viola Workspace')),
+            'body' => \App\Support\DailyStaffNotifications::androidText((string) ($payload['body'] ?? '')),
             'url' => isset($payload['url']) ? (string) $payload['url'] : null,
             'id' => isset($payload['id']) ? (string) $payload['id'] : null,
             'silent' => !empty($payload['silent']) ? '1' : null,

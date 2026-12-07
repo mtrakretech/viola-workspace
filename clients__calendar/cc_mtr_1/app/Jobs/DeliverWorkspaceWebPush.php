@@ -48,7 +48,7 @@ class DeliverWorkspaceWebPush implements ShouldQueue
             if (!$announcement) {
                 return;
             }
-            $payload = ['id' => $this->announcementId, 'title' => $announcement->title, 'body' => Str::limit(\App\Support\DailyStaffNotifications::personalized($announcement->body, $device->recipient_name), 280), 'url' => $announcement->action_url, 'silent' => $announcement->sound === 'silent'];
+            $payload = ['id' => $this->announcementId, 'title' => $announcement->title, 'body' => \App\Support\DailyStaffNotifications::personalized($announcement->body, $device->recipient_name), 'url' => $announcement->action_url, 'silent' => $announcement->sound === 'silent'];
         }
 
         $started = microtime(true);

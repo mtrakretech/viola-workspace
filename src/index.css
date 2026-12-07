@@ -2368,15 +2368,16 @@ main > .workspace-tool-header {position:absolute;top:calc(76px + env(safe-area-i
 .notification-kind-icon img { width: 28px; height: 28px; object-fit: contain; }
 .notification-row-title { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .notification-preview {
-  display: -webkit-box;
-  overflow: hidden;
+  display: block;
+  overflow: visible;
+  white-space: pre-wrap;
   margin-top: 4px;
   color: var(--notice-muted);
   font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: unset;
 }
 .notification-row-meta { white-space: nowrap; }
 .notification-row-meta time, .notification-detail-meta time { color: var(--notice-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
