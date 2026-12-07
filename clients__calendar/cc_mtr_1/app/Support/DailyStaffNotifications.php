@@ -15,7 +15,7 @@ class DailyStaffNotifications {
         return "\u{2068}".$text."\u{2069}";
     }
     public static function senderLine(string $name): string {
-        return PHP_EOL.'لە لایەن '.self::isolate(self::firstName($name));
+        return PHP_EOL.'لەلایەن '.self::isolate(self::firstName($name));
     }
     public static function personalized(string $text, string $name): string {
         $first = self::isolate(self::firstName($name));
