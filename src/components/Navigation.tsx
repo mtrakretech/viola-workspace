@@ -1,4 +1,5 @@
 import { navigationStretch } from '../lib/navigationStretch';
+import { navigationHaptic } from '../lib/navigationHaptics';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { workspaceRequest } from '../lib/workspace-request';
 import { TabType } from '../types';
@@ -430,6 +431,7 @@ export const BottomTabBar: React.FC<{
     <nav data-appearance-shell="navigation" data-collapsed={collapsed && !calendarMenuOpen} data-menu-open={calendarMenuOpen} style={contentLeft === undefined ? undefined : { '--navigation-content-left': `${contentLeft}px` } as React.CSSProperties}
       onClickCapture={event => {
         const button = (event.target as Element).closest('button[aria-label]');
+        if (button && !button.hasAttribute('disabled') && event.nativeEvent.isTrusted) navigationHaptic();
         if (button) setIconPress(previous => ({ label: button.getAttribute('aria-label') || '', sequence: (previous?.sequence || 0) + 1 }));
         if (collapsed && !calendarMenuOpen) { event.preventDefault(); event.stopPropagation(); setCollapsed(false); }
       }}
