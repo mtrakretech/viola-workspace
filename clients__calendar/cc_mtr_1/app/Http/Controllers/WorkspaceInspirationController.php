@@ -102,9 +102,9 @@ class WorkspaceInspirationController extends Controller
         if ($request->boolean('thumbnail')) {
             $thumbnail = "workspace-inspiration-images/{$scope}/thumbnails/{$name}.jpg";
             if (! $disk->exists($thumbnail)) self::saveThumbnail($scope, $name);
-            if ($disk->exists($thumbnail)) return $disk->response($thumbnail, null, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+            if ($disk->exists($thumbnail)) return $disk->response($thumbnail, null, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=2592000, immutable', 'X-Content-Type-Options' => 'nosniff']);
         }
-        return $disk->response($path, null, ['Cache-Control' => 'private, max-age=3600', 'X-Content-Type-Options' => 'nosniff']);
+        return $disk->response($path, null, ['Cache-Control' => 'private, max-age=604800, immutable', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function __invoke(Request $request)

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { InspirationItem } from '../../types';
 import { inspirationThumbnail } from './inspirationThumbnail';
 import { inspirationPlatform } from './inspirationPlatform';
+import { acquireImageSlot } from '../../lib/imageQueue';
 import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import { 
   ExternalLink, 
@@ -43,6 +44,29 @@ function PlatformIcon({ name }: { name?: string }) {
   return <LinkIcon size={18} />;
 }
 
+const MAX_IMAGE_RETRIES = 5;
+
+/** Loads only when near the screen and only a few at a time (see imageQueue). */
+function QueuedImage({ src, alt, className, onLoad, onError }: { src: string; alt: string; className?: string; onLoad?: () => void; onError?: () => void }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const release = useRef<(() => void) | null>(null);
+  const [loadSrc, setLoadSrc] = useState<string>();
+  useEffect(() => {
+    setLoadSrc(undefined);
+    let cancelled = false;
+    const start = () => { void acquireImageSlot().then(done => { if (cancelled) { done(); return; } release.current = done; setLoadSrc(src); }); };
+    const holder = ref.current?.parentElement;
+    let observer: IntersectionObserver | undefined;
+    if (holder && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { observer?.disconnect(); start(); } }, { rootMargin: '300px' });
+      observer.observe(holder);
+    } else start();
+    return () => { cancelled = true; observer?.disconnect(); release.current?.(); release.current = null; };
+  }, [src]);
+  const finish = () => { release.current?.(); release.current = null; };
+  return <img ref={ref} src={loadSrc} alt={alt} className={className} decoding="async" onLoad={() => { finish(); onLoad?.(); }} onError={() => { finish(); onError?.(); }} />;
+}
+
 export const InspirationCard: React.FC<InspirationCardProps> = ({
   item,
   canDelete = true,
@@ -60,8 +84,8 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => { setImageAttempt(0); setImageFailed(false); }, [item.images?.[0]]);
   useEffect(() => {
-    if (!imageFailed || imageAttempt >= 3) return;
-    const timer = window.setTimeout(() => { setImageFailed(false); setImageAttempt(value => value + 1); }, 1000 * 2 ** imageAttempt);
+    if (!imageFailed || imageAttempt >= MAX_IMAGE_RETRIES) return;
+    const timer = window.setTimeout(() => { setImageFailed(false); setImageAttempt(value => value + 1); }, Math.min(8000, 1000 * 2 ** imageAttempt));
     return () => window.clearTimeout(timer);
   }, [imageFailed, imageAttempt]);
 
@@ -133,20 +157,18 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
         role="button" tabIndex={0} aria-label={opensSource ? 'Open the original ' + platform?.name + ' post' : 'Open ' + (item.title || 'inspiration') + ' image'} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {event.preventDefault();selectCard();} }} onClick={selectCard}
         className="inspiration-item-image relative w-full aspect-square rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800/80 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
       >
-        {imageUrl ? <img
-          src={imageAttempt ? imageUrl + (imageUrl.includes('?') ? '&' : '?') + 'preview_retry=' + imageAttempt : inspirationThumbnail(imageUrl)}
+        {imageUrl ? <QueuedImage
+          src={inspirationThumbnail(imageUrl) + (imageAttempt ? (inspirationThumbnail(imageUrl).includes('?') ? '&' : '?') + 'preview_retry=' + imageAttempt : '')}
           onError={() => setImageFailed(true)} onLoad={() => setImageFailed(false)}
           alt={item.title || 'Inspiration'}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
-          loading="lazy"
-          decoding="async"
         /> : <a className="inspiration-link-cover" data-platform={platform?.name} href={getHref(item.sourceUrl || currentText)} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>
           <ExternalLink size={32} /><strong>{platform?.name || 'Saved link'}</strong>
           <span>Open original post</span><small>Cover unavailable from this source</small>
         </a>}
         {imageFailed && <div className="inspiration-preview-error" role="status">
-          <span>{imageAttempt < 3 ? 'Retrying preview…' : 'Preview could not load'}</span>
-          {imageAttempt >= 3 && <button type="button" onClick={event => { event.stopPropagation(); setImageAttempt(0); setImageFailed(false); }}>Retry preview</button>}
+          <span>{imageAttempt < MAX_IMAGE_RETRIES ? 'Retrying preview…' : 'Preview could not load'}</span>
+          {imageAttempt >= MAX_IMAGE_RETRIES && <button type="button" onClick={event => { event.stopPropagation(); setImageAttempt(0); setImageFailed(false); }}>Retry preview</button>}
         </div>}
 
         {/* Subtle hover overlay with quick actions */}
