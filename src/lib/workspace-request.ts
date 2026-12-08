@@ -9,7 +9,7 @@ async function requestError(response: Response): Promise<Error> {
 
 async function csrfToken(): Promise<string> {
   const response = await fetch('/clients-calendar/workspace/csrf', {
-    credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' },
+    credentials: 'same-origin', signal: AbortSignal.timeout(30000), cache: 'no-store', headers: { Accept: 'application/json' },
   });
   if (!response.ok) throw await requestError(response);
   const data = await response.json();
@@ -21,7 +21,7 @@ function readWorkspace(url: string, headers: Record<string, string>) {
   const existing = pendingReads.get(url);
   if (existing) return existing;
 
-  const request = fetch(url, { credentials: 'same-origin', headers });
+  const request = fetch(url, { credentials: 'same-origin', headers, signal: AbortSignal.timeout(30000) });
   pendingReads.set(url, request);
   const release = () => {
     if (pendingReads.get(url) === request) pendingReads.delete(url);
@@ -64,5 +64,8 @@ export async function workspaceRequest(path: string, body?: object) {
   }
 
   if (!response.ok) throw await requestError(response);
-  return response.json().catch(() => ({}));
+  return response.json().catch(error => {
+    if (error instanceof SyntaxError) return {};
+    throw error; // Don't report interrupted response bodies as successful reads.
+  });
 }

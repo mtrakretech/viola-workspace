@@ -37,7 +37,7 @@
   left: 0;
   width: 100%;
   height: min(33.333vw, 144px);
-  background: url('/seasonal/uploaded-winter-landscape.png') center bottom / contain no-repeat;
+  background: url('/seasonal/uploaded-winter-landscape.webp') center bottom / contain no-repeat;
   pointer-events: none;
   z-index: 36;
 }
@@ -67,7 +67,7 @@
     bottom: 0;
     width: 140px;
     height: 120px;
-    background: url('/seasonal/uploaded-winter-landscape.png') left bottom / 360px 120px no-repeat;
+    background: url('/seasonal/uploaded-winter-landscape.webp') left bottom / 360px 120px no-repeat;
     -webkit-mask-image: linear-gradient(to right, #000 75%, transparent);
     mask-image: linear-gradient(to right, #000 75%, transparent);
   }

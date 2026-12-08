@@ -39,7 +39,7 @@
     height: 64px;
     translate: -50% 0;
     rotate: -8deg;
-    background: url('/seasonal/santa-hat.png') center / contain no-repeat;
+    background: url('/seasonal/santa-hat.webp') center / contain no-repeat;
     pointer-events: none;
     z-index: 2;
   }

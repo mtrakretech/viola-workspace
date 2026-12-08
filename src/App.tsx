@@ -63,13 +63,8 @@ const ClientInspirationModal = lazy(() => import('./components/tools/ClientInspi
 const ViolaAIIntegration = lazy(() => import('./components/ai/ViolaAIIntegration').then(module => ({ default: module.ViolaAIIntegration })));
 const FontStudio = lazy(() => import('./components/fonts/FontStudio').then(module => ({ default: module.FontStudio })));
 
-function DeferredLoading({ label = "Loading Font Studio…" }: { label?: string }) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(true), 1000);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return visible ? <div role="status" className="workspace-page-canvas flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div> : null;
+function DeferredLoading({ label = "Loading workspace…" }: { label?: string }) {
+  return <div role="status" className="workspace-page-canvas flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div>;
 }
 
 function SocialBriefWorkspace({ superAdmin, clientAccount }: { superAdmin: boolean; clientAccount: boolean }) {

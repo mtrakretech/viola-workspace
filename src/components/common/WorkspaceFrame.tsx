@@ -1,15 +1,14 @@
 import snowCaps from '../ui/snow-caps.css?raw';
 import { useSnowMode } from '../ui/snow-mode';
 import dashboardSpacing from "../../workspace-page-spacing.css?raw";
-import { useEffect, useRef, useState, type IframeHTMLAttributes } from 'react';
+import { useEffect, useRef, type IframeHTMLAttributes } from 'react';
 
-/** Keep Safari's initial blank iframe canvas behind the workspace surface. */
+/** Use a dark canvas, but let the browser paint content before images finish. */
 export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIFrameElement> & { onBack?: () => void }) {
   const winter = useSnowMode() && String(props.src).includes('/clients-calendar/dashboard');
-  const [loadedSource, setLoadedSource] = useState<string | undefined>(undefined);
   const cleanup = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => cleanup.current?.(), []);
-  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', opacity: loadedSource === props.src ? 1 : 0 }} onLoad={event => {
+  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c' }} onLoad={event => {
     try {
       cleanup.current?.();
       const doc = event.currentTarget.contentDocument;
@@ -49,17 +48,10 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           snowObserver.observe(doc, { childList: true, subtree: true });
         }
         doc.head.append(canvas);
-        const frame = event.currentTarget;
-        const hideDuringNavigation = () => { frame.style.opacity = '0'; setLoadedSource(undefined); };
-        const restoreAfterNavigation = () => { frame.style.opacity = '1'; setLoadedSource(props.src); };
-        doc.defaultView?.addEventListener('pagehide', hideDuringNavigation);
-        doc.defaultView?.addEventListener('pageshow', restoreAfterNavigation);
         cleanup.current = () => {
           snowObserver?.disconnect();
           canvas.remove();
           fonts?.remove();
-          doc.defaultView?.removeEventListener('pagehide', hideDuringNavigation);
-          doc.defaultView?.removeEventListener('pageshow', restoreAfterNavigation);
         };
       }
       const removeCanvas = cleanup.current;
@@ -92,15 +84,11 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           style.textContent += '@media screen{html body .workspace-inline-tool-header{padding-top:' + (belowChrome ? '16px' : 'var(--workspace-header-clearance)') + '!important}}';
           doc.head.append(style);
           cleanup.current = () => { heading.remove(); style.remove(); removeCanvas?.(); };
-          event.currentTarget.style.opacity = '1';
-          setLoadedSource(props.src);
           props.onLoad?.(event);
           return;
       }
       if (doc && event.currentTarget.closest('main')?.querySelector(':scope > .workspace-tool-header')) {doc.documentElement.dataset.workspaceToolHeader = 'true'; const style = doc.createElement('style'); style.textContent = 'html, body { background-color: transparent !important; color-scheme: dark; } body { padding-top: 48px !important; box-sizing: border-box; } body:has(.dashboard-sidebar) { padding-top: 140px !important; } html[data-workspace-tool-header] #app > .main-content > div:first-child { padding-top: 112px !important; }'; if (['Logo Branding Brief', 'Social media questionnaire', 'Social brief designer dashboard'].includes(props.title || '')) style.textContent += 'html[data-workspace-tool-header] body{padding-top:0!important}.workspace-embedded{padding-top:8px!important}'; doc.head.appendChild(style); const header = event.currentTarget.closest('main')?.querySelector<HTMLElement>(':scope > .workspace-tool-header'); const update = (scrollEvent?: Event) => { const target = scrollEvent?.target; if (header) header.hidden = (target instanceof doc.defaultView!.Element ? (target as Element).scrollTop : doc.scrollingElement?.scrollTop || 0) > 24; }; doc.addEventListener('scroll', update, true); cleanup.current = () => { doc.removeEventListener('scroll', update, true); style.remove(); removeCanvas?.(); }; update(); }
     } catch { /* Remote embeds keep their own layout. */ }
-    event.currentTarget.style.opacity = '1';
-    setLoadedSource(props.src);
     props.onLoad?.(event);
   }} />;
 }
