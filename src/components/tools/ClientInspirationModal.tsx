@@ -9,6 +9,7 @@ import {
 } from '../../types';
 import { InspirationCard } from './InspirationCard';
 import { InspirationFormModal } from './InspirationFormModal';
+import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import { categoryIcon } from './categoryIcon';
 import { inspirationThumbnail } from './inspirationThumbnail';
 import { 
@@ -17,6 +18,7 @@ import {
   WashingMachine,
   Boxes,
   Plus, 
+  Trash2,
   ArrowLeft,
   Utensils,
   GlassWater,
@@ -61,6 +63,7 @@ interface ClientInspirationModalProps {
   initialClientId?: string;
   categories?: { id: string; name: string }[];
   onAddCategory?: (name: string) => Promise<boolean>;
+  onDeleteCategory?: (id: string) => Promise<boolean>;
   error?: string;
   onClose: () => void;
   onAddItem: (item: InspirationItem) => Promise<boolean>;
@@ -84,6 +87,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   initialClientId,
   categories = [],
   onAddCategory,
+  onDeleteCategory,
   error,
   onClose,
   onAddItem,
@@ -112,6 +116,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
+  const [deleteCategoryOpen, setDeleteCategoryOpen] = useState(false);
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
   useEffect(() => {
     if (!selectedLightboxImage) return;
@@ -339,6 +344,16 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               </button>
 
               <div className="flex items-center gap-2">
+                {/* Super admins can remove the whole category and its ideas. */}
+                {onDeleteCategory && activePlaylist && (
+                  <button
+                    type="button" onClick={() => setDeleteCategoryOpen(true)}
+                    aria-label="Delete category" title="Delete category"
+                    className="inspiration-icon-button inspiration-danger-icon w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                )}
                 {/* Minimal Add Image & Note/Link Button */}
                 <button
                   onClick={() => setIsFormOpen(true)}
@@ -376,7 +391,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                   {activePlaylist?.name}
                 </h1>
                 <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">
-                  {activePlaylist?.description || <span data-ui-copy="copy-6fae8b3c4970">{"Food ideas, menu, and inspirations"}</span>}
+                  {activePlaylist?.description || 'Saved ideas and inspirations'}
                 </p>
               </div>
             </div>
@@ -434,6 +449,20 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
         />
 
         {/* Minimal Lightbox Viewer */}
+        {onDeleteCategory && activePlaylist && (
+          <SatisfyingDeleteModal
+            isOpen={deleteCategoryOpen}
+            title="Delete category"
+            itemName={activePlaylist.name}
+            description={'This permanently deletes the category and its ' + currentSectionItems.length + (currentSectionItems.length === 1 ? ' idea' : ' ideas') + ' for everyone who can see this board. This action cannot be undone.'}
+            confirmLabel="Delete category"
+            onClose={() => setDeleteCategoryOpen(false)}
+            onConfirmDelete={async () => {
+              if (!await onDeleteCategory(activePlaylist.id)) throw new Error('Could not delete the category. Try again.');
+              setSelectedPlaylistId(null);
+            }}
+          />
+        )}
         {selectedLightboxImage && (
           <div 
             onClick={() => setSelectedLightboxImage(null)}

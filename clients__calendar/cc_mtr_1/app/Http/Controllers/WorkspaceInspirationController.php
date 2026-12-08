@@ -119,6 +119,8 @@ class WorkspaceInspirationController extends Controller
         ]);
         $save = function () use ($disk, $path, $request, $scope, $data, $user) {
             $previous = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
+            $removedCategories = collect($previous['categories'] ?? [])->pluck('id')->diff(collect($data['categories'])->pluck('id'));
+            abort_if($removedCategories->isNotEmpty() && !$user->isSuperAdmin(), 403, 'Only a super admin can delete an inspiration category.');
             if ($scope === 'viola-staff-team') {
                 abort_unless($request->input('revision', 0) === ($previous['revision'] ?? 0), 409, 'The team board changed. Reload Inspiration before saving again.');
                 $data['revision'] = ($previous['revision'] ?? 0) + 1;

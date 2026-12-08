@@ -4737,3 +4737,5 @@ dialog.ai-pdf-modal > footer { min-height:52px; gap:20px; background:#101214; }
 #root .inspiration-item-note input[type="text"] { font-size:16px; min-height:44px; }
 .inspiration-link-cover { position:absolute; inset:0; display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center; padding:20px; text-align:center; color:var(--link-ink,#f4e8be); background:var(--link-bg,radial-gradient(ellipse at top,#ffffff12,transparent),#111); box-shadow:var(--link-shadow,none); }
 .inspiration-link-cover small { color:inherit; opacity:.75; font-size:11px; }
+#root .inspiration-gallery-controls .inspiration-danger-icon { color:#ff9aa8; border-color:#ff9aa840; }
+#root .inspiration-gallery-controls .inspiration-danger-icon:hover { background:linear-gradient(145deg,#ff4d6d33,#ff4d6d12)!important; }

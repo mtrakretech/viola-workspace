@@ -94,6 +94,10 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
   const isLink = hasContent && isUrl(currentText);
   const platform = isLink ? inspirationPlatform(currentText) : null;
   const linkLabel = platform?.name ?? (isLink ? linkHost(currentText) : '');
+  // A post saved from Instagram, TikTok, etc. opens its source; uploaded photos keep the large preview.
+  const opensSource = Boolean(platform) && !imageUrl.startsWith('/clients-calendar/workspace/inspiration/images/');
+  const openSource = () => { window.open(getHref(currentText), '_blank', 'noopener,noreferrer'); };
+  const selectCard = () => { if (opensSource) openSource(); else onSelect?.(item); };
 
   const getHref = (url: string) => {
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
@@ -126,7 +130,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
       </div>
       {/* 1. Main Image Container (Rounded-2xl, minimalist, faithful to reference) */}
       <div 
-        role="button" tabIndex={0} aria-label={`Open ${item.title || 'inspiration'} image`} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {event.preventDefault();onSelect?.(item);} }} onClick={() => onSelect && onSelect(item)}
+        role="button" tabIndex={0} aria-label={opensSource ? 'Open the original ' + platform?.name + ' post' : 'Open ' + (item.title || 'inspiration') + ' image'} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {event.preventDefault();selectCard();} }} onClick={selectCard}
         className="inspiration-item-image relative w-full aspect-square rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800/80 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200"
       >
         {imageUrl ? <img
