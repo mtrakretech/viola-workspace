@@ -4710,27 +4710,26 @@ dialog.ai-pdf-modal > footer { min-height:52px; gap:20px; background:#101214; }
 
 /* Saved link: platform name only. Tapping the name edits the URL; the arrow opens it. */
 #root .inspiration-item-note .inspiration-link-row {
-  display:flex; align-items:stretch; width:100%; min-height:44px; box-sizing:border-box;
-  border:1px solid var(--link-line,#ffffff24); border-radius:14px; overflow:hidden;
+  position:relative; display:flex; align-items:stretch; width:100%; min-height:44px; box-sizing:border-box;
+  border:0; border-radius:14px; overflow:hidden; isolation:isolate;
   background:var(--link-bg,linear-gradient(135deg,#ffffff0e,#ffffff04))!important; color:var(--link-ink,#e7dcba);
-  box-shadow:var(--link-shadow,none);
-  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  /* One flat surface: branded rows carry no outline, so no edge can show a second colour. */
+  box-shadow:var(--link-ring,inset 0 0 0 1px #ffffff24),var(--link-shadow,0 0 0 0 transparent);
 }
+#root .inspiration-item-note .inspiration-link-row[data-platform="Link"] { -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
 /* Brand colours shared by the saved-link row and the no-cover fallback card. */
-[data-platform="Instagram"] { --link-ink:#fff; --link-line:#ffffff3d; --link-bg:linear-gradient(120deg,#7b2ff7 0%,#c13584 55%,#f77737 100%); }
-[data-platform="Facebook"] { --link-ink:#fff; --link-line:#ffffff3d; --link-bg:linear-gradient(120deg,#1877f2 0%,#0b5fd1 100%); }
-[data-platform="TikTok"] { --link-ink:#fff; --link-line:#ffffff2e; --link-bg:#0b0b0f; --link-shadow:inset 3px 0 0 #25f4ee,inset -3px 0 0 #fe2c55; }
-[data-platform="Pinterest"] { --link-ink:#fff; --link-line:#ffffff3d; --link-bg:linear-gradient(120deg,#e60023 0%,#b3001b 100%); }
-[data-platform="X"] { --link-ink:#fff; --link-line:#ffffff40; --link-bg:#0f1419; }
+[data-platform="Instagram"] { --link-ink:#fff; --link-ring:0 0 0 0 transparent; --link-bg:linear-gradient(120deg,#7b2ff7 0%,#c13584 55%,#f77737 100%); }
+[data-platform="Facebook"] { --link-ink:#fff; --link-ring:0 0 0 0 transparent; --link-bg:linear-gradient(120deg,#1877f2 0%,#0b5fd1 100%); }
+[data-platform="TikTok"] { --link-ink:#fff; --link-ring:0 0 0 0 transparent; --link-bg:linear-gradient(90deg,#25f4ee,#fe2c55) bottom/100% 2px no-repeat,#0b0b0f; }
+[data-platform="Pinterest"] { --link-ink:#fff; --link-ring:0 0 0 0 transparent; --link-bg:linear-gradient(120deg,#e60023 0%,#b3001b 100%); }
+[data-platform="X"] { --link-ink:#fff; --link-ring:inset 0 0 0 1px #ffffff33; --link-bg:#0f1419; }
 .inspiration-link-edit {
   flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:10px; padding:0 14px;
   color:inherit; font-size:13px; font-weight:600; letter-spacing:.01em; text-align:start; background:transparent; cursor:text;
 }
 .inspiration-link-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.inspiration-link-open {
-  flex:0 0 44px; display:grid; place-items:center; color:inherit;
-  border-inline-start:1px solid var(--link-line); background:transparent;
-}
+.inspiration-link-open { position:relative; flex:0 0 44px; display:grid; place-items:center; color:inherit; background:transparent; }
+.inspiration-link-open::before { content:''; position:absolute; inset-block:9px; inset-inline-start:0; width:1px; background:linear-gradient(transparent,#ffffff59,transparent); pointer-events:none; }
 .inspiration-link-open:hover, .inspiration-link-edit:hover { background:#ffffff0d; }
 .inspiration-link-edit:focus-visible, .inspiration-link-open:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
 /* 16px keeps iPhone Safari from zooming when the note field gains focus. */
