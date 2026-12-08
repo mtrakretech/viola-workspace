@@ -1,14 +1,22 @@
 import snowCaps from '../ui/snow-caps.css?raw';
 import { useSnowMode } from '../ui/snow-mode';
 import dashboardSpacing from "../../workspace-page-spacing.css?raw";
-import { useEffect, useRef, type IframeHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type IframeHTMLAttributes } from 'react';
 
 /** Use a dark canvas, but let the browser paint content before images finish. */
 export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIFrameElement> & { onBack?: () => void }) {
   const winter = useSnowMode() && String(props.src).includes('/clients-calendar/dashboard');
   const cleanup = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => cleanup.current?.(), []);
-  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c' }} onLoad={event => {
+  // A frame that is still loading paints opaque white over the dark app, so keep it invisible until its page arrives.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    setShown(false);
+    const timer = window.setTimeout(() => setShown(true), 7000);
+    return () => window.clearTimeout(timer);
+  }, [winter, props.src]);
+  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', visibility: shown ? undefined : 'hidden' }} onLoad={event => {
+    setShown(true);
     try {
       cleanup.current?.();
       const doc = event.currentTarget.contentDocument;
@@ -60,8 +68,8 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           heading.className = 'workspace-inline-tool-header';
           heading.style.cssText = 'display:flex;align-items:center;gap:12px;padding:88px 24px 20px;color:#f4f4f5;background:#0c0c0c;';
           const back = doc.createElement('button');
-          back.type = 'button'; back.setAttribute('aria-label', 'Back to tools'); back.textContent = '←';
-          back.style.cssText = 'width:42px;height:42px;flex:none;border:1px solid #ffffff26;border-radius:13px;background:#ffffff05;color:inherit;font-size:24px;cursor:pointer;';
+          back.type = 'button'; back.setAttribute('aria-label', 'Back to tools'); back.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+          back.style.cssText = 'display:grid;place-items:center;padding:0;width:44px;height:44px;flex:none;border:1px solid #ffffff26;border-radius:50%;background:linear-gradient(140deg,#ffffff18,#ffffff05);box-shadow:inset 0 1px 1px #ffffff22;color:#f4f4f5;font-size:24px;cursor:pointer;';
           back.onclick = onBack;
           const title = doc.createElement('h1'); title.textContent = props.title || '';
           title.style.cssText = 'margin:0;font-size:20px;font-weight:700;';

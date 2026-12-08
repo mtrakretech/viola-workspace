@@ -1,26 +1,8 @@
 import React, { useState } from 'react';
 import { ViolaClient, ClientFile, ClientFontAsset } from '../../types';
-import { 
-  ArrowLeft, 
-  Search, 
-  LayoutGrid, 
-  List, 
-  Download, 
-  Upload, 
-  FileText, 
-  Film, 
-  Image as ImageIcon, 
-  Type, 
-  MoreVertical, 
-  Check, 
-  Copy,
-  Clock,
-  Sparkles,
-  Palette,
-  ExternalLink,
-  ChevronRight
-} from 'lucide-react';
+import { Search, LayoutGrid, List, Download, Upload, FileText, Film, Image as ImageIcon, Type, MoreVertical, Check, Copy, Clock, Sparkles, Palette, ExternalLink, ChevronRight } from 'lucide-react';
 
+import { BackIcon } from '../common/BackIcon';
 interface FolderFilesViewProps {
   client: ViolaClient;
   folderName: string;
@@ -99,7 +81,7 @@ export const FolderFilesView: React.FC<FolderFilesViewProps> = ({
                 className="p-2 -ml-1 rounded-xl text-zinc-500 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                 aria-label="Back to client overview" data-ui-aria-label="copy-5c952bc16a98"
               >
-                <ArrowLeft size={18} />
+                <BackIcon size={18} />
               </button>
 
               {/* Breadcrumbs */}

@@ -1,9 +1,10 @@
 import { GlassButton } from "../ui/glass-button";
 import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronRight, Eye, EyeOff, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
+import { BackIcon } from '../common/BackIcon';
 type Entry = { id?: number; name: string; url: string; email: string; password: string; codes: string; twoFactor: string; createdBy?: string; createdByAvatar?: string | null };
 function ServiceLogo({ entry }: { entry: Entry }) {
   const [failedUrl, setFailedUrl] = useState('');
@@ -72,7 +73,7 @@ export function PasswordManager({ onClose, readOnly = false }: { onClose: () => 
   return <section role="dialog" aria-modal="true" aria-labelledby="password-manager-title" className="workspace-password-manager absolute inset-0 z-10 overflow-auto">
     <div className="vault-shell">
       <header className="vault-header">
-        <button type="button" className="vault-back" data-workspace-back aria-label={draft ? 'Back to accounts' : 'Back to workspace'} disabled={busy} onClick={draft ? backToAccounts : onClose}><ArrowLeft size={18} /></button>
+        <button type="button" className="vault-back" data-workspace-back aria-label={draft ? 'Back to accounts' : 'Back to workspace'} disabled={busy} onClick={draft ? backToAccounts : onClose}><BackIcon size={18} /></button>
         <div><h2 id="password-manager-title" data-ui-copy="copy-ebefa33a56ed">Password Manager</h2><p>{draft ? 'Saved account' : 'Shared team accounts'}</p></div>
         {!draft && !readOnly && <button type="button" className="vault-primary" onClick={() => { setError(''); setDraft(empty()); setEditing(true); }}><Plus size={17} /> Add account</button>}
       </header>

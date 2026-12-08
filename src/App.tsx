@@ -1,8 +1,8 @@
+import { lazyNamed } from './lib/lazyComponent';
 import { ChristmasSnowOverlay } from './components/ui/ChristmasSnowOverlay';
 import { ToolHeader } from './components/common/ToolHeader';
 import { GlassButton } from './components/ui/glass-button';
 import { WorkspaceFrame } from './components/common/WorkspaceFrame';
-import { ScopedMonthlyReports } from './components/viola/ScopedMonthlyReports';
 import { workspaceAccess, type WorkspaceAccount } from './lib/workspace-access';
 import ApprovalNotice from './components/calendar/ApprovalNotice';
 import { AppearanceRuntime, type Section } from './components/branding/SectionAppearance';
@@ -32,30 +32,32 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
-import { ActivityTracker } from './components/viola/ActivityTracker';
 import { ToolBackButton } from './components/common/ToolHeader';
-import { ContactTeamPanel } from './components/overlays/ContactTeamPanel';
+const ScopedMonthlyReports = lazyNamed<React.ComponentProps<typeof import('./components/viola/ScopedMonthlyReports')['ScopedMonthlyReports']>>(() => import('./components/viola/ScopedMonthlyReports'), 'ScopedMonthlyReports');
+const ActivityTracker = lazyNamed<React.ComponentProps<typeof import('./components/viola/ActivityTracker')['ActivityTracker']>>(() => import('./components/viola/ActivityTracker'), 'ActivityTracker');
+const ContactTeamPanel = lazyNamed<React.ComponentProps<typeof import('./components/overlays/ContactTeamPanel')['ContactTeamPanel']>>(() => import('./components/overlays/ContactTeamPanel'), 'ContactTeamPanel');
+const NotificationsDashboard = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationsDashboard')['NotificationsDashboard']>>(() => import('./components/overlays/NotificationsDashboard'), 'NotificationsDashboard');
+const ClientBriefModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientBriefModal')['ClientBriefModal']>>(() => import('./components/tools/ClientBriefModal'), 'ClientBriefModal');
+const ClientAssetsModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientAssetsModal')['ClientAssetsModal']>>(() => import('./components/tools/ClientAssetsModal'), 'ClientAssetsModal');
+const UniversalSearchModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/UniversalSearchModal')['UniversalSearchModal']>>(() => import('./components/overlays/UniversalSearchModal'), 'UniversalSearchModal');
+const NotificationCenterModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationCenterModal')['NotificationCenterModal']>>(() => import('./components/overlays/NotificationCenterModal'), 'NotificationCenterModal');
+const ViolaSocialModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/ViolaSocialModal')['ViolaSocialModal']>>(() => import('./components/overlays/ViolaSocialModal'), 'ViolaSocialModal');
 const ViolaAgencyView = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.ViolaAgencyView })));
 const OverTaskModal = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.OverTaskModal })));
 import { WorkspaceActivityHeartbeat } from './components/viola/WorkspaceActivityHeartbeat';
 import { ViolaAIAuthWrapper } from './components/ai/ViolaAIAuthWrapper';
 import { ProductionTeamView } from './components/production/ProductionTeamView';
-import { NotificationsDashboard } from './components/overlays/NotificationsDashboard';
 import { playNotificationSound, unlockNotificationAudio } from './notifications/sounds';
 
 // Modals
-import { ClientBriefModal } from './components/tools/ClientBriefModal';
-import { ClientAssetsModal } from './components/tools/ClientAssetsModal';
 import { CalendarReports } from './components/tools/CalendarReports';
 import { RoleWorkspaceView } from './components/roles/RoleWorkspaceView';
 import { CalendarModal } from './components/tools/CalendarModal';
-import { UniversalSearchModal } from './components/overlays/UniversalSearchModal';
 import { useDeviceAlerts } from './components/overlays/DeviceAlerts';
-import { NotificationCenterModal } from './components/overlays/NotificationCenterModal';
-import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
-import { ArrowLeft, PenTool } from 'lucide-react';
+import { PenTool } from 'lucide-react';
 
+import { BackIcon } from './components/common/BackIcon';
 const NotesView = lazy(() => import('./components/viola/NotesView').then(module => ({ default: module.NotesView })));
 
 const ProfileView = lazy(() => import('./components/profile/ProfileView').then(module => ({ default: module.ProfileView })));
@@ -725,7 +727,7 @@ export default function App() {
             const screen = document.querySelector('main[data-appearance-section="ai"]');
             if (screen?.querySelector('.ai-reference-composer') || !screen?.querySelector('.ai-studio-shell')) setActiveTab('feed');
             else resetSection('ai');
-          }}><ArrowLeft size={20} aria-hidden="true" /></GlassButton>}
+          }}><BackIcon size={20} aria-hidden="true" /></GlassButton>}
         {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration clientAccount={access.client} resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
       </main>
 

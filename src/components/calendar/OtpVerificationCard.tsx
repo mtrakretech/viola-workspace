@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Check, Lock } from 'lucide-react';
 
+import { BackIcon } from '../common/BackIcon';
 type VerificationPhase = 'idle' | 'morph_cube' | 'burst_particles' | 'verified_screen';
 
 interface OtpVerificationCardProps {
@@ -414,7 +415,7 @@ export const OtpVerificationCard: React.FC<OtpVerificationCardProps> = ({
               onClick={onBack}
               className="text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
             >
-              ← Back to login
+              <BackIcon size={12} className="mr-1 inline-block align-[-2px]" />Back to login
             </button>
           )}
         </div>

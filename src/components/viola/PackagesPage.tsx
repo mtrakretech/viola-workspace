@@ -1,4 +1,5 @@
-import { ArrowLeft } from 'lucide-react';
+import { BackIcon } from '../common/BackIcon';
+
 
 const shared = [
   'Product & interior\nStyling direction',
@@ -14,7 +15,7 @@ const packages = [
 
 export function PackagesPage({ back }: { back: () => void }) {
   return <section className="packages-page">
-    <button type="button" onClick={back} aria-label="Back to Tools" className="packages-back"><ArrowLeft size={20}/></button>
+    <button type="button" onClick={back} aria-label="Back to Tools" className="packages-back"><BackIcon size={20}/></button>
     <div className="packages-sheet">
       <header className="packages-title">
         <span className="packages-logo"><img src="/viola-logo.png" alt="Viola"/></span>

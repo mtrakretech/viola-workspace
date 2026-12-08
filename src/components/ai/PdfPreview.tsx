@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { BackIcon } from '../common/BackIcon';
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { RenderTask } from 'pdfjs-dist/types/src/display/api';
@@ -99,7 +100,7 @@ export default function PdfPreview({ file, onClose }: { file: PdfFile; onClose: 
   }, [file.url]);
 
   return createPortal(<dialog ref={dialogRef} className="ai-pdf-preview ai-pdf-modal" aria-label="PDF preview" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header><button type="button" aria-label="Back to conversation" onClick={onClose}><ChevronLeft size={20} /></button><strong title={file.name}>{file.name}</strong>
+    <header><button type="button" aria-label="Back to conversation" onClick={onClose}><BackIcon size={20} /></button><strong title={file.name}>{file.name}</strong>
       <a aria-label="Download PDF" href={file.url} download={file.name}><Download size={19} /></a>
       <button type="button" aria-label="Close PDF preview" onClick={onClose}><X size={20} /></button>
     </header>

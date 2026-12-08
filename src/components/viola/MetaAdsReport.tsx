@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BarChart3 } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 
+import { BackIcon } from '../common/BackIcon';
 type Report = { fetched_at: string; stale: boolean; campaign: Record<string, any>; daily: Record<string, any>[] };
 const number = (value: unknown) => typeof value === 'number' ? value.toLocaleString() : '—';
 const money = (value: unknown) => typeof value === 'number' ? new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 4}).format(value) : '—';
@@ -25,7 +26,7 @@ export function MetaAdsReport({id, since, until, refresh, cacheTick, onBusyChang
   }, [id, since, until, refresh, cacheTick, retry]);
   const c = data?.campaign;
   return <section className="space-y-6" aria-label="Campaign report" aria-busy={busy}>
-    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-medium text-[var(--workspace-primary,#b99a54)]"><ArrowLeft size={18}/>Back to campaigns</button>
+    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-medium text-[var(--workspace-primary,#b99a54)]"><BackIcon size={18}/>Back to campaigns</button>
     {error && <div role="alert" className="text-red-400"><p>{error}</p>{data && <p className="text-xs">Showing previously loaded metrics.</p>}<button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Retry report</button></div>}
     {busy && <p role="status">{data ? 'Refreshing campaign report…' : 'Loading campaign report…'}</p>}
     {data && c && <>

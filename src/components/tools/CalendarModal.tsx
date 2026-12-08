@@ -2,30 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { CalendarEvent, CalendarContentType, CalendarTaskStatus } from '../../types';
 import { VIOLA_CLIENTS, CURRENT_USER } from '../../data/mockData';
 import { SatisfyingDeleteButton } from '../common/SatisfyingDeleteButton';
-import { 
-  ArrowLeft,
-  X, 
-  ChevronLeft, 
-  ChevronRight, 
-  ChevronDown,
-  Plus, 
-  Check, 
-  Clock, 
-  Calendar as CalendarIcon,
-  Play, 
-  Layers, 
-  FileText, 
-  Copy, 
-  CheckCircle2, 
-  Trash2, 
-  User, 
-  Filter,
-  Sparkles,
-  AlertTriangle,
-  Send,
-  Video,
-  ExternalLink
-} from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ChevronDown, Plus, Check, Clock, Calendar as CalendarIcon, Play, Layers, FileText, Copy, CheckCircle2, Trash2, User, Filter, Sparkles, AlertTriangle, Send, Video, ExternalLink } from 'lucide-react';
 
 interface CalendarModalProps {
   events: CalendarEvent[];

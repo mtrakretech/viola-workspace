@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BarChart3, CalendarDays, Download, Film, Image, Layers, Users } from 'lucide-react';
+import { ArrowUpRight, BarChart3, CalendarDays, Download, Film, Image, Layers, Users } from 'lucide-react';
 import { MetaAdsSelect } from './MetaAdsSelect';
 import './meta-ads.css';
 import './scoped-monthly-reports.css';
 
+import { BackIcon } from '../common/BackIcon';
 type ReportPost = { date?: string; platform?: string; type?: string; url?: string };
 type Report = { id: string; name: string; posts: ReportPost[]; excludedPostUrls: string[] };
 const dateFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -40,7 +41,7 @@ export function ScopedMonthlyReports({ canExport, onBack, clientAccount = false 
   const reels = posts.filter(post => post.type?.toLowerCase() === 'reel').length;
   return <section className="scoped-reports" aria-label="Monthly report">
     <header className="scoped-reports-header">
-      <button type="button" className="scoped-reports-back" onClick={onBack} aria-label="Back to tools"><ArrowLeft size={20}/></button>
+      <button type="button" className="scoped-reports-back" onClick={onBack} aria-label="Back to tools"><BackIcon size={20}/></button>
       <div><p className="scoped-reports-eyebrow">Client workspace</p><h1>Monthly report</h1><p>Your published content, all in one place.</p></div>
       {canExport && <button type="button" className="scoped-reports-export" disabled={!posts.length} onClick={download}><Download size={17}/>Download CSV</button>}
     </header>

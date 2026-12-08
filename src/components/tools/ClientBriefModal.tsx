@@ -1,17 +1,7 @@
+import { BackIcon } from '../common/BackIcon';
 import React, { useState } from 'react';
 import { ClientBriefData } from '../../types';
-import { 
-  X, 
-  ChevronRight, 
-  ChevronLeft, 
-  Check, 
-  Save, 
-  CheckCircle2, 
-  Building2, 
-  Sparkles, 
-  Users, 
-  Briefcase 
-} from 'lucide-react';
+import { X, ChevronRight, Check, Save, CheckCircle2, Building2, Sparkles, Users, Briefcase } from 'lucide-react';
 
 interface ClientBriefModalProps {
   initialData: ClientBriefData;
@@ -335,7 +325,7 @@ export const ClientBriefModal: React.FC<ClientBriefModalProps> = ({
                   currentStep === 0 ? 'text-zinc-400 dark:text-zinc-600 cursor-not-allowed' : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 cursor-pointer'
                 }`}
               >
-                <ChevronLeft size={16} />
+                <BackIcon size={16} />
                 <span data-ui-copy="copy-ac561b33643f">Back</span>
               </button>
 

@@ -1,22 +1,8 @@
 import React, { useState } from 'react';
 import { ViolaClient, ClientFile } from '../../types';
-import { 
-  ArrowLeft, 
-  Search, 
-  Upload, 
-  Info, 
-  FileText, 
-  Folder, 
-  Type, 
-  Palette, 
-  Layers, 
-  ExternalLink,
-  ChevronRight,
-  Users,
-  MoreVertical,
-  Check
-} from 'lucide-react';
+import { Search, Upload, Info, FileText, Folder, Type, Palette, Layers, ExternalLink, ChevronRight, Users, MoreVertical, Check } from 'lucide-react';
 
+import { BackIcon } from '../common/BackIcon';
 interface ClientDetailViewProps {
   client: ViolaClient;
   files: ClientFile[];
@@ -76,7 +62,7 @@ export const ClientDetailView: React.FC<ClientDetailViewProps> = ({
               className="p-2 -ml-1 rounded-xl text-zinc-500 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
               aria-label="Back to client folders" data-ui-aria-label="copy-755d780f34ee"
             >
-              <ArrowLeft size={18} />
+              <BackIcon size={18} />
             </button>
 
             <div className="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500 font-medium truncate">
