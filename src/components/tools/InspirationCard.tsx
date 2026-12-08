@@ -95,7 +95,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
   const platform = isLink ? inspirationPlatform(currentText) : null;
   const linkLabel = platform?.name ?? (isLink ? linkHost(currentText) : '');
   // A post saved from Instagram, TikTok, etc. opens its source; uploaded photos keep the large preview.
-  const opensSource = Boolean(platform) && !imageUrl.startsWith('/clients-calendar/workspace/inspiration/images/');
+  const opensSource = Boolean(platform) && (Boolean(item.linkPreview) || !imageUrl.startsWith('/clients-calendar/workspace/inspiration/images/'));
   const openSource = () => { window.open(getHref(currentText), '_blank', 'noopener,noreferrer'); };
   const selectCard = () => { if (opensSource) openSource(); else onSelect?.(item); };
 

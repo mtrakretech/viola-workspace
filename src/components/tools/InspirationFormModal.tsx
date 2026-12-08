@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
+import { retryTransient } from '../../lib/retryTransient';
 import { 
   InspirationItem
 } from '../../types';
@@ -150,7 +151,8 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
         setProgress('Fetching link cover…');
         newItem.sourceUrl = trimmedText.startsWith('www.') ? 'https://' + trimmedText : trimmedText;
         try {
-          const preview = await workspaceRequest('inspiration/preview', { url: newItem.sourceUrl });
+          newItem.linkPreview = true;
+          const preview = await retryTransient(() => workspaceRequest(teamBoard ? 'inspiration/preview?team=1' : 'inspiration/preview', { url: newItem.sourceUrl }), 2, true);
           if (preview.image) newItem.images = [preview.image];
         } catch { /* Restricted posts still save as a source-link card. */ }
       }
@@ -162,7 +164,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             if (!url) {
               const data = new FormData();
               data.append('image', file);
-              const uploaded = await workspaceRequest(teamBoard ? 'inspiration/images?team=1' : 'inspiration/images', data);
+              const uploaded = await retryTransient(() => workspaceRequest(teamBoard ? 'inspiration/images?team=1' : 'inspiration/images', data), 3, true);
               url = uploaded.url as string;
               uploadedFiles.current.set(file, url);
             }

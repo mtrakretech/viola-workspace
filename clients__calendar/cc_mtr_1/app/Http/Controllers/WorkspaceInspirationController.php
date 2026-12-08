@@ -8,13 +8,75 @@ use Illuminate\Support\Facades\Storage;
 
 class WorkspaceInspirationController extends Controller
 {
-    private function scope(Request $request, bool $teamImage = false): string
+    /** Super admins, Viola staff, and anyone (including clients) explicitly granted the Inspiration permission. */
+    public static function allows(?User $user): bool
+    {
+        return $user && $user->is_active && ($user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff')) || $user->hasPermission('workspace-inspiration'));
+    }
+
+    public static function scopeFor(Request $request, bool $teamImage = false): string
     {
         $user = $request->user();
-        abort_unless($user->is_active && ($user->isSuperAdmin() || (!$user->isClient() && ($user->hasRole('viola-staff') || $user->hasPermission('workspace-inspiration')))), 403);
+        abort_unless(self::allows($user), 403);
         if (!$teamImage && !$request->boolean('team')) return (string) $user->id;
         abort_unless($user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff')), 403);
         return 'viola-staff-team';
+    }
+
+    private function scope(Request $request, bool $teamImage = false): string
+    {
+        return self::scopeFor($request, $teamImage);
+    }
+
+    /** Best effort: a missing thumbnail only means the gallery falls back to the original file. */
+    public static function saveThumbnail(string $scope, string $name): void
+    {
+        try {
+            $disk = Storage::disk('local');
+            $contents = self::thumbnailContents($disk->path("workspace-inspiration-images/{$scope}/{$name}"));
+            if ($contents !== null) $disk->put("workspace-inspiration-images/{$scope}/thumbnails/{$name}.jpg", $contents);
+        } catch (\Throwable $error) {
+            report($error);
+        }
+    }
+
+    private static function thumbnailContents(string $source): ?string
+    {
+        $info = @getimagesize($source);
+        if (!$info || $info[0] < 1 || $info[1] < 1 || !function_exists('imagecreatetruecolor')) return null;
+        // GD needs roughly 5 bytes per pixel while decoding; stay well inside memory_limit.
+        $limit = self::memoryLimit();
+        if ($limit > 0 && $info[0] * $info[1] * 5 > $limit * 0.7) return null;
+        $create = match ($info[2]) {
+            IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng',
+            IMAGETYPE_GIF => 'imagecreatefromgif', IMAGETYPE_WEBP => 'imagecreatefromwebp', default => null,
+        };
+        $image = $create && function_exists($create) ? @$create($source) : false;
+        if (!$image) return null;
+        if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            // Phone photos store rotation in EXIF; GD ignores it, so apply it before resizing.
+            $angle = [3 => 180, 6 => -90, 8 => 90][(@exif_read_data($source)['Orientation'] ?? 1)] ?? 0;
+            if ($angle && ($rotated = imagerotate($image, $angle, 0))) { imagedestroy($image); $image = $rotated; }
+        }
+        $width = imagesx($image); $height = imagesy($image);
+        $scale = min(1, 600 / max($width, $height));
+        $thumb = imagecreatetruecolor(max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
+        imagefill($thumb, 0, 0, imagecolorallocate($thumb, 255, 255, 255));
+        imagecopyresampled($thumb, $image, 0, 0, 0, 0, imagesx($thumb), imagesy($thumb), $width, $height);
+        ob_start();
+        imagejpeg($thumb, null, 75);
+        $contents = ob_get_clean();
+        imagedestroy($thumb);
+        imagedestroy($image);
+        return $contents !== false && $contents !== '' ? $contents : null;
+    }
+
+    private static function memoryLimit(): int
+    {
+        $value = trim((string) ini_get('memory_limit'));
+        if ($value === '' || $value === '-1') return 0;
+        $number = (int) $value;
+        return match (strtolower(substr($value, -1))) { 'g' => $number * 1073741824, 'm' => $number * 1048576, 'k' => $number * 1024, default => $number };
     }
 
     public function upload(Request $request)
@@ -24,6 +86,7 @@ class WorkspaceInspirationController extends Controller
         $request->validate(['image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:204800']]);
         $path = $request->file('image')->store("workspace-inspiration-images/{$scope}", 'local');
         abort_unless($path, 500, 'Could not store the image.');
+        self::saveThumbnail($scope, basename($path));
         return response()->json(['url' => '/clients-calendar/workspace/inspiration/images/'.($scope === 'viola-staff-team' ? 'team-' : '').basename($path)], 201);
     }
 
@@ -38,30 +101,7 @@ class WorkspaceInspirationController extends Controller
         abort_unless($disk->exists($path), 404);
         if ($request->boolean('thumbnail')) {
             $thumbnail = "workspace-inspiration-images/{$scope}/thumbnails/{$name}.jpg";
-            if (! $disk->exists($thumbnail)) {
-                $source = $disk->path($path);
-                $info = @getimagesize($source);
-                // ponytail: Cap decoded pixels to avoid exhausting PHP memory; use an image worker for larger images.
-                if ($info && $info[0] > 0 && $info[1] > 0 && $info[0] * $info[1] <= 16000000 && function_exists('imagecreatetruecolor')) {
-                    $create = match ($info[2]) {
-                        IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng',
-                        IMAGETYPE_GIF => 'imagecreatefromgif', IMAGETYPE_WEBP => 'imagecreatefromwebp', default => null,
-                    };
-                    $image = $create && function_exists($create) ? @$create($source) : false;
-                    if ($image) {
-                        $scale = min(1, 600 / max($info[0], $info[1]));
-                        $thumb = imagecreatetruecolor(max(1, (int) round($info[0] * $scale)), max(1, (int) round($info[1] * $scale)));
-                        imagefill($thumb, 0, 0, imagecolorallocate($thumb, 255, 255, 255));
-                        imagecopyresampled($thumb, $image, 0, 0, 0, 0, imagesx($thumb), imagesy($thumb), $info[0], $info[1]);
-                        ob_start();
-                        imagejpeg($thumb, null, 75);
-                        $contents = ob_get_clean();
-                        imagedestroy($thumb);
-                        imagedestroy($image);
-                        if ($contents !== false) $disk->put($thumbnail, $contents);
-                    }
-                }
-            }
+            if (! $disk->exists($thumbnail)) self::saveThumbnail($scope, $name);
             if ($disk->exists($thumbnail)) return $disk->response($thumbnail, null, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
         }
         return $disk->response($path, null, ['Cache-Control' => 'private, max-age=3600', 'X-Content-Type-Options' => 'nosniff']);
@@ -97,7 +137,7 @@ class WorkspaceInspirationController extends Controller
 
         abort_if(strlen($request->getContent()) > 12 * 1024 * 1024, 413, 'The inspiration board is too large.');
         $data = $request->validate([
-            'items' => ['present', 'array', 'max:100'],
+            'items' => ['present', 'array', 'max:2000'],
             'items.*.id' => ['required', 'string', 'max:100', 'distinct'],
             'items.*.title' => ['required', 'string', 'max:300'],
             'items.*.category' => ['required', 'string', 'max:100'],
@@ -109,6 +149,7 @@ class WorkspaceInspirationController extends Controller
             'items.*.images' => ['nullable', 'array', 'max:4'],
             'items.*.images.*' => ['required', 'string', 'max:3145728', 'regex:/^(https?:\/\/|\/[^\/]|data:image\/(?:png|jpeg|gif|webp);base64,)/i'],
             'items.*.isPinned' => ['nullable', 'boolean'],
+            'items.*.linkPreview' => ['nullable', 'boolean'],
             'items.*.viewerLiked' => ['nullable', 'boolean'],
             'items.*.likeCount' => ['nullable', 'integer', 'min:0'],
             'items.*.createdAt' => ['nullable', 'date'],
@@ -120,7 +161,8 @@ class WorkspaceInspirationController extends Controller
         $save = function () use ($disk, $path, $request, $scope, $data, $user) {
             $previous = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
             $removedCategories = collect($previous['categories'] ?? [])->pluck('id')->diff(collect($data['categories'])->pluck('id'));
-            abort_if($removedCategories->isNotEmpty() && !$user->isSuperAdmin(), 403, 'Only a super admin can delete an inspiration category.');
+            // Private boards belong to their owner; only the shared team board needs a super admin to remove a category.
+            abort_if($scope === 'viola-staff-team' && $removedCategories->isNotEmpty() && !$user->isSuperAdmin(), 403, 'Only a super admin can delete an inspiration category.');
             if ($scope === 'viola-staff-team') {
                 abort_unless($request->input('revision', 0) === ($previous['revision'] ?? 0), 409, 'The team board changed. Reload Inspiration before saving again.');
                 $data['revision'] = ($previous['revision'] ?? 0) + 1;

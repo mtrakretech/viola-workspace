@@ -7,6 +7,7 @@ import { workspaceAccess, type WorkspaceAccount } from './lib/workspace-access';
 import ApprovalNotice from './components/calendar/ApprovalNotice';
 import { AppearanceRuntime, type Section } from './components/branding/SectionAppearance';
 import { ClientsCalendarIntegration } from './components/calendar/ClientsCalendarIntegration';
+import { retryTransient } from './lib/retryTransient';
 import { WorkspaceAuth, workspaceRequest } from './components/calendar/WorkspaceAuth';
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { useSwipeBack } from './hooks/useSwipeBack';
@@ -489,14 +490,14 @@ export default function App() {
 
   const handleOpenInspiration = () => setActiveTab('inspiration');
   const saveInspiration = (change: (board: InspirationBoard) => InspirationBoard): Promise<boolean> => {
-    if (!inspirationReady || access.client) return Promise.resolve(false);
+    if (!inspirationReady || !access.can('workspace-inspiration')) return Promise.resolve(false);
     const generation = inspirationGeneration.current;
     const request = inspirationQueue.current.then(async () => {
       if (generation !== inspirationGeneration.current) return false;
       setInspirationError('');
       try {
         const board = change(savedInspiration.current);
-        const saved = await workspaceRequest(teamInspiration ? 'inspiration?team=1' : 'inspiration', board);
+        const saved = await retryTransient(() => workspaceRequest(teamInspiration ? 'inspiration?team=1' : 'inspiration', board), 3);
         if (generation !== inspirationGeneration.current) return false;
         savedInspiration.current = saved.board;
         setInspirationBoard(saved.board);
