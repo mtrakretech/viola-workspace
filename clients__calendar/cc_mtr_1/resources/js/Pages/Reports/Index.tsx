@@ -44,8 +44,8 @@ ChartJS.defaults.color = '#a6a6a6'; // var(--color-text-muted)
 ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 interface ReportProps extends PageProps {
-    productionReport: { clients:{id:number;name:string;logo_url:string|null}[]; filters:{client_id:string|number;status:string}; totals: Record<'planned' | 'saved' | 'unsaved' | 'editing' | 'posted' | 'pending', number> };
-    reelSummary: { scheduled:number; completed:number; pending:number };
+    productionReport: { clients:{id:number;name:string;logo_url:string|null}[]; filters:{client_id:string|number;status:string}; totals: Record<'planned' | 'extra' | 'saved' | 'unsaved' | 'editing' | 'posted' | 'pending', number> };
+    reelSummary: { scheduled:number; completed:number; pending:number; extra?:number };
     designSummary: { scheduled:number; completed:number; pending:number };
     packageMonth: string;
     packageProgress: {id:number;name:string;logo:string|null;progress:number;hasPackage:boolean;counts:Record<string,{quota:number;scheduled:number}>}[];
@@ -269,9 +269,9 @@ export default function ReportsIndex() {
             <section className="report-summary-group" aria-label="Reels">
                 <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Video size={19} color="#ef4444" aria-hidden="true" />Reels</h2>
                 <div className="reports-stat-grid">
-                    {([['scheduled', 'Total reels'], ['completed', 'Completed reels'], ['pending', 'Pending reels']] as const).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
+                    {(([['scheduled', 'Total reels'], ['completed', 'Completed reels'], ['pending', 'Pending reels']] as [keyof typeof reelSummary, string][]).concat(reelSummary.extra ? [['extra', 'Extra videos'] as [keyof typeof reelSummary, string]] : [])).map(([key,label]) => <div key={key} className="card reports-stat-card" data-summary-tone={key === 'completed' ? 'success' : key === 'pending' ? 'pending' : 'design'}>
                         <div className="reports-stat-label">{label}</div>
-                        <div className="reports-stat-value"><CountUp value={reelSummary[key]} replayOnView /></div>
+                        <div className="reports-stat-value"><CountUp value={reelSummary[key] ?? 0} replayOnView /></div>
                     </div>)}
                 </div>
             </section>

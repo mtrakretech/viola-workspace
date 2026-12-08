@@ -42,6 +42,22 @@ class ClientController extends Controller
         ]);
     }
 
+    /**
+     * Production plans keep their own copy of the monthly Reels target. Re-point the plans that follow the target
+     * (no manual override, no month-specific target) so a changed number shows everywhere. Earlier months and all
+     * saved entries stay as they are; rows beyond a smaller target are archived, not deleted.
+     */
+    private function syncProductionPlans(Client $client, int $reels, string $fromMonth, bool $onlyThisMonth = false): void
+    {
+        $special = DB::table('client_monthly_targets')->where('client_id', $client->id)->pluck('month')->all();
+        $plans = \App\Models\ProductionPlan::query()->where('client_id', $client->id)->whereNull('override_count')
+            ->when($onlyThisMonth, fn ($q) => $q->where('month', $fromMonth), fn ($q) => $q->where('month', '>=', $fromMonth))->get();
+        foreach ($plans as $plan) {
+            if (! $onlyThisMonth && in_array($plan->month, $special, true)) continue;
+            if ($plan->source_count !== $reels) $plan->update(['source_count' => $reels]);
+        }
+    }
+
     public function updateMonthlyTarget(Request $request, Client $client)
     {
         abort_unless($request->user()->isSuperAdmin(), 403);
@@ -55,6 +71,7 @@ class ClientController extends Controller
             ['client_id' => $client->id, 'month' => $validated['month']],
             ['reels' => $validated['reels'], 'posts' => $validated['posts'], 'stories' => $validated['stories']],
         );
+        $this->syncProductionPlans($client, (int) $validated['reels'], $validated['month'], true);
         return back()->with('success', 'Monthly client targets saved.');
     }
 
@@ -123,6 +140,7 @@ class ClientController extends Controller
         $validated = array_merge($this->withDefaultPrintColors($validated), $this->storeUploadedLogos($request, $client));
         unset($validated['main_logo'], $validated['prepare_logo'], $validated['post_logo'], $validated['production_logo'], $validated['cgi_logo']);
         $client->update($validated);
+        if (array_key_exists('monthly_reels', $validated)) $this->syncProductionPlans($client, (int) $validated['monthly_reels'], now()->format('Y-m'));
 
         return back()->with('success', 'Client updated successfully.');
     }

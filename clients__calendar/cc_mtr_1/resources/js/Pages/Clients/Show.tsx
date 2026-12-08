@@ -281,7 +281,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
         <Head title={client.name} />
         <div className="client-folder-view">
             <div className="client-folder-breadcrumb">
-                <Link href="/clients-calendar/clients" aria-label="Back to client folders" data-ui-aria-label="copy-e77cce15b727">←</Link>
+                <Link className="viola-back" href="/clients-calendar/clients" aria-label="Back to client folders" data-ui-aria-label="copy-e77cce15b727"><Icon name="chevron-left" size={20} strokeWidth={1.75} /></Link>
                 <Link href="/clients-calendar/clients">Clients</Link><span data-ui-copy="copy-34fe6b0fe94c">›</span>
                 {section ? <><button type="button" onClick={() => setSection(null)}>{client.name}</button><span data-ui-copy="copy-34fe6b0fe94c">›</span><strong>{section}</strong></> : <strong>{client.name}</strong>}
             </div>

@@ -43,8 +43,8 @@ const paths = {
     external: 'M14 3h7v7M10 14L21 3M19 14v7H3V5h7',
     download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
     file: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6',
-    'chevron-left': 'M15 6l-6 6 6 6',
-    'chevron-right': 'M9 6l6 6-6 6',
+    'chevron-left': 'M14.5 5.5L8 12l6.5 6.5',
+    'chevron-right': 'M9.5 5.5L16 12l-6.5 6.5',
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -5,7 +5,7 @@ import Icon from '@/Components/Icon';
 import { UnsavedChangesGuard, useDirtyProductionForm } from '@/Components/UnsavedChangesGuard';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { type PageProps } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type ProductionClient, type ProductionRow } from './types';
 import DatePopover from '@/Components/DatePopover';
@@ -17,6 +17,7 @@ interface Props extends PageProps {
     rowCount: number;
     sourceCount: number;
     overrideCount: number | null;
+    extraCount: number;
     rows: ProductionRow[];
     allXams: { month: string; position: number; page: number; recording_name: string; recorded_at: string | null; editing: boolean; posted: boolean; cancelled: boolean; archived: boolean; editor_name: string | null; recorded_by: RecordingCredit | null }[];
     page: number;
@@ -27,7 +28,10 @@ interface Props extends PageProps {
 export default function ProductionClientPage() {
     useProductionMotion();
     const props = usePage<Props>().props;
-    const { client, month, rows, allXams, page, pageCount, canFill, auth } = props;
+    const { client, month, rows, allXams, page, pageCount, canFill, auth, extraCount } = props;
+    const [addingExtra, setAddingExtra] = useState(false);
+    const [confirmExtra, setConfirmExtra] = useState(false);
+    const addExtra = () => { if (addingExtra) return; router.post('/clients-calendar/production-team/' + client.id + '/extra?month=' + month, {}, { preserveScroll: false, onStart: () => setAddingExtra(true), onFinish: () => { setAddingExtra(false); setConfirmExtra(false); } }); };
     const url = `/clients-calendar/production-team/${client.id}`;
     const activeXams = allXams.filter(xam => !xam.archived && !xam.cancelled);
     const progressRef = useRef<HTMLElement>(null);
@@ -50,8 +54,9 @@ export default function ProductionClientPage() {
         const timer = window.setTimeout(() => setFinishedXam(null), 2000);
         return () => window.clearTimeout(timer);
     }, [allXams]);
+    const visibleRows = rows;
     const pendingMonths = [...new Set(pendingXams.map(xam => xam.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
-    const rowMonths = [...new Set(rows.map(row => row.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
+    const rowMonths = [...new Set(visibleRows.map(row => row.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
     const monthLabel = (value: string) => value ? new Date(`${value}-01T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'No recording date';
     const renderXams = (xams: Props['allXams']) => <div className="production-client-xam-list">{xams.map(xam => <Link className="production-client-xam-item" key={`${xam.month}-${xam.position}`} href={`${url}?month=${xam.month}&page=${xam.page}#production-row-${xam.position}`} aria-label={`Go to ${xam.recording_name}, plan ${xam.month}, row ${xam.position}`}>
         <strong>{xam.recording_name}</strong><span className="production-client-xam-date">{xam.recorded_at ? new Date(`${xam.recorded_at}T12:00:00`).toLocaleDateString() : <span data-ui-copy="copy-97201abdb41d">{"No recording date"}</span>}</span>
@@ -59,7 +64,10 @@ export default function ProductionClientPage() {
     return <UnsavedChangesGuard><AuthenticatedLayout chrome={false} title="Production Team" data-ui-title="copy-6f82541e382a"><div className="production-client-page">
         <Head title={`${client.name} - Production Team`} />
         <ProductionRequestFeedback />
-        <Link className="btn btn-ghost production-back" href={`/clients-calendar/production-team?month=${month}`} aria-label="All production clients" title="All production clients">←</Link>
+        <div className="production-client-topbar">
+            <Link className="btn btn-ghost production-back viola-back" href={`/clients-calendar/production-team?month=${month}`} aria-label="All production clients" title="All production clients"><Icon name="chevron-left" size={20} strokeWidth={1.75} /></Link>
+            {canFill && <button type="button" className="viola-back production-extra-add" onClick={() => setConfirmExtra(true)} disabled={addingExtra} aria-label="Add extra video" title="Add extra video"><Icon name="plus" size={20} strokeWidth={1.75} /></button>}
+        </div>
 <header className="production-client-header">
             {client.logo_url ? <img className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}
             <div className="production-client-heading"><h1>{client.name}</h1>
@@ -83,7 +91,7 @@ export default function ProductionClientPage() {
             <div className="production-entry-list">
                 {rowMonths.flatMap(recordingMonth => [
                     <h3 className="production-entry-month-heading" key={`heading-${recordingMonth || 'undated'}`}>{monthLabel(recordingMonth)}</h3>,
-                    ...rows.filter(row => (row.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(row => <ProductionEntryForm key={`${client.id}-${month}-${row.position}`} row={row} month={month} clientId={client.id} canFill={canFill} onProgressSaved={() => setScrollRequest(value => value + 1)} />),
+                    ...visibleRows.filter(row => (row.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(row => <ProductionEntryForm key={`${client.id}-${month}-${row.position}`} row={row} month={month} clientId={client.id} canFill={canFill} onProgressSaved={() => setScrollRequest(value => value + 1)} />),
                 ])}
             </div>
         </div>
@@ -92,6 +100,16 @@ export default function ProductionClientPage() {
             <span><span data-ui-copy="copy-543c64288c2f">Page </span>{page}<span data-ui-copy="copy-1c4c305a085c">of </span>{pageCount}</span>
             {page < pageCount && <Link className="btn btn-secondary" href={`${url}?month=${month}&page=${page + 1}`}>Next rows</Link>}
         </nav>}
+        {confirmExtra && <div className="modal-backdrop task-completion-backdrop" onClick={() => !addingExtra && setConfirmExtra(false)}>
+            <div className="modal task-completion-modal glass-surface production-extra-confirm" role="dialog" aria-modal="true" aria-labelledby="extra-confirm-title" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape' && !addingExtra) setConfirmExtra(false); }}>
+                <div className="task-completion-heading"><div className="task-completion-icon"><Icon name="plus" size={18} /></div><div><h3 className="modal-title" id="extra-confirm-title">Add an extra video?</h3><span>{client.name} · {monthLabel(month)}</span></div><button type="button" aria-label="Close" disabled={addingExtra} onClick={() => setConfirmExtra(false)}>×</button></div>
+                <p className="production-extra-confirm-text">This adds one new card named Extra video, beyond the {client.monthly_reels}-video package. The package number stays the same; the extra shows in reports.</p>
+                <div className="modal-actions">
+                    <button type="button" className="btn btn-secondary" disabled={addingExtra} onClick={() => setConfirmExtra(false)}>Cancel</button>
+                    <button type="button" autoFocus className="glass-button glass-surface" disabled={addingExtra} onClick={addExtra}><span className="glass-button-text">{addingExtra ? 'Adding…' : 'Add extra video'}</span></button>
+                </div>
+            </div>
+        </div>}
     </div></AuthenticatedLayout></UnsavedChangesGuard>;
 }
 
@@ -195,9 +213,9 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
         // save above owns the row's version and serializes pending edits.
     };
     return <form id={`production-row-${row.position}`} onSubmit={save} className={`production-entry${row.archived ? ' production-entry-archived' : ''}`} aria-label={`Production row ${row.position}`}>
-        <div className="production-entry-heading"><h2><span data-ui-copy="copy-2646455366c5">Row </span>{String(row.position).padStart(2, '0')}</h2>
+        <div className="production-entry-heading"><h2>{row.extra ? <span>Extra video </span> : <span data-ui-copy="copy-2646455366c5">Row </span>}{String(row.position).padStart(2, '0')}</h2>
             <span className={`badge ${row.archived ? 'badge-warning' : row.version > 0 ? 'badge-success' : ''}`}>{row.archived ? <span data-ui-copy="copy-1669dad802a6">{"Archived · outside monthly plan"}</span> : row.version > 0 ? <span data-ui-copy="copy-3219511f6db3">{"Saved"}</span> : <span data-ui-copy="copy-b02e34b8f2ec">{"Not saved yet"}</span>}</span></div>
-         <div className="production-entry-activity-bar"><ProductionActivity row={row} />{!disabled && <><div className="production-entry-actions"><button type="button" className="production-notify-button production-reset-button" aria-label="Reset this row" title="Reset this row" disabled={form.processing || form.isDirty || (!form.data.recording_name && !form.data.recorded_at && !form.data.editing && !form.data.posted && !form.data.cancelled && !form.data.notes)} onClick={() => setConfirmReset(true)}><Icon name="refresh" size={19} /></button></div></>}</div><fieldset disabled={disabled} className="production-entry-fields">
+         <div className="production-entry-activity-bar"><ProductionActivity row={row} /><span className={"production-entry-number" + (row.extra ? " is-extra" : "")} aria-label={(row.extra ? "Extra video " : "Video ") + row.position} title={row.extra ? "Extra video" : "Video"}>{row.extra ? "+" : ""}{row.position}</span>{!disabled && <><div className="production-entry-actions"><button type="button" className="production-notify-button production-reset-button" aria-label="Reset this row" title="Reset this row" disabled={form.processing || form.isDirty || (!form.data.recording_name && !form.data.recorded_at && !form.data.editing && !form.data.posted && !form.data.cancelled && !form.data.notes)} onClick={() => setConfirmReset(true)}><Icon name="refresh" size={19} /></button></div></>}</div><fieldset disabled={disabled} className="production-entry-fields">
             <div className="production-entry-reference-fields">
                 <label><span className="form-label" data-ui-copy="copy-419b35251d0f">Date</span><DatePopover value={form.data.recorded_at} onChange={value => { if (value && value !== form.data.recorded_at) shouldScroll.current = true; form.setData('recorded_at', value); }} disabled={disabled} beforeOpen={requireName} />
                     {form.errors.recorded_at && <span className="form-error">{form.errors.recorded_at}</span>}</label>

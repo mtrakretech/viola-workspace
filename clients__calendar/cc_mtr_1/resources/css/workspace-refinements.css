@@ -3411,3 +3411,14 @@ html body .production-page-header-responsive .production-date-range input { widt
   height:auto; max-height:none; min-height:0; contain:size; overflow:hidden;
  }
 }
+
+/* Production cards: labels stay on one line, values line up on the right, and narrow cards stack the four figures. */
+.production-client-details { container-type:inline-size; width:100%; }
+.production-client-details .production-client-summary { width:100%; }
+.production-client-details .production-client-summary dt { white-space:nowrap; overflow-wrap:normal; min-width:0; }
+.production-client-details .production-client-summary dd { white-space:nowrap; min-width:1.6ch; }
+@container (max-width: 210px) {
+  .production-client-details .production-client-summary { grid-template-columns:1fr; row-gap:8px; }
+  .production-client-details .production-client-summary dt { font-size:12px; }
+  .production-client-details .production-client-summary dd { font-size:13px; }
+}

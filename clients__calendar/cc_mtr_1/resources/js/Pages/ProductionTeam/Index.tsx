@@ -15,7 +15,7 @@ type Recording = {
     editing_at: string | null; posted_at: string | null; archived: boolean; recorded_by: RecordingCredit | null;
 };
 type ClientSummary = ProductionClient & {
-    reel_target: number; row_count: number; saved_count: number; posted_count: number; recordings: Recording[]; primary_color: string | null;
+    reel_target: number; extra_count?: number; row_count: number; saved_count: number; posted_count: number; recordings: Recording[]; primary_color: string | null;
 };
 type PendingEditing = { recorded_by: RecordingCredit | null; client_id: number; client_name: string; logo_url: string | null; month: string; position: number; date: string | null; recording_name: string; notes: string | null; xam_changed_at: string | null };
 interface Props extends PageProps { startDate: string; endDate: string; clients: ClientSummary[]; pendingEditing: PendingEditing[]; pendingPosting: PendingEditing[] }
@@ -85,6 +85,7 @@ export default function ProductionTeamIndex() {
                 {client.logo_url ? <img className="production-client-logo" src={client.logo_url} alt={`${client.name} logo`} decoding="async" /> : <div className="production-client-logo production-logo-fallback"><Icon name="film" size={36} /></div>}
                 <div className="production-client-details"><h2>{client.name}</h2><dl className="production-client-summary">
                     <div><dt>Package</dt><dd>{client.reel_target}</dd></div>
+                    {(client.extra_count ?? 0) > 0 && <div className="production-client-extra"><dt>Extra</dt><dd>+{client.extra_count}</dd></div>}
                     <div><dt>XAM</dt><dd>{client.saved_count}</dd></div>
                     <div><dt>Edited</dt><dd>{client.recordings.filter(recording => recording.editing && !recording.archived && !recording.cancelled).length}</dd></div>
                     <div><dt>Posted</dt><dd>{client.posted_count}</dd></div>

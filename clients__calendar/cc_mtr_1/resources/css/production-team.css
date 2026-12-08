@@ -682,3 +682,28 @@ html body .production-client-page .production-status-toggle .production-status-t
  position:absolute; inset-inline:0; bottom:4px; margin:0;
  font-size:clamp(9px,2.6cqi,11px); line-height:1; text-align:center;
 }
+
+/* Back and add buttons share one row; the logo sits directly under the back button. */
+.production-client-page .production-client-topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.production-client-page .production-client-topbar > .production-back { margin:0; }
+.production-client-page .production-extra-add { cursor:pointer; }
+.production-client-page .production-extra-add:disabled { opacity:.5; cursor:default; }
+.production-client-page .production-client-header { justify-content:flex-start; gap:16px; margin-top:12px; }
+.production-client-page .production-client-heading { flex:1 1 0; width:auto; min-width:0; }
+
+/* The client sits on its own card, the same width and style as the Progress card below. */
+.production-client-page .production-client-header { display:flex !important; align-items:center; gap:16px; margin:14px 0 18px !important; padding:16px 20px; border:1px solid #ffffff14; border-radius:22px; background:linear-gradient(125deg,#ffffff0d,#18181899); box-sizing:border-box; width:100%; max-width:none; }
+.production-client-page .production-client-header .production-header-logo { width:64px; height:64px; border-radius:14px; }
+.production-client-page .production-client-heading h1 { font-size:20px; margin:0; }
+.production-client-page .production-needs-editing { margin-top:0; }
+.production-client-summary .production-client-extra dd { color:#f4e8be; }
+
+.production-extra-confirm-text { margin:4px 0 18px; color:#c8c8c8; font-size:14px; line-height:1.5; }
+.production-extra-confirm .modal-actions { display:flex; justify-content:flex-end; gap:10px; }
+
+/* Video number on every row card: 40x40 soft-yellow chip, always right-aligned beside reset. */
+.production-client-page .production-entry-activity-bar { grid-column:1 / -1; display:flex; align-items:center; justify-content:flex-end; gap:10px; width:100%; }
+.production-client-page .production-entry-activity-bar > .production-row-activity { margin-right:auto; }
+.production-client-page .production-entry-number { order:9; margin-left:auto; display:inline-grid; place-items:center; width:40px; min-width:40px; height:40px; padding:0 6px; box-sizing:border-box; border-radius:12px; border:1px solid #f4e8be40; background:linear-gradient(140deg,#f4e8be33,#f4e8be0d); color:#f4e8be; font-size:13px; font-weight:750; font-variant-numeric:tabular-nums; flex:none; }
+.production-client-page .production-entry-number.is-extra { border-color:#f5c45a66; background:linear-gradient(140deg,#f5c45a40,#f5c45a12); color:#f9d77a; }
+.production-client-page .production-entry-activity-bar > .production-entry-actions { order:10; width:auto; flex:none; margin:0 !important; }

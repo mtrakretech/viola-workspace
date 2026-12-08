@@ -88,6 +88,7 @@ class ProductionTeamController extends Controller
                 if (! $client) return collect();
                 $rowCount = $plan->override_count ?? $plan->source_count
                     ?? $allTargets->get($client->id, collect())->firstWhere('month', $plan->month)?->reels ?? $client->monthly_reels;
+                $rowCount += (int) $plan->extra_count;
                 return $plan->entries->filter(fn ($entry) => $entry->position <= $rowCount && trim((string) $entry->recording_name) !== '')
                     ->map(fn ($entry) => [
                         'editing' => (bool) $entry->editing,
@@ -107,7 +108,7 @@ class ProductionTeamController extends Controller
             $plans = $plansByClient->get($client->id, collect());
             $planInfo = $plans->map(function ($plan) use ($client, $targets, $startDate, $endDate) {
                 $target = $targets->get($client->id, collect())->firstWhere('month', $plan->month);
-                $rowCount = $plan->override_count ?? $plan->source_count ?? $target?->reels ?? $client->monthly_reels;
+                $rowCount = ($plan->override_count ?? $plan->source_count ?? $target?->reels ?? $client->monthly_reels) + (int) $plan->extra_count;
                 $entries = $plan->entries->filter(fn ($entry) => $entry->recorded_at && $entry->recorded_at->toDateString() >= $startDate
                     && $entry->recorded_at->toDateString() <= $endDate);
                 return ['plan' => $plan, 'row_count' => $rowCount, 'entries' => $entries,
@@ -146,6 +147,7 @@ class ProductionTeamController extends Controller
                 'id' => $client->id, 'name' => $client->name, 'is_active' => $client->is_active,
                 'logo_url' => $logoUrls->get($client->id), 'primary_color' => $client->print_primary_color,
                 'reel_target' => $client->monthly_reels,
+                'extra_count' => (int) $plans->sum('extra_count'),
                 'row_count' => $planned, 'saved_count' => $dated, 'posted_count' => $posted,
                 'recordings' => $recordings->all(), 'needs_editing' => $needsEditing->all(),
             ];
@@ -207,6 +209,7 @@ class ProductionTeamController extends Controller
         $monthlyTarget = ClientMonthlyTarget::where('client_id', $client->id)->where('month', $month)->first();
         $monthlyReels = $monthlyTarget?->reels ?? $client->monthly_reels;
         $count = $plan?->rowCount() ?? $monthlyReels;
+        $packageCount = $plan?->packageCount() ?? $monthlyReels;
         $archivedCount = $plan?->entries()->where('position', '>', $count)->count() ?? 0;
         $total = $count + $archivedCount;
         // An outstanding XAM may belong to a different plan month than its recording date.
@@ -247,6 +250,7 @@ class ProductionTeamController extends Controller
                 'cancelled_at' => $entry?->cancelled_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i:s'),
                 'notes' => $entry?->notes ?? '', 'version' => $entry?->version ?? 0,
                 'archived' => $position > $count,
+                'extra' => $position > $packageCount && $position <= $count,
                 'editor_name' => $entry?->editor?->name,
                 'editor_avatar' => $entry?->editor?->avatar_url,
                 'activity' => $entry ? ($changes->get($entry->id) ?? collect())->map(function ($item) use ($people) {
@@ -262,11 +266,29 @@ class ProductionTeamController extends Controller
             'client' => ['id' => $client->id, 'name' => $client->name, 'is_active' => $client->is_active,
                 'logo_url' => $client->main_logo_url,
                 'monthly_reels' => $monthlyReels, 'long_term_monthly_reels' => $client->monthly_reels],
-            'month' => $month, 'rowCount' => $count, 'overrideCount' => $plan?->override_count,
+            'month' => $month, 'rowCount' => $count, 'overrideCount' => $plan?->override_count, 'extraCount' => (int) ($plan?->extra_count ?? 0),
             'sourceCount' => $plan?->source_count ?? $client->monthly_reels,
             'rows' => $rows, 'allXams' => $allXams, 'page' => $page, 'pageCount' => $pageCount,
             'canFill' => $request->user()->isSuperAdmin() || (!$request->user()->isClient() && ($request->user()->hasRole('production-team') || $request->user()->hasRole('manager')) && $request->user()->hasPermission('fill-production-team')),
         ]);
+    }
+
+    public function addExtra(Request $request, Client $client)
+    {
+        abort_unless($client->is_active, 404);
+        abort_unless($request->user()->isSuperAdmin() || (!$request->user()->isClient() && ($request->user()->hasRole('production-team') || $request->user()->hasRole('manager'))), 403);
+        $month = $this->month($request);
+        $position = DB::transaction(function () use ($client, $month) {
+            $lockedClient = Client::whereKey($client->id)->lockForUpdate()->firstOrFail();
+            $target = ClientMonthlyTarget::where('client_id', $client->id)->where('month', $month)->first();
+            $plan = ProductionPlan::firstOrCreate(['client_id' => $client->id, 'month' => $month], ['source_count' => $target?->reels ?? $lockedClient->monthly_reels]);
+            $plan = ProductionPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            abort_if($plan->rowCount() >= 10000, 422, 'This month has reached its recording limit.');
+            $plan->update(['extra_count' => (int) $plan->extra_count + 1]);
+            return $plan->rowCount();
+        });
+        return redirect('/clients-calendar/production-team/'.$client->id.'?'.http_build_query(['month' => $month, 'page' => intdiv($position - 1, 20) + 1]))
+            ->with('success', 'Extra video added.');
     }
 
     public function updatePlan(Request $request, Client $client)

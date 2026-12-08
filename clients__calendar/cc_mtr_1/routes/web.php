@@ -33,6 +33,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/production-team', [ProductionTeamController::class, 'index'])->name('production-team.index');
         Route::get('/production-team/{client}', [ProductionTeamController::class, 'show'])->name('production-team.show');
         Route::put('/production-team/{client}/plan', [ProductionTeamController::class, 'updatePlan'])->name('production-team.plan');
+        Route::post('/production-team/{client}/extra', [ProductionTeamController::class, 'addExtra'])
+            ->middleware('permission:fill-production-team')->name('production-team.extra');
         Route::post('/production-team/{client}/entries', [ProductionTeamController::class, 'updateEntry'])
             ->middleware('permission:fill-production-team')->name('production-team.entries.create');
         Route::put('/production-team/{client}/entries/{position}', [ProductionTeamController::class, 'updateEntry'])
