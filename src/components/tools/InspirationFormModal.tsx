@@ -104,9 +104,10 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!imageUrl.trim() && !imageFile) || saving) return;
+    const linkOnly = !imageUrl.trim() && !imageFile && isUrl(textValue);
+    if ((!imageUrl.trim() && !imageFile && !linkOnly) || saving) return;
     const normalizedUrl = imageUrl.trim().replace(/^www\./i, 'https://www.');
-    if (!imageFile && !/^data:image\/(?:jpeg|png|gif|webp);base64,/.test(imageUrl) && !imageUrl.startsWith('/clients-calendar/workspace/inspiration/images/')) {
+    if (!linkOnly && !imageFile && !/^data:image\/(?:jpeg|png|gif|webp);base64,/.test(imageUrl) && !imageUrl.startsWith('/clients-calendar/workspace/inspiration/images/')) {
       try { if (!['http:', 'https:'].includes(new URL(normalizedUrl).protocol)) throw new Error(); }
       catch { setImageError('Enter a valid image URL starting with https:// or http://.'); return; }
     }
@@ -125,7 +126,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
       title: title.trim() || (isLink ? 'Web Resource' : trimmedText ? trimmedText.slice(0, 30) : 'Inspiration'),
       note: trimmedText,
       sourceUrl: isLink ? trimmedText : undefined,
-      images: [normalizedUrl],
+      images: normalizedUrl ? [normalizedUrl] : [],
       tags: editingItem?.tags || [],
       category: editingItem?.category || 'Main Dishes',
       author: {
@@ -145,6 +146,14 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
     setSaving(true);
     setImageError('');
     try {
+      if (linkOnly) {
+        setProgress('Fetching link cover…');
+        newItem.sourceUrl = trimmedText.startsWith('www.') ? 'https://' + trimmedText : trimmedText;
+        try {
+          const preview = await workspaceRequest('inspiration/preview', { url: newItem.sourceUrl });
+          if (preview.image) newItem.images = [preview.image];
+        } catch { /* Restricted posts still save as a source-link card. */ }
+      }
       if (imageFiles.length) {
         for (const [index, file] of imageFiles.entries()) {
           setProgress('Adding photo ' + (index + 1) + ' of ' + imageFiles.length + '…');
@@ -313,7 +322,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
           </button>
           <button
             type="submit" form="inspiration-image-form"
-            disabled={!imageUrl.trim() || saving}
+            disabled={(!imageUrl.trim() && !isUrl(textValue)) || saving}
             className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:brightness-105 text-zinc-950 font-display font-bold text-xs shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >
             <Check size={14} />

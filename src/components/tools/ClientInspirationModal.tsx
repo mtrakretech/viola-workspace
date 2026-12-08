@@ -13,6 +13,9 @@ import { categoryIcon } from './categoryIcon';
 import { inspirationThumbnail } from './inspirationThumbnail';
 import { 
   X, 
+  Gift,
+  WashingMachine,
+  Boxes,
   Plus, 
   ArrowLeft,
   Utensils,
@@ -135,6 +138,12 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   // Helper icon for section
   const getSectionIcon = (iconName?: string, size = 18) => {
     switch (iconName) {
+      case 'WashingMachine':
+        return <WashingMachine size={size} />;
+      case 'Boxes':
+        return <Boxes size={size} />;
+      case 'Gift':
+        return <Gift size={size} />;
       case 'Utensils':
         return <Utensils size={size} />;
       case 'GlassWater':
@@ -296,7 +305,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                       <div className="flex items-center justify-between px-1">
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="inspiration-category-icon w-8 h-8 rounded-full border flex items-center justify-center shrink-0 font-bold">
-                            {getSectionIcon(pl.icon || categoryIcon(pl.name), 15)}
+                            {getSectionIcon(categoryIcon(pl.name) === 'Layers' ? pl.icon || 'Layers' : categoryIcon(pl.name), 15)}
                           </div>
                           <h3 className="font-display font-bold text-sm text-zinc-900 dark:text-white group-hover:text-amber-800 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] transition-colors truncate">
                             {pl.name}
@@ -319,7 +328,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
           /* ========================================================================= */
           <div className="inspiration-view flex-1 flex flex-col overflow-hidden w-full max-w-7xl mx-auto">
             {/* Top Navigation Bar with circular back <, plus +, and close X */}
-            <div className="flex items-center justify-between px-6 pt-6 pb-3">
+            <div className="inspiration-gallery-controls flex items-center justify-between px-6 pt-6 pb-3">
               <button
                 onClick={() => setSelectedPlaylistId(null)}
                 aria-label="Back to all inspiration categories"
@@ -353,7 +362,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             </div>
 
             {/* Hero Section: Cover Image on Left + Large Title & Subtitle on Right */}
-            <div className="px-6 py-4 flex items-center gap-4">
+            <div className="inspiration-gallery-heading px-6 py-4 flex items-center gap-4">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shrink-0 shadow-md">
                 {activePlaylist?.coverImage ? <img
                   src={activePlaylist?.coverImage}

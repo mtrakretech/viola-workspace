@@ -151,6 +151,7 @@ Route::middleware('auth')->group(function () {
         return response()->json(['ok' => true], 201);
     })->middleware('throttle:10,1');
     Route::match(['get', 'post'], '/workspace/inspiration', \App\Http\Controllers\WorkspaceInspirationController::class);
+    Route::post('/workspace/inspiration/preview', \App\Http\Controllers\InspirationLinkPreviewController::class)->middleware('throttle:20,1');
     Route::post('/workspace/inspiration/images', [\App\Http\Controllers\WorkspaceInspirationController::class, 'upload']);
     Route::get('/workspace/inspiration/images/{name}', [\App\Http\Controllers\WorkspaceInspirationController::class, 'image']);
     Route::match(['get', 'post'], '/workspace/ai-instructions', function (Request $request) {

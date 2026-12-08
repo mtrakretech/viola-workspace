@@ -4667,3 +4667,50 @@ dialog.ai-pdf-modal > footer { min-height:52px; gap:20px; background:#101214; }
   transform:translate(25%,-25%);
   box-shadow:0 0 0 2px #242424;
 }
+
+/* Glass controls stay above the gallery, without an opaque header slab. */
+#root .inspiration-gallery-controls,
+#root .inspiration-gallery-heading {
+  position:relative; z-index:20; flex-shrink:0; background:transparent!important;
+}
+#root .inspiration-gallery-controls :is(.inspiration-icon-button,.inspiration-primary-icon) {
+  border:1px solid #ffffff30; background:linear-gradient(145deg,#ffffff20,#ffffff08)!important;
+  color:var(--workspace-primary,#f4e8be); box-shadow:inset 0 1px 1px #ffffff30,0 6px 20px #0003;
+  -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%);
+  min-width:44px; min-height:44px;
+}
+#root .inspiration-item-card { background:transparent!important; }
+#root .inspiration-item-card .inspiration-item-note {
+  background:linear-gradient(135deg,#ffffff0e,#ffffff04)!important;
+  border:1px solid #ffffff20; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+}
+.inspiration-preview-error { position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px; background:#17191de8; color:#d4d4d8; font-size:12px; text-align:center; }
+.inspiration-preview-error button { min-height:44px; padding:8px 16px; border:1px solid #ffffff35; border-radius:999px; background:#ffffff12; }
+
+#root .inspiration-item-note { border-radius:14px; overflow:hidden; }
+#root .inspiration-item-note > :is(div,a,button) { background:transparent!important; }
+
+/* Let the workspace canvas show through instead of painting a header slab. */
+#root main[data-appearance-section="inspiration"] :is(.inspiration-shell,.inspiration-canvas,.inspiration-view),
+#root .inspiration-shell :is(.inspiration-gallery-controls,.inspiration-gallery-heading) {
+  background:transparent!important; background-image:none!important;
+}
+#root .inspiration-gallery-heading,
+#root .inspiration-gallery-heading > div {
+  background:transparent!important; background-image:none!important;
+  border-color:transparent!important; box-shadow:none!important;
+}
+#root .inspiration-gallery-heading::before,
+#root .inspiration-gallery-heading::after { content:none!important; }
+#root .inspiration-gallery-controls :is(.inspiration-primary-icon,.inspiration-icon-button) {
+  width:40px!important; height:40px!important; min-width:40px!important; min-height:40px!important;
+  max-width:40px!important; max-height:40px!important; flex:0 0 40px; padding:0; border-radius:50%;
+}
+#root .inspiration-item-note > [data-link-platform] { background:var(--platform-background,transparent)!important; }
+.inspiration-platform-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 20px; }
+#root .inspiration-item-note:has([data-link-platform="Instagram"]) { background:linear-gradient(120deg,#833ab430,#fd1d1d24,#fcb04525)!important; }
+#root .inspiration-item-note:has([data-link-platform="Facebook"]) { background:#1877f21c!important; }
+#root .inspiration-item-note:has([data-link-platform="TikTok"]) { background:linear-gradient(120deg,#25f4ee20,#fe2c5520)!important; }
+#root .inspiration-item-note:has([data-link-platform="Pinterest"]) { background:#e600231c!important; }
+.inspiration-link-cover { position:absolute; inset:0; display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center; padding:20px; text-align:center; color:#f4e8be; background:radial-gradient(ellipse at top,#ffffff12,transparent),#111; }
+.inspiration-link-cover small { color:#a1a1aa; font-size:11px; }

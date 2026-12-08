@@ -1,5 +1,8 @@
 // ponytail: Keyword matching covers common industries; add synonyms as new categories appear.
 const industries: [RegExp, string][] = [
+  [/\b(laundry|laundries|dry cleaning|dry cleaners?)\b/i, 'WashingMachine'],
+  [/\b(3d|logo|logos)\b/i, 'Boxes'],
+  [/\b(christmas|xmas|festive|holiday|holidays)\b/i, 'Gift'],
   [/\b(restaurants?|resturants?|restaraunts?|food|dining|catering|kitchen)\b/i, 'Utensils'],
   [/\b(gyms?|fitness|workouts?|training|sport|sports)\b/i, 'Dumbbell'],
   [/\b(coffee|cafes?|café|bakery|bakeries)\b/i, 'Coffee'],
