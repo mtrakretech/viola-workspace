@@ -7,8 +7,6 @@ import {
 import { 
   X, 
   Upload, 
-  Link as LinkIcon, 
-  FileText, 
   Check
 } from 'lucide-react';
 
@@ -47,6 +45,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   const [progress, setProgress] = useState('');
   const uploadedFiles = useRef(new Map<File, string>());
   const [textValue, setTextValue] = useState('');
+  const [linkValue, setLinkValue] = useState('');
   const [title, setTitle] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [imageError, setImageError] = useState('');
@@ -64,11 +63,13 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
     uploadedFiles.current.clear();
     if (editingItem) {
       setImageUrl(editingItem.images?.[0] || editingItem.imageUrl || '');
-      setTextValue(editingItem.note || editingItem.sourceUrl || '');
+      setLinkValue(editingItem.sourceUrl || '');
+      setTextValue(editingItem.note && editingItem.note !== editingItem.sourceUrl ? editingItem.note : '');
       setTitle(editingItem.title || '');
     } else {
       setImageUrl('');
       setTextValue('');
+      setLinkValue('');
       setTitle('');
     }
   }, [editingItem, isOpen]);
@@ -82,10 +83,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isUrl = (val: string) => {
-    const s = val.trim();
-    return s.startsWith('http://') || s.startsWith('https://') || s.startsWith('www.');
-  };
+  const isImageLink = (val: string) => /\.(?:jpe?g|png|gif|webp|avif)(?:[?#].*)?$/i.test(val.trim());
 
   const handleFilesUpload = (selection: File[]) => {
     setImageError('');
@@ -109,17 +107,21 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const linkOnly = !imageUrl.trim() && !imageFile && isUrl(textValue);
-    if ((!imageUrl.trim() && !imageFile && !linkOnly) || saving) return;
-    const normalizedUrl = imageUrl.trim().replace(/^www\./i, 'https://www.');
-    if (!linkOnly && !imageFile && !/^data:image\/(?:jpeg|png|gif|webp);base64,/.test(imageUrl) && !imageUrl.startsWith('/clients-calendar/workspace/inspiration/images/')) {
-      try { if (!['http:', 'https:'].includes(new URL(normalizedUrl).protocol)) throw new Error(); }
-      catch { setImageError('Enter a valid image URL starting with https:// or http://.'); return; }
+    const hasImage = Boolean(imageUrl.trim() || imageFile);
+    const link = linkValue.trim().replace(/^www\./i, 'https://www.');
+    if (saving) return;
+    if (link) {
+      try { if (!['http:', 'https:'].includes(new URL(link).protocol)) throw new Error(); }
+      catch { setImageError('Enter a valid link starting with https:// or http://.'); return; }
     }
+    const directImage = !hasImage && Boolean(link) && isImageLink(link);
+    const linkOnly = !hasImage && Boolean(link) && !directImage;
+    if (!hasImage && !directImage && !linkOnly) return;
+    const normalizedUrl = directImage ? link : imageUrl.trim();
     if (previewError) { setImageError('Image could not be loaded. Use a direct image link or upload the file instead.'); return; }
 
     const trimmedText = textValue.trim();
-    const isLink = isUrl(trimmedText);
+    const sourceLink = directImage ? '' : link;
 
     const newItem: InspirationItem = {
       id: editingItem ? editingItem.id : `insp_${Date.now()}`,
@@ -128,9 +130,9 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
       industryType: defaultIndustryType,
       industryName: 'Restaurant',
       postLayout: 'single',
-      title: title.trim() || (isLink ? 'Web Resource' : trimmedText ? trimmedText.slice(0, 30) : 'Inspiration'),
+      title: title.trim() || (sourceLink ? 'Web Resource' : trimmedText ? trimmedText.slice(0, 30) : 'Inspiration'),
       note: trimmedText,
-      sourceUrl: isLink ? trimmedText : undefined,
+      sourceUrl: sourceLink || undefined,
       images: normalizedUrl ? [normalizedUrl] : [],
       tags: editingItem?.tags || [],
       category: editingItem?.category || 'Main Dishes',
@@ -154,7 +156,6 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
     try {
       if (linkOnly) {
         setProgress('Fetching link cover…');
-        newItem.sourceUrl = trimmedText.startsWith('www.') ? 'https://' + trimmedText : trimmedText;
         try {
           newItem.linkPreview = true;
           const preview = await retryTransient(() => workspaceRequest(teamBoard ? 'inspiration/preview?team=1' : 'inspiration/preview', { url: newItem.sourceUrl }), 2, true);
@@ -226,7 +227,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             <label className="block text-xs font-semibold text-zinc-300 mb-2" data-ui-copy="copy-980fda328f08">
               Image
             </label>
-            <p className="text-xs text-zinc-400 mb-2">Choose, drop, or paste photos. Select multiple photos to add them together, or paste a direct image URL below.</p>
+            <p className="text-xs text-zinc-400 mb-2">Choose, drop, or paste photos. Select multiple photos to add them together, or paste a link below.</p>
 
             {imageUrl && (imageFile || /^(https?:\/\/|data:image\/|\/clients-calendar\/)/i.test(imageUrl)) ? (
               <div className="relative w-full aspect-video sm:aspect-[16/9] rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-700/60 mb-2.5">
@@ -280,41 +281,27 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
               <p>{imageFiles.length} photo{imageFiles.length === 1 ? '' : 's'} selected · each will be added as a separate card.</p>
               <ul className="max-h-24 overflow-auto">{imageFiles.map((file, index) => <li key={index} className="truncate">{file.name}</li>)}</ul>
             </div>}
-            {/* Paste URL directly */}
             <div className="mt-2 flex items-center gap-2">
               <input
-                type="text" inputMode="url" aria-label="Image URL"
-                value={imageFile || imageUrl.startsWith('data:') ? '' : imageUrl}
-                onChange={(e) => { setImageFiles([]); uploadedFiles.current.clear(); setImageFile(null); setImageUrl(e.target.value); setImageError(''); setPreviewError(false); }}
-                onBlur={() => setImageUrl(value => value.trim().replace(/^www\./i, 'https://www.'))}
-                placeholder="Or paste image URL (https://...)"
-                className="min-w-0 flex-1 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-b1ea5f5a24e7"
+                type="text" inputMode="url" aria-label="Link" autoComplete="off"
+                value={linkValue}
+                onChange={(e) => { setLinkValue(e.target.value); setImageError(''); }}
+                onBlur={() => setLinkValue(value => value.trim().replace(/^www\./i, 'https://www.'))}
+                placeholder="Link"
+                className="min-w-0 flex-1 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
               />
             </div>
             {previewError && <p role="status" className="mt-2 text-xs text-rose-300">Image could not be loaded. Use a direct image link or upload the file instead.</p>}
           </div>
 
-          {/* 2. Text / Note / Link Input */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5" data-ui-copy="copy-5240cb9937bc">
-              Note or Link
-            </label>
-            <div className="relative">
-              <textarea
-                rows={3} aria-label="Note or link" maxLength={2000}
-                value={textValue}
-                onChange={(e) => setTextValue(e.target.value)}
-                placeholder="Add a note (e.g. Herb-crusted ribeye) or paste a link..."
-                className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-8ef3ee08f0ba"
-              />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500">
-                {isUrl(textValue) ? (
-                  <LinkIcon size={14} className="text-amber-400" />
-                ) : (
-                  <FileText size={14} />
-                )}
-              </div>
-            </div>
+          <div className="-mt-2">
+            <input
+              type="text" aria-label="Note" maxLength={2000} autoComplete="off"
+              value={textValue}
+              onChange={(e) => setTextValue(e.target.value)}
+              placeholder="Note"
+              className="w-full px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+            />
           </div>
           </fieldset>
         </form>
@@ -330,7 +317,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
           </button>
           <button
             type="submit" form="inspiration-image-form"
-            disabled={(!imageUrl.trim() && !isUrl(textValue)) || saving}
+            disabled={(!imageUrl.trim() && !linkValue.trim()) || saving}
             className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[var(--workspace-primary,#f4e8be)] hover:brightness-105 text-zinc-950 font-display font-bold text-xs shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
           >
             <Check size={14} />

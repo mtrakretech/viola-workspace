@@ -28,7 +28,7 @@ interface InspirationCardProps {
   onTogglePin?: (itemId: string) => void;
   onToggleLike?: (itemId: string) => void;
   onTagClick?: (tag: string) => void;
-  onUpdateNote?: (itemId: string, newNote: string) => Promise<boolean>;
+  onUpdateNote?: (itemId: string, newNote: string, field?: 'note' | 'link') => Promise<boolean>;
 }
 
 function linkHost(value: string): string {
@@ -76,7 +76,9 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
 }) => {
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [noteText, setNoteText] = useState(item.note || item.sourceUrl || '');
+  const [isEditingLink, setIsEditingLink] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [linkText, setLinkText] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const [noteSaving, setNoteSaving] = useState(false);
   const notePending = useRef(false);
@@ -89,38 +91,36 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
     return () => window.clearTimeout(timer);
   }, [imageFailed, imageAttempt]);
 
+  const isUrlText = (text: string) => {
+    const clean = (text || '').trim();
+    return clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('www.');
+  };
+  // Older posts stored the link in the note, so a note that is only a link counts as the link.
+  const linkUrl = (item.sourceUrl || (isUrlText(item.note || '') ? item.note : '') || '').trim();
+  const noteOnly = (item.note && item.note.trim() !== linkUrl ? item.note : '').trim();
   useEffect(() => {
-    setNoteText(item.note || item.sourceUrl || '');
-  }, [item.note, item.sourceUrl]);
+    setNoteText(noteOnly);
+    setLinkText(linkUrl);
+  }, [noteOnly, linkUrl]);
 
   useEffect(() => {
-    if (isEditingNote && inputRef.current) {
+    if ((isEditingNote || isEditingLink) && inputRef.current) {
       inputRef.current.focus();
       inputRef.current.select();
     }
-  }, [isEditingNote]);
+  }, [isEditingNote, isEditingLink]);
 
   const imageUrl = (item.images && item.images.length > 0)
     ? item.images[0]
     : item.imageUrl || '';
 
-  const isUrl = (text: string) => {
-    if (!text) return false;
-    const clean = text.trim();
-    return clean.startsWith('http://') || 
-           clean.startsWith('https://') || 
-           clean.startsWith('www.') || 
-           /^[\w-]+(\.[\w-]+)+[/#?]?.*$/.test(clean);
-  };
-
-  const currentText = (item.note || item.sourceUrl || '').trim();
-  const hasContent = currentText.length > 0;
-  const isLink = hasContent && isUrl(currentText);
-  const platform = isLink ? inspirationPlatform(currentText) : null;
-  const linkLabel = platform?.name ?? (isLink ? linkHost(currentText) : '');
+  const hasContent = noteOnly.length > 0;
+  const isLink = linkUrl.length > 0;
+  const platform = isLink ? inspirationPlatform(linkUrl) : null;
+  const linkLabel = platform?.name ?? (isLink ? linkHost(linkUrl) : '');
   // A post saved from Instagram, TikTok, etc. opens its source; uploaded photos keep the large preview.
   const opensSource = Boolean(platform) && (Boolean(item.linkPreview) || !imageUrl.startsWith('/clients-calendar/workspace/inspiration/images/'));
-  const openSource = () => { window.open(getHref(currentText), '_blank', 'noopener,noreferrer'); };
+  const openSource = () => { window.open(getHref(linkUrl), '_blank', 'noopener,noreferrer'); };
   const selectCard = () => { if (opensSource) openSource(); else onSelect?.(item); };
 
   const getHref = (url: string) => {
@@ -128,23 +128,45 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
     return `https://${url}`;
   };
 
-  const handleSaveNote = async () => {
+  const handleSave = async (field: 'note' | 'link') => {
     if (notePending.current) return;
     notePending.current = true;
     setNoteSaving(true);
-    try { if (onUpdateNote && await onUpdateNote(item.id, noteText.trim())) setIsEditingNote(false); }
+    try {
+      const text = (field === 'link' ? linkText : noteText).trim();
+      if (field === 'link' && text && !isUrlText(text)) return;
+      if (onUpdateNote && await onUpdateNote(item.id, text, field)) { setIsEditingNote(false); setIsEditingLink(false); }
+    }
     finally { notePending.current = false; setNoteSaving(false); }
   };
+  const handleSaveNote = () => handleSave(isEditingLink ? 'link' : 'note');
+
+  const cancelEdit = () => { setIsEditingNote(false); setIsEditingLink(false); setNoteText(noteOnly); setLinkText(linkUrl); };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       handleSaveNote();
     } else if (e.key === 'Escape') {
-      setIsEditingNote(false);
-      setNoteText(item.note || item.sourceUrl || '');
+      cancelEdit();
     }
   };
+
+  const editor = (value: string, setValue: (v: string) => void, label: string, placeholder: string) => (
+    <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-amber-500/70 shadow-sm">
+      <input
+        ref={inputRef}
+        type="text" aria-label={label} maxLength={2000} disabled={noteSaving}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        className="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none"
+      />
+      <button disabled={noteSaving} onClick={(e) => { e.preventDefault(); handleSaveNote(); }} className="p-1 rounded-md text-emerald-400 hover:bg-emerald-500/20 transition-colors" title="Save" aria-label="Save"><Check size={13} /></button>
+      <button disabled={noteSaving} onClick={(e) => { e.preventDefault(); cancelEdit(); }} className="p-1 rounded-md text-zinc-400 hover:bg-zinc-800 transition-colors" title="Cancel" aria-label="Cancel"><X size={13} /></button>
+    </div>
+  );
 
   return (
     <div className="group inspiration-item-card flex flex-col w-full">
@@ -162,7 +184,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
           onError={() => setImageFailed(true)} onLoad={() => setImageFailed(false)}
           alt={item.title || 'Inspiration'}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
-        /> : <a className="inspiration-link-cover" data-platform={platform?.name} href={getHref(item.sourceUrl || currentText)} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>
+        /> : <a className="inspiration-link-cover" data-platform={platform?.name} href={getHref(linkUrl)} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>
           <ExternalLink size={32} /><strong>{platform?.name || 'Saved link'}</strong>
           <span>Open original post</span><small>Cover unavailable from this source</small>
         </a>}
@@ -189,52 +211,22 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
           )}
         </div>
       </div>
-      {/* 2. Text / Note / Link Box (Exactly matching "Add a note..." in uploaded photo) */}
-      <div className={"inspiration-item-note mt-2 w-full" + (isLink && !isEditingNote ? " is-link" : "")}>
-        {isEditingNote ? (
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-amber-500/70 shadow-sm">
-            <input
-              ref={inputRef}
-              type="text" aria-label="Edit inspiration note" maxLength={2000} disabled={noteSaving}
-              value={noteText}
-              onChange={(e) => setNoteText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Type a note or link..."
-              className="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none" data-ui-placeholder="copy-7fe2473d6700"
-            />
-            <button
-              disabled={noteSaving} onClick={(e) => {
-                e.preventDefault();
-                handleSaveNote();
-              }}
-              className="p-1 rounded-md text-emerald-400 hover:bg-emerald-500/20 transition-colors"
-              title="Save" data-ui-title="copy-db47ac701093"
-            >
-              <Check size={13} />
-            </button>
-            <button
-              disabled={noteSaving} onClick={(e) => {
-                e.preventDefault();
-                setIsEditingNote(false);
-                setNoteText(item.note || item.sourceUrl || '');
-              }}
-              className="p-1 rounded-md text-zinc-400 hover:bg-zinc-800 transition-colors"
-              title="Cancel" data-ui-title="copy-7d9d5305791b"
-            >
-              <X size={13} />
-            </button>
-          </div>
-        ) : isLink ? (
+      {/* 2. Link row (when a link was saved) and the note box */}
+      {(isLink || isEditingLink) && <div className="inspiration-item-note is-link mt-2 w-full">
+        {isEditingLink ? editor(linkText, setLinkText, 'Edit inspiration link', 'Link') : (
           <div className="inspiration-link-row" data-platform={platform?.name ?? 'Link'}>
-            <button type="button" className="inspiration-link-edit" onClick={() => setIsEditingNote(true)} aria-label={'Edit ' + linkLabel + ' link'} title="Tap to edit the link">
+            <button type="button" className="inspiration-link-edit" onClick={() => setIsEditingLink(true)} aria-label={'Edit ' + linkLabel + ' link'} title="Tap to edit the link">
               <span className="inspiration-platform-icon" aria-hidden="true"><PlatformIcon name={platform?.name} /></span>
               <span className="inspiration-link-label">{linkLabel}</span>
             </button>
-            <a className="inspiration-link-open" href={getHref(currentText)} target="_blank" rel="noopener noreferrer" aria-label={platform ? 'Open on ' + platform.name : 'Open link'} title={platform ? 'Open on ' + platform.name : 'Open link'}>
+            <a className="inspiration-link-open" href={getHref(linkUrl)} target="_blank" rel="noopener noreferrer" aria-label={platform ? 'Open on ' + platform.name : 'Open link'} title={platform ? 'Open on ' + platform.name : 'Open link'}>
               <ExternalLink size={16} />
             </a>
           </div>
-        ) : (
+        )}
+      </div>}
+      <div className="inspiration-item-note mt-2 w-full">
+        {isEditingNote ? editor(noteText, setNoteText, 'Edit inspiration note', 'Note') : (
           <div
             onClick={() => setIsEditingNote(true)}
             className={'flex items-center justify-between px-3 py-2 rounded-xl border text-xs cursor-pointer transition-all duration-150 min-h-[44px] ' + (hasContent
@@ -242,7 +234,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
               : 'bg-zinc-900/40 hover:bg-zinc-900/80 border-zinc-800/60 text-zinc-500 hover:text-zinc-300')}
           >
             <span className="truncate">
-              {hasContent ? currentText : <span data-ui-copy="copy-7ebd4877b605">{"Add a note..."}</span>}
+              {hasContent ? noteOnly : <span data-ui-copy="copy-7ebd4877b605">{"Add a note..."}</span>}
             </span>
           </div>
         )}

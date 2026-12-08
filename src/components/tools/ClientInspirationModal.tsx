@@ -214,18 +214,18 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   }, [items, selectedPlaylistId, activePlaylist]);
 
   // Handler to update note or link directly from card
-  const handleUpdateNote = (itemId: string, newNote: string) => {
+  const handleUpdateNote = (itemId: string, newNote: string, field: 'note' | 'link' = 'note') => {
     const target = items.find((i) => i.id === itemId);
     if (!target) return Promise.resolve(false);
 
-    const isLink = newNote.startsWith('http://') || 
-                   newNote.startsWith('https://') || 
-                   newNote.startsWith('www.');
-
+    const text = newNote.trim();
+    const legacyLink = !target.sourceUrl && /^(https?:\/\/|www\.)/i.test(target.note || '') ? target.note : '';
+    const currentLink = target.sourceUrl || legacyLink || '';
+    const keptNote = target.note && target.note.trim() !== currentLink ? target.note : '';
     const updated: InspirationItem = {
       ...target,
-      note: newNote,
-      sourceUrl: isLink ? newNote : undefined,
+      note: field === 'link' ? keptNote : text,
+      sourceUrl: field === 'link' ? (text || undefined) : (currentLink || undefined),
       updatedAt: new Date().toISOString()
     };
     return onUpdateItem(updated);
