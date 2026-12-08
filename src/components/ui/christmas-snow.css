@@ -52,17 +52,32 @@
   rotate: var(--rotation);
 }
 .christmas-particle { box-shadow: 0 0 var(--glow) #b6e1ff70; }
-/* Slice only the empty middle snowfield on wide screens. The tree and cabin
-   retain the uploaded artwork's proportions and join without tiled seams. */
-.winter-landscape {
-  box-sizing: border-box;
-  background: none;
-  border-style: solid;
-  border-width: 0 min(33.333vw, 144px);
-  border-image: url('/seasonal/uploaded-winter-landscape.png') 0 724 fill stretch;
-}
+/* One uncut image on phones: no border-image slices or duplicated cabins. */
 @media (min-width: 600px) {
-  .winter-landscape { height: 120px; border-inline-width: 120px; }
+  .winter-landscape {
+    height: 120px;
+    background:
+      radial-gradient(ellipse at 20% 100%, #dcecfb 0 42%, transparent 44%) left bottom / 65% 24px no-repeat,
+      radial-gradient(ellipse at 80% 100%, #c3ddef 0 42%, transparent 44%) right bottom / 65% 24px no-repeat,
+      linear-gradient(#bad7ee, #789fc1) bottom / 100% 12px no-repeat;
+  }
+  .winter-landscape::before, .winter-landscape::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 140px;
+    height: 120px;
+    background: url('/seasonal/uploaded-winter-landscape.png') left bottom / 360px 120px no-repeat;
+    -webkit-mask-image: linear-gradient(to right, #000 75%, transparent);
+    mask-image: linear-gradient(to right, #000 75%, transparent);
+  }
+  .winter-landscape::before { left: 0; }
+  .winter-landscape::after {
+    right: 0;
+    background-position: right bottom;
+    -webkit-mask-image: linear-gradient(to left, #000 75%, transparent);
+    mask-image: linear-gradient(to left, #000 75%, transparent);
+  }
 }
 @media screen {
   html body #root .workspace-app-canvas:has(> .christmas-snow-overlay),
