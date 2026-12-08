@@ -496,8 +496,17 @@ export default function App() {
       if (generation !== inspirationGeneration.current) return false;
       setInspirationError('');
       try {
-        const board = change(savedInspiration.current);
-        const saved = await retryTransient(() => workspaceRequest(teamInspiration ? 'inspiration?team=1' : 'inspiration', board), 3);
+        const path = teamInspiration ? 'inspiration?team=1' : 'inspiration';
+        const submit = () => retryTransient(() => workspaceRequest(path, change(savedInspiration.current)), 3);
+        let saved;
+        try { saved = await submit(); }
+        catch (error) {
+          if ((error as { status?: number }).status !== 409) throw error;
+          // A teammate saved first. Take their latest board, apply this change on top of it, and save once more.
+          const latest = await workspaceRequest(path);
+          savedInspiration.current = latest.board ?? { items: [], categories: [] };
+          saved = await submit();
+        }
         if (generation !== inspirationGeneration.current) return false;
         savedInspiration.current = saved.board;
         setInspirationBoard(saved.board);

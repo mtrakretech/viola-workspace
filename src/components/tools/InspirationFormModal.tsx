@@ -20,6 +20,7 @@ interface InspirationFormModalProps {
   defaultClientId?: string;
   defaultIndustryType?: string;
   teamBoard?: boolean;
+  saveError?: string;
   currentUser: {
     id: string;
     displayName: string;
@@ -37,6 +38,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   defaultClientId = 'pl_restaurant',
   defaultIndustryType = 'restaurant_food',
   teamBoard = false,
+  saveError = '',
   currentUser
 }) => {
   const [imageUrl, setImageUrl] = useState('');
@@ -48,12 +50,14 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
   const [title, setTitle] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [imageError, setImageError] = useState('');
+  const [saveFailed, setSaveFailed] = useState(false);
   const [previewError, setPreviewError] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setImageError('');
+    setSaveFailed(false);
     setPreviewError(false);
     setImageFile(null);
     setImageFiles([]);
@@ -146,6 +150,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
 
     setSaving(true);
     setImageError('');
+    setSaveFailed(false);
     try {
       if (linkOnly) {
         setProgress('Fetching link cover…');
@@ -168,7 +173,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
               url = uploaded.url as string;
               uploadedFiles.current.set(file, url);
             }
-            if (!await onSave({ ...newItem, id: editingItem?.id ?? 'insp_' + crypto.randomUUID(), images: [url] })) throw new Error('Could not save ' + file.name + '.');
+            if (!await onSave({ ...newItem, id: editingItem?.id ?? 'insp_' + crypto.randomUUID(), images: [url] })) { setSaveFailed(true); throw new Error('Could not save ' + file.name + '.'); }
             uploadedFiles.current.delete(file);
           } catch (error) {
             const remaining = imageFiles.slice(index);
@@ -182,7 +187,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
         setImageFile(null);
         onClose();
       } else if (await onSave(newItem)) onClose();
-      else setImageError('Could not save the image. Please try again.');
+      else setSaveFailed(true);
     } catch (error) { setImageError(error instanceof Error ? error.message : 'Could not upload the image.'); }
     finally { setSaving(false); setProgress(''); }
   };
@@ -215,6 +220,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
         }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
           <fieldset disabled={saving} className="contents">
           {imageError && <p role="alert" className="text-sm text-rose-300">{imageError}</p>}
+          {saveFailed && <p role="alert" className="text-sm text-rose-300">{saveError || 'Could not save the image. Please try again.'}</p>}
           {/* 1. Image Section: Upload or URL */}
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-2" data-ui-copy="copy-980fda328f08">

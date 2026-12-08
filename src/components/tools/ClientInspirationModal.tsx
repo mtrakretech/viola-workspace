@@ -445,6 +445,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
           defaultClientId={activePlaylist?.clientId || 'pl_restaurant'}
           defaultIndustryType={playlistIndustryTypeMap[activePlaylist?.id || 'pl_restaurant'] || 'restaurant_food'}
           teamBoard={teamBoard}
+          saveError={error}
           currentUser={currentUser}
         />
 
