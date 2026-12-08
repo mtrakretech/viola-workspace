@@ -8,6 +8,7 @@ import { useProfileContentMotion } from './useProfileContentMotion';
 import './profile-motion.css';
 import './profile-reference.css';
 import { useSnowMode, setSnowMode, isSnowSeason } from '../ui/snow-mode';
+import { WinterMusicSwitch } from './WinterMusicSwitch';
 import { CardSnowEdges } from '../ui/CardSnowEdges';
 import './profile-winter.css';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
@@ -441,6 +442,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <span className="profile-action-copy"><strong>Snow Mode</strong><small>Winter appearance on this device</small></span>
               <span className="snow-mode-track" aria-hidden="true" />
             </button>}
+            {isSnowSeason() && <WinterMusicSwitch />}
             <ProfileAction className="profile-personal-card" icon={UserRound} title="Personal Information" description="Your name and contact details" onClick={handleStartEdit} />
 
             <section aria-labelledby="profile-account-title" className="space-y-3">
