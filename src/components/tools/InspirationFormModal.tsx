@@ -294,7 +294,7 @@ export const InspirationFormModal: React.FC<InspirationFormModalProps> = ({
             {previewError && <p role="status" className="mt-2 text-xs text-rose-300">Image could not be loaded. Use a direct image link or upload the file instead.</p>}
           </div>
 
-          <div className="-mt-2">
+          <div className="mt-2">
             <input
               type="text" aria-label="Note" maxLength={2000} autoComplete="off"
               value={textValue}
