@@ -1,0 +1,64 @@
+@media screen {
+  html body #root main.workspace-page-canvas > .profile-view.profile-view[data-winter-profile] {
+    background: var(--winter-night) !important;
+    background-attachment: fixed !important;
+    color: #f0f5fa;
+  }
+  html body #root main.workspace-page-canvas > .profile-view.profile-view[data-winter-profile] :is(.profile-reference-identity, .profile-reference-cover) {
+    background: transparent !important;
+  }
+  html body #root main.workspace-page-canvas > .profile-view.profile-view[data-winter-profile] .profile-settings-content {
+    padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px));
+  }
+  html body #root main.workspace-page-canvas > div.profile-view.profile-view[data-winter-profile] .profile-settings-content :is(.profile-action-card, .profile-logout-row) {
+    position: relative;
+    overflow: visible;
+    background: linear-gradient(125deg, rgba(168, 211, 245, .16), rgba(107, 163, 205, .055) 54%, rgba(32, 63, 90, .14)) !important;
+    border: 1px solid rgba(188, 217, 240, .21) !important;
+    backdrop-filter: blur(14px) saturate(145%);
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
+    box-shadow: inset 0 1px 2px #e7f6ff55, inset 1px 0 1px #bddef82b, inset 0 -1px 1px #79b1dc25, 0 0 22px #7bb6e014, 0 8px 24px #00050c20 !important;
+  }
+  html body #root main.workspace-page-canvas > .profile-view.profile-view[data-winter-profile] .profile-disclosure {
+    background: transparent !important;
+    overflow: visible;
+  }
+  html body #root .profile-view[data-winter-profile] .profile-action-card:is(:hover, :focus-visible) {
+    border-color: #f5e6b780 !important;
+  }
+  .profile-view[data-winter-profile] .card-snow-corner-left { width: clamp(40px, 22%, 80px); }
+  .profile-view[data-winter-profile] .card-snow-corner-right { width: clamp(36px, 17%, 64px); }
+  .profile-view[data-winter-profile] .profile-action-card:nth-child(even) .card-snow-corner-left { width: clamp(36px, 18%, 60px); }
+  .profile-view[data-winter-profile] .profile-action-card:nth-child(even) .card-snow-corner-right { width: clamp(40px, 25%, 88px); }
+  .profile-view[data-winter-profile] .profile-reference-person::before {
+    content: '';
+    position: absolute;
+    top: -31px;
+    left: 50%;
+    width: 140px;
+    height: 64px;
+    translate: -50% 0;
+    rotate: -8deg;
+    background: url('/seasonal/santa-hat.png') center / contain no-repeat;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .profile-view[data-winter-profile] .profile-reference-person h2 { color: #f5eac5; }
+  .profile-view[data-winter-profile] .profile-action-badge { z-index: 3; }
+}
+@media screen {
+  html body #root main.workspace-page-canvas > div.profile-view.profile-view[data-winter-profile] .profile-settings-content .profile-action-icon {
+    background: linear-gradient(140deg, #ddf3ff26, #96ceff09 65%, #b4dcff17) !important;
+    border: 1px solid #d5ecff38 !important;
+    border-radius: 50%;
+    box-shadow: inset 0 1px 2px #ffffff38, 0 2px 6px #05102022;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  html body #root main.workspace-page-canvas > div.profile-view.profile-view[data-winter-profile] .profile-settings-content .profile-action-icon svg { color: white !important; }
+}
+.profile-view .snow-mode-switch .snow-mode-track { display:block; flex:none; position:relative; width:40px; height:24px; border-radius:20px; background:#656774; margin-inline-start:auto; }
+.snow-mode-track::after { content:''; position:absolute; inset:3px auto auto 3px; width:18px; height:18px; background:white; border-radius:50%; }
+.profile-view .snow-mode-switch[aria-checked="true"] .snow-mode-track { background:#bc2941; }
+.snow-mode-switch[aria-checked="true"] .snow-mode-track::after { transform:translateX(16px); }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content .profile-action.snow-mode-switch { grid-template-columns:44px minmax(0,1fr) 40px; }

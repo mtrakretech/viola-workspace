@@ -1,0 +1,125 @@
+/* Dashboard's visible page surface, beneath the shared blue snow overlay. */
+:root { --winter-night: #0c0c0c; }
+/* Shared seasonal treatment for the dashboard frame and Tools directory. */
+@media screen {
+  html:root:has(.workspace-dashboard),
+  html:root body:has(.workspace-dashboard),
+  #root [data-winter-tools] {
+    background: var(--winter-night) !important;
+    background-attachment: fixed !important;
+    color: #f0f5fa;
+  }
+  html:root body:has(.workspace-dashboard) :is(#app, .app-layout, .workspace-embedded-layout, .main-content, main.page-content, .workspace-dashboard) {
+    background: transparent !important;
+  }
+  .workspace-dashboard { padding-bottom: 260px !important; }
+  #app .workspace-dashboard .dashboard-welcome h1.dashboard-greeting {
+    color: #fff !important;
+    -webkit-text-fill-color: #fff;
+  }
+  [data-winter-tools] .tool-directory { padding-bottom: 260px; }
+  .workspace-dashboard :is(.dashboard-attendance, .weather-current, .weather-forecast, .stat-card, .dashboard-columns > *, .calendar-reminders),
+  [data-winter-tools] .tool-directory-card {
+    position: relative;
+    overflow: visible;
+  }
+  .workspace-dashboard :is(.dashboard-attendance, .weather-current, .weather-forecast, .stat-card, .dashboard-columns > *, .calendar-reminders),
+  #root [data-winter-tools] .tool-directory .tool-directory-open {
+    background: linear-gradient(125deg, rgba(176, 207, 235, .075), rgba(20, 35, 50, .26)) !important;
+    border: 1px solid rgba(188, 217, 240, .21) !important;
+    backdrop-filter: blur(22px) saturate(125%);
+    -webkit-backdrop-filter: blur(22px) saturate(125%);
+    box-shadow: inset 0 1px 2px #e7f6ff38, inset 1px 0 1px #bddef819, inset 0 -1px 1px #79b1dc19, 0 0 22px #7bb6e00a, 0 8px 24px #00050c29 !important;
+  }
+  #root [data-winter-tools] .tool-directory-card { background: transparent !important; }
+  #root [data-winter-tools] .tool-directory-open:is(:hover, :focus-visible) {
+    border-color: #f5e6b780 !important;
+    box-shadow: inset 0 1px 2px #fff2d94d, 0 0 22px #acd6f51c !important;
+  }
+  [data-winter-tools] .tool-directory-name { color: #edf3f9; }
+  [data-winter-tools] .tool-directory-icon { color: #b6cfdf; }
+  [data-winter-tools] [data-category="clients"] .tool-directory-icon { color: #f1e1b5; }
+  [data-winter-tools] .tool-update-badge { z-index: 4; }
+  [data-winter-tools] :is(.tool-directory-drag, .timer-manager-chat) { z-index: 4; }
+  .workspace-dashboard :is(.dashboard-attendance-shift, .dashboard-attendance-details > div) {
+    background: rgba(190, 220, 245, .035) !important;
+    border: 1px solid rgba(190, 220, 245, .025);
+  }
+  .workspace-dashboard .stats-grid .stat-card .stat-value {
+    color: #e8f6ff !important;
+    text-shadow: 0 0 14px #adddff47;
+  }
+  .workspace-dashboard .stats-grid .stat-card .stat-label { color: #bbcedd !important; }
+  .workspace-dashboard .dashboard-profile-avatar { position: relative; overflow: visible !important; }
+  .workspace-dashboard .dashboard-profile-avatar img { border-radius: 50%; }
+  .workspace-dashboard .dashboard-profile-avatar::before {
+    content: '';
+    position: absolute;
+    top: -19px;
+    left: -9px;
+    width: calc(100% + 9px);
+    height: 34px;
+    background: url('/seasonal/santa-hat.png') center / contain no-repeat;
+    transform: rotate(-8deg);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .workspace-dashboard .dashboard-profile-avatar::after { display: none; }
+
+  /* Each deposit keeps its own proportions, independent of the card width.
+     A low curved underside rests on the rim and wraps its rounded corner. */
+  .card-snow-banks {
+    --snow-left-width: 28%;
+    --snow-right-width: 23%;
+    position: absolute;
+    inset: -1px -1px auto;
+    height: 40px;
+    pointer-events: none;
+    z-index: 2;
+    filter: drop-shadow(0 1px 1px #0b1c3070);
+  }
+  .card-snow-corner {
+    position: absolute;
+    top: 0;
+    width: clamp(40px, var(--snow-left-width), 120px);
+    max-width: 36%;
+    aspect-ratio: 3.6 / 1;
+    translate: 0 -28%;
+    border-radius: 95% 65% 50% 0 / 100% 60% 40% 0;
+    background: radial-gradient(ellipse at 35% 18%, #fff 5%, #fff0 62%),
+      linear-gradient(170deg, #fafdff 12%, #edf5ff 38%, #c8dbef 64%, #8eaecb 86%, #7192b3);
+  }
+  .card-snow-corner-left { left: 0; }
+  .card-snow-corner-right {
+    right: 0;
+    width: clamp(36px, var(--snow-right-width), 100px);
+    aspect-ratio: 3.2 / 1;
+    transform: scaleX(-1);
+  }
+  :is(.workspace-tool-card, .stat-card, .dashboard-columns > *, .calendar-reminders):nth-child(3n+2) > .card-snow-banks {
+    --snow-left-width: 22%;
+    --snow-right-width: 31%;
+  }
+  :is(.workspace-tool-card, .stat-card, .dashboard-columns > *, .calendar-reminders):nth-child(3n) > .card-snow-banks {
+    --snow-left-width: 34%;
+    --snow-right-width: 18%;
+  }
+  .weather-forecast > .card-snow-banks { --snow-left-width: 17%; --snow-right-width: 29%; }
+  @supports (clip-path: shape(from 0% 100%, line to 100% 0%, close)) {
+    .card-snow-corner {
+      border-radius: 0;
+      clip-path: shape(
+        from 0% 100%,
+        curve to 17% 22% with 1% 63% / 7% 36%,
+        curve to 43% 11% with 25% 9% / 34% 7%,
+        curve to 68% 25% with 53% 12% / 57% 24%,
+        curve to 100% 44% with 83% 24% / 94% 35%,
+        curve to 73% 57% with 93% 51% / 84% 58%,
+        curve to 47% 53% with 61% 59% / 59% 50%,
+        curve to 23% 68% with 36% 53% / 32% 65%,
+        curve to 0% 100% with 11% 77% / 5% 88%, close
+      );
+    }
+  }
+}
+@media print { .card-snow-banks { display: none; } }

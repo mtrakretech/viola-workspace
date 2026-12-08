@@ -1,0 +1,84 @@
+.christmas-snow-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background: radial-gradient(ellipse at 50% 0%, #070f18, #02070d 65%, #040d16);
+  mix-blend-mode: screen;
+}
+.christmas-snow-overlay > span {
+  position: absolute;
+  top: -30px;
+  width: var(--size);
+  height: var(--size);
+  opacity: var(--opacity);
+  color: #e3effb;
+  font-size: var(--size);
+  line-height: 1;
+  text-shadow: 0 0 7px #c3e6ff99;
+  animation: christmas-snowfall var(--duration) linear infinite;
+  animation-delay: var(--delay);
+}
+.christmas-particle {
+  border-radius: 50%;
+  background: #e3effb;
+  box-shadow: 0 0 6px #b6e1ff88;
+}
+@keyframes christmas-snowfall {
+  from { transform: translate3d(0, -30px, 0); }
+  50% { transform: translate3d(var(--drift), 50dvh, 0); }
+  to { transform: translate3d(0, calc(100dvh + 30px), 0); }
+}
+.winter-landscape {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: min(33.333vw, 144px);
+  background: url('/seasonal/uploaded-winter-landscape.png') center bottom / contain no-repeat;
+  pointer-events: none;
+  z-index: 36;
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow-overlay > span { display: none; }
+}
+@media print {
+  .christmas-snow-overlay, .winter-landscape { display: none; }
+}
+.christmas-snow-overlay > span {
+  text-shadow: 0 0 var(--glow) #c3e6ff80;
+  rotate: var(--rotation);
+}
+.christmas-particle { box-shadow: 0 0 var(--glow) #b6e1ff70; }
+/* Slice only the empty middle snowfield on wide screens. The tree and cabin
+   retain the uploaded artwork's proportions and join without tiled seams. */
+.winter-landscape {
+  box-sizing: border-box;
+  background: none;
+  border-style: solid;
+  border-width: 0 min(33.333vw, 144px);
+  border-image: url('/seasonal/uploaded-winter-landscape.png') 0 724 fill stretch;
+}
+@media (min-width: 600px) {
+  .winter-landscape { height: 120px; border-inline-width: 120px; }
+}
+@media screen {
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay),
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) > main.workspace-page-canvas {
+    background: var(--winter-night) fixed !important;
+  }
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) main[data-appearance-section="ai"] :is(.ai-studio-shell,.ai-section-content,.ai-chat-content) { background: transparent !important; }
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) nav[data-appearance-shell="navigation"] .liquid-navigation-glass .navigation-selection { background: linear-gradient(145deg,#ee5363,#b71e39) !important; }
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) nav[data-appearance-shell="navigation"] .liquid-navigation-glass > button[data-nav-active] :is(.navigation-icon,svg),
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) nav[data-appearance-shell="navigation"] .liquid-navigation-glass > button[data-nav-active="true"] { color: white !important; }
+  /* Keep the native AI composer and its controls above the decorative artwork. */
+  /* Full-page tool views replace the directory. Paint their canvas, not their
+     individual cards or dialog backdrops, with the Dashboard's fixed gradient. */
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) main[data-appearance-section="workspace"] :is(
+    .packages-page, .services-page, .attendance-chat-room, .workspace-password-manager,
+    .feedback-page-content, .meta-ads-section
+  ) { background: var(--winter-night) fixed !important; }
+  .workspace-app-canvas:has(main[data-appearance-section="ai"]) > .winter-landscape { z-index: 0; }
+}

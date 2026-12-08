@@ -1,12 +1,15 @@
+import snowCaps from '../ui/snow-caps.css?raw';
+import { useSnowMode } from '../ui/snow-mode';
 import dashboardSpacing from "../../workspace-page-spacing.css?raw";
 import { useEffect, useRef, useState, type IframeHTMLAttributes } from 'react';
 
 /** Keep Safari's initial blank iframe canvas behind the workspace surface. */
 export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIFrameElement> & { onBack?: () => void }) {
+  const winter = useSnowMode() && String(props.src).includes('/clients-calendar/dashboard');
   const [loadedSource, setLoadedSource] = useState<string | undefined>(undefined);
   const cleanup = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => cleanup.current?.(), []);
-  return <iframe {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', opacity: loadedSource === props.src ? 1 : 0 }} onLoad={event => {
+  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', opacity: loadedSource === props.src ? 1 : 0 }} onLoad={event => {
     try {
       cleanup.current?.();
       const doc = event.currentTarget.contentDocument;
@@ -22,6 +25,29 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
         if (String(props.src).includes('branding-presentation')) {
           canvas.textContent += 'html,body{background:linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%)!important;background-attachment:fixed!important}';
         }
+        if (winter) canvas.textContent += snowCaps;
+        let snowObserver: MutationObserver | undefined;
+        if (winter) {
+          const decorated = new WeakSet<HTMLElement>();
+          const addSnowCaps = () => {
+            doc.querySelectorAll<HTMLElement>('.workspace-dashboard .dashboard-attendance, .workspace-dashboard .weather-current, .workspace-dashboard .weather-forecast, .workspace-dashboard .stat-card, .workspace-dashboard .dashboard-columns > *, .workspace-dashboard .calendar-reminders').forEach(card => {
+              if (decorated.has(card)) return;
+              decorated.add(card);
+              const snow = doc.createElement('span');
+              snow.className = 'card-snow-banks';
+              snow.setAttribute('aria-hidden', 'true');
+              for (const side of ['left', 'right']) {
+                const bank = doc.createElement('span');
+                bank.className = `card-snow-corner card-snow-corner-${side}`;
+                snow.append(bank);
+              }
+              card.append(snow);
+            });
+          };
+          addSnowCaps();
+          snowObserver = new MutationObserver(addSnowCaps);
+          snowObserver.observe(doc, { childList: true, subtree: true });
+        }
         doc.head.append(canvas);
         const frame = event.currentTarget;
         const hideDuringNavigation = () => { frame.style.opacity = '0'; setLoadedSource(undefined); };
@@ -29,6 +55,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
         doc.defaultView?.addEventListener('pagehide', hideDuringNavigation);
         doc.defaultView?.addEventListener('pageshow', restoreAfterNavigation);
         cleanup.current = () => {
+          snowObserver?.disconnect();
           canvas.remove();
           fonts?.remove();
           doc.defaultView?.removeEventListener('pagehide', hideDuringNavigation);

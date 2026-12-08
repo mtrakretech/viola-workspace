@@ -7,6 +7,9 @@ import { DeviceAlerts, type useDeviceAlerts } from '../overlays/DeviceAlerts';
 import { useProfileContentMotion } from './useProfileContentMotion';
 import './profile-motion.css';
 import './profile-reference.css';
+import { useSnowMode, setSnowMode, isSnowSeason } from '../ui/snow-mode';
+import { CardSnowEdges } from '../ui/CardSnowEdges';
+import './profile-winter.css';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { calendarPanel } from '../ai/calendarMotion';
 import { ToolMotionLayer } from '../viola/ToolMotionLayer';
@@ -35,6 +38,7 @@ function ProfileAction({ icon: Icon, title, description, onClick, iconTone, clas
     <span className="profile-action-copy"><strong>{title}</strong><small>{description}</small></span>
     {badge > 0 && <span className="profile-action-badge" aria-label={`${badge} ${badgeLabel}`}>{badge > 99 ? '99+' : badge}</span>}
     <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-zinc-400" />
+    <CardSnowEdges />
   </button>;
 }
 
@@ -48,6 +52,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenWorkspaceAdmin,
   onLogout,
 }) => {
+  const winter = useSnowMode();
   const reduced = useReducedMotion();
   // Navigation
   const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['security', 'change-password', 'personal', 'seo']);
@@ -353,7 +358,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
 
   return (
-    <MotionConfig reducedMotion="user"><div ref={root} className="profile-view flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto transition-colors">
+    <MotionConfig reducedMotion="user"><div ref={root} data-winter-profile={winter || undefined} className="profile-view flex flex-col h-full bg-[var(--ui-color-b646516228,#fafafa)] dark:bg-[var(--ui-color-0345b83006,#0A0A0B)] overflow-y-auto transition-colors">
       {/* Hidden file inputs for avatar upload */}
       <input
         type="file"
@@ -431,14 +436,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <p>{profile.jobTitle.trim() || (profile.username.trim() ? '@' + profile.username.trim().replace(/^@/, '') : profile.email)}</p>
               </div>
             </div>
+            {isSnowSeason() && <button type="button" role="switch" aria-label="Snow Mode" aria-checked={winter} className="profile-action profile-action-card snow-mode-switch" onClick={() => setSnowMode(!winter)}>
+              <span className="profile-action-icon" aria-hidden="true">❄</span>
+              <span className="profile-action-copy"><strong>Snow Mode</strong><small>Winter appearance on this device</small></span>
+              <span className="snow-mode-track" aria-hidden="true" />
+            </button>}
             <ProfileAction className="profile-personal-card" icon={UserRound} title="Personal Information" description="Your name and contact details" onClick={handleStartEdit} />
 
             <section aria-labelledby="profile-account-title" className="space-y-3">
               <h3 id="profile-account-title" className="profile-group-title">Account preferences</h3>
               <div className="profile-card-grid">
-                <div className="profile-action profile-action-card profile-action-static"><span className="profile-action-icon"><Globe size={18} /></span><span className="profile-action-copy"><strong data-ui-copy="copy-6659c6b734f0">Language</strong><small>English</small></span></div>
+                <div className="profile-action profile-action-card profile-action-static"><span className="profile-action-icon"><Globe size={18} /></span><span className="profile-action-copy"><strong data-ui-copy="copy-6659c6b734f0">Language</strong><small>English</small></span><CardSnowEdges /></div>
                 <ProfileAction icon={Lock} title="Security" description="Account password" onClick={() => setActiveSubScreen('security')} />
-                <details className="profile-disclosure notification-preferences"><summary className="profile-action profile-action-card"><span className="profile-action-icon profile-action-icon--notifications"><Bell size={18} /></span><span className="profile-action-copy"><strong data-ui-copy="copy-410d87c24823">Notifications</strong><small>{deviceAlerts.enabled ? 'Enabled on this device' : 'Device alerts & permissions'}</small></span><ChevronDown size={16} className="profile-disclosure-chevron" aria-hidden="true" /></summary><div className="notification-preferences-content"><DeviceAlerts device={deviceAlerts} compact /></div></details>
+                <details className="profile-disclosure notification-preferences"><summary className="profile-action profile-action-card"><span className="profile-action-icon profile-action-icon--notifications"><Bell size={18} /></span><span className="profile-action-copy"><strong data-ui-copy="copy-410d87c24823">Notifications</strong><small>{deviceAlerts.enabled ? 'Enabled on this device' : 'Device alerts & permissions'}</small></span><ChevronDown size={16} className="profile-disclosure-chevron" aria-hidden="true" /><CardSnowEdges /></summary><div className="notification-preferences-content"><DeviceAlerts device={deviceAlerts} compact /></div></details>
 
               </div>
             </section>
@@ -466,7 +476,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <WorkspaceStorage />
             <button type="button" onClick={() => setShowLogoutModal(true)} className="profile-logout-row w-full p-4 rounded-2xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 text-rose-400 font-bold text-xs flex items-center justify-center gap-2">
               <span className="profile-action-icon"><LogOut size={18} /></span>
-              <span className="profile-action-copy"><strong data-ui-copy="copy-2842ef6eabb2">Log Out</strong></span>
+              <span className="profile-action-copy"><strong data-ui-copy="copy-2842ef6eabb2">Log Out</strong></span><CardSnowEdges />
             </button>
           </>
         )}
