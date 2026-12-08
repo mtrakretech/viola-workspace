@@ -30,6 +30,19 @@ interface InspirationCardProps {
   onUpdateNote?: (itemId: string, newNote: string) => Promise<boolean>;
 }
 
+function linkHost(value: string): string {
+  try { return new URL(value.includes('://') ? value : 'https://' + value).hostname.replace(/^www\./i, ''); } catch { return 'Saved link'; }
+}
+
+function PlatformIcon({ name }: { name?: string }) {
+  if (name === 'Instagram') return <Instagram size={18} />;
+  if (name === 'Facebook') return <Facebook size={18} />;
+  if (name === 'TikTok') return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2h-4v14a3 3 0 1 1-3-3v-4a7 7 0 1 0 7 7V9a10 10 0 0 0 6 2V7a6 6 0 0 1-6-5Z" /></svg>;
+  if (name === 'Pinterest') return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.6 19.3c0-.8 0-1.8.2-2.7l1.3-5.5s-.3-.6-.3-1.5c0-1.4.8-2.5 1.8-2.5.9 0 1.3.7 1.3 1.5 0 .9-.6 2.2-.9 3.4-.2 1 .5 1.8 1.5 1.8 1.8 0 3-2.3 3-5 0-2.1-1.4-3.7-4-3.7-3 0-4.9 2.2-4.9 4.7 0 .8.2 1.4.6 1.9l.2.6-.3 1c-.1.4-.4.5-.8.3-1.4-.6-2-2.2-2-4 0-3 2.5-6.6 7.5-6.6 4 0 6.6 2.9 6.6 6 0 4.2-2.3 7.4-5.7 7.4-1.1 0-2.2-.6-2.6-1.3l-.7 2.8c-.3 1-.8 2-1.2 2.7A10 10 0 1 0 12 2Z" /></svg>;
+  if (name === 'X') return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-6.8 7.8L23.2 22H17l-4.9-7.4L5.6 22H2.4l8.2-9.4L2.8 2h6.4l4.4 6.8L18.9 2Zm-1.1 18h1.7L8.3 3.9H6.5L17.8 20Z" /></svg>;
+  return <LinkIcon size={18} />;
+}
+
 export const InspirationCard: React.FC<InspirationCardProps> = ({
   item,
   canDelete = true,
@@ -80,6 +93,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
   const hasContent = currentText.length > 0;
   const isLink = hasContent && isUrl(currentText);
   const platform = isLink ? inspirationPlatform(currentText) : null;
+  const linkLabel = platform?.name ?? (isLink ? linkHost(currentText) : '');
 
   const getHref = (url: string) => {
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
@@ -122,7 +136,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
           loading="lazy"
           decoding="async"
-        /> : <a className="inspiration-link-cover" href={getHref(item.sourceUrl || currentText)} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>
+        /> : <a className="inspiration-link-cover" data-platform={platform?.name} href={getHref(item.sourceUrl || currentText)} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>
           <ExternalLink size={32} /><strong>{platform?.name || 'Saved link'}</strong>
           <span>Open original post</span><small>Cover unavailable from this source</small>
         </a>}
@@ -150,7 +164,7 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
         </div>
       </div>
       {/* 2. Text / Note / Link Box (Exactly matching "Add a note..." in uploaded photo) */}
-      <div className="inspiration-item-note mt-2 w-full">
+      <div className={"inspiration-item-note mt-2 w-full" + (isLink && !isEditingNote ? " is-link" : "")}>
         {isEditingNote ? (
           <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-amber-500/70 shadow-sm">
             <input
@@ -184,41 +198,26 @@ export const InspirationCard: React.FC<InspirationCardProps> = ({
               <X size={13} />
             </button>
           </div>
+        ) : isLink ? (
+          <div className="inspiration-link-row" data-platform={platform?.name ?? 'Link'}>
+            <button type="button" className="inspiration-link-edit" onClick={() => setIsEditingNote(true)} aria-label={'Edit ' + linkLabel + ' link'} title="Tap to edit the link">
+              <span className="inspiration-platform-icon" aria-hidden="true"><PlatformIcon name={platform?.name} /></span>
+              <span className="inspiration-link-label">{linkLabel}</span>
+            </button>
+            <a className="inspiration-link-open" href={getHref(currentText)} target="_blank" rel="noopener noreferrer" aria-label={platform ? 'Open on ' + platform.name : 'Open link'} title={platform ? 'Open on ' + platform.name : 'Open link'}>
+              <ExternalLink size={16} />
+            </a>
+          </div>
         ) : (
           <div
             onClick={() => setIsEditingNote(true)}
-            style={platform ? { color: platform.color, background: platform.background, borderColor: platform.color + '55' } : undefined}
-            data-link-platform={platform?.name}
-            className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs cursor-pointer transition-all duration-150 ${
-              hasContent
-                ? 'bg-zinc-900/90 hover:bg-zinc-800/90 border-zinc-800 text-zinc-200'
-                : 'bg-zinc-900/40 hover:bg-zinc-900/80 border-zinc-800/60 text-zinc-500 hover:text-zinc-300'
-            }`}
+            className={'flex items-center justify-between px-3 py-2 rounded-xl border text-xs cursor-pointer transition-all duration-150 min-h-[44px] ' + (hasContent
+              ? 'bg-zinc-900/90 hover:bg-zinc-800/90 border-zinc-800 text-zinc-200'
+              : 'bg-zinc-900/40 hover:bg-zinc-900/80 border-zinc-800/60 text-zinc-500 hover:text-zinc-300')}
           >
-            <div className="flex items-center gap-1.5 min-w-0 flex-1">
-              {platform && <span className="inspiration-platform-icon" aria-label={platform.name}>
-                {platform.name === 'Instagram' ? <Instagram size={16} /> : platform.name === 'Facebook' ? <Facebook size={16} /> : platform.name === 'TikTok' ? <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 2h-4v14a3 3 0 1 1-3-3v-4a7 7 0 1 0 7 7V9a10 10 0 0 0 6 2V7a6 6 0 0 1-6-5Z" /></svg> : platform.name === 'Pinterest' ? <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.6 19.3c0-.8 0-1.8.2-2.7l1.3-5.5s-.3-.6-.3-1.5c0-1.4.8-2.5 1.8-2.5.9 0 1.3.7 1.3 1.5 0 .9-.6 2.2-.9 3.4-.2 1 .5 1.8 1.5 1.8 1.8 0 3-2.3 3-5 0-2.1-1.4-3.7-4-3.7-3 0-4.9 2.2-4.9 4.7 0 .8.2 1.4.6 1.9l.2.6-.3 1c-.1.4-.4.5-.8.3-1.4-.6-2-2.2-2-4 0-3 2.5-6.6 7.5-6.6 4 0 6.6 2.9 6.6 6 0 4.2-2.3 7.4-5.7 7.4-1.1 0-2.2-.6-2.6-1.3l-.7 2.8c-.3 1-.8 2-1.2 2.7A10 10 0 1 0 12 2Z" /></svg> : <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23.2 22H17l-4.9-7.4L5.6 22H2.4l8.2-9.4L2.8 2h6.4l4.4 6.8L18.9 2Zm-1.1 18h1.7L8.3 3.9H6.5L17.8 20Z" /></svg>}
-              </span>}
-              <span className="truncate">
-                {hasContent ? currentText : <span data-ui-copy="copy-7ebd4877b605">{"Add a note..."}</span>}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0 ml-1">
-              {isLink && (
-                <a
-                  href={getHref(currentText)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="p-1 rounded-lg text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition-colors"
-                  title={platform ? 'Open on ' + platform.name : 'Open link'} aria-label={platform ? 'Open on ' + platform.name : 'Open link'} style={platform ? {color:platform.color} : undefined}
-                >
-                  <ExternalLink size={12} />
-                </a>
-              )}
-
-            </div>
+            <span className="truncate">
+              {hasContent ? currentText : <span data-ui-copy="copy-7ebd4877b605">{"Add a note..."}</span>}
+            </span>
           </div>
         )}
       </div>

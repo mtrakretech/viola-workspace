@@ -4680,7 +4680,7 @@ dialog.ai-pdf-modal > footer { min-height:52px; gap:20px; background:#101214; }
   min-width:44px; min-height:44px;
 }
 #root .inspiration-item-card { background:transparent!important; }
-#root .inspiration-item-card .inspiration-item-note {
+#root .inspiration-item-card .inspiration-item-note:not(.is-link) {
   background:linear-gradient(135deg,#ffffff0e,#ffffff04)!important;
   border:1px solid #ffffff20; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
 }
@@ -4688,7 +4688,7 @@ dialog.ai-pdf-modal > footer { min-height:52px; gap:20px; background:#101214; }
 .inspiration-preview-error button { min-height:44px; padding:8px 16px; border:1px solid #ffffff35; border-radius:999px; background:#ffffff12; }
 
 #root .inspiration-item-note { border-radius:14px; overflow:hidden; }
-#root .inspiration-item-note > :is(div,a,button) { background:transparent!important; }
+#root .inspiration-item-note:not(.is-link) > :is(div,a,button) { background:transparent!important; }
 
 /* Let the workspace canvas show through instead of painting a header slab. */
 #root main[data-appearance-section="inspiration"] :is(.inspiration-shell,.inspiration-canvas,.inspiration-view),
@@ -4706,11 +4706,34 @@ dialog.ai-pdf-modal > footer { min-height:52px; gap:20px; background:#101214; }
   width:40px!important; height:40px!important; min-width:40px!important; min-height:40px!important;
   max-width:40px!important; max-height:40px!important; flex:0 0 40px; padding:0; border-radius:50%;
 }
-#root .inspiration-item-note > [data-link-platform] { background:var(--platform-background,transparent)!important; }
 .inspiration-platform-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 20px; }
-#root .inspiration-item-note:has([data-link-platform="Instagram"]) { background:linear-gradient(120deg,#833ab430,#fd1d1d24,#fcb04525)!important; }
-#root .inspiration-item-note:has([data-link-platform="Facebook"]) { background:#1877f21c!important; }
-#root .inspiration-item-note:has([data-link-platform="TikTok"]) { background:linear-gradient(120deg,#25f4ee20,#fe2c5520)!important; }
-#root .inspiration-item-note:has([data-link-platform="Pinterest"]) { background:#e600231c!important; }
-.inspiration-link-cover { position:absolute; inset:0; display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center; padding:20px; text-align:center; color:#f4e8be; background:radial-gradient(ellipse at top,#ffffff12,transparent),#111; }
-.inspiration-link-cover small { color:#a1a1aa; font-size:11px; }
+
+/* Saved link: platform name only. Tapping the name edits the URL; the arrow opens it. */
+#root .inspiration-item-note .inspiration-link-row {
+  display:flex; align-items:stretch; width:100%; min-height:44px; box-sizing:border-box;
+  border:1px solid var(--link-line,#ffffff24); border-radius:14px; overflow:hidden;
+  background:var(--link-bg,linear-gradient(135deg,#ffffff0e,#ffffff04))!important; color:var(--link-ink,#e7dcba);
+  box-shadow:var(--link-shadow,none);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+}
+/* Brand colours shared by the saved-link row and the no-cover fallback card. */
+[data-platform="Instagram"] { --link-ink:#fff; --link-line:#ffffff3d; --link-bg:linear-gradient(120deg,#7b2ff7 0%,#c13584 55%,#f77737 100%); }
+[data-platform="Facebook"] { --link-ink:#fff; --link-line:#ffffff3d; --link-bg:linear-gradient(120deg,#1877f2 0%,#0b5fd1 100%); }
+[data-platform="TikTok"] { --link-ink:#fff; --link-line:#ffffff2e; --link-bg:#0b0b0f; --link-shadow:inset 3px 0 0 #25f4ee,inset -3px 0 0 #fe2c55; }
+[data-platform="Pinterest"] { --link-ink:#fff; --link-line:#ffffff3d; --link-bg:linear-gradient(120deg,#e60023 0%,#b3001b 100%); }
+[data-platform="X"] { --link-ink:#fff; --link-line:#ffffff40; --link-bg:#0f1419; }
+.inspiration-link-edit {
+  flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:10px; padding:0 14px;
+  color:inherit; font-size:13px; font-weight:600; letter-spacing:.01em; text-align:start; background:transparent; cursor:text;
+}
+.inspiration-link-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.inspiration-link-open {
+  flex:0 0 44px; display:grid; place-items:center; color:inherit;
+  border-inline-start:1px solid var(--link-line); background:transparent;
+}
+.inspiration-link-open:hover, .inspiration-link-edit:hover { background:#ffffff0d; }
+.inspiration-link-edit:focus-visible, .inspiration-link-open:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+/* 16px keeps iPhone Safari from zooming when the note field gains focus. */
+#root .inspiration-item-note input[type="text"] { font-size:16px; min-height:44px; }
+.inspiration-link-cover { position:absolute; inset:0; display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center; padding:20px; text-align:center; color:var(--link-ink,#f4e8be); background:var(--link-bg,radial-gradient(ellipse at top,#ffffff12,transparent),#111); box-shadow:var(--link-shadow,none); }
+.inspiration-link-cover small { color:inherit; opacity:.75; font-size:11px; }
