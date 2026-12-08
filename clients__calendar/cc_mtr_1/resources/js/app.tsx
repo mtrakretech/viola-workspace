@@ -9,6 +9,7 @@ import '../css/responsive-refresh.css';
 import '../css/calendar-toolbar.css';
 import '../css/telegram-settings.css';
 import '../css/workspace-dashboard.css';
+import '../css/asset-viewer.css';
 import '../css/workspace-clients.css';
 import '../css/workspace-controls.css';
 import '../css/workspace-refinements.css';

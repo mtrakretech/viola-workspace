@@ -13,6 +13,16 @@ class WorkspaceClientAssetController extends Controller
 {
     private const CATEGORIES = ['Brief', 'Logos', 'Fonts', 'Brand Assets', 'Video Outro', 'Notes', 'Links'];
 
+    /** Types the viewer may play inline. The response type comes from this map, never from the uploaded file. */
+    private const MEDIA = [
+        'jpg' => ['image', 'image/jpeg'], 'jpeg' => ['image', 'image/jpeg'], 'png' => ['image', 'image/png'], 'gif' => ['image', 'image/gif'],
+        'webp' => ['image', 'image/webp'], 'avif' => ['image', 'image/avif'], 'svg' => ['image', 'image/svg+xml'],
+        'mp4' => ['video', 'video/mp4'], 'm4v' => ['video', 'video/mp4'], 'mov' => ['video', 'video/quicktime'], 'webm' => ['video', 'video/webm'], 'ogv' => ['video', 'video/ogg'],
+        'mp3' => ['audio', 'audio/mpeg'], 'm4a' => ['audio', 'audio/mp4'], 'aac' => ['audio', 'audio/aac'], 'wav' => ['audio', 'audio/wav'],
+        'ogg' => ['audio', 'audio/ogg'], 'oga' => ['audio', 'audio/ogg'], 'flac' => ['audio', 'audio/flac'],
+        'pdf' => ['pdf', 'application/pdf'],
+    ];
+
     private function authorizeRead(Request $request, Client $client): void
     {
         $user = $request->user();
@@ -186,6 +196,30 @@ class WorkspaceClientAssetController extends Controller
         $mime = mime_content_type($disk->path($file->path));
         abort_unless(in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true), 415);
         return $disk->response($file->path, null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /**
+     * Streams an asset for in-page viewing. BinaryFileResponse answers Range requests (206),
+     * which iPhones and Safari require before they will play or seek a video.
+     */
+    public function media(Request $request, Client $client, int $asset)
+    {
+        $this->authorizeRead($request, $client);
+        abort_unless(ClientAssetAccess::canDownload($request->user()), 403);
+        $file = DB::table('workspace_client_assets')->where('client_id', $client->id)->find($asset);
+        $disk = Storage::disk('local');
+        abort_unless($file && $file->path && $disk->exists($file->path), 404);
+        $extension = strtolower(pathinfo(str_replace('\\', '/', $file->name), PATHINFO_EXTENSION));
+        abort_unless(isset(self::MEDIA[$extension]), 415);
+        [$kind, $mime] = self::MEDIA[$extension];
+        $full = $disk->path($file->path);
+        if ($kind === 'image' && in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            abort_unless(str_starts_with((string) @mime_content_type($full), 'image/'), 415);
+        }
+        $headers = ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600'];
+        // An SVG can carry script; the sandbox keeps it inert even if it is opened directly.
+        if ($extension === 'svg') $headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+        return response()->file($full, $headers);
     }
 
     public function destroy(Request $request, Client $client, int $asset)
