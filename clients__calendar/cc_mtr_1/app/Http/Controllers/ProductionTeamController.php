@@ -389,7 +389,11 @@ class ProductionTeamController extends Controller
                 'production_entry_id' => $entry->id, 'actor_id' => $request->user()->id, 'actor' => $request->user()->name,
                 'changes' => json_encode($changes, JSON_THROW_ON_ERROR), 'created_at' => now(),
             ]);
-            if (trim((string) ($before['recording_name'] ?? '')) === '' && trim((string) $entry->recording_name) !== '') {
+            // Notify only when a XAM becomes registered (name and recording date
+            // both present). Status changes (edited/posted/canceled) stay silent.
+            $wasRegistered = trim((string) ($before['recording_name'] ?? '')) !== '' && !empty($before['recorded_at']);
+            $isRegistered = trim((string) $entry->recording_name) !== '' && !empty($entry->recorded_at);
+            if (!$wasRegistered && $isRegistered) {
                 DB::table('workspace_section_updates')->insert(['section'=>'production', 'actor_id'=>$request->user()->id, 'client_id'=>$client->id, 'created_at'=>now()]);
                 $url = '/clients-calendar/production-team/'.$client->id.'?'.http_build_query(['month'=>$month, 'page'=>(int) ceil($position / 20)]).'#production-row-'.$position;
                 \App\Jobs\SendNewXamNotification::dispatch($request->user()->id, 'خامێکی نوێ زیاد کرا 🎬', 'سڵاو {name} خامێکی نوێ زیاد کرا'.PHP_EOL.'بۆ '.\App\Support\DailyStaffNotifications::isolate($client->name).' لەلایەن '.\App\Support\DailyStaffNotifications::isolate(\App\Support\DailyStaffNotifications::firstName($request->user()->name)), $url)->delay(now()->addMinute())->afterCommit();

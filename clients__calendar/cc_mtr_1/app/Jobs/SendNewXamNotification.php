@@ -30,6 +30,9 @@ class SendNewXamNotification implements ShouldQueue
         if (!$sender) return;
 
         DB::transaction(function () use ($sender) {
+            // Idempotent: a retried or duplicated job must not create a second notice.
+            if (DB::table('workspace_announcements')->where('title', $this->title)->where('action_url', $this->url)
+                ->where('created_at', '>=', now()->subMinutes(10))->exists()) return;
             RoleTaskNotification::send($sender, $this->title, $this->body, $this->url, ['viola-staff']);
         });
     }

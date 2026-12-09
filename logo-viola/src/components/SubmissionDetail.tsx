@@ -4,7 +4,7 @@
  */
 
 import React, { useRef, useState } from 'react';
-import { Download, Printer, ArrowLeft, Calendar, User, Phone, Mail, Globe, Sparkles, X } from 'lucide-react';
+import { Download, Printer, Calendar, User, Phone, Mail, Globe, Sparkles, X } from 'lucide-react';
 import { SubmittedBrief, UploadedFile } from '../types';
 import { baghdadDateTime } from '../time';
 
@@ -72,7 +72,7 @@ export const SubmissionDetail: React.FC<SubmissionDetailProps> = ({
           onClick={onBack}
           className="flex items-center gap-2 px-4 py-2 text-stone-600 hover:text-stone-900 bg-white/60 hover:bg-white border border-stone-200 rounded-lg transition-all text-sm font-medium"
         >
-          <ArrowLeft className="w-4 h-4" /><span data-ui-copy="copy-81b0610b7dfb">Back to briefs
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg><span data-ui-copy="copy-81b0610b7dfb">Back to briefs
         </span></button>
 
         <div className="flex gap-2">

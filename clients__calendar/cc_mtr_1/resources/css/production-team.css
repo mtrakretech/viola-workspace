@@ -707,3 +707,316 @@ html body .production-client-page .production-status-toggle .production-status-t
 .production-client-page .production-entry-number { order:9; margin-left:auto; display:inline-grid; place-items:center; width:40px; min-width:40px; height:40px; padding:0 6px; box-sizing:border-box; border-radius:12px; border:1px solid #f4e8be40; background:linear-gradient(140deg,#f4e8be33,#f4e8be0d); color:#f4e8be; font-size:13px; font-weight:750; font-variant-numeric:tabular-nums; flex:none; }
 .production-client-page .production-entry-number.is-extra { border-color:#f5c45a66; background:linear-gradient(140deg,#f5c45a40,#f5c45a12); color:#f9d77a; }
 .production-client-page .production-entry-activity-bar > .production-entry-actions { order:10; width:auto; flex:none; margin:0 !important; }
+
+/* XAM progress stepper inside each row card. */
+.production-client-page .production-entry .production-xam-progress { grid-column:1 / -1; margin:14px 0 0; padding-top:14px; border-top:0; padding-top:6px; }
+
+/* Linked stage colors: Xam/Note=red, Registered/Date=purple, Edited=blue, Posted=green, Canceled=red. */
+html body .production-client-page .production-entry-reference-fields input.form-input.is-filled { background:linear-gradient(135deg,#4b1822,#321219); border-color:#e62c3d; color:#ffd4d8; }
+html body .production-client-page .recording-date-field.has-value { background:linear-gradient(135deg,#3b1c54,#28143b); border-color:#a855f7; color:#e9d5ff; }
+html body .production-client-page .production-status-toggle.edited[aria-checked="true"] { background:linear-gradient(135deg,#1d3f73,#172b4d); border-color:#3b82f6; color:#dbeafe; }
+html body .production-client-page .production-status-toggle.posted[aria-checked="true"] { background:linear-gradient(135deg,#14432a,#0f2f1e); border-color:#22c55e; color:#dcfce7; }
+html body .production-client-page .production-status-toggle.cancelled[aria-checked="true"] { background:linear-gradient(135deg,#4b1822,#321219); border-color:#e62c3d; color:#ffd4d8; }
+.production-client-page .production-xam-progress.is-cancelled li:nth-child(4) { --xam-stage-color:#e62c3d; }
+.production-client-page .production-xam-progress-trigger { cursor:pointer; padding:0; }
+/* 40x40 yellow gradient badge + matching 40x40 reset button, always aligned. */
+.production-client-page .production-entry-number { background:linear-gradient(135deg,#f4e8be4f,#d4a83b24); border-color:#f4e8be66; color:#f4e8be; width:40px !important; min-width:40px !important; height:40px !important; min-height:40px !important; border-radius:12px !important; }
+.production-client-page .production-entry-actions .production-reset-button { width:40px !important; min-width:40px !important; height:40px !important; min-height:40px !important; border-radius:12px !important; padding:0 !important; }
+
+/* Pending Xam logo matches the muted grey of the other pending icons. */
+.production-client-page .production-xam-progress li:not(.is-active) .production-xam-progress-circle img { filter:brightness(0) invert(0.65); }
+
+/* 40x40 Cancel button beside Reset, aligned with video number. */
+.production-client-page .production-entry-actions { gap:8px; }
+.production-client-page .production-entry-actions .production-cancel-button { width:40px !important; min-width:40px !important; height:40px !important; min-height:40px !important; border-radius:12px !important; padding:0 !important; color:#b8b8bd; border-color:#ffffff30; background:#ffffff0a; }
+.production-client-page .production-entry-actions .production-cancel-button svg { animation:none !important; }
+.production-client-page .production-entry-actions .production-cancel-button.is-cancelled { background:linear-gradient(135deg,#4b1822,#321219); border-color:#e62c3d; color:#ffd4d8; }
+
+/* Date, Note and the stage circles stay neutral gray, filled or empty. */
+html body .production-client-page .production-entry-reference-fields .recording-date-field,
+html body .production-client-page .production-entry-reference-fields .recording-date-field.has-value,
+html body .production-client-page .production-entry-reference-fields input.form-input,
+html body .production-client-page .production-entry-reference-fields input.form-input.is-filled { background:#18181b !important; border-color:#ffffff1f !important; color:#f4f4f5 !important; }
+
+
+/* Pending Xam logo stays muted grey like the other pending icons. */
+.production-client-page .production-entry .production-xam-progress li:not(.is-active) .production-xam-progress-circle img { filter:brightness(0) invert(0.65); }
+
+/* Date card = Xam column; Note = the other three. Same 4-column grid as the stage row, at every width. */
+html body .production-client-page .production-entry-reference-fields { grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:8px !important; }
+html body .production-client-page .production-entry-reference-fields > label:first-child { grid-column:1 !important; }
+html body .production-client-page .production-entry-reference-fields > label:nth-child(2) { grid-column:2 / 5 !important; }
+.production-client-page .production-entry .production-xam-progress { gap:8px !important; }
+
+/* Date is the same 50px circle as the Xam stage, centered above it. */
+html body .production-client-page .production-entry-reference-fields > label:first-child { justify-items:center; }
+html body .production-client-page .production-entry-reference-fields > label:first-child .recording-date-field { width:50px !important; min-width:50px !important; height:50px !important; min-height:50px !important; border-radius:50% !important; padding:0 !important; display:grid; place-items:center; font-size:12px; }
+html body .production-client-page .production-entry-reference-fields > label:first-child .recording-date-field * { font-size:12px; }
+html body .production-client-page .production-entry-reference-fields > label:nth-child(2) { grid-template-rows:20px 50px; }
+html body .production-client-page .production-entry-reference-fields input.form-input { height:50px !important; min-height:50px !important; }
+
+/* Date = purple circle over Xam; Note = red pill from the Registered circle's left edge to the Posted circle's right edge. */
+html body .production-client-page .production-entry-reference-fields > label:nth-child(2) { padding-inline:calc(100% / 6 - 27.67px) !important; }
+html body .production-client-page .production-entry-reference-fields .recording-date-field { background:#1c1c20 !important; border:1px solid #ffffff26 !important; color:#f4f4f5 !important; }
+html body .production-client-page .production-entry-reference-fields .recording-date-field.has-value { background:#2a1646 !important; border:1.5px solid #a855f7 !important; color:#f3e8ff !important; }
+html body .production-client-page .production-entry-reference-fields input.form-input { border-radius:999px !important; padding:0 20px !important; background:#1c1c20 !important; border:1px solid #ffffff26 !important; color:#f4f4f5 !important; text-overflow:ellipsis; }
+html body .production-client-page .production-entry-reference-fields input.form-input.is-filled { background:#4b161f !important; border:1.5px solid #9b3a49 !important; color:#ffe4e8 !important; }
+
+/* Note pill spans exactly from the Registered circle's left edge to the Posted circle's right edge. */
+html body .production-client-page .production-entry-reference-fields > label:nth-child(2) { padding-inline:calc(100% / 6 - 25px) !important; }
+
+/* One neutral gray for Date and Note, filled or empty. Both rows share 50px height. */
+html body .production-client-page .production-entry-reference-fields .recording-date-field,
+html body .production-client-page .production-entry-reference-fields .recording-date-field.has-value,
+html body .production-client-page .production-entry-reference-fields .recording-date-field.is-empty,
+html body .production-client-page .production-entry-reference-fields input.form-input,
+html body .production-client-page .production-entry-reference-fields input.form-input.is-filled { background:#1c1c20 !important; border:1px solid #ffffff26 !important; color:#f4f4f5 !important; }
+/* No labels, so the row is just the circle and the pill. */
+html body .production-client-page .production-entry-reference-fields > label { grid-template-rows:50px !important; }
+/* Contributor chips are 50px tall. */
+.production-client-page .production-row-activity .production-entry-person { min-height:50px; box-sizing:border-box; align-items:center; border-radius:999px; }
+/* Cancel is a 50x50 circle, sits in the same column as the Posted circle, and aligns with the chips. */
+.production-client-page .production-entry-activity-bar { align-items:center; }
+.production-client-page .production-entry-actions .production-cancel-button { width:50px !important; min-width:50px !important; height:50px !important; min-height:50px !important; border-radius:50% !important; }
+.production-client-page .production-entry-actions { margin:0 !important; }
+.production-client-page .production-entry { padding-inline:16px; }
+
+/* Contributor chips start at the Xam circle's left edge; Cancel is centered over the Posted circle. */
+.production-client-page .production-entry-activity-bar { box-sizing:border-box; padding-inline:calc((100% - 24px) / 8 - 25px) !important; }
+
+/* One vertical rhythm: chips -> Date/Note row -> stage circles use the same gap at every width. */
+.production-client-page .production-entry { --row-gap:16px; }
+.production-client-page .production-entry-activity-bar .production-row-activity { margin-block:0 var(--row-gap) !important; }
+.production-client-page .production-entry-activity-bar { margin-bottom:0; }
+.production-client-page .production-entry .production-xam-progress { margin-top:var(--row-gap) !important; padding-top:0 !important; }
+
+/* Empty cards have no chips or Cancel, so no blank strip above the Date/Note row; the card gets even top and bottom padding. */
+.production-client-page .production-entry-activity-bar:empty { display:none; }
+.production-client-page .production-entry { padding-block:16px; }
+
+/* Chips never wrap onto extra lines: they shrink and truncate so every card keeps the same layout at any width. */
+.production-client-page .production-entry-activity-bar { flex-wrap:nowrap !important; }
+.production-client-page .production-entry-activity-bar .production-row-activity { flex-wrap:nowrap !important; flex:1 1 0; min-width:0; overflow:hidden; gap:6px !important; margin-right:8px !important; }
+.production-client-page .production-row-activity .production-entry-person { flex:0 1 auto; min-width:0; max-width:100%; padding:5px 10px 5px 5px; gap:6px; }
+.production-client-page .production-row-activity .production-entry-person > span { min-width:0; overflow:hidden; }
+.production-client-page .production-row-activity .production-entry-person strong, .production-client-page .production-row-activity .production-entry-person small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.production-client-page .production-row-activity .production-entry-person img { width:36px; height:36px; }
+@media (max-width:400px) { .production-client-page .production-row-activity .production-entry-person img { width:30px; height:30px; } .production-client-page .production-row-activity .production-entry-person small { display:none; } }
+
+/* ---- Final layout pass: one-line rows, compact contributor chips, neutral inactive gray ---- */
+
+/* Activity bar always stays a single line. */
+.production-client-page .production-entry-activity-bar,
+.production-client-page .production-entry-activity-bar .production-row-activity,
+.production-client-page .production-entry-activity-bar .production-entry-actions { flex-wrap: nowrap !important; }
+.production-client-page .production-entry-activity-bar { align-items: center !important; }
+
+/* Contributor chip: avatar only; tap/click expands the name and action, still one line. */
+.production-client-page .production-row-activity .production-entry-person {
+    appearance: none; font: inherit; color: inherit; cursor: pointer;
+    justify-content: center; width: 50px; min-width: 50px; height: 50px; min-height: 50px;
+    padding: 5px !important; gap: 0 !important; flex: 0 0 auto !important;
+}
+.production-client-page .production-row-activity .production-entry-person img { width: 40px !important; height: 40px !important; }
+.production-client-page .production-row-activity .production-entry-person > span { display: none !important; }
+.production-client-page .production-row-activity .production-entry-person.is-expanded {
+    width: auto; min-width: 0; flex: 0 1 auto !important; padding: 5px 14px 5px 5px !important; gap: 8px !important;
+}
+.production-client-page .production-row-activity .production-entry-person.is-expanded > span {
+    display: grid !important; grid-template-rows: auto auto; align-content: center; gap: 1px; min-width: 0; overflow: hidden;
+}
+.production-client-page .production-row-activity .production-entry-person.is-expanded strong,
+.production-client-page .production-row-activity .production-entry-person.is-expanded small { white-space: nowrap; }
+@media (max-width:400px) { .production-client-page .production-row-activity .production-entry-person img { width: 36px !important; height: 36px !important; } }
+
+/* XAM stepper: four stages in one row; names visible again under each circle. */
+.production-client-page .production-xam-progress { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; align-items: start !important; }
+.production-client-page .production-xam-progress li { flex-direction: column !important; justify-content: flex-start; gap: 8px !important; }
+.production-client-page .production-xam-progress .production-xam-progress-label { display: block !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* XAM logo matches the 20px icon size of the other stages. */
+.production-client-page .production-xam-progress-circle img { width: 20px !important; height: 20px !important; }
+
+/* Date and Note stay on one row at every width. */
+html body .production-client-page .production-entry-reference-fields {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: 50px !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+html body .production-client-page .production-entry-reference-fields > label {
+    display: grid !important; grid-template-rows: 50px !important; align-items: center !important; margin: 0 !important; min-width: 0 !important; position: relative;
+}
+html body .production-client-page .production-entry-reference-fields > label:first-child { grid-column: 1 !important; justify-items: center !important; }
+html body .production-client-page .production-entry-reference-fields > label:nth-child(2) {
+    grid-column: 2 / -1 !important; padding-inline: calc(100% / 6 - 27.67px) !important;
+}
+html body .production-client-page .production-entry-reference-fields .form-error { position: absolute; top: 100%; left: 0; right: 0; }
+
+/* Date: a 50x50 circle sitting exactly over the XAM stage circle. */
+html body .production-client-page .production-entry-reference-fields > label:first-child .recording-date-field {
+    width: 50px !important; min-width: 50px !important; height: 50px !important; min-height: 50px !important;
+    border-radius: 50% !important; padding: 0 !important; overflow: hidden; display: grid; place-items: center;
+}
+html body .production-client-page .production-entry-reference-fields > label:first-child .recording-date-field input.form-input {
+    position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+    padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important;
+}
+
+/* Inactive (empty) row: every control uses the same neutral gray as a pending stage. */
+.production-client-page .production-entry.production-entry-empty .production-xam-progress li .production-xam-progress-circle,
+.production-client-page .production-entry.production-entry-empty .production-entry-reference-fields .recording-date-field,
+.production-client-page .production-entry.production-entry-empty .production-entry-reference-fields input.form-input {
+    background: #303030 !important; border: 1px solid #ffffff30 !important; color: #a6a6a6 !important;
+}
+.production-client-page .production-entry.production-entry-empty .production-xam-progress li .production-xam-progress-circle img { filter: brightness(0) invert(0.65) !important; }
+
+/* The transparent native date input fills the whole 50x50 circle, border box included. */
+html body .production-client-page .production-entry-reference-fields > label:first-child .recording-date-field input.form-input {
+    inset: -1px !important; width: 50px !important; min-width: 50px !important; height: 50px !important; min-height: 50px !important;
+}
+
+/* Activity bar: the contributor circle and the Cancel circle share one centered line. */
+.production-client-page .production-entry-activity-bar > .production-row-activity { align-self: center !important; align-items: center !important; height: 50px; }
+.production-client-page .production-entry-activity-bar > .production-entry-actions { align-self: center !important; align-items: center !important; height: 50px; }
+.production-client-page .production-entry-activity-bar .production-cancel-button { margin: 0 !important; align-self: center !important; }
+
+/* Cancel dialog: no icon, red title, matching action buttons. */
+.production-client-page .production-extra-confirm .production-cancel-title { color: #e62c3d !important; }
+.production-client-page .production-extra-confirm .task-completion-heading { align-items: flex-start; }
+.production-client-page .production-extra-confirm .modal-actions { display: flex; gap: 8px; }
+.production-client-page .production-extra-confirm .modal-actions button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 40px; padding: 0 16px; font: inherit; font-size: 13px; font-weight: 700; line-height: 1;
+}
+
+/* Center the chip row itself: no leftover bottom margin shifting its circle up. */
+.production-client-page .production-entry-activity-bar > .production-row-activity { margin-block: 0 !important; }
+
+/* Note warning: no visible message, the field itself turns soft red and shakes. */
+.production-client-page .production-entry-reference-fields input.form-input.production-name-warning,
+html body .production-client-page .production-entry .production-entry-reference-fields input.form-input.production-name-warning {
+    background: linear-gradient(135deg, #4b1822, #321219) !important;
+    border: 1.5px solid #e62c3d !important;
+    color: #ffd4d8 !important;
+}
+
+/* Each production row is a dark gray card, aligned with the page content. */
+.production-client-page .production-entry-list > .production-entry,
+.production-client-page .production-entry-list > .production-entry:not(:last-child) {
+    background: #18181b !important;
+    border: 1px solid #ffffff14 !important;
+    border-radius: 16px !important;
+    padding: 16px !important;
+    margin: 0 0 12px !important;
+    overflow: visible !important;
+}
+.production-client-page .production-entry-list > .production-entry:last-child { margin-bottom: 0 !important; }
+
+/* Cancel dialog: compact and centered with one full-width action, responsive. */
+.production-client-page .production-extra-confirm {
+    width: min(380px, calc(100vw - 32px)) !important;
+    max-width: 380px !important;
+    padding: 20px !important;
+    border-radius: 16px !important;
+    display: grid !important;
+    gap: 16px !important;
+}
+.production-client-page .production-extra-confirm .task-completion-heading { display: flex !important; align-items: flex-start !important; justify-content: space-between; gap: 12px; }
+.production-client-page .production-extra-confirm .production-cancel-title { margin: 0; font-size: 17px; line-height: 1.25; }
+.production-client-page .production-extra-confirm .task-completion-heading span { display: block; margin-top: 4px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #a1a1aa; }
+.production-client-page .production-extra-confirm .task-completion-heading > button { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid #ffffff1f; background: #ffffff0a; color: #d4d4d8; font-size: 18px; line-height: 1; cursor: pointer; }
+.production-client-page .production-extra-confirm .modal-actions { display: flex !important; margin: 0 !important; }
+.production-client-page .production-extra-confirm .modal-actions .production-cancel-confirm {
+    width: 100%; min-height: 44px; height: 44px; padding: 0 16px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font: inherit; font-size: 13px; font-weight: 700; line-height: 1;
+}
+
+/* Equal, tight spacing between the three row lines: people, date/note, stages. */
+.production-client-page .production-entry { --row-gap: 0px; }
+.production-client-page .production-entry-activity-bar { margin-bottom: 0 !important; }
+.production-client-page .production-entry .production-xam-progress { margin-top: 0 !important; }
+
+/* Expanded chip text: two tidy lines sharing one left edge and rhythm. */
+.production-client-page .production-row-activity .production-entry-person.is-expanded > span { align-content: center !important; gap: 0 !important; }
+.production-client-page .production-row-activity .production-entry-person.is-expanded strong,
+.production-client-page .production-row-activity .production-entry-person.is-expanded small { line-height: 14px; }
+
+/* The single dialog action is red. */
+.production-client-page .production-extra-confirm .modal-actions .production-cancel-confirm {
+    background: linear-gradient(135deg, #e62c3d, #a31525) !important;
+    border: 1px solid #ff5b6b !important;
+    color: #fff !important;
+    box-shadow: 0 8px 24px #e62c3d33;
+}
+.production-client-page .production-extra-confirm .modal-actions .production-cancel-confirm .glass-button-text { color: #fff !important; }
+
+/* Negative rhythm: all three lines pull into each other and the next content. */
+.production-client-page .production-entry { --row-gap: -6px; }
+.production-client-page .production-entry-activity-bar { margin-bottom: -6px !important; }
+.production-client-page .production-entry .production-xam-progress { margin-top: -6px !important; margin-bottom: -6px !important; }
+
+/* Whole-card state wash: soft green when posted, soft red when canceled. */
+.production-client-page .production-entry-list > .production-entry.production-entry-posted {
+    background: linear-gradient(135deg, #1b5e3a4d 0%, #18181b 62%), #18181b !important;
+    border-color: #22c55e40 !important;
+}
+.production-client-page .production-entry-list > .production-entry.production-entry-cancelled {
+    background: linear-gradient(135deg, #7a1f2b4d 0%, #18181b 62%), #18181b !important;
+    border-color: #e62c3d40 !important;
+}
+
+/* 30px total negative rhythm: 10px pulled at each of the three joints. */
+.production-client-page .production-entry { --row-gap: -10px; }
+.production-client-page .production-entry-activity-bar { margin-bottom: -10px !important; }
+.production-client-page .production-entry .production-xam-progress { margin-top: -10px !important; margin-bottom: -10px !important; }
+
+/* Spacing value now +50px at every joint (was -10px). */
+.production-client-page .production-entry { --row-gap: 50px; }
+.production-client-page .production-entry-activity-bar { margin-bottom: 50px !important; }
+.production-client-page .production-entry .production-xam-progress { margin-top: 50px !important; margin-bottom: 50px !important; }
+
+/* Spacing value now 20px at every joint (was 50px). */
+.production-client-page .production-entry { --row-gap: 20px; }
+.production-client-page .production-entry-activity-bar { margin-bottom: 20px !important; }
+.production-client-page .production-entry .production-xam-progress { margin-top: 20px !important; margin-bottom: 20px !important; }
+
+/* Balance the card: no trailing strip under line 3, equal space above and below. */
+.production-client-page .production-entry .production-xam-progress { margin-bottom: 0 !important; }
+.production-client-page .production-entry { padding-block: 16px !important; }
+
+/* ---- Whole-card state color: everything inside a posted card is green, a canceled card red ---- */
+.production-client-page .production-entry.production-entry-posted { --state-accent:#22c55e; --state-text:#86efac; --state-strong:#dcfce7; --state-bg:#102418; --state-border:#22c55e66; }
+.production-client-page .production-entry.production-entry-cancelled { --state-accent:#e62c3d; --state-text:#fca5a5; --state-strong:#ffe4e6; --state-bg:#2a1216; --state-border:#e62c3d66; }
+
+/* Text */
+html body .production-client-page .production-entry.production-entry-posted :is(h2, p, span, strong, small, label),
+html body .production-client-page .production-entry.production-entry-cancelled :is(h2, p, span, strong, small, label) { color: var(--state-text) !important; }
+html body .production-client-page .production-entry.production-entry-posted .production-save-meta,
+html body .production-client-page .production-entry.production-entry-cancelled .production-save-meta { color: var(--state-text) !important; }
+
+/* Stage circles and connector line */
+html body .production-client-page .production-entry.production-entry-posted .production-xam-progress .production-xam-progress-circle,
+html body .production-client-page .production-entry.production-entry-cancelled .production-xam-progress .production-xam-progress-circle { background: var(--state-bg) !important; border-color: var(--state-accent) !important; color: var(--state-strong) !important; }
+html body .production-client-page .production-entry.production-entry-posted .production-xam-progress li.is-active .production-xam-progress-circle,
+html body .production-client-page .production-entry.production-entry-cancelled .production-xam-progress li.is-active .production-xam-progress-circle { background: var(--state-accent) !important; border-color: var(--state-accent) !important; }
+html body .production-client-page .production-entry.production-entry-posted .production-xam-progress li:not(:last-child)::after,
+html body .production-client-page .production-entry.production-entry-cancelled .production-xam-progress li:not(:last-child)::after { background: var(--state-border) !important; animation: none !important; }
+html body .production-client-page .production-entry.production-entry-posted .production-xam-progress li:not(.is-active) .production-xam-progress-circle img,
+html body .production-client-page .production-entry.production-entry-cancelled .production-xam-progress li:not(.is-active) .production-xam-progress-circle img { filter: brightness(0) invert(1) !important; opacity: .75; }
+
+/* Date and Note controls */
+html body .production-client-page .production-entry.production-entry-posted .production-entry-reference-fields .recording-date-field,
+html body .production-client-page .production-entry.production-entry-posted .production-entry-reference-fields input.form-input,
+html body .production-client-page .production-entry.production-entry-cancelled .production-entry-reference-fields .recording-date-field,
+html body .production-client-page .production-entry.production-entry-cancelled .production-entry-reference-fields input.form-input { background: var(--state-bg) !important; border-color: var(--state-border) !important; color: var(--state-strong) !important; }
+html body .production-client-page .production-entry.production-entry-posted .production-entry-reference-fields input.form-input::placeholder,
+html body .production-client-page .production-entry.production-entry-cancelled .production-entry-reference-fields input.form-input::placeholder { color: var(--state-text) !important; opacity: .8; }
+
+/* Contributor chips and Cancel control */
+html body .production-client-page .production-entry.production-entry-posted .production-entry-person,
+html body .production-client-page .production-entry.production-entry-cancelled .production-entry-person { background: var(--state-bg) !important; border-color: var(--state-border) !important; }
+html body .production-client-page .production-entry.production-entry-posted .production-cancel-button,
+html body .production-client-page .production-entry.production-entry-cancelled .production-cancel-button { background: var(--state-bg) !important; border-color: var(--state-border) !important; color: var(--state-text) !important; }

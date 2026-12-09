@@ -6,7 +6,7 @@ export default function DatePopover({ value, onChange, disabled = false, beforeO
     beforeOpen?: () => boolean;
 }) {
     return <div className={"date-popover-wrap recording-date-field" + (value ? " has-value" : " is-empty")}>
-        <span className="recording-date-preview" aria-hidden="true">{value ? value.slice(8, 10) + "/" + value.slice(5, 7) : "Date"}</span>
+        <span className="recording-date-preview" aria-hidden="true">{value ? value.slice(8, 10) + "/" + value.slice(5, 7) : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v4M16 3v4M4 10h16" /></svg>}</span>
         <input
             type="date"
             aria-label="Recording date"

@@ -28,6 +28,9 @@ export default function ProductionTeamIndex() {
     const activeClients = clients.filter(client => client.is_active);
     const [range, setRange] = useState({ start: startDate, end: endDate });
     useEffect(() => { setRange({ start: startDate, end: endDate }); }, [startDate, endDate]);
+    // The queues are server-rendered. Refresh them whenever this page is opened
+    // again (for example after marking a row posted) so finished items vanish.
+    useEffect(() => { router.reload({ only: ['pendingEditing', 'pendingPosting'] }); }, []);
     const selectRange = (nextStart: string, nextEnd: string) => {
         if (nextStart && nextEnd && nextStart <= nextEnd) {
             setRange({ start: nextStart, end: nextEnd });
