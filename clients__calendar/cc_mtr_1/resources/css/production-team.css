@@ -1020,3 +1020,9 @@ html body .production-client-page .production-entry.production-entry-posted .pro
 html body .production-client-page .production-entry.production-entry-cancelled .production-entry-person { background: var(--state-bg) !important; border-color: var(--state-border) !important; }
 html body .production-client-page .production-entry.production-entry-posted .production-cancel-button,
 html body .production-client-page .production-entry.production-entry-cancelled .production-cancel-button { background: var(--state-bg) !important; border-color: var(--state-border) !important; color: var(--state-text) !important; }
+
+/* Month group titles are hidden (kept for screen readers); rows keep their order. */
+.production-client-page .production-entry-month-heading {
+    position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+    overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+}
