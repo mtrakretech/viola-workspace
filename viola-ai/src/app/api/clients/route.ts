@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser, hasScopedWorkspaceAI, canUseWorkspaceMemory } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
@@ -24,5 +25,5 @@ export async function POST(request: Request) {
     const { name, description = '', isShared = false } = await request.json();
     const result = await createClient(user.id, name, { description: String(description), isShared: isShared === true });
     return NextResponse.json(result, { status: result.created ? 201 : 200 });
-  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to create client.' }, { status: 400 }); }
+  } catch (error) { return NextResponse.json({ error: publicErrorMessage(error, 'Unable to create client.') }, { status: 400 }); }
 }

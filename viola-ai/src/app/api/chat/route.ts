@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { IMAGE_TOOL, generateImageFile } from '@/lib/image-generation';
 import { attachmentPath } from '@/lib/attachment-path';
 import { ARTIFACT_TOOLS, executeArtifactTool, generateChatFile } from '@/lib/artifact-tools';
@@ -262,7 +263,7 @@ Always be accurate, direct, and maintain user context. The following JSON is the
             sendEvent({ type: 'done', messageId, conversationId, durationMs: Date.now() - startedAt });
           } catch (error) {
             if (storedPath) await unlink(attachmentPath(storedPath)).catch(() => {});
-            sendEvent({ type: 'error', error: error instanceof Error ? error.message : 'Generation failed.' });
+            sendEvent({ type: 'error', error: publicErrorMessage(error, 'Generation failed.') });
           } finally { controller.close(); }
         },
       });
@@ -517,7 +518,7 @@ Always be accurate, direct, and maintain user context. The following JSON is the
     });
   } catch (err: any) {
     console.error('Chat route error:', err);
-    return new Response(JSON.stringify({ error: err.message || 'Internal server error' }), {
+    return new Response(JSON.stringify({ error: publicErrorMessage(err, 'Internal server error') }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });

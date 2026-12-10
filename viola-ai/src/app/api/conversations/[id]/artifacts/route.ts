@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { validArtifact } from '@/lib/artifact-tools';
 import { renderPdf } from '@/lib/pdf-export';
 import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
@@ -24,7 +25,7 @@ export async function GET(request: Request, context: Context) {
       const pdf = file.name.endsWith('.pdf');
       let content:string|Uint8Array<ArrayBuffer>;
       try { content = pdf ? new Uint8Array(await renderPdf(file.content, file.name,{resolveImage:pdfImageResolver(chat.id,chat.userId)})) : file.content; }
-      catch(error){return Response.json({error:error instanceof Error?error.message:'PDF could not be rendered. Regenerate the document.'},{status:422,headers});}
+      catch(error){return Response.json({error:publicErrorMessage(error,'PDF could not be rendered. Regenerate the document.')},{status:422,headers});}
       return new Response(content, { headers: {
         ...headers, 'Content-Type': pdf ? 'application/pdf' : 'text/plain; charset=utf-8',
         'Content-Disposition': 'attachment; filename="' + file.name + '"',
@@ -47,7 +48,7 @@ export async function PUT(request: Request, context: Context) {
   const key = {conversationId:chat.id,name:name.toLowerCase()};
   if(key.name.endsWith('.pdf')) {
     try { await validatePdfArtifact(content,chat.id,chat.userId); }
-    catch(error){return Response.json({error:error instanceof Error?error.message:'Invalid PDF layout'},{status:400});}
+    catch(error){return Response.json({error:publicErrorMessage(error,'Invalid PDF layout')},{status:400});}
   }
   const file = await prisma.chatArtifact.upsert({where:{conversationId_name:key},create:{...key,content},update:{content}});
   return Response.json({file},{headers:{'Cache-Control':'private, no-store'}});

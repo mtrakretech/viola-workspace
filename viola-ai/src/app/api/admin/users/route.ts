@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
@@ -196,7 +197,7 @@ aliases: []
     return NextResponse.json({ success: true, user: updatedUser });
   } catch (err: any) {
     console.error('Admin update user error:', err);
-    return NextResponse.json({ error: err.message || 'Failed to update user' }, { status: 500 });
+    return NextResponse.json({ error: publicErrorMessage(err, 'Failed to update user') }, { status: 500 });
   }
 }
 
@@ -252,6 +253,6 @@ export async function DELETE(req: Request) {
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to delete user' }, { status: 500 });
+    return NextResponse.json({ error: publicErrorMessage(err, 'Failed to delete user') }, { status: 500 });
   }
 }

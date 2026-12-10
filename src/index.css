@@ -4751,3 +4751,18 @@ dialog.ai-pdf-modal > footer { min-height:52px; gap:20px; background:#101214; }
 /* Glass back buttons stay circular even inside panels that restyle every button. */
 #root .glass-button:has(svg.viola-back-icon) { border-radius:999px!important; width:44px; height:44px; min-width:44px; min-height:44px; padding:0; }
 #root .glass-button:has(svg.viola-back-icon) .glass-button-text { border-radius:999px; }
+
+/* Staff chat owns its header; prevent overlapping workspace utilities. */
+#root .workspace-app-canvas:has(.attendance-chat-room) > .workspace-utility-header { display:none; }
+.attendance-chat-room .attendance-chat-channel { min-width:0; max-width:100%; overflow:hidden; }
+.attendance-chat-room .attendance-chat-channel strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+#root .workspace-app-canvas:has(.attendance-chat-room) > header.workspace-utility-header[data-appearance-shell="header"] { display:none !important; }
+
+/* Keep final team row clear of the rounded scrolling edge. */
+dialog.team-work-time.workspace-centered-panel { scrollbar-gutter:stable; padding-bottom:32px; scroll-padding-block:24px; }
+dialog.team-work-time.workspace-centered-panel tbody tr:last-child > * { border-bottom:0; padding-bottom:24px; }
+
+/* A scrollable dialog already has a border; its absolute glass rim scrolls over rows. */
+dialog.team-work-time.glass-surface::after { content:none; }
+dialog.team-work-time.workspace-centered-panel.workspace-centered-panel { padding-bottom:32px; }

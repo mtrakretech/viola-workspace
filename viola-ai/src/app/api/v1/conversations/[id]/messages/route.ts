@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateApiKey, auditApiAccess } from '@/lib/api-key';
@@ -77,7 +78,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done', messageId: assistant.id, tokens: { prompt: promptTokens, completion: completionTokens, total: promptTokens + completionTokens, cost } })}\n\n`));
       } catch (error) {
         await auditApiAccess(principal, 'conversations.messages.create', false, id).catch(() => {});
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'error', error: error instanceof Error ? error.message : 'Stream failed.' })}\n\n`));
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'error', error: publicErrorMessage(error, 'Stream failed.') })}\n\n`));
       } finally {
         controller.close();
       }

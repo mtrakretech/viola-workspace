@@ -148,3 +148,30 @@ Timezone Asia/Baghdad. Five scheduled messages (morning 10:10, design/production
 - `WORKSPACE-ROLES.md` - role/permission model.
 - `RESPONSIVE_FIX_AUDIT.md`, `docs/*.md` - browser audits, release reviews, hosting recovery.
 - `bk_mtr/START_HERE.md` - private Windows transfer backup (do not publish).
+
+## Persistent mobile verification defaults
+- Read AGENTS.md every repository task; preserve local-only work.
+- Default phone: iPhone 17 Pro Max, 440 × 956 CSS pixels. Verify actual innerWidth/innerHeight. Use this for phone tests and previews.
+- Never claim tested or deployed without evidence; distinguish local and live.
+- No database changes for UI-only or AI runtime-only deployments.
+
+| Model | CSS viewport | Physical pixels |
+|---|---|---|
+| iPhone 14 | 390 × 844 | 1170 × 2532 |
+| iPhone 14 Plus | 428 × 926 | 1284 × 2778 |
+| iPhone 14 Pro | 393 × 852 | 1179 × 2556 |
+| iPhone 14 Pro Max | 430 × 932 | 1290 × 2796 |
+| iPhone 15 / 15 Pro | 393 × 852 | 1179 × 2556 |
+| iPhone 15 Plus / 15 Pro Max | 430 × 932 | 1290 × 2796 |
+| iPhone 16 | 393 × 852 | 1179 × 2556 |
+| iPhone 16 Plus | 430 × 932 | 1290 × 2796 |
+| iPhone 16 Pro | 402 × 874 | 1206 × 2622 |
+| iPhone 16 Pro Max | 440 × 956 | 1320 × 2868 |
+| iPhone 16e / 17e | 390 × 844 | 1170 × 2532 |
+| iPhone 17 / 17 Pro | 402 × 874 | 1206 × 2622 |
+| iPhone Air | 420 × 912 | 1260 × 2736 |
+| iPhone 17 Pro Max | 440 × 956 | 1320 × 2868 |
+| iPhone 18 Pro | 402 × 874 | 1206 × 2622 |
+| iPhone 18 Pro Max | 440 × 956 | 1320 × 2868 |
+
+- At the end of every task, give a short, plain summary of what changed, what was verified, what remains, and explicitly whether it was committed, pushed, and deployed.

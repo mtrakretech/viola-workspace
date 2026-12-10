@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
@@ -69,7 +70,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ files: formatted });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to fetch memory' }, { status: 500 });
+    return NextResponse.json({ error: publicErrorMessage(err, 'Failed to fetch memory') }, { status: 500 });
   }
 }
 
@@ -142,7 +143,7 @@ export async function PUT(req: Request) {
 
     return NextResponse.json({ success: true, message: writeRes.message, version: writeRes.current_version });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to save memory' }, { status: 500 });
+    return NextResponse.json({ error: publicErrorMessage(err, 'Failed to save memory') }, { status: 500 });
   }
 }
 
@@ -177,6 +178,6 @@ export async function DELETE(req: Request) {
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to delete memory' }, { status: 500 });
+    return NextResponse.json({ error: publicErrorMessage(err, 'Failed to delete memory') }, { status: 500 });
   }
 }
