@@ -1,3 +1,4 @@
+import { MetaAdsSelect } from '../viola/MetaAdsSelect';
 import { shouldSendOnEnter } from "./composer-input";
 import { GlassButton } from '../ui/glass-button';
 import { useKeyboardViewport } from '../../hooks/useKeyboardViewport';
@@ -463,7 +464,7 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
 
   return <MotionConfig reducedMotion="user"><SatisfyingDeleteModal isOpen={deleteConversationTarget !== null} title="Delete conversation?" description="This conversation will be permanently deleted." onClose={() => setDeleteConversationTarget(null)} onConfirmDelete={confirmConversationDelete} /><div className="relative flex min-h-0 flex-1 overflow-hidden bg-[var(--ui-color-16b4b4d046,#0e0e0e)] text-zinc-100 ai-studio-shell" data-ai-section={section}>
     {!clientAccount && section === 'chat' && <div className="ai-work-tabs" role="tablist" aria-label="Conversation mode">{[false,true].map(work => <button key={String(work)} role="tab" aria-selected={workMode === work} disabled={busy} onClick={() => { if (workMode !== work) { modeDrafts.current[String(workMode)] = {id:conversationId,prompt,clientId,attachments}; const saved = modeDrafts.current[String(work)]; newChat(); setWorkMode(work); setPrompt(saved?.prompt || ''); setClientId(saved?.clientId || ''); setAttachments(saved?.attachments || []); if (saved?.id) void openConversation(saved.id); } }}>{work ? 'Work' : 'Chat'}</button>)}</div>}
-    {workMode && !clientAccount && section === 'chat' && <label className="ai-work-client">Client<select aria-label="Work client" value={clientId} disabled={busy || Boolean(conversationId)} onChange={event => setClientId(event.target.value)}><option value="">Choose a client</option>{selectableClients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select><small>Reviewed notes are shared only with authorized staff.</small></label>}
+    {workMode && !clientAccount && section === 'chat' && <div className="ai-work-client"><span>Client knowledge</span><MetaAdsSelect label="Work client" value={clientId} disabled={busy || Boolean(conversationId)} searchable options={[{value:'',label:'Choose a client'}, ...selectableClients.map(client => ({value:client.id,label:client.name,image:client.logo}))]} onChange={setClientId}/><small>Reviewed notes · shared only with authorized staff</small></div>}
     <nav ref={dock} className="ai-conversation-dock" aria-label="AI tools" data-open={dockOpen}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDockOpen(false); }}>
       <GlassButton ref={dockToggle} size="icon" className="ai-dock-toggle" aria-label="AI tools menu"

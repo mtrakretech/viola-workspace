@@ -4770,3 +4770,20 @@ dialog.team-work-time.workspace-centered-panel.workspace-centered-panel { paddin
 .ai-work-tabs{position:absolute;z-index:25;top:14px;left:50%;transform:translateX(-50%);display:flex;padding:4px;border:1px solid #ffffff20;border-radius:999px;background:#181b20cc;backdrop-filter:blur(16px)}.ai-work-tabs button{min-height:36px;padding:0 20px;border-radius:999px;color:#a1a1aa}.ai-work-tabs button[aria-selected=true]{background:#ffffff14;color:#f4e8be}
 
 .ai-work-client{position:absolute;z-index:24;top:66px;left:16px;right:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}.ai-work-client select{max-width:60%;min-height:36px;border-radius:16px;padding:4px 12px;background:#1b2028}.ai-work-client small{color:#a1a1aa}.ai-studio-shell:has(.ai-work-client) .ai-section-content{padding-top:120px}
+
+/* Work mode: restrained client context card, matching the glass composer. */
+.ai-work-client{top:76px;left:20px;right:20px;max-width:680px;margin-inline:auto;display:grid;grid-template-columns:1fr;padding:14px 16px;gap:8px;border:1px solid #ffffff14;border-radius:22px;background:linear-gradient(135deg,#ffffff08,#ffffff03);backdrop-filter:blur(16px);color:#e4e4e7;font-size:12px;box-shadow:0 12px 32px #00000012}
+.ai-work-client select{width:100%;max-width:100%;min-height:44px;border:1px solid #ffffff14;border-radius:12px;padding:8px 12px;color:#f4e8be;background:#141b24;outline-offset:3px;font-size:14px}
+.ai-work-client small{font-size:11px;line-height:1.5;color:#a1a1aa}
+.ai-studio-shell:has(.ai-work-client)>.ai-section-content{padding-top:226px}
+.ai-work-tabs button:focus-visible{outline:2px solid #f4e8be;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.ai-work-tabs *{transition:none}}
+.ai-work-client .meta-ads-select{position:relative;min-width:0}
+.ai-work-client .meta-ads-select-trigger{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 14px;border:1px solid #ffffff20;border-radius:16px;background:#ffffff06;color:#f4e8be}
+.ai-work-client .meta-ads-select-menu{position:absolute;top:calc(100% + 8px);left:0;width:100%;z-index:40;padding:8px;border:1px solid #ffffff25;border-radius:20px;background:#17202ad9;backdrop-filter:blur(24px) saturate(140%);box-shadow:0 18px 48px #0006,inset 0 1px #ffffff18}
+.ai-work-client .meta-ads-select-options{max-height:min(42dvh,360px);overflow-y:auto;overscroll-behavior:contain}
+.ai-work-client .meta-ads-select-options button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px;border-radius:12px;text-align:left;color:#e4e4e7}
+.ai-work-client .meta-ads-select-options button:hover,.ai-work-client .meta-ads-select-options button[aria-selected=true]{background:#ffffff0d}
+.ai-work-client .meta-ads-client-logo{width:36px;height:36px;flex-shrink:0;object-fit:contain}
+.ai-work-client .meta-ads-select-search{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid #ffffff14;margin-bottom:6px}
+.ai-work-client .meta-ads-select-search input{width:100%;min-width:0;background:transparent;outline:none;color:#fff}

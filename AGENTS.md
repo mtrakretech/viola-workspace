@@ -175,3 +175,5 @@ Timezone Asia/Baghdad. Five scheduled messages (morning 10:10, design/production
 | iPhone 18 Pro Max | 440 × 956 | 1320 × 2868 |
 
 - At the end of every task, give a short, plain summary of what changed, what was verified, what remains, and explicitly whether it was committed, pushed, and deployed.
+
+- Preserve the user-set browser viewport. Never resize or reset it during testing. Default mobile remains 440 × 956 CSS pixels (iPhone 17 Pro Max); inspect actual dimensions read-only and report any mismatch.
