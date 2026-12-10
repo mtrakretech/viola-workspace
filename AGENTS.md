@@ -177,3 +177,6 @@ Timezone Asia/Baghdad. Five scheduled messages (morning 10:10, design/production
 - At the end of every task, give a short, plain summary of what changed, what was verified, what remains, and explicitly whether it was committed, pushed, and deployed.
 
 - Preserve the user-set browser viewport. Never resize or reset it during testing. Default mobile remains 440 × 956 CSS pixels (iPhone 17 Pro Max); inspect actual dimensions read-only and report any mismatch.
+
+## AI client-information restriction
+- Create custom roles in the existing Super Admin Roles screen. The exact slug ai-no-client-info denies non-super-admin AI client-directory and Work-knowledge access server-side. Never assign it to real users during tests.
