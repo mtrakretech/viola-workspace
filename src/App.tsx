@@ -728,7 +728,7 @@ export default function App() {
             if (screen?.querySelector('.ai-reference-composer') || !screen?.querySelector('.ai-studio-shell')) setActiveTab('feed');
             else resetSection('ai');
           }}><BackIcon size={20} aria-hidden="true" /></GlassButton>}
-        {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration clientAccount={access.client} resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
+        {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration clientAccount={access.client || Boolean(account?.roles?.includes('ai-no-client-info'))} resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}

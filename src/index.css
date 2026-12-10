@@ -4787,3 +4787,10 @@ dialog.team-work-time.workspace-centered-panel.workspace-centered-panel { paddin
 .ai-work-client .meta-ads-client-logo{width:36px;height:36px;flex-shrink:0;object-fit:contain}
 .ai-work-client .meta-ads-select-search{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid #ffffff14;margin-bottom:6px}
 .ai-work-client .meta-ads-select-search input{width:100%;min-width:0;background:transparent;outline:none;color:#fff}
+
+/* Compact Work context: retain searchable glass menu without covering messages. */
+.ai-work-client{top:72px;padding:0;gap:0;border:0;background:transparent;backdrop-filter:none;box-shadow:none;left:64px;right:64px}
+.ai-work-client>span,.ai-work-client>small{display:none}
+.ai-work-client .meta-ads-select-trigger{min-height:40px;padding:6px 12px;border-radius:999px;background:#1a222bc9;font-size:12px}
+.ai-work-client .meta-ads-select-trigger .meta-ads-client-logo{width:26px;height:26px}
+.ai-studio-shell:has(.ai-work-client)>.ai-section-content{padding-top:132px}
