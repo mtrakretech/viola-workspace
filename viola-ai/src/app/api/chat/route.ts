@@ -43,8 +43,9 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { conversationId: rawConversationId, message, modelId, attachmentIds = [], clientId, workspaceContext, editMessageId, generateImage = false, generateFile } = body;
+    const { conversationId: rawConversationId, message, modelId, attachmentIds = [], clientId, workspaceContext, editMessageId, generateImage = false, generateFile, workMode = false } = body;
 
+    if (typeof workMode !== 'boolean') return Response.json({ error: 'Invalid conversation mode.' }, { status: 400 });
     if (!message || typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_CHARS) {
       return new Response(JSON.stringify({ error: 'Message content cannot be empty' }), {
         status: 400,
@@ -84,6 +85,7 @@ export async function POST(req: NextRequest) {
       }
       if (!workspaceClient) return Response.json({ error: 'This Workspace client is not assigned to you.' }, { status: 403 });
     }
+    if (workMode && (clientAccount || !workspaceClient)) return Response.json({ error: "Work requires an authorized staff client selection." }, { status: 403 });
     const restrictedDirectory = hasScopedWorkspaceAI(user);
     if (restrictedDirectory && clientId) return Response.json({ error: 'This client context is unavailable.' }, { status: 403 });
 
@@ -175,7 +177,7 @@ export async function POST(req: NextRequest) {
     const authorizedWorkspaceId = workspaceClient ? workspaceId : undefined;
     let workspaceNotes = '';
     if (authorizedWorkspaceId && !clientAccount) {
-      const files = await prisma.memoryFile.findMany({ where: { userId: user.id, path: { startsWith: `/clients/${authorizedWorkspaceId}/` } }, orderBy: { updatedAt: 'desc' }, take: 10 });
+      const files = await prisma.memoryFile.findMany({ where: { OR: [{userId: user.id}, ...(workMode ? [{isShared:true, user:{status:"APPROVED" as const, role:{in:["STAFF" as const,"SUPER_ADMIN" as const]}}}] : [])], path: { startsWith: `/clients/${authorizedWorkspaceId}/` } }, orderBy: { updatedAt: 'desc' }, take: 10 });
       workspaceNotes = files.map(file => file.path + ': ' + file.content.slice(0, 3000)).join(' ').slice(0, 12000);
     }
 

@@ -4766,3 +4766,7 @@ dialog.team-work-time.workspace-centered-panel tbody tr:last-child > * { border-
 /* A scrollable dialog already has a border; its absolute glass rim scrolls over rows. */
 dialog.team-work-time.glass-surface::after { content:none; }
 dialog.team-work-time.workspace-centered-panel.workspace-centered-panel { padding-bottom:32px; }
+
+.ai-work-tabs{position:absolute;z-index:25;top:14px;left:50%;transform:translateX(-50%);display:flex;padding:4px;border:1px solid #ffffff20;border-radius:999px;background:#181b20cc;backdrop-filter:blur(16px)}.ai-work-tabs button{min-height:36px;padding:0 20px;border-radius:999px;color:#a1a1aa}.ai-work-tabs button[aria-selected=true]{background:#ffffff14;color:#f4e8be}
+
+.ai-work-client{position:absolute;z-index:24;top:66px;left:16px;right:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}.ai-work-client select{max-width:60%;min-height:36px;border-radius:16px;padding:4px 12px;background:#1b2028}.ai-work-client small{color:#a1a1aa}.ai-studio-shell:has(.ai-work-client) .ai-section-content{padding-top:120px}

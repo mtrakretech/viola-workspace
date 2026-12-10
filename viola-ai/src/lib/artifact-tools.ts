@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { renderOffice } from './office-files';
 import {
   createNineRouterChatCompletion,
   type ChatMessage,
@@ -10,7 +11,7 @@ import { validatePdfArtifact } from './pdf-images';
 export function validArtifact(name: unknown, content: unknown): boolean {
   return (
     typeof name === 'string' &&
-    /^[a-z0-9][a-z0-9_.-]{0,110}\.(html|css|js|jsx|ts|tsx|py|sql|json|md|txt|csv|tsv|xml|yaml|yml|svg|ini|toml|rtf|srt|vtt|sh|php|rb|go|java|rs|c|cpp|h|pdf)$/i.test(
+    /^[a-z0-9][a-z0-9_.-]{0,110}\.(html|css|js|jsx|ts|tsx|py|sql|json|md|txt|csv|tsv|xml|yaml|yml|svg|ini|toml|rtf|srt|vtt|sh|php|rb|go|java|rs|c|cpp|h|pdf|docx|xlsx)$/i.test(
       name,
     ) &&
     typeof content === 'string' &&
@@ -41,7 +42,7 @@ export const ARTIFACT_TOOLS: ToolDefinition[] = [
     function: {
       name: 'artifact_save',
       description:
-        'Create a downloadable document, designed PDF, table or code file. For .pdf, content must be a JSON string containing the version-1 viola-document layout described in the system instructions, with styled sections, tables, charts and owned image IDs. Never invent data. For CSV use valid CSV. Returns the saved file download URL.',
+        'Create a downloadable document, designed PDF, table or code file. For .pdf, content must be a JSON string containing the version-1 viola-document layout described in the system instructions, with styled sections, tables, charts and owned image IDs. Never invent data. For DOCX use plain text paragraphs. For XLSX use JSON with a rows array of arrays containing strings, numbers, booleans or null. Never include formulas. For CSV use valid CSV. Returns the saved file download URL.',
       parameters: {
         type: 'object',
         properties: { name, content: { type: 'string' } },
@@ -93,6 +94,10 @@ export async function executeArtifactTool(
       !validArtifact(args.name, args.content)
     )
       return { error: 'Invalid artifact operation or file exceeds 256 KB' };
+    if (/\.(docx|xlsx)$/.test(key.name)) {
+      try { await renderOffice(key.name, args.content); }
+      catch { return { error: 'Invalid Office document. XLSX requires JSON rows of plain values.' }; }
+    }
     if (key.name.endsWith('.pdf')) {
       try {
         await validatePdfArtifact(args.content, conversationId, userId);
@@ -130,7 +135,7 @@ export async function generateChatFile(
   const instruction =
     format === 'pdf'
       ? 'Create a professionally designed PDF. Use a filename ending in .pdf. Encode the complete Viola document layout as the content string.'
-      : 'Create a downloadable file in the requested format. Supported formats are PDF, CSV, TSV, Markdown, plain text, JSON, YAML, XML, HTML, CSS, JavaScript, TypeScript, Python and SQL. Use CSV for a spreadsheet request when no supported format is specified. If PDF is requested, use the designed Viola document format.';
+      : 'Create a downloadable file in the requested format. Supported formats are DOCX (plain text paragraphs), XLSX (JSON object with rows arrays of primitive values), PDF, CSV, TSV, Markdown, plain text, JSON, YAML, XML, HTML, CSS, JavaScript, TypeScript, Python and SQL. Use CSV for a spreadsheet request when no supported format is specified. If PDF is requested, use the designed Viola document format.';
   const response = await createNineRouterChatCompletion(
     {
       model,
