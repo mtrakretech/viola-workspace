@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {allowedSocial} from './apify';
+const config={enabled:true,roles:['designer'],keys:[{id:'one',secret:'encrypted'}]};
+const base={id:'synthetic',email:'qa@example.invalid',name:'QA',role:'STAFF' as const,status:'APPROVED' as const};
+assert.equal(allowedSocial({...base,workspaceRoles:['designer']},config),true);
+assert.equal(allowedSocial({...base,workspaceRoles:['designer','client']},config),false);
+assert.equal(allowedSocial({...base,workspaceRoles:['designer','ai-no-client-info']},config),false);
+assert.equal(allowedSocial({...base,workspaceRoles:['other']},config),false);
+assert.equal(allowedSocial({...base,workspaceRoles:['designer']},{...config,enabled:false}),false);
+console.log('Apify role access checks passed');

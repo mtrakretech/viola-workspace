@@ -1,3 +1,4 @@
+import { APIFY_TOOL, instagramProfile, apifyConfig, allowedSocial } from '@/lib/apify';
 import { publicErrorMessage } from '@/lib/safe-error';
 import { IMAGE_TOOL, generateImageFile } from '@/lib/image-generation';
 import { attachmentPath } from '@/lib/attachment-path';
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
   await ensureClientSchema();
 
   try {
+    const socialEnabled = allowedSocial(user, await apifyConfig());
     const body = await req.json();
     const { conversationId: rawConversationId, message, modelId, attachmentIds = [], clientId, workspaceContext, editMessageId, generateImage = false, generateFile, workMode = false } = body;
 
@@ -299,7 +301,7 @@ Always be accurate, direct, and maintain user context. The following JSON is the
             response = await createNineRouterChatCompletion({
               model: modelId,
               messages: currentTurnMessages,
-              tools: model.supportsTools ? [...(clientAccount ? [] : MEMORY_TOOL_DEFINITIONS), ...ARTIFACT_TOOLS, IMAGE_TOOL, ...(user.role === 'SUPER_ADMIN' ? [CLIENT_CREATE_TOOL] : [])] : undefined,
+              tools: model.supportsTools ? [...(clientAccount ? [] : MEMORY_TOOL_DEFINITIONS), ...ARTIFACT_TOOLS, ...(socialEnabled ? [APIFY_TOOL] : []), IMAGE_TOOL, ...(user.role === 'SUPER_ADMIN' ? [CLIENT_CREATE_TOOL] : [])] : undefined,
               stream: true,
             }, abortController.signal);
           } catch (error) {
@@ -437,6 +439,8 @@ Always be accurate, direct, and maintain user context. The following JSON is the
                 if (storedPath) await unlink(attachmentPath(storedPath)).catch(() => {});
                 toolResult = { success: false, error: error instanceof Error ? error.message : 'Image generation failed.' };
               }
+            } else if (toolCallData.name === 'social_instagram_profile') {
+              toolResult = await instagramProfile(user, argsObj);
             } else if (ARTIFACT_TOOLS.some(tool => tool.function.name === toolCallData.name)) {
               toolResult = await executeArtifactTool(conversationId, user.id, toolCallData.name, argsObj);
               if (toolCallData.name === 'artifact_save' && toolResult.saved) {

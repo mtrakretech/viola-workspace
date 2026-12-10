@@ -180,3 +180,9 @@ Timezone Asia/Baghdad. Five scheduled messages (morning 10:10, design/production
 
 ## AI client-information restriction
 - Create custom roles in the existing Super Admin Roles screen. The exact slug ai-no-client-info denies non-super-admin AI client-directory and Work-knowledge access server-side. Never assign it to real users during tests.
+
+## Two-computer development handoff
+- Each developer uses a separate local Git clone and branch. Never share a live working tree on SMB, and never identify a computer using secrets or commit credentials, runtime data, uploads, SQL snapshots, or .env files.
+- Before changing anything inspect git status, branches, submodules, and fetch; never overwrite another computer's uncommitted changes. Coordinate via reviewed pull requests and commit messages containing a non-sensitive machine label (for example [mac] or [pc]) when known; do not guess the machine identity.
+- GitHub contains source code only. Store private backups and credentials separately with access controls; restore databases and uploads only into isolated development instances. Do not connect application development or migration commands to production databases or writable production storage. Production read-only access for approved diagnostics must use a separate least-privilege account.
+- /Volumes/workspace is a mounted SMB share on the Mac; Windows paths differ. Prefer a local disk per machine, and verify filesystem behavior and free space before use. Preserve existing checkouts and data.
