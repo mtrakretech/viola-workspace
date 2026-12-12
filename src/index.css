@@ -1930,6 +1930,9 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 .team-work-time table { width:100%; table-layout:fixed; border-collapse:collapse; text-align:left; font-size:13px; }
 .team-work-time :is(th,td) { padding:10px 5px; border-bottom:1px solid #ffffff12; }
 .team-work-time thead th { color:#a1a1aa; font-size:11px; font-weight:600; }
+/* Match the Dashboard attendance card's arrival and departure accents. */
+.team-work-time :is(th,td).team-time-arrival { color:#86d6a2; }
+.team-work-time :is(th,td).team-time-departure { color:#ef929e; }
 .team-work-time thead th:not(:first-child) { width:20%; }
 .team-work-time :is(th,td):not(:first-child) { text-align:center; }
 .team-work-time td { font-variant-numeric:tabular-nums; white-space:nowrap; }

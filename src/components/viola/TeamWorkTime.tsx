@@ -57,7 +57,7 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
   }}>
     <header className="workspace-editor-heading"><GlassButton size="icon" aria-label="Close team work time" onClick={onClose}><BackIcon size={20} /></GlassButton><h2>Team work time</h2></header>
     {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table>
-      <thead><tr><th scope="col">Name</th><th scope="col">Arrival</th><th scope="col">Total</th><th scope="col">Departure</th></tr></thead>
+      <thead><tr><th scope="col">Name</th><th scope="col" className="team-time-arrival">Arrival</th><th scope="col">Total</th><th scope="col" className="team-time-departure">Departure</th></tr></thead>
       <tbody>{items.map(member => {
         const seconds = member.seconds === null ? null : elapsedWorkSeconds(member.seconds, member.estimated, receivedAt, now) ?? member.seconds;
         return <tr key={member.id}>
@@ -67,9 +67,9 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
               <span title={member.name}>{member.name}</span>
             </span>
           </th>
-          <td>{punchLabel(member.arrival)}</td>
+          <td className="team-time-arrival">{punchLabel(member.arrival)}</td>
           <td>{seconds === null ? null : formatWorkTimer(seconds)}</td>
-          <td>{punchLabel(member.departure)}</td>
+          <td className="team-time-departure">{punchLabel(member.departure)}</td>
         </tr>;
       })}</tbody>
     </table>}
