@@ -176,7 +176,7 @@ Timezone Asia/Baghdad. Five scheduled messages (morning 10:10, design/production
 
 - At the end of every task, give a short, plain summary of what changed, what was verified, what remains, and explicitly whether it was committed, pushed, and deployed.
 
-- Preserve the user-set browser viewport. Never resize or reset it during testing. Default mobile remains 440 × 956 CSS pixels (iPhone 17 Pro Max); inspect actual dimensions read-only and report any mismatch.
+- Follow the Workspace browser and design rules below for viewport setup, responsive testing, and restoring the mobile preview.
 
 ## AI client-information restriction
 - Create custom roles in the existing Super Admin Roles screen. The exact slug ai-no-client-info denies non-super-admin AI client-directory and Work-knowledge access server-side. Never assign it to real users during tests.
@@ -186,3 +186,18 @@ Timezone Asia/Baghdad. Five scheduled messages (morning 10:10, design/production
 - Before changing anything inspect git status, branches, submodules, and fetch; never overwrite another computer's uncommitted changes. Coordinate via reviewed pull requests and commit messages containing a non-sensitive machine label (for example [mac] or [pc]) when known; do not guess the machine identity.
 - GitHub contains source code only. Store private backups and credentials separately with access controls; restore databases and uploads only into isolated development instances. Do not connect application development or migration commands to production databases or writable production storage. Production read-only access for approved diagnostics must use a separate least-privilege account.
 - /Volumes/workspace is a mounted SMB share on the Mac; Windows paths differ. Prefer a local disk per machine, and verify filesystem behavior and free space before use. Preserve existing checkouts and data.
+
+# Workspace browser and design
+
+- Design mobile first. Whenever opening or working on `https://workspace.violakrd.com/` in the browser, start in responsive mobile view at **440 × 956 CSS pixels and 100% zoom**. Use browser preview controls, and leave the tab in that view when finished. If a tool cannot set or verify zoom, say so.
+- For responsive UI changes, check the primary view at 440 × 956, a narrower phone, and wider tablet and desktop layouts. Restore 440 × 956 after wider checks. Check overflow, touch targets, readable text, keyboard focus, and the floating navigation where relevant.
+- Reuse the Workspace glass design system. Look for existing components, styles, tokens, typography, icons, and interaction patterns across the codebase before adding equivalents. Put genuinely shared patterns in reusable components so future updates carry through consistently.
+- Respect reduced motion and keep visual effects lightweight on mobile. Check Sorani RTL and mixed-direction text when changing localized UI or notifications.
+
+# Reporting and verification
+
+- Keep final updates brief and concrete. Say what changed and where, why it changed, what remains, and how to complete anything still pending.
+- After every request, explicitly report **Tested, Committed, Pushed, and Deployed**. Use `Not applicable` when a step does not apply. State what was tested and where, and include the commit or live link when useful.
+- Give one practical suggestion when it helps the user decide what to do next.
+- Verify the affected workflow on the deployed site after an authorized release. Prefer a real interaction over a homepage status check, and distinguish browser checks from build or server checks.
+- Use isolated fixtures for tests that send notifications or change shared data. Preserve unrelated work and confirm the target branch and Hostinger site before publishing.
