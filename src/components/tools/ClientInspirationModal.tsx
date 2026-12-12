@@ -360,7 +360,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             </div>
 
             {onRenameCategory && renameCategory && activePlaylist?.id === renameCategory.id && (
-              <form className="inspiration-category-form" onSubmit={async event => {
+              <form className="inspiration-rename-form" onSubmit={async event => {
                 event.preventDefault();
                 const name = renameCategory.name.trim();
                 if (!name || renameBusy) return;
@@ -374,10 +374,13 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                   setRenameError('Could not rename the category. Try again.');
                 } finally { setRenameBusy(false); }
               }}>
-                <input aria-label="Category name" autoFocus required maxLength={60} value={renameCategory.name}
+                <label htmlFor="inspiration-rename-input">Category name</label>
+                <input id="inspiration-rename-input" autoFocus required maxLength={60} value={renameCategory.name}
                   disabled={renameBusy} onChange={event => setRenameCategory({ ...renameCategory, name: event.target.value })} />
-                <button type="submit" disabled={renameBusy || !renameCategory.name.trim()}>Save name</button>
-                <button type="button" disabled={renameBusy} onClick={() => setRenameCategory(null)}>Cancel</button>
+                <div className="inspiration-rename-actions">
+                  <button type="button" disabled={renameBusy} onClick={() => setRenameCategory(null)}>Cancel</button>
+                  <button type="submit" disabled={renameBusy || !renameCategory.name.trim()}>Save name</button>
+                </div>
                 {renameError && <p role="alert">{renameError}</p>}
               </form>
             )}
