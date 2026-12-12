@@ -213,6 +213,18 @@ Route::middleware('auth')->group(function () {
         $user = $request->user();
         abort_unless($user->is_active && !$user->isClient() && ($user->isSuperAdmin() || $user->hasRole('viola-staff')), 403);
 
+        $schedule = \App\Models\Task::query()
+            ->join('clients', 'clients.id', '=', 'tasks.client_id')
+            ->join('work_types', 'work_types.id', '=', 'tasks.work_type_id')
+            ->where('clients.is_active', true)
+            ->whereNotNull('tasks.scheduled_date')
+            ->whereIn('work_types.slug', ['post', 'over-post', 'reel', 'over-reel'])
+            ->selectRaw("tasks.client_id, DATE(tasks.scheduled_date) AS day,
+                SUM(CASE WHEN work_types.slug IN ('post', 'over-post') THEN 1 ELSE 0 END) AS designs,
+                SUM(CASE WHEN work_types.slug IN ('reel', 'over-reel') THEN 1 ELSE 0 END) AS reels")
+            ->groupBy('tasks.client_id')->groupByRaw('DATE(tasks.scheduled_date)')
+            ->toBase()->get()->groupBy('client_id');
+
         $clients = \App\Models\Client::query()->where('is_active', true)->with('monthlyTargets')->orderBy('name')->orderBy('id')
             ->get(['id', 'name', 'monthly_posts', 'monthly_reels', 'report_studio_id', 'report_auto_link_disabled'])
             ->map(fn ($client) => [
@@ -221,6 +233,9 @@ Route::middleware('auth')->group(function () {
                 'reportId' => $client->report_studio_id,
                 'autoLink' => !$client->report_auto_link_disabled,
                 'package' => ['designs' => $client->monthly_posts, 'reels' => $client->monthly_reels],
+                'schedule' => $schedule->get($client->id, collect())->mapWithKeys(fn ($day) => [
+                    $day->day => ['designs' => (int) $day->designs, 'reels' => (int) $day->reels],
+                ]),
                 'packageMonths' => $client->monthlyTargets->mapWithKeys(fn ($target) => [substr($target->month, 0, 7) => ['designs' => $target->posts, 'reels' => $target->reels]]),
             ]);
 
