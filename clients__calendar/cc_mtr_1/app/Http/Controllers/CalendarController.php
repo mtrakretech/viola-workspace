@@ -51,7 +51,11 @@ class CalendarController extends Controller
                         'print_accent_color',
                         'print_reel_color'
                     )
-                    ->findOrFail($clientPreviewId);
+                    ->find($clientPreviewId);
+
+                if (!$previewClient) {
+                    return redirect()->to($request->fullUrlWithoutQuery('client_id'));
+                }
 
                 $userId = null;
             }

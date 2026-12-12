@@ -32,7 +32,7 @@ import {
   ChevronRight, 
   Check,
   Send,
-  Lightbulb,
+  Brain,
   HardDrive,
   Globe,
   Type,
@@ -369,7 +369,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
     { title: 'Notes', description: 'Capture your ideas and thoughts', icon: NotebookPen, onClick: onOpenNotes },
-    { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
+    { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Brain, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
     { title: 'Work Timer', timerLinked: !!account?.attendanceEmployeeId, onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: currentAttendance?.state === 'ready' && currentAttendance.estimated, timerUpdatedAt: currentAttendance?.state === 'ready' ? currentAttendance.receivedAt : undefined, timerSeconds: currentAttendance?.state === 'ready' ? currentAttendance.seconds : 0, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Open sessions keep ticking between updates.', icon: TimerIcon },
