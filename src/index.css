@@ -1934,6 +1934,7 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Eng',san
 .team-work-time :is(th,td).team-time-arrival { color:#86d6a2; }
 .team-work-time :is(th,td).team-time-departure { color:#ef929e; }
 .team-work-time .team-time-leave { display:inline-block; padding:3px 9px; border:1px solid #efe7bc40; border-radius:999px; background:#efe7bc12; color:#efe7bc; font-size:11px; }
+.team-work-time.workspace-centered-panel .team-time-empty { white-space:normal; font-size:clamp(10px,2.5vw,12px); }
 .team-work-time thead th:not(:first-child) { width:20%; }
 .team-work-time :is(th,td):not(:first-child) { text-align:center; }
 .team-work-time td { font-variant-numeric:tabular-nums; white-space:nowrap; }

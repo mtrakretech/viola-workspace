@@ -68,8 +68,11 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
               {member.onLeave && (member.arrival || seconds !== null || member.departure) && <span className="team-time-leave" lang="ckb" dir="rtl">پشوو</span>}
             </span>
           </th>
-          {member.onLeave && !member.arrival && seconds === null && !member.departure ? (
-            <td colSpan={3}><span className="team-time-leave" lang="ckb" dir="rtl">پشوو</span></td>
+          {!member.arrival && seconds === null && !member.departure ? (
+            <td colSpan={3}>
+              {member.onLeave ? <span className="team-time-leave" lang="ckb" dir="rtl">پشوو</span>
+                : <small lang="ckb" dir="rtl" className="team-time-empty">هیچ کاتی کار تۆمار نەکراوە</small>}
+            </td>
           ) : <>
             <td className="team-time-arrival">{punchLabel(member.arrival)}</td>
             <td>{seconds === null ? null : formatWorkTimer(seconds)}</td>
