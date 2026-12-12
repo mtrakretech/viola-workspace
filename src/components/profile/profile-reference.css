@@ -1,7 +1,7 @@
 /* Reference geometry, using Viola colors. All content remains within its scroll surface. */
 html body #root main.workspace-page-canvas > div.profile-view.profile-view { background:#18181b !important; color:#f5f5f5; padding:0 !important; overflow-x:clip; scrollbar-gutter:stable; --profile-accent:var(--workspace-primary,#f4e8be); }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view * { box-sizing:border-box; }
-html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content { width:100%; max-width:660px; padding:0 4.6% calc(140px + env(safe-area-inset-bottom)); container-type:inline-size; }
+html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-content { width:100%; max-width:660px; margin-inline:auto; padding:0 4.6% calc(140px + env(safe-area-inset-bottom)); container-type:inline-size; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-settings-header:not([data-subscreen="true"]) { display:none; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-identity { border:0; border-radius:0; background:transparent; box-shadow:none; overflow:visible; margin:0 -5.07% 40px; }
 html body #root main.workspace-page-canvas > div.profile-view.profile-view .profile-reference-cover { height:clamp(218px,56vw,370px); margin:0; border-radius:0; background:var(--profile-cover,var(--workspace-canvas,#0c0c0c)) !important; }
