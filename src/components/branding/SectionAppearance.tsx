@@ -170,7 +170,12 @@ export function AppearanceRuntime({section}:{section:Section}) {
       lastAppearanceLoad = Date.now();
       const startedAt=revision;
       return workspaceRequest('appearance').then(data=>{
-        if(revision===startedAt)publish(data.sections);
+        const values = data?.sections;
+        if (!values || typeof values !== 'object' || Array.isArray(values)) {
+          lastAppearanceLoad = 0;
+          return;
+        }
+        if(revision===startedAt)publish(values);
       }).catch(()=>{lastAppearanceLoad=0;});
     };
     const frameObservers = new Map<Document, MutationObserver>();

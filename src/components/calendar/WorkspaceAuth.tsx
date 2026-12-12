@@ -45,6 +45,8 @@ export function WorkspaceAuth({ children, onEnterDashboard }: { children: React.
   const [user, setUser] = useState<{ id: number; name: string; avatar_url?: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [showIntro, setShowIntro] = useState(() => {
+    const launch = new URLSearchParams(window.location.search);
+    if (launch.has('destination') || launch.get('notifications') === '1') return false;
     try { return localStorage.getItem(returningAccountKey) !== '1' || introIsDue(); }
     catch { return true; }
   });

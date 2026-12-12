@@ -47,6 +47,15 @@ class WorkspaceWebPush
         return 'web';
     }
 
+    private static function nativeLaunchUrl(?string $url): string
+    {
+        if (is_string($url) && (str_starts_with($url, '/clients-calendar/') || str_starts_with($url, '/?'))) {
+            return '/?destination='.rawurlencode($url);
+        }
+
+        return '/?notifications=1';
+    }
+
     public function send(object $device, array $payload): MessageSentReport
     {
         $keys = DB::table('workspace_push_keys')->find(1);
@@ -55,9 +64,11 @@ class WorkspaceWebPush
         }
         $subscription = json_decode(Crypt::decryptString($device->subscription), true, flags: JSON_THROW_ON_ERROR);
         if (WorkspaceApnsPush::isApnsEndpoint($subscription['endpoint'])) {
+            $payload['url'] = self::nativeLaunchUrl($payload['url'] ?? null);
             return app(WorkspaceApnsPush::class)->send($subscription['endpoint'], $payload);
         }
         if (WorkspaceFcmPush::isFcmEndpoint($subscription['endpoint'])) {
+            $payload['url'] = self::nativeLaunchUrl($payload['url'] ?? null);
             return app(WorkspaceFcmPush::class)->send($subscription['endpoint'], $payload);
         }
         if (!self::supportsEndpoint($subscription['endpoint'])) {

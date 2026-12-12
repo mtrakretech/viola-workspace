@@ -68,6 +68,7 @@ const PasswordManager = lazy(() => import('./PasswordManager').then(module => ({
 
 interface ViolaAgencyViewProps {
   active?: boolean;
+  notificationTool?: { id: string } | null;
   account?: WorkspaceAccount | null;
   onOpenSearch?: () => void;
   onOpenNotifications: () => void;
@@ -258,6 +259,7 @@ function SortableWorkspaceCard({ card, active, canReorder = false, onTalk }: { c
 export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   account = null,
   active: sectionActive = true,
+  notificationTool,
   onOpenSearch,
   onOpenNotifications,
   onOpenSocial,
@@ -471,10 +473,19 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     setActiveStudioTool(toolId);
   };
 
-  useEffect(()=>{
-    const open=(event:Event)=>{const tool=(event as CustomEvent<string>).detail;if(tool==='feedback'){setFeedbackFeed(true);setActiveModal('feedback');void openFeedbackFeed();}else if(tool==='attendance-requests')setShowAttendanceRequests(true);else if(tool==='password-manager')openStudioTool(tool);};
-    window.addEventListener('viola:open-tool',open);return()=>window.removeEventListener('viola:open-tool',open);
-  });
+  useEffect(() => {
+    if (!sectionActive) return;
+    const tool = notificationTool?.id;
+    if (tool === 'feedback') {
+      setFeedbackFeed(true);
+      setActiveModal('feedback');
+      void openFeedbackFeed();
+    } else if (tool === 'attendance-requests') {
+      setShowAttendanceRequests(true);
+    } else if (tool === 'password-manager') {
+      openStudioTool(tool);
+    }
+  }, [notificationTool, sectionActive]);
   const closeStudioTool = () => {
     setActiveStudioTool(null);
     setToolDraft({});
