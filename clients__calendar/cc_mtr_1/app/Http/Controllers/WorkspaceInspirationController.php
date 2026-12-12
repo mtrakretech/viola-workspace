@@ -189,24 +189,24 @@ class WorkspaceInspirationController extends Controller
                 ->sortBy(fn ($category) => $order->get($category['id'], PHP_INT_MAX))
                 ->values()->all();
             abort_unless($disk->put($path, json_encode($data, JSON_THROW_ON_ERROR)), 500);
-            if ($scope === 'viola-staff-team' && collect($data['items'])->contains(fn ($item) => !$authors->has($item['id']))) \App\Services\WorkspaceSectionNotification::added($user, 'سەرچاوەی ئیلهام', '', '/?tool=inspiration');
             if ($scope === 'viola-staff-team') {
-                $oldCategories = collect($previous['categories'] ?? [])->keyBy('id');
-                $newCategories = collect($data['categories'])->filter(fn ($category) => !$oldCategories->has($category['id']));
-                $newImages = collect($data['items'])->filter(function ($item) use ($authors) {
+                $categories = collect($data['categories'])->keyBy('id');
+                foreach ($data['items'] as $item) {
                     $old = $authors->get($item['id']);
                     $images = array_filter(array_merge($item['images'] ?? [], [$item['imageUrl'] ?? null]));
                     $before = array_filter(array_merge($old['images'] ?? [], [$old['imageUrl'] ?? null]));
-                    return count(array_diff($images, $before)) > 0;
-                });
-                if ($newCategories->isNotEmpty() || $newImages->isNotEmpty()) {
-                    \App\Services\RoleTaskNotification::send(
-                        $user, 'New Inspiration',
-                        $newCategories->count().' new categories and '.$newImages->count().' updated ideas in Inspiration.',
-                        '/?tool=inspiration',
-                        ['super-admin', 'viola-staff', 'manager', 'content-writer', 'designer', 'production-team'],
-                        'inspiration'
-                    );
+                    if ($old && !array_diff($images, $before)) {
+                        continue;
+                    }
+
+                    $category = $categories->get($item['clientId'] ?? '');
+                    $name = $category['name'] ?? $item['category'];
+                    $key = $category['id'] ?? 'name:'.mb_strtolower(trim($name));
+                    $this->notifyCategory($user, $key, $name, false);
+                }
+
+                foreach ($categories->except($previousCategories->all()) as $category) {
+                    $this->notifyCategory($user, $category['id'], $category['name'], true);
                 }
             }
             return response()->json(['ok' => true, 'board' => $data])->header('Cache-Control', 'private, no-store');
@@ -214,5 +214,31 @@ class WorkspaceInspirationController extends Controller
         return $scope === 'viola-staff-team'
             ? \Illuminate\Support\Facades\Cache::store('file')->lock('workspace-inspiration-team', 30)->block(5, $save)
             : $save();
+    }
+
+    private function notifyCategory(User $user, string $categoryKey, string $category, bool $created): void
+    {
+        // The team board lock serializes the cooldown check across staff saves.
+        $cache = \Illuminate\Support\Facades\Cache::store('file');
+        $key = 'workspace-inspiration-notification:'.hash('sha256', $categoryKey);
+        if ($cache->has($key)) {
+            return;
+        }
+
+        $firstName = \App\Support\DailyStaffNotifications::firstName($user->name);
+        $body = $created
+            ? "کەتەگۆرییەکی نوێ بە ناوی \u{2068}{$category}\u{2069} لەلایەن \u{2068}{$firstName}\u{2069} زیادکرا"
+            : "ئیلهامێکی نوێ بۆ \u{2068}{$category}\u{2069} لەلایەن \u{2068}{$firstName}\u{2069} زیادکرا";
+
+        \App\Services\RoleTaskNotification::send(
+            $user,
+            $created ? 'کەتەگۆریی نوێی ئیلهام 🧠' : 'ئیلهامی نوێ 🧠',
+            $body,
+            '/?tool=inspiration',
+            ['super-admin', 'viola-staff', 'manager', 'content-writer', 'designer', 'production-team'],
+            'inspiration',
+            greetRecipient: false
+        );
+        $cache->put($key, true, 300);
     }
 }
