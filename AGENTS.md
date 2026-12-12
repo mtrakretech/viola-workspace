@@ -199,5 +199,6 @@ Timezone Asia/Baghdad. Five scheduled messages (morning 10:10, design/production
 - Keep final updates brief and concrete. Say what changed and where, why it changed, what remains, and how to complete anything still pending.
 - After every request, explicitly report **Tested, Committed, Pushed, and Deployed**. Use `Not applicable` when a step does not apply. State what was tested and where, and include the commit or live link when useful.
 - Give one practical suggestion when it helps the user decide what to do next.
+- Treat every request to deploy as authorization to test the scoped changes, commit them, push to the intended shared branch, and verify the remote commit and release target before deploying. Deploy the exact pushed revision, then test the affected live workflow and verify the deployed result. Report each step and flag any failure or unverified check.
 - Verify the affected workflow on the deployed site after an authorized release. Prefer a real interaction over a homepage status check, and distinguish browser checks from build or server checks.
 - Use isolated fixtures for tests that send notifications or change shared data. Preserve unrelated work and confirm the target branch and Hostinger site before publishing.
