@@ -19,32 +19,11 @@ function InspirationCover({ src, name, fallback }: { src?: string; name: string;
   const [attempt, setAttempt] = useState(0);
   if (!src || attempt >= 2) return <div className="inspiration-cover-fallback" aria-label={name}>{fallback}</div>;
   return <img src={attempt ? src : inspirationThumbnail(src)} alt={name} loading="lazy" decoding="async"
-    onError={() => setAttempt(value => value + 1)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />;
+    onError={() => setAttempt(value => value + 1)} className="w-full h-full object-cover " />;
 }
 
-/** Shows a category's newest photos (up to three), cross-fading to the next one every 3 seconds. */
-function RotatingCover({ sources, name, fallback }: { sources: string[]; name: string; fallback: React.ReactNode }) {
-  const key = sources.join('|');
-  const [index, setIndex] = useState(0);
-  const [loaded, setLoaded] = useState(1);
-  useEffect(() => { setIndex(0); setLoaded(1); }, [key]);
-  useEffect(() => {
-    if (sources.length < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(() => {
-      setIndex(current => {
-        const next = (current + 1) % sources.length;
-        setLoaded(count => Math.max(count, next + 1));
-        return next;
-      });
-    }, 3000);
-    return () => window.clearInterval(timer);
-  }, [key]);
-  if (!sources.length) return <InspirationCover name={name} fallback={fallback} />;
-  return <>{sources.slice(0, loaded).map((src, position) => (
-    <div key={src} aria-hidden={position !== index} className="absolute inset-0 transition-opacity duration-700 ease-in-out" style={{ opacity: position === index ? 1 : 0 }}>
-      <InspirationCover src={src} name={name} fallback={fallback} />
-    </div>
-  ))}</>;
+function CategoryCover({ sources, name, fallback }: { sources: string[]; name: string; fallback: React.ReactNode }) {
+  return <InspirationCover src={sources[0]} name={name} fallback={fallback} />;
 }
 
 interface ClientInspirationModalProps {
@@ -199,7 +178,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
         (targetClientId && item.clientId === targetClientId);
       
       return !!matchesIndustry;
-    });
+    }).sort((a, b) => (Date.parse(b.createdAt || b.updatedAt || '') || 0) - (Date.parse(a.createdAt || a.updatedAt || '') || 0));
   }, [items, selectedPlaylistId, activePlaylist]);
 
   // Handler to update note or link directly from card
@@ -269,11 +248,11 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               <div className="inspiration-category-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {playlists.map((pl) => {
                   const count = getItemCount(pl.id);
-                  const covers = [...items].reverse()
+                  const covers = [...items].sort((a, b) => (Date.parse(b.createdAt || b.updatedAt || '') || 0) - (Date.parse(a.createdAt || a.updatedAt || '') || 0))
                     .filter(item => (item.clientId === pl.clientId || (playlistIndustryTypeMap[pl.id] && item.industryType === playlistIndustryTypeMap[pl.id])) && (item.images?.[0] || item.imageUrl))
                     .map(item => (item.images?.[0] || item.imageUrl) as string)
                     .filter((src, position, all) => all.indexOf(src) === position)
-                    .slice(0, 3);
+                    .slice(0, 1);
                   if (!covers.length && pl.coverImage) covers.push(pl.coverImage);
 
                   return (
@@ -290,7 +269,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                     >
                       {/* Top Cover Image Thumbnail */}
                       <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 mb-2.5">
-                        <RotatingCover sources={covers} name={pl.name} fallback={getSectionIcon(categoryIcon(pl.name), 32)} />
+                        <CategoryCover sources={covers} name={pl.name} fallback={getSectionIcon(categoryIcon(pl.name), 32)} />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
                         
                         {/* Count Badge */}

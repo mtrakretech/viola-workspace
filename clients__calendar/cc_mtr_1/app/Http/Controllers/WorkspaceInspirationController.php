@@ -176,6 +176,25 @@ class WorkspaceInspirationController extends Controller
             unset($item);
             abort_unless($disk->put($path, json_encode($data, JSON_THROW_ON_ERROR)), 500);
             if ($scope === 'viola-staff-team' && collect($data['items'])->contains(fn ($item) => !$authors->has($item['id']))) \App\Services\WorkspaceSectionNotification::added($user, 'سەرچاوەی ئیلهام', '', '/?tool=inspiration');
+            if ($scope === 'viola-staff-team') {
+                $oldCategories = collect($previous['categories'] ?? [])->keyBy('id');
+                $newCategories = collect($data['categories'])->filter(fn ($category) => !$oldCategories->has($category['id']));
+                $newImages = collect($data['items'])->filter(function ($item) use ($authors) {
+                    $old = $authors->get($item['id']);
+                    $images = array_filter(array_merge($item['images'] ?? [], [$item['imageUrl'] ?? null]));
+                    $before = array_filter(array_merge($old['images'] ?? [], [$old['imageUrl'] ?? null]));
+                    return count(array_diff($images, $before)) > 0;
+                });
+                if ($newCategories->isNotEmpty() || $newImages->isNotEmpty()) {
+                    \App\Services\RoleTaskNotification::send(
+                        $user, 'New Inspiration',
+                        $newCategories->count().' new categories and '.$newImages->count().' updated ideas in Inspiration.',
+                        '/?tool=inspiration',
+                        ['super-admin', 'viola-staff', 'manager', 'content-writer', 'designer', 'production-team'],
+                        'inspiration'
+                    );
+                }
+            }
             return response()->json(['ok' => true, 'board' => $data])->header('Cache-Control', 'private, no-store');
         };
         return $scope === 'viola-staff-team'

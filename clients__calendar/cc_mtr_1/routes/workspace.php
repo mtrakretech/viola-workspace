@@ -209,6 +209,21 @@ Route::middleware('auth')->group(function () {
             'logo' => $client->main_logo_url, 'description' => $client->description,
         ])])->header('Cache-Control', 'no-store');
     });
+    Route::get('/workspace/report-catalog', function (Request $request) {
+        $user = $request->user();
+        abort_unless($user->is_active && !$user->isClient() && ($user->isSuperAdmin() || $user->hasRole('viola-staff')), 403);
+
+        $clients = \App\Models\Client::query()->where('is_active', true)->orderBy('name')->orderBy('id')
+            ->get(['id', 'name', 'report_studio_id', 'report_auto_link_disabled'])
+            ->map(fn ($client) => [
+                'id' => (string) $client->id,
+                'name' => $client->name,
+                'reportId' => $client->report_studio_id,
+                'autoLink' => !$client->report_auto_link_disabled,
+            ]);
+
+        return response()->json(['clients' => $clients])->header('Cache-Control', 'private, no-store');
+    });
     Route::get('/workspace/report-clients', function (Request $request) {
         $user = $request->user();
         abort_unless($user->is_active && ($user->isSuperAdmin() || $user->hasPermission('workspace-reports-view')), 403);
