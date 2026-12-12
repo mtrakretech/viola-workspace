@@ -82,12 +82,6 @@ class WorkspaceAttendanceController extends Controller
     private function punchTimes(Collection $records, Collection $punches): array
     {
         $estimated = $records->contains(fn ($record) => in_array($record['status'], ['Checked in', 'Open session — unverified'], true));
-        $timestamps = $punches->pluck('timestamp')->unique()->sort();
-        $checkedOut = ! $estimated && $records->contains('status', 'Checked out');
-
-        return [
-            'estimated' => $estimated,
-            'arrival' => $timestamps->first(),
         $effective = $records->first(fn ($record) => array_key_exists('arrival', $record) && array_key_exists('departure', $record));
         if ($effective !== null) {
             return [
@@ -97,6 +91,12 @@ class WorkspaceAttendanceController extends Controller
             ];
         }
 
+        $timestamps = $punches->pluck('timestamp')->unique()->sort();
+        $checkedOut = ! $estimated && $records->contains('status', 'Checked out');
+
+        return [
+            'estimated' => $estimated,
+            'arrival' => $timestamps->first(),
             'departure' => $checkedOut && $timestamps->count() > 1 ? $timestamps->last() : null,
         ];
     }

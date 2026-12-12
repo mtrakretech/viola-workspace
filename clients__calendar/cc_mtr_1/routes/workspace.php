@@ -245,6 +245,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/decision', 'decide')->whereUuid('id');
     });
     Route::get('/workspace/attendance/today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'today'])->middleware('throttle:30,1,attendance-today:');
+    Route::prefix('/workspace/attendance/manage')->middleware('throttle:45,1,attendance-manage:')->controller(\App\Http\Controllers\WorkspaceAttendanceManageController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/{operation}', 'store')->whereIn('operation', ['correction', 'status', 'import', 'sync']);
+    });
     Route::get('/workspace/attendance/team-today', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'teamToday'])->middleware('throttle:30,1,attendance-team:');
     Route::get('/workspace/attendance/employees', [\App\Http\Controllers\WorkspaceAttendanceController::class, 'employees'])->middleware('throttle:30,1,attendance-employees:');
     Route::post('/workspace/activity/heartbeat', [\App\Http\Controllers\WorkspaceActivityTrackerController::class, 'heartbeat'])->middleware('throttle:120,1,activity-heartbeat:');
@@ -276,10 +280,6 @@ Route::middleware('auth')->group(function () {
             'codes' => ['nullable', 'string', 'max:10000'], 'twoFactor' => ['nullable', 'string', 'max:10000'],
         ]);
         $query = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('is_team_shared', true);
-    Route::prefix('/workspace/attendance/manage')->middleware('throttle:45,1,attendance-manage:')->controller(\App\Http\Controllers\WorkspaceAttendanceManageController::class)->group(function () {
-        Route::get('/', 'index');
-        Route::post('/{operation}', 'store')->whereIn('operation', ['correction', 'status', 'import', 'sync']);
-    });
         if (!empty($data['id'])) {
             $query->where('id', $data['id']);
             abort_unless((clone $query)->exists(), 404);

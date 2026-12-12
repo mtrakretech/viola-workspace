@@ -532,6 +532,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   if (activeModal === 'packages') return <PackagesPage back={() => setActiveModal(null)} />;
   if (activeModal === 'services') return <ServicesPage back={() => setActiveModal(null)} />;
 
+  if (manageAttendance && canViewTeamTime) return <AttendanceManage superAdmin={account?.accountType === 'super-admin'} back={() => { setManageAttendance(false); setShowTeamTime(true); }} />;
+
   if (showAttendanceRequests && account && account.accountType !== 'client') {
     return <AttendanceRequests accountId={account.id} onClose={() => setShowAttendanceRequests(false)} />;
   }
@@ -543,8 +545,6 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div inert={Boolean(activeStudioTool || activeModal || newSection || showTeamTime || showActivityTracker)} className="workspace-tools-content space-y-6 w-full">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
-  if (manageAttendance && canViewTeamTime) return <AttendanceManage superAdmin={account?.accountType === 'super-admin'} back={() => { setManageAttendance(false); setShowTeamTime(true); }} />;
-
           {updateError && <p role="status">{updateError}</p>}
           {!orderReady && <div aria-label="Loading tool arrangement" role="status" className="workspace-tools-grid grid grid-cols-3 gap-4">{Array.from({length:12},(_,i)=><div key={i} className="tool-loading-placeholder" />)}</div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}
