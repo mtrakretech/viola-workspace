@@ -6,7 +6,7 @@ import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { elapsedWorkSeconds, formatWorkTimer } from './workTimer';
 
 import { BackIcon } from '../common/BackIcon';
-type Member = { id: number | string; name: string; avatar: string | null; seconds: number | null; estimated: boolean; arrival?: string | null; departure?: string | null };
+type Member = { id: number | string; name: string; avatar: string | null; seconds: number | null; estimated: boolean; onLeave?: boolean; arrival?: string | null; departure?: string | null };
 
 const punchClock = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Baghdad',
@@ -65,11 +65,16 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
             <span className="team-time-member">
               {member.avatar ? <img src={member.avatar} alt="" /> : <span className="team-time-avatar" aria-hidden="true">{member.name.slice(0, 1)}</span>}
               <span title={member.name}>{member.name}</span>
+              {member.onLeave && (member.arrival || seconds !== null || member.departure) && <span className="team-time-leave" lang="ckb" dir="rtl">پشوو</span>}
             </span>
           </th>
-          <td className="team-time-arrival">{punchLabel(member.arrival)}</td>
-          <td>{seconds === null ? null : formatWorkTimer(seconds)}</td>
-          <td className="team-time-departure">{punchLabel(member.departure)}</td>
+          {member.onLeave && !member.arrival && seconds === null && !member.departure ? (
+            <td colSpan={3}><span className="team-time-leave" lang="ckb" dir="rtl">پشوو</span></td>
+          ) : <>
+            <td className="team-time-arrival">{punchLabel(member.arrival)}</td>
+            <td>{seconds === null ? null : formatWorkTimer(seconds)}</td>
+            <td className="team-time-departure">{punchLabel(member.departure)}</td>
+          </>}
         </tr>;
       })}</tbody>
     </table>}

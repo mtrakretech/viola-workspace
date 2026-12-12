@@ -14,11 +14,11 @@ const requestTypeSorani: Record<Kind, string> = {
 
 type Item = {
   id: string; user_id: number; name: string; kind: Kind; has_photo?: boolean; approval?: { name: string; avatar: string | null; at: string } | null;
-  status: 'pending' | 'recording' | 'approved' | 'declined';
+  status: 'pending' | 'recording' | 'conflict' | 'approved' | 'declined';
   created_at: string; start_date: string; end_date: string | null; punch_at: string | null;
 };
 type Thread = { has_proof?: boolean; status: Item['status']; messages: { id: number; name: string; body: string }[] };
-const statuses = { pending: 'Awaiting manager approval', recording: 'Recording punch', approved: 'Approved', declined: 'Declined' };
+const statuses = { pending: 'Awaiting manager approval', recording: 'Recording punch', conflict: 'Attendance rejected this punch. Check the existing punches before submitting a correction.', approved: 'Approved', declined: 'Declined' };
 const endpoint = 'attendance/requests';
 const title = 'Talk with Manager';
 
@@ -323,6 +323,12 @@ export function AttendanceRequests({ accountId, onClose }: { accountId: number |
         {status === 'pending' && <button type="button" className="attendance-request-decline" disabled={busy} onClick={() => decide(request, 'declined')}>
           <X size={16} aria-hidden="true" /> Decline
         </button>}
+      </div>}
+      {status === 'conflict' && <div className="attendance-chat-request-details">
+        <p role="status">{statuses.conflict}</p>
+        {canReview && <div className="attendance-request-actions">
+          <button type="button" className="attendance-request-decline" disabled={busy} onClick={() => decide(request, 'declined')}>Decline request</button>
+        </div>}
       </div>}
       {request.approval && <div className="attendance-request-approval">
         <ChatAvatar name={request.approval.name} avatar={request.approval.avatar} />

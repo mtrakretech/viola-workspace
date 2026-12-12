@@ -203,6 +203,9 @@ class WorkspaceAttendanceRequestController extends Controller
         $data = $request->validate(['decision' => ['required', Rule::in(['approved', 'declined'])]]);
         $decision = $data['decision'];
         $row = DB::table('workspace_attendance_requests')->where('id', $id);
+        if ($item->status === $decision || ($item->status === 'conflict' && $decision === 'approved')) {
+            return response()->json(['status' => $item->status]);
+        }
         if ($decision === 'approved' && $item->punch_at) {
             $token = config('services.attendance.punch_token');
             abort_unless($token, 503, 'Attendance punch recording is unavailable.');
@@ -221,12 +224,14 @@ class WorkspaceAttendanceRequestController extends Controller
                 abort(502, 'Punch recording could not be confirmed. Retry approval.');
             }
             if ($response->status() === 409) {
-                abort(409, $response->json('error') ?: 'Attendance service rejected this punch.');
+                (clone $row)->where('status', 'recording')->update(['status' => 'conflict', 'updated_at' => now()]);
+                return response()->json(['status' => $row->value('status')]);
             }
             abort_unless($response->ok() && $response->json('recorded') === true, 502, 'Punch recording could not be confirmed. Retry approval.');
-            (clone $row)->where('status', 'recording')->update(['status' => 'approved', 'updated_at' => now()]);
+            (clone $row)->whereIn('status', ['recording', 'conflict'])->update(['status' => 'approved', 'updated_at' => now()]);
         } else {
-            abort_unless((clone $row)->where('status', 'pending')->update([
+            $reviewable = $decision === 'declined' ? ['pending', 'conflict'] : ['pending'];
+            abort_unless((clone $row)->whereIn('status', $reviewable)->update([
                 'status' => $decision, 'reviewer_id' => $request->user()->id, 'updated_at' => now(),
             ]), 409, 'This request has already been reviewed.');
         }
