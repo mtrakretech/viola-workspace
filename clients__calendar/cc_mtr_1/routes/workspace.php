@@ -213,13 +213,15 @@ Route::middleware('auth')->group(function () {
         $user = $request->user();
         abort_unless($user->is_active && !$user->isClient() && ($user->isSuperAdmin() || $user->hasRole('viola-staff')), 403);
 
-        $clients = \App\Models\Client::query()->where('is_active', true)->orderBy('name')->orderBy('id')
-            ->get(['id', 'name', 'report_studio_id', 'report_auto_link_disabled'])
+        $clients = \App\Models\Client::query()->where('is_active', true)->with('monthlyTargets')->orderBy('name')->orderBy('id')
+            ->get(['id', 'name', 'monthly_posts', 'monthly_reels', 'report_studio_id', 'report_auto_link_disabled'])
             ->map(fn ($client) => [
                 'id' => (string) $client->id,
                 'name' => $client->name,
                 'reportId' => $client->report_studio_id,
                 'autoLink' => !$client->report_auto_link_disabled,
+                'package' => ['designs' => $client->monthly_posts, 'reels' => $client->monthly_reels],
+                'packageMonths' => $client->monthlyTargets->mapWithKeys(fn ($target) => [substr($target->month, 0, 7) => ['designs' => $target->posts, 'reels' => $target->reels]]),
             ]);
 
         return response()->json(['clients' => $clients])->header('Cache-Control', 'private, no-store');

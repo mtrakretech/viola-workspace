@@ -39,10 +39,6 @@ class CalendarController extends Controller
             if ($clientPreviewId) {
                 $previewClient = Client::query()
                     ->where('is_active', true)
-                    ->whereHas('users', function ($builder) {
-                        $builder->where('is_active', true)
-                            ->whereHas('roles', fn ($roleQuery) => $roleQuery->where('slug', 'client'));
-                    })
                     ->select(
                         'id',
                         'name',
@@ -195,10 +191,6 @@ class CalendarController extends Controller
         $clientPreviewClients = $canFilterOverview
             ? Client::query()
                 ->where('is_active', true)
-                ->when($user->isSuperAdmin(), fn ($query) => $query->whereHas('users', function ($builder) {
-                    $builder->where('is_active', true)
-                        ->whereHas('roles', fn ($roleQuery) => $roleQuery->where('slug', 'client'));
-                }))
                 ->select('id', 'name', 'main_logo_path')
                 ->orderBy('name')
                 ->get()

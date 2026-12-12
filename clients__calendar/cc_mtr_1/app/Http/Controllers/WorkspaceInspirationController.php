@@ -174,6 +174,20 @@ class WorkspaceInspirationController extends Controller
                 if (($item['author']['id'] ?? null) == $user->id) $item['author']['avatar'] = $user->avatar_url;
             }
             unset($item);
+            $previousCategories = collect($previous['categories'] ?? [])->pluck('id');
+            $promoted = collect($data['categories'])->pluck('id')->diff($previousCategories);
+            foreach ($data['items'] as $item) {
+                $old = $authors->get($item['id']);
+                $images = array_filter(array_merge($item['images'] ?? [], [$item['imageUrl'] ?? null]));
+                $oldImages = array_filter(array_merge($old['images'] ?? [], [$old['imageUrl'] ?? null]));
+                if (!$old || ($old['clientId'] ?? null) !== ($item['clientId'] ?? null) || array_diff($images, $oldImages)) {
+                    $promoted->push($item['clientId'] ?? '');
+                }
+            }
+            $order = $promoted->unique()->concat($previousCategories)->unique()->values()->flip();
+            $data['categories'] = collect($data['categories'])
+                ->sortBy(fn ($category) => $order->get($category['id'], PHP_INT_MAX))
+                ->values()->all();
             abort_unless($disk->put($path, json_encode($data, JSON_THROW_ON_ERROR)), 500);
             if ($scope === 'viola-staff-team' && collect($data['items'])->contains(fn ($item) => !$authors->has($item['id']))) \App\Services\WorkspaceSectionNotification::added($user, 'سەرچاوەی ئیلهام', '', '/?tool=inspiration');
             if ($scope === 'viola-staff-team') {
