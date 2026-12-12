@@ -625,6 +625,11 @@ export default function App() {
             categories={inspirationBoard.categories}
             error={inspirationError}
             onAddCategory={name => saveInspiration(board => ({ ...board, categories: [...board.categories, { id: 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), name }] }))}
+            onRenameCategory={access.admin ? (id, name) => saveInspiration(board => ({
+              ...board,
+              categories: board.categories.map(category => category.id === id ? { ...category, name } : category),
+              items: board.items.map(item => item.clientId === id ? { ...item, category: name, industryName: name } : item),
+            })) : undefined}
             onDeleteCategory={access.admin ? id => saveInspiration(board => ({ ...board, categories: board.categories.filter(category => category.id !== id), items: board.items.filter(item => item.clientId !== id) })) : undefined}
             onClose={() => setActiveTab('viola')}
             onAddItem={handleAddInspiration}

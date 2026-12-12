@@ -12,7 +12,7 @@ import { InspirationFormModal } from './InspirationFormModal';
 import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import { categoryIcon } from './categoryIcon';
 import { inspirationThumbnail } from './inspirationThumbnail';
-import { X, Gift, WashingMachine, Boxes, Plus, Trash2, Utensils, GlassWater, Sparkles, Flower2, Building2, Car, Gem, Cpu, Dumbbell, Coffee, HeartPulse, Shirt, GraduationCap, Plane, BedDouble, Landmark, Camera, PawPrint, ShoppingBag, ScanLine, Armchair, Gamepad2, Palette, Megaphone, Package, Wrench, Layers, ChevronRight, ExternalLink } from 'lucide-react';
+import { X, Gift, WashingMachine, Boxes, Plus, Pencil, Trash2, Utensils, GlassWater, Sparkles, Flower2, Building2, Car, Gem, Cpu, Dumbbell, Coffee, HeartPulse, Shirt, GraduationCap, Plane, BedDouble, Landmark, Camera, PawPrint, ShoppingBag, ScanLine, Armchair, Gamepad2, Palette, Megaphone, Package, Wrench, Layers, ChevronRight, ExternalLink } from 'lucide-react';
 
 import { BackIcon } from '../common/BackIcon';
 function InspirationCover({ src, name, fallback }: { src?: string; name: string; fallback: React.ReactNode }) {
@@ -30,6 +30,7 @@ interface ClientInspirationModalProps {
   items: InspirationItem[];
   initialClientId?: string;
   categories?: { id: string; name: string }[];
+  onRenameCategory?: (id: string, name: string) => Promise<boolean>;
   onAddCategory?: (name: string) => Promise<boolean>;
   onDeleteCategory?: (id: string) => Promise<boolean>;
   error?: string;
@@ -54,6 +55,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   items,
   initialClientId,
   categories = [],
+  onRenameCategory,
   onAddCategory,
   onDeleteCategory,
   error,
@@ -83,6 +85,9 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   });
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [renameCategory, setRenameCategory] = useState<{ id: string; name: string } | null>(null);
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameError, setRenameError] = useState('');
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
   const [deleteCategoryOpen, setDeleteCategoryOpen] = useState(false);
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
@@ -307,7 +312,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
             {/* Top Navigation Bar with circular back <, plus +, and close X */}
             <div className="inspiration-gallery-controls flex items-center justify-between px-6 pt-6 pb-3">
               <button
-                onClick={() => setSelectedPlaylistId(null)}
+                onClick={() => { setRenameCategory(null); setSelectedPlaylistId(null); }}
                 aria-label="Back to all inspiration categories"
                 className="inspiration-icon-button w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
                 title="Back to all sections" data-ui-title="copy-76078de46457"
@@ -316,6 +321,12 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               </button>
 
               <div className="flex items-center gap-2">
+                {onRenameCategory && activePlaylist && (
+                  <button type="button" className="inspiration-icon-button" aria-label="Rename category" title="Rename category"
+                    onClick={() => { setRenameError(''); setRenameCategory({ id: activePlaylist.id, name: activePlaylist.name }); }}>
+                    <Pencil size={18} />
+                  </button>
+                )}
                 {/* Super admins can remove the whole category and its ideas. */}
                 {onDeleteCategory && activePlaylist && (
                   <button
@@ -347,6 +358,29 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                 </button>
               </div>
             </div>
+
+            {onRenameCategory && renameCategory && activePlaylist?.id === renameCategory.id && (
+              <form className="inspiration-category-form" onSubmit={async event => {
+                event.preventDefault();
+                const name = renameCategory.name.trim();
+                if (!name || renameBusy) return;
+                if (name === activePlaylist.name) { setRenameCategory(null); return; }
+                setRenameBusy(true);
+                setRenameError('');
+                try {
+                  if (await onRenameCategory(renameCategory.id, name)) setRenameCategory(null);
+                  else setRenameError('Could not rename the category. Try again.');
+                } catch {
+                  setRenameError('Could not rename the category. Try again.');
+                } finally { setRenameBusy(false); }
+              }}>
+                <input aria-label="Category name" autoFocus required maxLength={60} value={renameCategory.name}
+                  disabled={renameBusy} onChange={event => setRenameCategory({ ...renameCategory, name: event.target.value })} />
+                <button type="submit" disabled={renameBusy || !renameCategory.name.trim()}>Save name</button>
+                <button type="button" disabled={renameBusy} onClick={() => setRenameCategory(null)}>Cancel</button>
+                {renameError && <p role="alert">{renameError}</p>}
+              </form>
+            )}
 
             {/* Hero Section: Cover Image on Left + Large Title & Subtitle on Right */}
             <div className="inspiration-gallery-heading px-6 py-4 flex items-center gap-4">

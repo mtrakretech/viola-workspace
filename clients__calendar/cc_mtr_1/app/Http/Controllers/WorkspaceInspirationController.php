@@ -160,9 +160,13 @@ class WorkspaceInspirationController extends Controller
         ]);
         $save = function () use ($disk, $path, $request, $scope, $data, $user) {
             $previous = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
-            $removedCategories = collect($previous['categories'] ?? [])->pluck('id')->diff(collect($data['categories'])->pluck('id'));
-            // Private boards belong to their owner; only the shared team board needs a super admin to remove a category.
-            abort_if($scope === 'viola-staff-team' && $removedCategories->isNotEmpty() && !$user->isSuperAdmin(), 403, 'Only a super admin can delete an inspiration category.');
+            if ($scope === 'viola-staff-team' && !$user->isSuperAdmin()) {
+                $submitted = collect($data['categories'])->pluck('name', 'id');
+                foreach ($previous['categories'] ?? [] as $category) {
+                    abort_unless($submitted->get($category['id']) === $category['name'], 403,
+                        'Only a super admin can rename or delete an inspiration category.');
+                }
+            }
             if ($scope === 'viola-staff-team') {
                 abort_unless($request->input('revision', 0) === ($previous['revision'] ?? 0), 409, 'The team board changed. Reload Inspiration before saving again.');
                 $data['revision'] = ($previous['revision'] ?? 0) + 1;
