@@ -220,7 +220,7 @@ class WorkspaceInspirationController extends Controller
     {
         // The team board lock serializes the cooldown check across staff saves.
         $cache = \Illuminate\Support\Facades\Cache::store('file');
-        $key = 'workspace-inspiration-notification:'.hash('sha256', $categoryKey);
+        $key = 'workspace-inspiration-notification:'.hash('sha256', $user->id.':'.$categoryKey);
         if ($cache->has($key)) {
             return;
         }
