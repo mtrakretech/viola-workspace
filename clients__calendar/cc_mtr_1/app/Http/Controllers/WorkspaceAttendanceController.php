@@ -88,6 +88,15 @@ class WorkspaceAttendanceController extends Controller
         return [
             'estimated' => $estimated,
             'arrival' => $timestamps->first(),
+        $effective = $records->first(fn ($record) => array_key_exists('arrival', $record) && array_key_exists('departure', $record));
+        if ($effective !== null) {
+            return [
+                'estimated' => $estimated,
+                'arrival' => $effective['arrival'],
+                'departure' => $effective['departure'],
+            ];
+        }
+
             'departure' => $checkedOut && $timestamps->count() > 1 ? $timestamps->last() : null,
         ];
     }

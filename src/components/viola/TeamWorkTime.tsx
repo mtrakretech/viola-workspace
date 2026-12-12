@@ -11,11 +11,13 @@ const punchClock = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Baghdad',
 });
 
+const precisePunchClock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Baghdad' });
+
 function punchLabel(timestamp?: string | null) {
   const date = timestamp ? new Date(timestamp + '+03:00') : null;
-  return date && Number.isFinite(date.getTime()) ? punchClock.format(date) : '';
+  return date && Number.isFinite(date.getTime()) ? (date.getUTCSeconds() ? precisePunchClock : punchClock).format(date) : '';
 }
-export function TeamWorkTime({ onClose }: { onClose: () => void }) {
+export function TeamWorkTime({ onClose, onManage }: { onClose: () => void; onManage: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useWorkspaceDialog(dialog, true);
   const [items, setItems] = useState<Member[]>([]);
@@ -54,7 +56,7 @@ export function TeamWorkTime({ onClose }: { onClose: () => void }) {
     const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
     if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) onClose();
   }}>
-    <header className="workspace-editor-heading"><GlassButton size="icon" aria-label="Close team work time" onClick={onClose}><ArrowLeft size={20} /></GlassButton><h2>Team work time</h2></header>
+    <header className="workspace-editor-heading"><GlassButton size="icon" aria-label="Close team work time" onClick={onClose}><ArrowLeft size={20} /></GlassButton><h2 className="flex-1">Team work time</h2><GlassButton onClick={onManage}>Manage</GlassButton></header>
     {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table>
       <thead><tr><th scope="col">Name</th><th scope="col">Arrival</th><th scope="col">Total</th><th scope="col">Departure</th></tr></thead>
       <tbody>{items.map(member => {

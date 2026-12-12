@@ -10,6 +10,7 @@ import { ToolMotionLayer } from './ToolMotionLayer';
 import { observeArrival } from '../../lib/observeArrival';
 import './workspace-tools.css';
 import { AttendanceRequests } from './AttendanceRequests';
+import { AttendanceManage } from './AttendanceManage';
 import { TeamWorkTime } from './TeamWorkTime';
 import { ActivityTracker } from './ActivityTracker';
 import { workspaceAccess, type WorkspaceAccount } from '../../lib/workspace-access';
@@ -325,6 +326,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [showAttendanceRequests, setShowAttendanceRequests] = useState(false);
   const [showTeamTime, setShowTeamTime] = useState(false);
   const [showActivityTracker, setShowActivityTracker] = useState(false);
+  const [manageAttendance, setManageAttendance] = useState(false);
   const canViewTeamTime = account?.accountType === 'super-admin' || account?.roles.includes('manager');
   const canViewAttendance = !!account?.attendanceEmployeeId || canViewTeamTime;
   useEffect(() => {
@@ -536,11 +538,13 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
-      <AnimatePresence>{showTeamTime && canViewTeamTime && <ToolMotionLayer key="timer"><TeamWorkTime onClose={() => setShowTeamTime(false)} /></ToolMotionLayer>}</AnimatePresence>
+      <AnimatePresence>{showTeamTime && canViewTeamTime && <ToolMotionLayer key="timer"><TeamWorkTime onClose={() => setShowTeamTime(false)} onManage={() => { setShowTeamTime(false); setManageAttendance(true); }} /></ToolMotionLayer>}</AnimatePresence>
       <AnimatePresence>{showActivityTracker && account?.accountType === 'super-admin' && <ToolMotionLayer key="activity-tracker"><ActivityTracker onClose={() => setShowActivityTracker(false)} /></ToolMotionLayer>}</AnimatePresence>
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}
       <div inert={Boolean(activeStudioTool || activeModal || newSection || showTeamTime || showActivityTracker)} className="workspace-tools-content space-y-6 w-full">
         <section aria-label="Workspace" className="tool-directory space-y-3" data-ui-aria-label="copy-66ded8295b52">
+  if (manageAttendance && canViewTeamTime) return <AttendanceManage superAdmin={account?.accountType === 'super-admin'} back={() => { setManageAttendance(false); setShowTeamTime(true); }} />;
+
           {updateError && <p role="status">{updateError}</p>}
           {!orderReady && <div aria-label="Loading tool arrangement" role="status" className="workspace-tools-grid grid grid-cols-3 gap-4">{Array.from({length:12},(_,i)=><div key={i} className="tool-loading-placeholder" />)}</div>}
           {orderError && <p role="alert" className="text-sm text-rose-500">{orderError}</p>}

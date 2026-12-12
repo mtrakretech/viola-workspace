@@ -67,6 +67,22 @@ class WorkspaceAttendanceTest extends TestCase
             ->assertJsonPath('items.1.seconds', null);
     }
 
+    public function test_team_work_time_displays_effective_corrected_punches(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-10T20:00:00+03:00'));
+        $payload = $this->fixture();
+        $payload['records'][0]['arrival'] = '2026-11-10T10:00:45';
+        $payload['records'][0]['departure'] = '2026-11-10T18:07:00';
+        $payload['punches'] = [['employee_id' => '00000001', 'timestamp' => '2026-11-10T10:16:00']];
+        Http::fake(['atten.mtrsoft.work/*' => Http::response($payload)]);
+        User::factory()->create(['is_active' => true, 'attendance_employee_id' => '00000001']);
+
+        $this->actingAs($this->admin())->getJson('/workspace/attendance/team-today')
+            ->assertOk()
+            ->assertJsonPath('items.0.arrival', '2026-11-10T10:00:45')
+            ->assertJsonPath('items.0.departure', '2026-11-10T18:07:00');
+    }
+
     private function grantAttendance(User $user): void
     {
         $permission = \App\Models\Permission::firstOrCreate(['slug' => 'workspace-attendance'], ['name' => 'View own attendance']);

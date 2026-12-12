@@ -276,6 +276,10 @@ Route::middleware('auth')->group(function () {
             'codes' => ['nullable', 'string', 'max:10000'], 'twoFactor' => ['nullable', 'string', 'max:10000'],
         ]);
         $query = \Illuminate\Support\Facades\DB::table('workspace_passwords')->where('is_team_shared', true);
+    Route::prefix('/workspace/attendance/manage')->middleware('throttle:45,1,attendance-manage:')->controller(\App\Http\Controllers\WorkspaceAttendanceManageController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/{operation}', 'store')->whereIn('operation', ['correction', 'status', 'import', 'sync']);
+    });
         if (!empty($data['id'])) {
             $query->where('id', $data['id']);
             abort_unless((clone $query)->exists(), 404);

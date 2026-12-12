@@ -28,6 +28,8 @@ class Attendance
             'records.*.date' => ['required', 'date_format:Y-m-d'],
             'records.*.seconds' => ['required', 'integer', 'min:0', 'max:86400'],
             'records.*.status' => ['required', 'string', 'max:100'],
+            'records.*.arrival' => ['sometimes', 'nullable', 'date_format:Y-m-d\TH:i:s'],
+            'records.*.departure' => ['sometimes', 'nullable', 'date_format:Y-m-d\TH:i:s'],
         ])->validate();
     }
 }
