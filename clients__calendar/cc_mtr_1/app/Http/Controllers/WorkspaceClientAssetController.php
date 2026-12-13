@@ -217,7 +217,7 @@ class WorkspaceClientAssetController extends Controller
             abort_unless(str_starts_with((string) @mime_content_type($full), 'image/'), 415);
         }
         if ($kind === 'video') {
-            $full = $this->compatibleVideoPreview($full);
+            $full = $this->compatibleVideoPreview($full, $extension);
             $mime = 'video/mp4';
         }
         $headers = ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600'];
@@ -226,18 +226,34 @@ class WorkspaceClientAssetController extends Controller
         return response()->file($full, $headers);
     }
 
-    private function compatibleVideoPreview(string $original): string
+    private function compatibleVideoPreview(string $original, string $extension): string
     {
         $tools = config('services.client_assets.video_tools');
         abort_unless(is_string($tools) && is_executable($tools.'/ffprobe') && is_executable($tools.'/ffmpeg'), 503, 'Video preview is unavailable.');
-        $probe = new \Symfony\Component\Process\Process([$tools.'/ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name', '-of', 'default=noprint_wrappers=1:nokey=1', $original]);
+        $probe = new \Symfony\Component\Process\Process([
+            $tools.'/ffprobe', '-v', 'error', '-show_entries',
+            'stream=codec_type,codec_name,pix_fmt:format=format_name:format_tags=major_brand', '-of', 'json', $original,
+        ]);
         $probe->setTimeout(15);
         $probe->run();
-        abort_unless($probe->isSuccessful(), 422, 'Could not inspect this video.');
-        if (trim($probe->getOutput()) === 'h264' && strtolower(pathinfo($original, PATHINFO_EXTENSION)) === 'mp4') return $original;
+        $metadata = json_decode($probe->getOutput(), true);
+        $streams = collect($metadata['streams'] ?? []);
+        $video = $streams->firstWhere('codec_type', 'video');
+        $audio = $streams->firstWhere('codec_type', 'audio');
+        abort_unless($probe->isSuccessful() && $video, 422, 'Could not inspect this video.');
+        if (
+            in_array($extension, ['mp4', 'm4v'], true)
+            && in_array('mp4', explode(',', $metadata['format']['format_name'] ?? ''), true)
+            && trim($metadata['format']['tags']['major_brand'] ?? 'qt') !== 'qt'
+            && $video['codec_name'] === 'h264'
+            && ($video['pix_fmt'] ?? '') === 'yuv420p'
+            && (!$audio || $audio['codec_name'] === 'aac')
+        ) {
+            return $original;
+        }
 
         $directory = storage_path('app/private/workspace-video-previews');
-        if (!is_dir($directory)) mkdir($directory, 0700, true);
+        abort_unless(is_dir($directory) || @mkdir($directory, 0700, true) || is_dir($directory), 503, 'Video preview is unavailable.');
         $key = hash('sha256', $original.'|'.filesize($original).'|'.filemtime($original));
         $target = $directory.'/'.$key.'.mp4';
         $lock = fopen($directory.'/'.$key.'.lock', 'c');

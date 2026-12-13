@@ -284,6 +284,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                 <ul className={`client-file-grid${isEntryFolder ? ' client-entry-grid' : ''}`}>{sectionAssets.filter(asset => !assetSearch || (asset.name + ' ' + (asset.relative_path || '')).toLowerCase().includes(assetSearch.toLowerCase().replace(/^\./, ''))).map(asset => {
                     const url = `/clients-calendar/clients/${client.id}/assets/${asset.id}`;
                     const image = /\.(png|jpe?g|gif|webp)$/i.test(asset.name);
+                    const video = /\.(mp4|m4v|mov|webm|ogv)$/i.test(asset.name);
                     return <li className="client-folder-content" key={asset.id}>
                         {asset.is_entry ? <div className="client-saved-entry">
                             {section === 'Links' && asset.content
@@ -291,7 +292,8 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                                 : <strong>{asset.name}</strong>}
                             {section === 'Notes' && asset.content && <p>{asset.content}</p>}
                         </div> : <>
-                            {image && canDownload ? <img className="client-file-preview" src={`${url}/preview`} alt={asset.name} loading="lazy" /> : <div className="client-file-placeholder" aria-hidden="true"><Icon name="clipboard" size={32} /><span>{asset.name.split('.').pop()?.toUpperCase()}</span></div>}
+                            {image && canDownload ? <img className="client-file-preview" src={`${url}/preview`} alt={asset.name} loading="lazy" /> : video && canDownload ? <video className="client-file-preview" controls playsInline preload="none" src={`${url}/media`} aria-label={asset.name} onError={event => { event.currentTarget.nextElementSibling?.removeAttribute('hidden'); }} /> : <div className="client-file-placeholder" aria-hidden="true"><Icon name="clipboard" size={32} /><span>{asset.name.split('.').pop()?.toUpperCase()}</span></div>}
+                            {video && canDownload && <p hidden role="status">Video preview unavailable. Use Download to open the original file.</p>}
                             {!image && <span className="client-document-name">{asset.relative_path || asset.name}</span>}
                         </>}
                         <div className="client-asset-actions">

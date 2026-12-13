@@ -1,12 +1,15 @@
+import snowCaps from '../ui/snow-caps.css?raw';
+import { useSnowMode } from '../ui/snow-mode';
 import dashboardSpacing from "../../workspace-page-spacing.css?raw";
 import { useEffect, useRef, useState, type IframeHTMLAttributes } from 'react';
 
 /** Keep Safari's initial blank iframe canvas behind the workspace surface. */
 export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIFrameElement> & { onBack?: () => void }) {
+  const winter = useSnowMode() && String(props.src).includes('/clients-calendar/dashboard');
   const [loadedSource, setLoadedSource] = useState<string | undefined>(undefined);
   const cleanup = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => cleanup.current?.(), []);
-  return <iframe {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', opacity: loadedSource === props.src ? 1 : 0 }} onLoad={event => {
+  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', opacity: loadedSource === props.src ? 1 : 0 }} onLoad={event => {
     try {
       cleanup.current?.();
       const doc = event.currentTarget.contentDocument;
@@ -22,6 +25,29 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
         if (String(props.src).includes('branding-presentation')) {
           canvas.textContent += 'html,body{background:linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%)!important;background-attachment:fixed!important}';
         }
+        if (winter) canvas.textContent += snowCaps;
+        let snowObserver: MutationObserver | undefined;
+        if (winter) {
+          const decorated = new WeakSet<HTMLElement>();
+          const addSnowCaps = () => {
+            doc.querySelectorAll<HTMLElement>('.workspace-dashboard .dashboard-attendance, .workspace-dashboard .weather-current, .workspace-dashboard .weather-forecast, .workspace-dashboard .stat-card, .workspace-dashboard .dashboard-columns > *, .workspace-dashboard .calendar-reminders').forEach(card => {
+              if (decorated.has(card)) return;
+              decorated.add(card);
+              const snow = doc.createElement('span');
+              snow.className = 'card-snow-banks';
+              snow.setAttribute('aria-hidden', 'true');
+              for (const side of ['left', 'right']) {
+                const bank = doc.createElement('span');
+                bank.className = `card-snow-corner card-snow-corner-${side}`;
+                snow.append(bank);
+              }
+              card.append(snow);
+            });
+          };
+          addSnowCaps();
+          snowObserver = new MutationObserver(addSnowCaps);
+          snowObserver.observe(doc, { childList: true, subtree: true });
+        }
         doc.head.append(canvas);
         const frame = event.currentTarget;
         const hideDuringNavigation = () => { frame.style.opacity = '0'; setLoadedSource(undefined); };
@@ -29,6 +55,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
         doc.defaultView?.addEventListener('pagehide', hideDuringNavigation);
         doc.defaultView?.addEventListener('pageshow', restoreAfterNavigation);
         cleanup.current = () => {
+          snowObserver?.disconnect();
           canvas.remove();
           fonts?.remove();
           doc.defaultView?.removeEventListener('pagehide', hideDuringNavigation);
@@ -37,6 +64,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
       }
       const removeCanvas = cleanup.current;
       if (doc?.body && onBack) {
+          let removeCanvasForTool = removeCanvas;
           const heading = doc.createElement('header');
           heading.className = 'workspace-inline-tool-header';
           heading.style.cssText = 'display:flex;align-items:center;gap:12px;padding:88px 24px 20px;color:#f4f4f5;background:#0c0c0c;';
@@ -53,7 +81,23 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
             style.textContent += '@media screen{html body .workspace-inline-tool-header{box-sizing:border-box;padding:var(--dashboard-page-top) var(--dashboard-page-right) 16px var(--dashboard-page-left)!important}html body #app .workspace-embedded-layout > .main-content > main.page-content{padding-inline:var(--dashboard-page-left) var(--dashboard-page-right);padding-bottom:var(--dashboard-embedded-bottom)}}';
           }
           if (props.title === 'Client Assets') {
-            style.textContent += '@media screen{.client-folder-breadcrumb > a[aria-label="Back to client folders"]{display:none}.client-folder-breadcrumb{padding-inline-start:0}}';
+            const folderBack = () => doc.querySelector<HTMLAnchorElement>('.client-folder-breadcrumb > a[data-ui-aria-label="copy-e77cce15b727"]');
+            const sectionBack = () => doc.querySelector<HTMLButtonElement>('.client-folder-breadcrumb > button');
+            back.onclick = () => {
+              const destination = sectionBack() || folderBack();
+              if (destination) destination.click();
+              else onBack();
+            };
+            const updateLabel = () => {
+              const label = sectionBack() ? 'Back to client' : folderBack() ? 'Back to client folders' : 'Back to tools';
+              if (back.getAttribute('aria-label') !== label) back.setAttribute('aria-label', label);
+            };
+            updateLabel();
+            const observer = new MutationObserver(updateLabel);
+            observer.observe(doc.body, { childList: true, subtree: true });
+            const removeFrameStyles = removeCanvas;
+            removeCanvasForTool = () => { observer.disconnect(); removeFrameStyles?.(); };
+            style.textContent += '@media screen{.client-folder-breadcrumb > a[data-ui-aria-label="copy-e77cce15b727"]{display:none}.client-folder-breadcrumb{padding-inline-start:0}}';
           }
           if (props.title === 'Monthly Report' || props.title === 'Branding Presentation') {
             style.textContent += dashboardSpacing + '@media screen{html body .workspace-inline-tool-header{box-sizing:border-box;padding:var(--dashboard-page-top) var(--dashboard-page-right) 16px var(--dashboard-page-left)!important}}';
@@ -67,7 +111,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           const belowChrome = ['branding', 'bio-link'].includes(event.currentTarget.closest('main')?.dataset.appearanceSection || '');
           style.textContent += '@media screen{html body .workspace-inline-tool-header{padding-top:' + (belowChrome ? '16px' : 'var(--workspace-header-clearance)') + '!important}}';
           doc.head.append(style);
-          cleanup.current = () => { heading.remove(); style.remove(); removeCanvas?.(); };
+          cleanup.current = () => { heading.remove(); style.remove(); removeCanvasForTool?.(); };
           event.currentTarget.style.opacity = '1';
           setLoadedSource(props.src);
           props.onLoad?.(event);

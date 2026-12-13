@@ -13,6 +13,7 @@ export default defineConfig(() => {
           '/clients-calendar/storage/clients/': path.resolve('clients__calendar/cc_mtr_1/storage/app/public/clients'),
           '/clients-calendar/storage/settings/': path.resolve('clients__calendar/cc_mtr_1/storage/app/public/settings'),
           '/clients-calendar/build/assets/': path.resolve('clients__calendar/cc_mtr_1/public/build/assets'),
+          '/build/assets/': path.resolve('clients__calendar/cc_mtr_1/public/build/assets'),
         };
         const types: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.js': 'application/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.mjs': 'application/javascript' };
         server.middlewares.use((req, res, next) => {

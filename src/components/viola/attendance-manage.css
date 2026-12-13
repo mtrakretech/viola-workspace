@@ -5,10 +5,10 @@
   flex: 1;
   min-block-size: 0;
   min-inline-size: 0;
-  margin-block: var(--workspace-header-clearance, 84px) var(--dashboard-embedded-bottom, 120px);
+  margin-block-start: var(--workspace-header-clearance, 84px);
   overflow: auto;
   overscroll-behavior: contain;
-  scroll-padding-block: 12px;
+  scroll-padding-block: 12px var(--dashboard-embedded-bottom, 120px);
 }
 
 .attendance-manage-content {
@@ -16,7 +16,7 @@
   inline-size: 100%;
   max-inline-size: 68rem;
   margin-inline: auto;
-  padding: 4px var(--workspace-gutter, 16px) 16px;
+  padding: 4px var(--workspace-gutter, 16px) var(--dashboard-embedded-bottom, 120px);
   display: grid;
   gap: 16px;
 }

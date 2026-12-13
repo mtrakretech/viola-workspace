@@ -1,3 +1,4 @@
+import { ChristmasSnowOverlay } from './components/ui/ChristmasSnowOverlay';
 import { ToolHeader } from './components/common/ToolHeader';
 import { GlassButton } from './components/ui/glass-button';
 import { WorkspaceFrame } from './components/common/WorkspaceFrame';
@@ -669,6 +670,8 @@ export default function App() {
         onOpenNotifications={() => setShowNotificationCenter(true)}
         onOpenContact={() => { setContactReturn(activeTab); setSupportThread(null); setActiveTab('support'); }}
       />}
+
+      {(activeTab === 'feed' || activeTab === 'viola' || activeTab === 'profile' || activeTab === 'ai') && !notificationDestination && <ChristmasSnowOverlay density={56} />}
 
       {/* Dynamic Viewport */}
       <main data-appearance-section={({feed:'dashboard',viola:'workspace','google-maps-review':'reviews','branding-presentation':'branding','activity-log':'activity','telegram-settings':'telegram','calendar-settings':'calendar'} as Record<string,string>)[activeTab] || activeTab} className="workspace-page-canvas flex-1 min-h-0 overflow-hidden relative flex flex-col text-zinc-100">

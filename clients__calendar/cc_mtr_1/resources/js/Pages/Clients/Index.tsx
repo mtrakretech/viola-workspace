@@ -2,7 +2,7 @@ import { workspaceRequest } from '../../../../../../src/lib/workspace-request';
 import { useWorkspaceDialog } from "../../../../../../src/lib/useWorkspaceDialog";
 import FolderFloat from '@/Components/FolderFloat';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, usePage, router, useForm } from '@inertiajs/react';
+import { Head, Link, usePage, router, useForm } from '@inertiajs/react';
 import { PageProps, Client } from '@/types';
 import { useRef, useEffect, useState, FormEvent, ChangeEvent, type CSSProperties } from 'react';
 import SatisfyingDeleteModal from '../../../../../../src/components/common/SatisfyingDeleteModal';
@@ -201,7 +201,7 @@ export default function ClientsIndex() {
                                     event.currentTarget.closest('article')?.querySelector<HTMLButtonElement>('.folder-float__trigger')?.focus();
                                 }}>
                                     {openMenu === client.id && <div>
-                                        <a autoFocus href={`/clients-calendar/clients/${client.id}`}>Manage files</a>
+                                        <Link autoFocus href={`/clients-calendar/clients/${client.id}`}>Manage files</Link>
                                         <button type="button" onClick={() => { setOpenMenu(null); openEdit(client); }}><Icon name="edit" size={15} />Edit client</button>
                                         <button type="button" onClick={() => { setOpenMenu(null); handleDelete(client.id); }}><Icon name="trash" size={15} />Delete client</button>
                                     </div>}

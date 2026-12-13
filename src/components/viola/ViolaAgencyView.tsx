@@ -9,6 +9,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ToolMotionLayer } from './ToolMotionLayer';
 import { observeArrival } from '../../lib/observeArrival';
 import './workspace-tools.css';
+import { CardSnowEdges } from '../ui/CardSnowEdges';
+import { useSnowMode } from '../ui/snow-mode';
 import { AttendanceRequests } from './AttendanceRequests';
 import { AttendanceManage } from './AttendanceManage';
 import { TeamWorkTime } from './TeamWorkTime';
@@ -178,7 +180,7 @@ function WorkTimerTile({ card, active }: { card: WorkspaceCard; active: boolean 
       </svg>
       <TimerIcon className="tool-timer-symbol" aria-hidden="true" />
     </div>
-    <span className="tool-timer-value" aria-label={`Work time ${time}`}>{time}</span>
+    <span className="tool-timer-value" data-unlinked={card.timerLinked === false || undefined} aria-label={`Work time ${time}`}>{time}</span>
     <h3 className="tool-directory-name">Work Timer</h3>
   </div>;
 }
@@ -248,6 +250,7 @@ function SortableWorkspaceCard({ card, active, canReorder = false, onTalk }: { c
       </>}
       {Boolean(card.unread) && <span className="tool-update-badge" aria-label={String(card.unread) + ' unread updates'}>{Math.min(card.unread || 0,99)}{(card.unread || 0)>99?'+':''}</span>}
     </CardElement>
+    <CardSnowEdges />
     {card.id === "Work Timer" && onTalk && <button type="button" className="timer-manager-chat" onClick={onTalk} aria-label="Talk with Manager" title="Talk with Manager"><MessagesSquare size={20} /></button>}
     {canReorder && !card.comingSoon && !card.adminOnly && !card.accessLocked && <button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" className="tool-directory-drag" aria-label={`Reorder ${card.title}`} title="Drag to reorder"><GripVertical size={15} /></button>}
   </div>;
@@ -277,6 +280,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenNotes,
   onOpenNotificationsDashboard,
 }) => {
+  const winter = useSnowMode();
   const { admin, client, restricted, can } = workspaceAccess(account);
   const [newSection, setNewSection] = useState('');
   const [feedbackFeed, setFeedbackFeed] = useState(false);
@@ -539,7 +543,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
+    <div data-winter-tools={winter || undefined} className="flex flex-col h-full bg-[var(--ui-color-9a527891ad,#fafafa)] dark:bg-[var(--ui-color-3666b5f0c6,#0d0d0d)] overflow-y-auto text-zinc-900 dark:text-white font-sans selection:bg-[var(--workspace-primary,#f4e8be)]/40 antialiased transition-colors">
       <AnimatePresence>{showTeamTime && canViewTeamTime && <ToolMotionLayer key="timer"><TeamWorkTime onClose={() => setShowTeamTime(false)} onManage={() => { setShowTeamTime(false); setManageAttendance(true); }} /></ToolMotionLayer>}</AnimatePresence>
       <AnimatePresence>{showActivityTracker && account?.accountType === 'super-admin' && <ToolMotionLayer key="activity-tracker"><ActivityTracker onClose={() => setShowActivityTracker(false)} /></ToolMotionLayer>}</AnimatePresence>
       {/* Main Agency Content (Responsive Web Dashboard Layout) */}

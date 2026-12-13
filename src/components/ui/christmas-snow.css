@@ -1,0 +1,99 @@
+.christmas-snow-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background: radial-gradient(ellipse at 50% 0%, #070f18, #02070d 65%, #040d16);
+  mix-blend-mode: screen;
+}
+.christmas-snow-overlay > span {
+  position: absolute;
+  top: -30px;
+  width: var(--size);
+  height: var(--size);
+  opacity: var(--opacity);
+  color: #e3effb;
+  font-size: var(--size);
+  line-height: 1;
+  text-shadow: 0 0 7px #c3e6ff99;
+  animation: christmas-snowfall var(--duration) linear infinite;
+  animation-delay: var(--delay);
+}
+.christmas-particle {
+  border-radius: 50%;
+  background: #e3effb;
+  box-shadow: 0 0 6px #b6e1ff88;
+}
+@keyframes christmas-snowfall {
+  from { transform: translate3d(0, -30px, 0); }
+  50% { transform: translate3d(var(--drift), 50dvh, 0); }
+  to { transform: translate3d(0, calc(100dvh + 30px), 0); }
+}
+.winter-landscape {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: min(33.333vw, 144px);
+  background: url('/seasonal/uploaded-winter-landscape.webp') center bottom / contain no-repeat;
+  pointer-events: none;
+  z-index: 36;
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow-overlay > span { display: none; }
+}
+@media print {
+  .christmas-snow-overlay, .winter-landscape { display: none; }
+}
+.christmas-snow-overlay > span {
+  text-shadow: 0 0 var(--glow) #c3e6ff80;
+  rotate: var(--rotation);
+}
+.christmas-particle { box-shadow: 0 0 var(--glow) #b6e1ff70; }
+/* One uncut image on phones: no border-image slices or duplicated cabins. */
+@media (min-width: 600px) {
+  .winter-landscape {
+    height: 120px;
+    background:
+      radial-gradient(ellipse at 20% 100%, #dcecfb 0 42%, transparent 44%) left bottom / 65% 24px no-repeat,
+      radial-gradient(ellipse at 80% 100%, #c3ddef 0 42%, transparent 44%) right bottom / 65% 24px no-repeat,
+      linear-gradient(#bad7ee, #789fc1) bottom / 100% 12px no-repeat;
+  }
+  .winter-landscape::before, .winter-landscape::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 140px;
+    height: 120px;
+    background: url('/seasonal/uploaded-winter-landscape.webp') left bottom / 360px 120px no-repeat;
+    -webkit-mask-image: linear-gradient(to right, #000 75%, transparent);
+    mask-image: linear-gradient(to right, #000 75%, transparent);
+  }
+  .winter-landscape::before { left: 0; }
+  .winter-landscape::after {
+    right: 0;
+    background-position: right bottom;
+    -webkit-mask-image: linear-gradient(to left, #000 75%, transparent);
+    mask-image: linear-gradient(to left, #000 75%, transparent);
+  }
+}
+@media screen {
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay),
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) > main.workspace-page-canvas {
+    background: var(--winter-night) fixed !important;
+  }
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) main[data-appearance-section="ai"] :is(.ai-studio-shell,.ai-section-content,.ai-chat-content) { background: transparent !important; }
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) nav[data-appearance-shell="navigation"] .liquid-navigation-glass .navigation-selection { background: linear-gradient(145deg,#ee5363,#b71e39) !important; }
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) nav[data-appearance-shell="navigation"] .liquid-navigation-glass > button[data-nav-active] :is(.navigation-icon,svg),
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) nav[data-appearance-shell="navigation"] .liquid-navigation-glass > button[data-nav-active="true"] { color: white !important; }
+  /* Keep the native AI composer and its controls above the decorative artwork. */
+  /* Full-page tool views replace the directory. Paint their canvas, not their
+     individual cards or dialog backdrops, with the Dashboard's fixed gradient. */
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) main[data-appearance-section="workspace"] :is(
+    .packages-page, .services-page, .attendance-chat-room, .workspace-password-manager,
+    .feedback-page-content, .meta-ads-section
+  ) { background: var(--winter-night) fixed !important; }
+  .workspace-app-canvas:has(main[data-appearance-section="ai"]) > .winter-landscape { z-index: 0; }
+}

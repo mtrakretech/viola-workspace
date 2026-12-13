@@ -1,12 +1,12 @@
 .tool-directory { padding-block: 8px 24px; }
 .tool-directory .workspace-tools-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(10px,1.5vw,20px); }
-.tool-directory .tool-directory-card { --tool-accent: #5089a0; position: relative; min-width: 0; width: 100%; min-height: 0; height: auto; aspect-ratio: 1; border-radius: 20px; }
+.tool-directory .tool-directory-card { --tool-accent: #5089a0; position: relative; min-width: 0; width: 100%; min-height: 0; height: auto; min-block-size: 130px; border-radius: 20px; }
 .tool-directory-card[data-category="creative"] { --tool-accent: #a27bce; }
 .tool-directory-card[data-category="agency"] { --tool-accent: #b79450; }
 .tool-directory-card[data-tool="Notifications"] { --tool-accent: #cfab4d; }
 .tool-directory-card[data-tool="Work Timer"] { --tool-accent: #69ad91; }
 .tool-directory-card[data-tool="Tracker"] { --tool-accent: #efe7bc; }
-.tool-directory .tool-directory-open { width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px,2vw,22px); padding: clamp(12px,2vw,24px); border: 1px solid color-mix(in srgb,var(--tool-accent) 23%,#ddd); border-radius: inherit; background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--tool-accent) 12%,transparent),transparent 68%),#fff; text-align: center; transition: border-color .2s, box-shadow .2s; }
+.tool-directory .tool-directory-open { width: 100%; height: 100%; min-width: 0; min-height: min-content; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px,2vw,22px); padding: clamp(12px,2vw,24px); border: 1px solid color-mix(in srgb,var(--tool-accent) 23%,#ddd); border-radius: inherit; background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--tool-accent) 12%,transparent),transparent 68%),#fff; text-align: center; transition: border-color .2s, box-shadow .2s; }
 .dark .tool-directory .tool-directory-open { border-color: color-mix(in srgb,var(--tool-accent) 22%,#252528); background: #171719; }
 .tool-directory .tool-directory-open:hover { border-color: color-mix(in srgb,var(--tool-accent) 70%,transparent); box-shadow: 0 8px 30px #0001; }
 .tool-directory-icon { display: grid; place-items: center; flex: none; width: clamp(44px,4.5vw,64px); height: clamp(44px,4.5vw,64px); border-radius: 28%; color: var(--tool-accent); background: color-mix(in srgb,var(--tool-accent) 12%,transparent); border: 1px solid color-mix(in srgb,var(--tool-accent) 20%,transparent); }
@@ -19,10 +19,10 @@
 .tool-directory-card[data-locked="true"] .tool-directory-icon { color: #888; background: #8881; border-color: #8882; }
 @media(min-width:1400px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(5,minmax(0,1fr)); } }
 @media(max-width:1000px) and (min-width:601px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
-@media(max-width:600px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; } .tool-directory .tool-directory-card { min-height: 0; height: auto; border-radius: 16px; } .tool-directory .tool-directory-open { padding: 28px 12px 16px; gap: 12px; } .tool-directory-name { font-size: clamp(11px,3.1vw,14px); } .tool-directory-icon { width: 44px; height: 44px; } }
+@media(max-width:600px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; } .tool-directory .tool-directory-card { min-height: 0; height: auto; border-radius: 16px; } .tool-directory .tool-directory-open { padding: 16px 8px; gap: 12px; } .tool-directory-name { font-size: clamp(11px,3.1vw,14px); } .tool-directory-icon { width: 44px; height: 44px; } }
 @media(prefers-reduced-motion:reduce) { .tool-directory * { transition: none !important; } }
 @media(max-width:639px) {
- .tool-directory .workspace-tools-grid .workspace-tool-card > .tool-directory-open { padding: 28px 12px 16px; border-radius: inherit; }
+ .tool-directory .workspace-tools-grid .workspace-tool-card > .tool-directory-open { padding: 16px 8px; border-radius: inherit; }
  .tool-directory .workspace-tools-grid .workspace-tool-card > .tool-directory-open > .tool-directory-icon { width: 44px; height: 44px; }
  .tool-directory .workspace-tools-grid .tool-directory-name { font-size: clamp(11px,3.1vw,14px); line-height: 1.4; }
 }
@@ -39,19 +39,19 @@
 .tool-timer-symbol { z-index: 1; }
 .tool-timer[data-overtime="true"] .tool-timer-dial { box-shadow: 0 0 14px #f0717133; }
 .tool-timer-value { display: block; max-width: 100%; font-size: clamp(18px,12cqw,36px); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.04em; white-space: nowrap; }
+.tool-timer-value[data-unlinked] { white-space: normal; overflow-wrap: anywhere; }
 
 @keyframes tool-timer-breathe { 0%,100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 5px color-mix(in srgb,var(--timer-color) 8%,transparent); } }
 @keyframes tool-timer-tick { 0%,100% { transform: rotate(0); } 45% { transform: rotate(10deg); } 55% { transform: rotate(-6deg); } }
 @media(prefers-reduced-motion:reduce) { .tool-timer-dial, .tool-timer[data-running="true"] .tool-timer-symbol { animation: none; } .tool-timer-progress { transition: none; } }
 .tool-directory .workspace-tools-grid .workspace-tool-card > .tool-directory-open > .tool-timer { width: 100%; height: auto; flex-shrink: 1; }
 .tool-timer .tool-directory-name { width: 100%; }
-/* Expanding overtime rings stay within the square tile's reserved space. */
+/* Leave room around the animated overtime ring. */
 .tool-timer[data-overtime="true"] .tool-timer-dial::before { content: ""; position: absolute; inset: 10%; border: 2px solid #f07171; border-radius: 50%; animation: tool-timer-overtime 2.4s ease-out infinite; pointer-events: none; }
 @keyframes tool-timer-overtime { 0% { transform: scale(.9); opacity: 0; } 20% { opacity: .65; } 100% { transform: scale(1.7); opacity: 0; } }
 .tool-timer .tool-directory-name { white-space: nowrap; }
 .tool-timer-dial { margin-block: 5px; }
 @media(max-width:600px) {
- .tool-directory .workspace-tools-grid .workspace-tool-card[data-tool="Work Timer"] > .tool-directory-open { padding: 18px 10px 10px; }
  .tool-timer { gap: 4px; }
  .tool-timer-dial { width: clamp(30px,29cqw,70px); margin-block: 4px; }
  .tool-timer-value { font-size: clamp(17px,11cqw,30px); }
@@ -94,8 +94,9 @@
 #root .tool-directory-card .timer-manager-chat {
   --chat-disc-size:clamp(30px,14cqw,34px);
   width:44px; height:44px; min-width:44px; min-height:44px;
-  top:calc(clamp(8px,5cqw,12px) - (44px - var(--chat-disc-size))/2);
-  right:calc(clamp(8px,5cqw,12px) - (44px - var(--chat-disc-size))/2);
+  inset-block-start:4px;
+  left:auto; right:auto;
+  inset-inline-end:4px;
   background:transparent; border:0; border-radius:50%;
   isolation:isolate; touch-action:manipulation;
 }
@@ -119,3 +120,14 @@
 .tool-update-badge{position:absolute;top:12px;right:12px;display:grid;place-items:center;min-width:20px;height:20px;box-sizing:border-box;padding:0 4px;border:0;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
 
 @media (max-width: 340px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.tool-directory .workspace-tools-grid .workspace-tool-card:has(.timer-manager-chat) > .tool-directory-open {
+  padding-block-start: 54px;
+}
+
+.tool-directory-open :is(.tool-admin-label, .tool-coming-soon-label) {
+  max-inline-size: 100%;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
