@@ -4,6 +4,7 @@ namespace Tests\Feature;
 use App\Models\{Client, Role, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{DB, Storage};
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class ClientAssetMediaTest extends TestCase
@@ -28,12 +29,25 @@ class ClientAssetMediaTest extends TestCase
     {
         Storage::fake('local');
         $client = Client::create(['name' => 'Cafe', 'is_active' => true]);
-        $id = $this->asset($client, 'outro.mp4', str_repeat('A', 100));
+        $tools = config('services.client_assets.video_tools');
+        if (!is_string($tools) || !is_executable($tools.'/ffmpeg') || !is_executable($tools.'/ffprobe')) {
+            $this->markTestSkipped('Set CLIENT_ASSETS_VIDEO_TOOLS to test video streaming.');
+        }
+
+        $file = tempnam(sys_get_temp_dir(), 'workspace-test-video-');
+        try {
+            (new Process([$tools.'/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=size=32x32',
+                '-frames:v', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-f', 'mp4', '-y', $file]))->mustRun();
+            $video = file_get_contents($file);
+        } finally {
+            unlink($file);
+        }
+        $id = $this->asset($client, 'outro.mp4', $video);
         $url = '/clients/'.$client->id.'/assets/'.$id.'/media';
         $this->actingAs($this->account('super-admin'));
         $this->get($url)->assertOk()->assertHeader('Content-Type', 'video/mp4')->assertHeader('Accept-Ranges', 'bytes')->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->get($url, ['Range' => 'bytes=10-19'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 10-19/100')->assertHeader('Content-Length', '10');
-        $this->get($url, ['Range' => 'bytes=500-600'])->assertStatus(416);
+        $this->get($url, ['Range' => 'bytes=10-19'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 10-19/'.strlen($video))->assertHeader('Content-Length', '10');
+        $this->get($url, ['Range' => 'bytes='.(strlen($video) + 1).'-'.(strlen($video) + 10)])->assertStatus(416);
     }
 
     public function test_only_known_media_types_are_served_and_the_type_never_comes_from_the_file(): void
@@ -42,7 +56,9 @@ class ClientAssetMediaTest extends TestCase
         $client = Client::create(['name' => 'Cafe', 'is_active' => true]);
         $this->actingAs($this->account('viola-staff'));
         $page = $this->asset($client, 'evil.mp4', '<html><script>alert(1)</script></html>');
-        $this->get('/clients/'.$client->id.'/assets/'.$page.'/media')->assertOk()->assertHeader('Content-Type', 'video/mp4')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $tools = config('services.client_assets.video_tools');
+        $expected = is_string($tools) && is_executable($tools.'/ffmpeg') && is_executable($tools.'/ffprobe') ? 422 : 503;
+        $this->get('/clients/'.$client->id.'/assets/'.$page.'/media')->assertStatus($expected);
         $exe = $this->asset($client, 'setup.exe', 'MZ');
         $this->get('/clients/'.$client->id.'/assets/'.$exe.'/media')->assertStatus(415);
         $fakePng = $this->asset($client, 'photo.png', '<html>not an image</html>');
