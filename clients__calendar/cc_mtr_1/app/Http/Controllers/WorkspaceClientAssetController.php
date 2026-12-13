@@ -245,7 +245,7 @@ class WorkspaceClientAssetController extends Controller
         try {
             if (!is_file($target) || filesize($target) === 0) {
                 $temporary = $directory.'/'.$key.'.'.bin2hex(random_bytes(8)).'.tmp.mp4';
-                $process = new \Symfony\Component\Process\Process([$tools.'/ffmpeg', '-nostdin', '-v', 'error', '-i', $original, '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', '-y', $temporary]);
+                $process = new \Symfony\Component\Process\Process([$tools.'/ffmpeg', '-nostdin', '-v', 'error', '-i', $original, '-map', '0:v:0', '-map', '0:a:0?', '-vf', 'scale=1280:1280:force_original_aspect_ratio=decrease:force_divisible_by=2', '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', '-y', $temporary]);
                 $process->setTimeout(120);
                 try {
                     $process->run();
