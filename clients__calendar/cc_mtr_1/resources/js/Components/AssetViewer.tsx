@@ -24,7 +24,6 @@ export default function AssetViewer({ items, index, onChange, onClose, onDownloa
     const [zoomed, setZoomed] = useState(false);
     const unsupported = useMemo(() => item.kind === 'audio' && likelyUnplayable(item.name), [item.id]);
     const embedPdf = useMemo(canEmbedPdf, []);
-    const embedded = useMemo(() => window.self !== window.top, []);
     const go = useCallback((next: number) => { if (next >= 0 && next < total) onChange(next); }, [total, onChange]);
 
     useEffect(() => { setFailed(false); setReady(false); setZoomed(false); }, [item.id]);
@@ -100,7 +99,7 @@ export default function AssetViewer({ items, index, onChange, onClose, onDownloa
             </div>;
     };
 
-    return <div className={'asset-viewer' + (embedded ? ' is-embedded' : '')} role="dialog" aria-modal="true" aria-label={'Preview ' + item.name} tabIndex={-1} ref={dialog}
+    return <div className="asset-viewer" role="dialog" aria-modal="true" aria-label={'Preview ' + item.name} tabIndex={-1} ref={dialog}
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
         <header className="asset-viewer-bar">
             <div className="asset-viewer-title"><Icon name={icon} size={18} /><strong title={item.name}>{item.name}</strong></div>

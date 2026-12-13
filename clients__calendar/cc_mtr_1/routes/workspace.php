@@ -84,6 +84,7 @@ Route::post('/workspace/pending-avatar', function (Request $request) {
 })->middleware('throttle:20,10');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/workspace/password', [\App\Http\Controllers\Auth\PasswordController::class, 'update'])->middleware('throttle:10,1');
     Route::get('/workspace/profile/username-availability', function (Request $request) {
         $validated = $request->validate(['username' => ['required', 'string', 'min:4', 'max:40', 'regex:/^[a-zA-Z0-9_.-]+$/']]);
         $available = !\Illuminate\Support\Facades\DB::table('users')->whereRaw('LOWER(username) = ?', [strtolower($validated['username'])])->where('id', '!=', $request->user()->id)->exists();

@@ -32,6 +32,7 @@ export function ClientsCalendarIntegration({ section = 'calendar', toolTitle, on
       const doc = frame.contentDocument;
       if (!doc?.body) return;
       const update = () => {
+        if (section === 'dashboard' && doc.querySelector('.workspace-dashboard')) setReady(true);
         frame.dataset.spaceEditorOpen = String(!!doc.querySelector('.space-shell'));
       };
       update();
@@ -65,6 +66,6 @@ export function ClientsCalendarIntegration({ section = 'calendar', toolTitle, on
       <p role="status">{slow ? 'The dashboard is taking longer than usual.' : 'Loading dashboard…'}</p>
       {slow && <button className="pointer-events-auto rounded-full border border-white/30 bg-zinc-900 px-4 py-2" type="button" onClick={() => { setSlow(false); setAttempt(value => value + 1); }}>Retry dashboard</button>}
     </div>}
-    <WorkspaceFrame onLoad={event => { syncActivity(); syncSpaceEditor(event.currentTarget); if (section === 'dashboard' && event.currentTarget.contentDocument?.querySelector('.workspace-dashboard')) setReady(true); try { const win = event.currentTarget.contentWindow; if (win && win.location.origin === window.location.origin && win.location.pathname.startsWith('/clients-calendar/')) sessionStorage.setItem('viola_calendar_current_path', win.location.pathname + win.location.search + win.location.hash); } catch {} }} key={section + ':' + attempt} title={toolTitle || "Clients Calendar"} onBack={onBack} src={(() => { const url = new URL(initialPath.current!, window.location.origin); url.searchParams.set('workspace_embed', '1'); return url.pathname + url.search + url.hash; })()}
+    <WorkspaceFrame onLoad={event => { syncActivity(); syncSpaceEditor(event.currentTarget); try { const win = event.currentTarget.contentWindow; if (win && win.location.origin === window.location.origin && win.location.pathname.startsWith('/clients-calendar/')) sessionStorage.setItem('viola_calendar_current_path', win.location.pathname + win.location.search + win.location.hash); } catch {} }} key={section + ':' + attempt} title={toolTitle || "Clients Calendar"} onBack={onBack} src={(() => { const url = new URL(initialPath.current!, window.location.origin); url.searchParams.set('workspace_embed', '1'); return url.pathname + url.search + url.hash; })()}
     className="h-full min-h-0 w-full flex-1 border-0 bg-[#0c0c0c]" data-ui-title="copy-0ab6c6ee0cc0" /></div>;
 }

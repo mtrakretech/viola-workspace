@@ -11,6 +11,7 @@ import { usePanelArrival } from './usePanelArrival';
 import ConfirmModal from '@/Components/ConfirmModal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { TaskActionType } from '@/lib/taskMode';
+import { orderWorkTypesForViewer } from '@/lib/taskOrder';
 import { Client, PageProps, Task, WorkType } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { type CSSProperties, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -108,6 +109,11 @@ export default function CalendarIndex() {
         const countType = (type: string) => unique.filter(item => item.work_type?.slug === type || item.work_type?.slug === `over-${type}`).length;
         return { clients: new Set(unique.map(post => post.client?.id).filter(Boolean)).size, scheduled: unique.length, completed: unique.filter(post => post.phase_status === 'completed').length, pending: unique.filter(post => post.phase_status === 'pending').length, posts: countType('post'), reels: countType('reel'), stories: countType('story'), other: unique.filter(item => !['post', 'over-post', 'reel', 'over-reel', 'story', 'over-story'].includes(item.work_type?.slug || '')).length };
     }, [calendarOccurrencesByDate, month, year]);
+
+    const addTaskWorkTypes = useMemo(
+        () => orderWorkTypesForViewer(workTypes, Object.values(dayTasksByDate).flatMap(groups => Object.values(groups).flat()), auth.user),
+        [workTypes, dayTasksByDate, auth.user],
+    );
 
     const [selectedDate, setSelectedDate] = useState<string | null>(() => {
         const date = new URLSearchParams(window.location.search).get('date');
@@ -458,7 +464,7 @@ export default function CalendarIndex() {
                 <TaskFormModal
                     key={taskToEdit?.id || 'new'}
                     clients={clients}
-                    workTypes={workTypes}
+                    workTypes={taskToEdit ? workTypes : addTaskWorkTypes}
                     users={users}
                     task={taskToEdit}
                     onDelete={task => {

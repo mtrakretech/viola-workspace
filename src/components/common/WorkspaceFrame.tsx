@@ -15,7 +15,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
     const timer = window.setTimeout(() => setShown(true), 7000);
     return () => window.clearTimeout(timer);
   }, [winter, props.src]);
-  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', visibility: shown ? undefined : 'hidden' }} onLoad={event => {
+  return <iframe key={String(winter)} {...props} allowFullScreen={props.title === 'Client Assets' || props.allowFullScreen} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', visibility: shown ? undefined : 'hidden' }} onLoad={event => {
     setShown(true);
     try {
       cleanup.current?.();
@@ -81,6 +81,7 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
             style.textContent += '@media screen{html body .workspace-inline-tool-header{box-sizing:border-box;padding:var(--dashboard-page-top) var(--dashboard-page-right) 16px var(--dashboard-page-left)!important}html body #app .workspace-embedded-layout > .main-content > main.page-content{padding-inline:var(--dashboard-page-left) var(--dashboard-page-right);padding-bottom:var(--dashboard-embedded-bottom)}}';
           }
           if (props.title === 'Client Assets') {
+            const frame = event.currentTarget;
             const folderBack = () => doc.querySelector<HTMLAnchorElement>('.client-folder-breadcrumb > a[data-ui-aria-label="copy-e77cce15b727"]');
             const sectionBack = () => doc.querySelector<HTMLButtonElement>('.client-folder-breadcrumb > button');
             back.onclick = () => {
@@ -88,15 +89,19 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
               if (destination) destination.click();
               else onBack();
             };
-            const updateLabel = () => {
+            const updateAssetsFrame = () => {
+              frame.toggleAttribute('data-asset-viewer-open', Boolean(doc.querySelector('.asset-viewer[aria-modal="true"]')));
               const label = sectionBack() ? 'Back to client' : folderBack() ? 'Back to client folders' : 'Back to tools';
               if (back.getAttribute('aria-label') !== label) back.setAttribute('aria-label', label);
             };
-            updateLabel();
-            const observer = new MutationObserver(updateLabel);
+            updateAssetsFrame();
+            const observer = new MutationObserver(updateAssetsFrame);
             observer.observe(doc.body, { childList: true, subtree: true });
-            const removeFrameStyles = removeCanvas;
-            removeCanvasForTool = () => { observer.disconnect(); removeFrameStyles?.(); };
+            removeCanvasForTool = () => {
+              observer.disconnect();
+              frame.removeAttribute('data-asset-viewer-open');
+              removeCanvas?.();
+            };
             style.textContent += '@media screen{.client-folder-breadcrumb > a[data-ui-aria-label="copy-e77cce15b727"]{display:none}.client-folder-breadcrumb{padding-inline-start:0}}';
           }
           if (props.title === 'Monthly Report' || props.title === 'Branding Presentation') {

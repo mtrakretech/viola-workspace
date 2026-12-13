@@ -48,4 +48,21 @@ class PasswordUpdateTest extends TestCase
             ->assertSessionHasErrors('current_password')
             ->assertRedirect('/profile');
     }
+    public function test_workspace_password_validation_and_success_return_json(): void
+    {
+        $user = User::factory()->create();
+        $payload = [
+            'current_password' => 'incorrect',
+            'password' => 'updated-password',
+            'password_confirmation' => 'updated-password',
+        ];
+
+        $this->actingAs($user)->postJson('/workspace/password', $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->assertTrue(Hash::check('password', $user->refresh()->password));
+
+        $payload['current_password'] = 'password';
+        $this->postJson('/workspace/password', $payload)->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertTrue(Hash::check('updated-password', $user->refresh()->password));
+    }
 }

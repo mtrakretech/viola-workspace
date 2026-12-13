@@ -177,13 +177,6 @@ export default function App() {
     }
     return [];
   });
-  useEffect(() => {
-    let cancelled = false;
-    workspaceRequest('clients').then(data => {
-      if (!cancelled && Array.isArray(data?.clients)) setClients(data.clients);
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
   const [clientFiles, setClientFiles] = useState<ClientFile[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(() => {
     try { const saved = localStorage.getItem('viola_calendar_events'); if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed.filter(event => event && typeof event.id === 'string' && typeof event.title === 'string'); } } catch {}
@@ -193,6 +186,14 @@ export default function App() {
   const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'spaces', 'production', 'reports']);
   const [clientBrief, setClientBrief] = useState<ClientBriefData>(INITIAL_CLIENT_BRIEF);
   const [account, setAccount] = useState<WorkspaceAccount | null>(null);
+  useEffect(() => {
+    if (!account?.id) return;
+    let cancelled = false;
+    workspaceRequest('clients').then(data => {
+      if (!cancelled && Array.isArray(data?.clients)) setClients(data.clients);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [account?.id]);
   useEffect(() => {
     if (!account) return;
     const url = new URL(window.location.href);

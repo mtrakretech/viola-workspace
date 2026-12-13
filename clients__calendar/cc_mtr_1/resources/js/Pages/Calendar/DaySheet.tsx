@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarPhase, CalendarSettings, formatDateNice, getPhaseColor } from './calendarConfig';
 import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
 import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
-import { orderTasksForRole } from '@/lib/taskOrder';
+import { orderTasksForViewer } from '@/lib/taskOrder';
 import type { PageProps } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 
@@ -222,7 +222,7 @@ function DayPhaseSection({
 
             {section.tasks.length > 0 ? (
                 <div className="calendar-day-phase-list">
-                    {orderTasksForRole(section.tasks, auth.user).map(task => (
+                    {(showPrivateTaskDetails ? orderTasksForViewer(section.tasks, auth.user) : section.tasks).map(task => (
                         <DayTaskCard
                             key={`${section.phase}-${task.id}`}
                             task={task}

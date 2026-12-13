@@ -349,7 +349,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
     setIsChangingPassword(true);
     try {
-      await accountRequest('password', 'PUT', { current_password: passwordForm.currentPassword, password: passwordForm.newPassword, password_confirmation: passwordForm.confirmPassword });
+      await workspaceRequest('password', { current_password: passwordForm.currentPassword, password: passwordForm.newPassword, password_confirmation: passwordForm.confirmPassword });
       setPasswordSuccess(true);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setTimeout(() => { setPasswordSuccess(false); setChangingPassword(false); setActiveSubScreen('security'); }, 1500);

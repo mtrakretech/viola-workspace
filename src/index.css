@@ -3765,6 +3765,15 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 .inspiration-shell, .inspiration-canvas, .inspiration-view { background:linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%) !important; }
 @media(max-width:767px) { .inspiration-view { padding-inline:16px !important; } }
 #root .inspiration-shell .inspiration-view { padding-top:20px !important; }
+@media (max-width:767px) {
+  #root .inspiration-shell .inspiration-canvas,
+  #root .inspiration-shell .inspiration-view { padding-top:0 !important; }
+  #root .inspiration-shell .inspiration-gallery-controls { padding-block:6px; padding-inline:0; }
+  #root .inspiration-shell .inspiration-gallery-heading { padding-block:8px; }
+  #root .inspiration-shell .inspiration-gallery-controls :is(.inspiration-icon-button,.inspiration-primary-icon) {
+    min-width:44px; min-height:44px;
+  }
+}
 #root:has([aria-label="Close image preview"]) [aria-label="Main Navigation"] { visibility:hidden; pointer-events:none; }
 
 .over-task-dialog .over-task-types button[data-work-type] { display:flex; align-items:center; justify-content:center; gap:7px; background-image:none!important; }
@@ -4168,6 +4177,7 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
 }
 /* Editors and dedicated full-screen views still own their whole canvas. */
 #root .workspace-app-canvas:has(iframe[data-space-editor-open="true"],iframe[data-role-editor-open="true"],.attendance-chat-room) > nav[data-appearance-shell="navigation"] { display:none !important; }
+#root .workspace-app-canvas:has(iframe[data-asset-viewer-open]) > :is(header.workspace-utility-header,nav[data-appearance-shell="navigation"]) { display:none !important; }
 @media (max-width:767px) {
   #root .workspace-app-canvas:has(.calendar-notification-dashboard :is(input,textarea,select):focus) > nav[data-appearance-shell="navigation"] { display:none !important; }
 }
