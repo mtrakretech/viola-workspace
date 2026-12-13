@@ -42,6 +42,9 @@ interface DashboardProps extends PageProps {
 
 export default function Dashboard() {
     const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings, calendarReminders = [], reminderDates, dashboardDate } = usePage<DashboardProps>().props;
+    useEffect(() => {
+        if (window.parent !== window) window.parent.postMessage({ type: 'viola:dashboard-ready' }, window.location.origin);
+    }, []);
     const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: 'The latest updates across Viola Workspace.', dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
     useEffect(() => {
         let active = true;
@@ -300,7 +303,7 @@ function TaskRow({
                 <div className="task-info">
                     <div className="task-client-name">{task.client?.name || <span data-ui-copy="copy-d84505a26744">{"Unknown"}</span>}</div>
                     <div className="task-meta" style={{ flexWrap: 'wrap' }}>
-                        <span className="task-assignee-group">{(task.assignees?.length ? task.assignees : task.user ? [task.user] : []).map(member => <span key={member.id} className="calendar-task-employee" title={member.name}><img src={member.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt={member.name}/>{(!task.assignees || task.assignees.length < 2) && <span>{member.name}</span>}</span>)}</span>
+                        <span className="task-assignee-group">{(task.assignees?.length ? task.assignees : task.user ? [task.user] : []).map(member => <span key={member.id} className="calendar-task-employee" title={member.name}><img loading="lazy" decoding="async" src={member.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt={member.name}/>{(!task.assignees || task.assignees.length < 2) && <span>{member.name}</span>}</span>)}</span>
                         {mode !== 'post' && <span className="badge" style={{
                             background: `color-mix(in srgb, ${getTaskModeColor(mode)} 9.41%, transparent)`,
                             color: getTaskModeColor(mode),

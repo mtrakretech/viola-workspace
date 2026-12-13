@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
@@ -167,7 +168,7 @@ export async function POST(req: Request) {
     });
   } catch (err: any) {
     return NextResponse.json(
-      { error: err.message || 'Failed to sync models from 9router' },
+      { error: publicErrorMessage(err, 'Failed to sync models from 9router') },
       { status: 500 }
     );
   }
@@ -202,6 +203,6 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ success: true, model: updated });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to update model' }, { status: 500 });
+    return NextResponse.json({ error: publicErrorMessage(err, 'Failed to update model') }, { status: 500 });
   }
 }

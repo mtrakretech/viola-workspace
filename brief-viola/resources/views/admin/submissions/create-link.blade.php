@@ -1,7 +1,7 @@
 <x-layouts.app>
     <div class="admin-link-create mx-auto min-w-0 max-w-3xl space-y-6">
         <div>
-            <a href="{{ route('admin.submissions.index') }}" class="text-sm font-bold text-zinc-500 hover:text-zinc-900">← All briefs</a>
+            <a href="{{ route('admin.submissions.index') }}" class="text-sm font-bold text-zinc-500 hover:text-zinc-900"><svg class="inline-block h-4 w-4 align-[-3px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg> All briefs</a>
             <h1 class="mt-3 text-2xl font-black text-zinc-900">Create a client invitation</h1>
             <p class="mt-1 text-sm text-zinc-600">Create a blank client brief with its private invitation link. The brief will appear in submissions immediately.</p>
         </div>

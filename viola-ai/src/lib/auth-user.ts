@@ -15,9 +15,9 @@ export interface AuthenticatedUser {
   status: 'PENDING' | 'APPROVED' | 'SUSPENDED';
 }
 
-export const isWorkspaceClient = (user: AuthenticatedUser) => user.role !== 'SUPER_ADMIN' && Boolean(user.workspaceRoles?.includes('client'));
+export const isWorkspaceClient = (user: AuthenticatedUser) => user.role !== 'SUPER_ADMIN' && Boolean(user.workspaceRoles?.some(role => ['client', 'ai-no-client-info'].includes(role)));
 export const hasScopedWorkspaceAI = (user: AuthenticatedUser) => user.role !== 'SUPER_ADMIN'
-  && Boolean(user.workspaceRoles?.some(role => ['client', 'designer', 'production-team'].includes(role)));
+  && Boolean(user.workspaceRoles?.some(role => ['client', 'ai-no-client-info', 'designer', 'production-team'].includes(role)));
 
 export async function ownedConversationScope(user: AuthenticatedUser): Promise<Prisma.ConversationWhereInput> {
   if (!hasScopedWorkspaceAI(user)) return { userId: user.id };
@@ -35,6 +35,10 @@ export async function getWorkspaceClientDirectory(cookie: string) {
   });
   if (!response.ok) throw new Error('Workspace client directory unavailable.');
   const data = await response.json();
+  const sessionResponse = await fetch(base + '/workspace/session', { headers: { cookie, accept: 'application/json' }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) });
+  if (!sessionResponse.ok) throw new Error('Workspace session unavailable.');
+  const session = await sessionResponse.json();
+  if (session.user?.roles?.includes('ai-no-client-info') && !session.user.roles.includes('super-admin')) return [];
   return (Array.isArray(data.clients) ? data.clients : []) as { id: string; name: string; description?: string }[];
 }
 

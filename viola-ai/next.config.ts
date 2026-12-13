@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Keep production rebuilds from replacing the running development server's files.
   distDir: process.env.VIOLA_AI_DIST_DIR || (process.env.NODE_ENV === 'development' ? '.next-dev' : '.next'),
-  serverExternalPackages: ['@napi-rs/canvas', 'tesseract.js', 'pdfkit'],
+  // pdfjs-dist must stay external so its worker file (pdf.worker.mjs) resolves from node_modules at runtime.
+  serverExternalPackages: ['@napi-rs/canvas', 'tesseract.js', 'pdfkit', 'pdfjs-dist'],
   async headers() {
     return [{
       source: '/:path*',

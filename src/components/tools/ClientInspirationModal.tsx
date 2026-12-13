@@ -9,55 +9,30 @@ import {
 } from '../../types';
 import { InspirationCard } from './InspirationCard';
 import { InspirationFormModal } from './InspirationFormModal';
+import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import { categoryIcon } from './categoryIcon';
 import { inspirationThumbnail } from './inspirationThumbnail';
-import { 
-  X, 
-  Plus, 
-  ArrowLeft,
-  Utensils,
-  GlassWater,
-  Sparkles,
-  Flower2,
-  Building2,
-  Car,
-  Gem,
-  Cpu,
-  Dumbbell,
-  Coffee,
-  HeartPulse,
-  Shirt,
-  GraduationCap,
-  Plane,
-  BedDouble,
-  Landmark,
-  Camera,
-  PawPrint,
-  ShoppingBag,
-  ScanLine,
-  Armchair,
-  Gamepad2,
-  Palette,
-  Megaphone,
-  Package,
-  Wrench,
-  Layers,
-  ChevronRight,
-  ExternalLink
-} from 'lucide-react';
+import { X, Gift, WashingMachine, Boxes, Plus, Pencil, Trash2, Utensils, GlassWater, Sparkles, Flower2, Building2, Car, Gem, Cpu, Dumbbell, Coffee, HeartPulse, Shirt, GraduationCap, Plane, BedDouble, Landmark, Camera, PawPrint, ShoppingBag, ScanLine, Armchair, Gamepad2, Palette, Megaphone, Package, Wrench, Layers, ChevronRight, ExternalLink } from 'lucide-react';
 
+import { BackIcon } from '../common/BackIcon';
 function InspirationCover({ src, name, fallback }: { src?: string; name: string; fallback: React.ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   if (!src || attempt >= 2) return <div className="inspiration-cover-fallback" aria-label={name}>{fallback}</div>;
   return <img src={attempt ? src : inspirationThumbnail(src)} alt={name} loading="lazy" decoding="async"
-    onError={() => setAttempt(value => value + 1)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />;
+    onError={() => setAttempt(value => value + 1)} className="w-full h-full object-cover " />;
+}
+
+function CategoryCover({ sources, name, fallback }: { sources: string[]; name: string; fallback: React.ReactNode }) {
+  return <InspirationCover src={sources[0]} name={name} fallback={fallback} />;
 }
 
 interface ClientInspirationModalProps {
   items: InspirationItem[];
   initialClientId?: string;
   categories?: { id: string; name: string }[];
+  onRenameCategory?: (id: string, name: string) => Promise<boolean>;
   onAddCategory?: (name: string) => Promise<boolean>;
+  onDeleteCategory?: (id: string) => Promise<boolean>;
   error?: string;
   onClose: () => void;
   onAddItem: (item: InspirationItem) => Promise<boolean>;
@@ -80,7 +55,9 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   items,
   initialClientId,
   categories = [],
+  onRenameCategory,
   onAddCategory,
+  onDeleteCategory,
   error,
   onClose,
   onAddItem,
@@ -108,7 +85,11 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   });
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [renameCategory, setRenameCategory] = useState<{ id: string; name: string } | null>(null);
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameError, setRenameError] = useState('');
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
+  const [deleteCategoryOpen, setDeleteCategoryOpen] = useState(false);
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
   useEffect(() => {
     if (!selectedLightboxImage) return;
@@ -135,6 +116,12 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
   // Helper icon for section
   const getSectionIcon = (iconName?: string, size = 18) => {
     switch (iconName) {
+      case 'WashingMachine':
+        return <WashingMachine size={size} />;
+      case 'Boxes':
+        return <Boxes size={size} />;
+      case 'Gift':
+        return <Gift size={size} />;
       case 'Utensils':
         return <Utensils size={size} />;
       case 'GlassWater':
@@ -196,22 +183,22 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
         (targetClientId && item.clientId === targetClientId);
       
       return !!matchesIndustry;
-    });
+    }).sort((a, b) => (Date.parse(b.createdAt || b.updatedAt || '') || 0) - (Date.parse(a.createdAt || a.updatedAt || '') || 0));
   }, [items, selectedPlaylistId, activePlaylist]);
 
   // Handler to update note or link directly from card
-  const handleUpdateNote = (itemId: string, newNote: string) => {
+  const handleUpdateNote = (itemId: string, newNote: string, field: 'note' | 'link' = 'note') => {
     const target = items.find((i) => i.id === itemId);
     if (!target) return Promise.resolve(false);
 
-    const isLink = newNote.startsWith('http://') || 
-                   newNote.startsWith('https://') || 
-                   newNote.startsWith('www.');
-
+    const text = newNote.trim();
+    const legacyLink = !target.sourceUrl && /^(https?:\/\/|www\.)/i.test(target.note || '') ? target.note : '';
+    const currentLink = target.sourceUrl || legacyLink || '';
+    const keptNote = target.note && target.note.trim() !== currentLink ? target.note : '';
     const updated: InspirationItem = {
       ...target,
-      note: newNote,
-      sourceUrl: isLink ? newNote : undefined,
+      note: field === 'link' ? keptNote : text,
+      sourceUrl: field === 'link' ? (text || undefined) : (currentLink || undefined),
       updatedAt: new Date().toISOString()
     };
     return onUpdateItem(updated);
@@ -266,8 +253,12 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               <div className="inspiration-category-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {playlists.map((pl) => {
                   const count = getItemCount(pl.id);
-                  const cover = [...items].reverse().find(item => (item.clientId === pl.clientId || (playlistIndustryTypeMap[pl.id] && item.industryType === playlistIndustryTypeMap[pl.id])) && (item.images?.[0] || item.imageUrl));
-                  const coverImage = cover?.images?.[0] || cover?.imageUrl || pl.coverImage;
+                  const covers = [...items].sort((a, b) => (Date.parse(b.createdAt || b.updatedAt || '') || 0) - (Date.parse(a.createdAt || a.updatedAt || '') || 0))
+                    .filter(item => (item.clientId === pl.clientId || (playlistIndustryTypeMap[pl.id] && item.industryType === playlistIndustryTypeMap[pl.id])) && (item.images?.[0] || item.imageUrl))
+                    .map(item => (item.images?.[0] || item.imageUrl) as string)
+                    .filter((src, position, all) => all.indexOf(src) === position)
+                    .slice(0, 1);
+                  if (!covers.length && pl.coverImage) covers.push(pl.coverImage);
 
                   return (
                     <div
@@ -283,7 +274,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                     >
                       {/* Top Cover Image Thumbnail */}
                       <div className="relative w-full aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 mb-2.5">
-                        <InspirationCover key={coverImage} src={coverImage} name={pl.name} fallback={getSectionIcon(categoryIcon(pl.name), 32)} />
+                        <CategoryCover sources={covers} name={pl.name} fallback={getSectionIcon(categoryIcon(pl.name), 32)} />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
                         
                         {/* Count Badge */}
@@ -296,7 +287,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                       <div className="flex items-center justify-between px-1">
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="inspiration-category-icon w-8 h-8 rounded-full border flex items-center justify-center shrink-0 font-bold">
-                            {getSectionIcon(pl.icon || categoryIcon(pl.name), 15)}
+                            {getSectionIcon(categoryIcon(pl.name) === 'Layers' ? pl.icon || 'Layers' : categoryIcon(pl.name), 15)}
                           </div>
                           <h3 className="font-display font-bold text-sm text-zinc-900 dark:text-white group-hover:text-amber-800 dark:group-hover:text-[var(--workspace-primary,#f4e8be)] transition-colors truncate">
                             {pl.name}
@@ -319,17 +310,33 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
           /* ========================================================================= */
           <div className="inspiration-view flex-1 flex flex-col overflow-hidden w-full max-w-7xl mx-auto">
             {/* Top Navigation Bar with circular back <, plus +, and close X */}
-            <div className="flex items-center justify-between px-6 pt-6 pb-3">
+            <div className="inspiration-gallery-controls flex items-center justify-between px-6 pt-6 pb-3">
               <button
-                onClick={() => setSelectedPlaylistId(null)}
+                onClick={() => { setRenameCategory(null); setSelectedPlaylistId(null); }}
                 aria-label="Back to all inspiration categories"
                 className="inspiration-icon-button w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
                 title="Back to all sections" data-ui-title="copy-76078de46457"
               >
-                <ArrowLeft size={20} />
+                <BackIcon size={20} />
               </button>
 
               <div className="flex items-center gap-2">
+                {onRenameCategory && activePlaylist && (
+                  <button type="button" className="inspiration-icon-button" aria-label="Rename category" title="Rename category"
+                    onClick={() => { setRenameError(''); setRenameCategory({ id: activePlaylist.id, name: activePlaylist.name }); }}>
+                    <Pencil size={18} />
+                  </button>
+                )}
+                {/* Super admins can remove the whole category and its ideas. */}
+                {onDeleteCategory && activePlaylist && (
+                  <button
+                    type="button" onClick={() => setDeleteCategoryOpen(true)}
+                    aria-label="Delete category" title="Delete category"
+                    className="inspiration-icon-button inspiration-danger-icon w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                )}
                 {/* Minimal Add Image & Note/Link Button */}
                 <button
                   onClick={() => setIsFormOpen(true)}
@@ -352,8 +359,34 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
               </div>
             </div>
 
+            {onRenameCategory && renameCategory && activePlaylist?.id === renameCategory.id && (
+              <form className="inspiration-rename-form" onSubmit={async event => {
+                event.preventDefault();
+                const name = renameCategory.name.trim();
+                if (!name || renameBusy) return;
+                if (name === activePlaylist.name) { setRenameCategory(null); return; }
+                setRenameBusy(true);
+                setRenameError('');
+                try {
+                  if (await onRenameCategory(renameCategory.id, name)) setRenameCategory(null);
+                  else setRenameError('Could not rename the category. Try again.');
+                } catch {
+                  setRenameError('Could not rename the category. Try again.');
+                } finally { setRenameBusy(false); }
+              }}>
+                <label htmlFor="inspiration-rename-input">Category name</label>
+                <input id="inspiration-rename-input" autoFocus required maxLength={60} value={renameCategory.name}
+                  disabled={renameBusy} onChange={event => setRenameCategory({ ...renameCategory, name: event.target.value })} />
+                <div className="inspiration-rename-actions">
+                  <button type="button" disabled={renameBusy} onClick={() => setRenameCategory(null)}>Cancel</button>
+                  <button type="submit" disabled={renameBusy || !renameCategory.name.trim()}>Save name</button>
+                </div>
+                {renameError && <p role="alert">{renameError}</p>}
+              </form>
+            )}
+
             {/* Hero Section: Cover Image on Left + Large Title & Subtitle on Right */}
-            <div className="px-6 py-4 flex items-center gap-4">
+            <div className="inspiration-gallery-heading px-6 py-4 flex items-center gap-4">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shrink-0 shadow-md">
                 {activePlaylist?.coverImage ? <img
                   src={activePlaylist?.coverImage}
@@ -367,7 +400,7 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
                   {activePlaylist?.name}
                 </h1>
                 <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">
-                  {activePlaylist?.description || <span data-ui-copy="copy-6fae8b3c4970">{"Food ideas, menu, and inspirations"}</span>}
+                  {activePlaylist?.description || 'Saved ideas and inspirations'}
                 </p>
               </div>
             </div>
@@ -421,10 +454,25 @@ export const ClientInspirationModal: React.FC<ClientInspirationModalProps> = ({
           defaultClientId={activePlaylist?.clientId || 'pl_restaurant'}
           defaultIndustryType={playlistIndustryTypeMap[activePlaylist?.id || 'pl_restaurant'] || 'restaurant_food'}
           teamBoard={teamBoard}
+          saveError={error}
           currentUser={currentUser}
         />
 
         {/* Minimal Lightbox Viewer */}
+        {onDeleteCategory && activePlaylist && (
+          <SatisfyingDeleteModal
+            isOpen={deleteCategoryOpen}
+            title="Delete category"
+            itemName={activePlaylist.name}
+            description={'This permanently deletes the category and its ' + currentSectionItems.length + (currentSectionItems.length === 1 ? ' idea' : ' ideas') + ' for everyone who can see this board. This action cannot be undone.'}
+            confirmLabel="Delete category"
+            onClose={() => setDeleteCategoryOpen(false)}
+            onConfirmDelete={async () => {
+              if (!await onDeleteCategory(activePlaylist.id)) throw new Error('Could not delete the category. Try again.');
+              setSelectedPlaylistId(null);
+            }}
+          />
+        )}
         {selectedLightboxImage && (
           <div 
             onClick={() => setSelectedLightboxImage(null)}

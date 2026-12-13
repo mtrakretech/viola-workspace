@@ -3,24 +3,7 @@ import { navigationHaptic } from '../lib/navigationHaptics';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { workspaceRequest } from '../lib/workspace-request';
 import { TabType } from '../types';
-import {
-  Home,
-  BarChart3,
-  ArrowLeft,
-  BriefcaseBusiness,
-  HardDrive,
-  User,
-  Bell,
-  Sun,
-  Moon,
-  Smartphone,
-  Maximize2,
-  Calendar,
-  Sparkles,
-  Clapperboard,
-  Workflow,
-  MessageSquare, Brain, KeyRound, ShieldCheck, History,
-} from 'lucide-react';
+import { Home, BarChart3, BriefcaseBusiness, HardDrive, User, Bell, Sun, Moon, Smartphone, Maximize2, Calendar, Sparkles, Clapperboard, Workflow, MessageSquare, Brain, KeyRound, ShieldCheck, History } from 'lucide-react';
 
 const ViolaAIIcon = ({ size = 18, className, strokeWidth = 2, fill = 'none', children }: { size?: number; className?: string; strokeWidth?: number; fill?: string; children?: React.ReactNode }) => (
   <svg width={size} height={size} viewBox="100 100 880 880" fill={fill} stroke="currentColor" strokeWidth={strokeWidth * 880 / 24} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" focusable="false">

@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class RoleTaskNotification
 {
-    public static function send(User $sender, string $title, string $body, string $url, array $recipientRoles = ['manager', 'content-writer'], string $audience = 'task-update'): void
+    public static function send(User $sender, string $title, string $body, string $url, array $recipientRoles = ['manager', 'content-writer'], string $audience = 'task-update', bool $greetRecipient = true): void
     {
         if ($audience === 'task-update' && now('Asia/Baghdad')->isFriday()) return;
-        if (!str_contains($body, '{name}')) $body = 'سڵاو @{name}، '.$body;
+        if ($greetRecipient && !str_contains($body, '{name}')) $body = 'سڵاو @{name}، '.$body;
         $recipients = User::where('is_active', true)->whereHas('roles', fn ($roles) => $roles->whereIn('slug', $recipientRoles))->whereDoesntHave('roles',fn($roles)=>$roles->where('slug','client'))->pluck('id');
         if ($recipients->isEmpty()) return;
         $now = now();

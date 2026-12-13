@@ -239,6 +239,7 @@ export interface InspirationItem {
   note?: string;
   sourceUrl?: string;
   sourceDomain?: string;
+  linkPreview?: boolean;
   aspectRatio?: 'portrait' | 'landscape' | 'square';
   postLayout?: string;
   colorPalette?: string[];

@@ -14,11 +14,11 @@ class ProductionPlan extends Model
         });
     }
 
-    protected $fillable = ['client_id', 'month', 'source_count', 'override_count'];
+    protected $fillable = ['client_id', 'month', 'source_count', 'override_count', 'extra_count'];
 
     protected function casts(): array
     {
-        return ['source_count' => 'integer', 'override_count' => 'integer'];
+        return ['source_count' => 'integer', 'override_count' => 'integer', 'extra_count' => 'integer'];
     }
 
     public function entries(): HasMany
@@ -26,8 +26,14 @@ class ProductionPlan extends Model
         return $this->hasMany(ProductionEntry::class);
     }
 
-    public function rowCount(): int
+    /** Rows in the package, before any extra videos. */
+    public function packageCount(): int
     {
         return $this->override_count ?? $this->source_count;
+    }
+
+    public function rowCount(): int
+    {
+        return $this->packageCount() + (int) $this->extra_count;
     }
 }

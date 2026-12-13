@@ -1,27 +1,8 @@
 import React, { useState } from 'react';
-import { 
-  ArrowRight, 
-  ArrowLeft, 
-  Check, 
-  Sparkles, 
-  User, 
-  BookOpen, 
-  TrendingUp, 
-  Palette, 
-  Globe, 
-  Camera, 
-  Video, 
-  Cpu, 
-  Megaphone, 
-  Briefcase, 
-  ChevronRight, 
-  Rocket, 
-  Eye,
-  Layers,
-  Sparkle
-} from 'lucide-react';
+import { ArrowRight, Check, Sparkles, User, BookOpen, TrendingUp, Palette, Globe, Camera, Video, Cpu, Megaphone, Briefcase, ChevronRight, Rocket, Eye, Layers, Sparkle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
+import { BackIcon } from '../common/BackIcon';
 export interface OnboardingData {
   persona: string;
   interests: string[];
@@ -457,7 +438,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                 ${currentStep === 1 ? 'opacity-20 pointer-events-none' : 'cursor-pointer'}`}
               aria-label="Previous step" data-ui-aria-label="copy-093233a9b7b8"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <BackIcon className="w-4 h-4" />
             </button>
 
             {/* Primary Action Button */}

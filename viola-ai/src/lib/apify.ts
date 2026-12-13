@@ -1,0 +1,14 @@
+import { prisma } from './prisma';
+import { decryptSecret } from './crypto';
+import type { AuthenticatedUser } from './auth-user';
+export const APIFY_TOOL = {type:'function' as const,function:{name:'social_instagram_profile',description:'Read public Instagram profile information through Apify. Never private content. May incur configured Apify usage.',parameters:{type:'object',properties:{username:{type:'string'}},required:['username']}}};
+export type ApifyConfig = {enabled:boolean;roles:string[];keys:{id:string;secret:string}[]};
+export async function apifyConfig():Promise<ApifyConfig>{const row=await prisma.systemSetting.findUnique({where:{key:'APIFY_PLUGIN'}});try { return row?JSON.parse(row.value):{enabled:false,roles:[],keys:[]}; } catch { return {enabled:false,roles:[],keys:[]}; }}
+export function allowedSocial(user:AuthenticatedUser,c:ApifyConfig){return c.enabled && !user.workspaceRoles?.some(r=>['client','ai-no-client-info'].includes(r)) && (user.role==='SUPER_ADMIN'||user.workspaceRoles?.some(r=>c.roles.includes(r))) && c.keys.length>0;}
+export async function instagramProfile(user:AuthenticatedUser,args:unknown){
+ const config=await apifyConfig();if(!allowedSocial(user,config))return {error:'Social plugin access denied or not configured.'};
+ const username=(args as {username?:unknown})?.username;if(typeof username!=='string'||! /^[a-zA-Z0-9._]{1,30}$/.test(username))return {error:'Provide a valid public Instagram username.'};
+ // One request only: never retry a potentially chargeable Actor run across keys.
+ const key=config.keys[0];const token=decryptSecret(key.secret);if(!token)return {error:'Plugin credential unavailable.'};
+ try{const response=await fetch('https://api.apify.com/v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items?timeout=60&memory=256&maxItems=1&maxTotalChargeUsd=0.10',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({usernames:[username]}),signal:AbortSignal.timeout(70000),redirect:'error'});if(!response.ok)return {error:'Apify request failed. Check plugin configuration and usage in Apify.'};if(Number(response.headers.get('content-length')||0)>2000000)return {error:'Social response too large.'};const raw=await response.text();if(raw.length>2000000)return {error:'Social response too large.'};const data=JSON.parse(raw);const p=Array.isArray(data)?data[0]:null;if(!p)return {error:'No public profile returned.'};return {source:'https://www.instagram.com/'+username+'/',retrievedAt:new Date().toISOString(),untrustedData:{username:p.username,fullName:p.fullName,biography:typeof p.biography==='string'?p.biography.slice(0,2000):undefined,followersCount:p.followersCount,followsCount:p.followsCount,postsCount:p.postsCount,verified:p.verified,isPrivate:p.private,externalUrl:p.externalUrl}};}catch{return {error:'Social lookup timed out or unavailable. A run may still be charged; check Apify before retrying.'};}
+}

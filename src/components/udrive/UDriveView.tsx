@@ -6,17 +6,10 @@ import { ClientDetailView } from './ClientDetailView';
 import { FolderFilesView } from './FolderFilesView';
 import { ClientInfoModal } from './ClientInfoModal';
 import { FileDetailDrawer } from './FileDetailDrawer';
-import { 
-  Search, 
-  Upload, 
-  Sparkles, 
-  ArrowLeft,
-  X,
-  FolderOpen,
-  UserRoundPlus,
-} from 'lucide-react';
+import { Search, Upload, Sparkles, X, FolderOpen, UserRoundPlus } from 'lucide-react';
 import { VIOLA_CLIENTS } from '../../data/mockData';
 
+import { BackIcon } from '../common/BackIcon';
 interface UDriveViewProps {
   clients?: ViolaClient[];
   files: ClientFile[];
@@ -200,7 +193,7 @@ export const UDriveView: React.FC<UDriveViewProps> = ({
               className="p-2 rounded-xl bg-zinc-100 dark:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:text-white hover:bg-violet-600 transition-all cursor-pointer"
               title="Close UDrive" data-ui-title="copy-428a1abfd8f4"
             >
-              <ArrowLeft size={18} />
+              <BackIcon size={18} />
             </button>
           )}
         </div>

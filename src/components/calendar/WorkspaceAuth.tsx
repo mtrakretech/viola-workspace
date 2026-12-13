@@ -39,12 +39,14 @@ function introIsDue() {
   try { return Date.now() - Number(localStorage.getItem(introSeenKey) || 0) >= introInterval; }
   catch { return true; }
 }
-const sessionUnavailable = 'Calendar service is unavailable. Start the Calendar backend and database.';
+const sessionUnavailable = 'Could not reach your workspace. Check your connection and try again.';
 
 export function WorkspaceAuth({ children, onEnterDashboard }: { children: React.ReactNode; onEnterDashboard: () => void }) {
   const [user, setUser] = useState<{ id: number; name: string; avatar_url?: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [showIntro, setShowIntro] = useState(() => {
+    const launch = new URLSearchParams(window.location.search);
+    if (launch.has('destination') || launch.get('notifications') === '1') return false;
     try { return localStorage.getItem(returningAccountKey) !== '1' || introIsDue(); }
     catch { return true; }
   });
@@ -219,6 +221,11 @@ export function WorkspaceAuth({ children, onEnterDashboard }: { children: React.
   />;
 
   if (loading && !showIntro) return <div data-appearance-shell="authentication" className="flex min-h-screen items-center justify-center bg-[var(--ui-color-e23ce91f8f,#0e0e0e)] text-white" data-ui-copy="copy-489817bf328b">Loading Workspace…</div>;
+  if (!user && !loading && error === sessionUnavailable) return <main className="workspace-login">
+    <section className="workspace-login-content"><p role="alert">{error}</p>
+      <button type="button" className="workspace-auth-switch" onClick={() => void refreshSession()}>Retry connection</button>
+    </section>
+  </main>;
   if (user) return <>
     <div className={showIntro ? 'hidden' : 'contents'} inert={showIntro}>
       {error && <div role="alert" className="fixed top-4 right-4 z-[2000] rounded-xl bg-rose-900 p-4 text-white">{error}<button type="button" onClick={() => setError('')} className="ml-3" aria-label="Dismiss">×</button></div>}

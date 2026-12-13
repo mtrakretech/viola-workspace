@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowUpRight, Bell, CalendarDays, CheckCheck, ChevronDown, AlarmClock, FileText, Inbox, MessageSquare, X } from 'lucide-react';
+import { ArrowUpRight, Bell, CalendarDays, CheckCheck, ChevronDown, AlarmClock, FileText, Inbox, MessageSquare, X } from 'lucide-react';
 import type { ViolaNotification } from '../../types';
 import { useOverlayArrival } from './useOverlayArrival';
 
+import { BackIcon } from '../common/BackIcon';
 const PAGE_SIZE = 6;
 const notificationTypes = {
   system: { icon: Bell, label: 'Announcement' },
@@ -152,7 +153,7 @@ export function NotificationCenterModal({
           }
         }}>
         <div className="notification-controls">
-          {selected && <button ref={backButton} type="button" className="notification-icon-button" aria-label="Back to notifications" onClick={() => setSelected(null)}><ArrowLeft size={19} /></button>}
+          {selected && <button ref={backButton} type="button" className="notification-icon-button" aria-label="Back to notifications" onClick={() => setSelected(null)}><BackIcon size={19} /></button>}
           <h2 className="sr-only" id={titleId} data-ui-copy="copy-e060d8bee774">Notification</h2>
           {!selected && unreadCount > 0 && (
             <button type="button" className="notification-icon-button notification-mark-read"

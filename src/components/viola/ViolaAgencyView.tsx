@@ -33,7 +33,7 @@ import {
   ChevronRight, 
   Check,
   Send,
-  Lightbulb,
+  Brain,
   HardDrive,
   Globe,
   Type,
@@ -69,6 +69,7 @@ const PasswordManager = lazy(() => import('./PasswordManager').then(module => ({
 
 interface ViolaAgencyViewProps {
   active?: boolean;
+  notificationTool?: { id: string } | null;
   account?: WorkspaceAccount | null;
   onOpenSearch?: () => void;
   onOpenNotifications: () => void;
@@ -259,6 +260,7 @@ function SortableWorkspaceCard({ card, active, canReorder = false, onTalk }: { c
 export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   account = null,
   active: sectionActive = true,
+  notificationTool,
   onOpenSearch,
   onOpenNotifications,
   onOpenSocial,
@@ -369,7 +371,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [appliedJob, setAppliedJob] = useState<string | null>(null);
   const workspaceCards = [
     { title: 'Notes', description: 'Capture your ideas and thoughts', icon: NotebookPen, onClick: onOpenNotes },
-    { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Lightbulb, onClick: () => workspaceProps.onOpenInspiration?.() },
+    { title: 'Inspiration', description: 'References and moodboards', count: `${workspaceProps.inspirationItems.length} references`, icon: Brain, onClick: () => workspaceProps.onOpenInspiration?.() },
     { title: 'Bio Link', description: 'Viola links and socials', count: 'View links', icon: Globe, onClick: onOpenBioLink },
     { title: 'Client Assets', description: 'Client files and assets', count: `${workspaceProps.clientFiles.length} assets`, icon: HardDrive, onClick: onOpenUDrive },
     { title: 'Work Timer', timerLinked: !!account?.attendanceEmployeeId, onClick: canViewTeamTime ? () => setShowTeamTime(true) : undefined, timerRunning: currentAttendance?.state === 'ready' && currentAttendance.estimated, timerUpdatedAt: currentAttendance?.state === 'ready' ? currentAttendance.receivedAt : undefined, timerSeconds: currentAttendance?.state === 'ready' ? currentAttendance.seconds : 0, description: attendanceDescription, detail: attendanceError ? 'Last known total · attendance unavailable · retrying' : 'Asia/Baghdad · Refreshes every minute. Open sessions keep ticking between updates.', icon: TimerIcon },
@@ -473,10 +475,19 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     setActiveStudioTool(toolId);
   };
 
-  useEffect(()=>{
-    const open=(event:Event)=>{const tool=(event as CustomEvent<string>).detail;if(tool==='feedback'){setFeedbackFeed(true);setActiveModal('feedback');void openFeedbackFeed();}else if(tool==='attendance-requests')setShowAttendanceRequests(true);else if(tool==='password-manager')openStudioTool(tool);};
-    window.addEventListener('viola:open-tool',open);return()=>window.removeEventListener('viola:open-tool',open);
-  });
+  useEffect(() => {
+    if (!sectionActive) return;
+    const tool = notificationTool?.id;
+    if (tool === 'feedback') {
+      setFeedbackFeed(true);
+      setActiveModal('feedback');
+      void openFeedbackFeed();
+    } else if (tool === 'attendance-requests') {
+      setShowAttendanceRequests(true);
+    } else if (tool === 'password-manager') {
+      openStudioTool(tool);
+    }
+  }, [notificationTool, sectionActive]);
   const closeStudioTool = () => {
     setActiveStudioTool(null);
     setToolDraft({});

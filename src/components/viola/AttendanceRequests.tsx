@@ -1,8 +1,9 @@
 import { GlassButton } from '../ui/glass-button';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
-import { ArrowDown, ArrowLeft, ArrowUp, Camera, Check, ChevronDown, ClipboardPlus, RotateCw, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Check, ChevronDown, ClipboardPlus, RotateCw, X } from 'lucide-react';
 
+import { BackIcon } from '../common/BackIcon';
 type Kind = 'hours' | 'time_off' | 'check_in' | 'check_out';
 const requestTypeSorani: Record<Kind, string> = {
   hours: 'کاتژمێرە تۆمارکراوەکانی کار',
@@ -13,11 +14,11 @@ const requestTypeSorani: Record<Kind, string> = {
 
 type Item = {
   id: string; user_id: number; name: string; kind: Kind; has_photo?: boolean; approval?: { name: string; avatar: string | null; at: string } | null;
-  status: 'pending' | 'recording' | 'approved' | 'declined';
+  status: 'pending' | 'recording' | 'conflict' | 'approved' | 'declined';
   created_at: string; start_date: string; end_date: string | null; punch_at: string | null;
 };
 type Thread = { has_proof?: boolean; status: Item['status']; messages: { id: number; name: string; body: string }[] };
-const statuses = { pending: 'Awaiting manager approval', recording: 'Recording punch', approved: 'Approved', declined: 'Declined' };
+const statuses = { pending: 'Awaiting manager approval', recording: 'Recording punch', conflict: 'Attendance rejected this punch. Check the existing punches before submitting a correction.', approved: 'Approved', declined: 'Declined' };
 const endpoint = 'attendance/requests';
 const title = 'Talk with Manager';
 
@@ -81,7 +82,7 @@ function AttendanceChat({ accountId, onBack, onRequest, requests, renderRequest,
   const me = member(accountId);
   return <>
     <header className="attendance-chat-top">
-      <GlassButton size="icon" onClick={onBack} aria-label="Back to tools"><ArrowLeft size={21} aria-hidden="true" /></GlassButton>
+      <GlassButton size="icon" onClick={onBack} aria-label="Back to tools"><BackIcon size={21} aria-hidden="true" /></GlassButton>
       <h1 className="glass-surface attendance-chat-channel"><strong>{title}</strong></h1>
       <span className="attendance-chat-avatar"><ChatAvatar name={me?.name ?? 'You'} avatar={me?.avatar ?? null} /></span>
     </header>
@@ -323,6 +324,12 @@ export function AttendanceRequests({ accountId, onClose }: { accountId: number |
           <X size={16} aria-hidden="true" /> Decline
         </button>}
       </div>}
+      {status === 'conflict' && <div className="attendance-chat-request-details">
+        <p role="status">{statuses.conflict}</p>
+        {canReview && <div className="attendance-request-actions">
+          <button type="button" className="attendance-request-decline" disabled={busy} onClick={() => decide(request, 'declined')}>Decline request</button>
+        </div>}
+      </div>}
       {request.approval && <div className="attendance-request-approval">
         <ChatAvatar name={request.approval.name} avatar={request.approval.avatar} />
         <span><strong>Accepted by {request.approval.name}</strong>
@@ -345,7 +352,7 @@ export function AttendanceRequests({ accountId, onClose }: { accountId: number |
     </dialog>}
     {newRequest && <dialog ref={requestDialog} className="attendance-request-dialog glass-surface RESTYLE2026" aria-labelledby="attendance-request-title"
       onCancel={event => { event.preventDefault(); if (!busy) back(); }}>
-      <header className="workspace-tool-header"><GlassButton size="icon" onClick={() => { if (!busy) back(); }} aria-label="Close request"><ArrowLeft size={21} aria-hidden="true" /></GlassButton><h1 id="attendance-request-title">New attendance request</h1></header>
+      <header className="workspace-tool-header"><GlassButton size="icon" onClick={() => { if (!busy) back(); }} aria-label="Close request"><BackIcon size={21} aria-hidden="true" /></GlassButton><h1 id="attendance-request-title">New attendance request</h1></header>
       {error && <p role="alert">{error}</p>}
       <form onSubmit={create}>
       <label>Request type<span className="attendance-request-type"><select lang="ckb" dir="rtl" value={kind} onChange={event => { setProofPhoto(null); setKind(event.target.value as Kind); }}>

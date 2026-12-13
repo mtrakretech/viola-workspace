@@ -38,6 +38,13 @@ const paths = {
     undo: 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10',
     redo: 'M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 10',
     list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+    play: 'M7 4v16l13-8z',
+    audio: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    external: 'M14 3h7v7M10 14L21 3M19 14v7H3V5h7',
+    download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+    file: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6',
+    'chevron-left': 'M14.5 5.5L8 12l6.5 6.5',
+    'chevron-right': 'M9.5 5.5L16 12l-6.5 6.5',
 } as const;
 
 export type IconName = keyof typeof paths;

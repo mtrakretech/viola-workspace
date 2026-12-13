@@ -169,3 +169,12 @@ input[aria-label="Search notes"]:focus, input[aria-label="Search notes"]:focus-v
  #root .notes-motion .iphone-note-editor[data-editing=false] .iphone-note-toolbar{top:68px!important;}
  #root .notes-motion .iphone-note-navigation{right:223px!important;}
 }
+
+/* Back buttons match the rest of the workspace: 44px glass circle. */
+#root .notes-motion > header .notes-header-back,
+#root .notes-motion .iphone-note-navigation > button:has(> svg.viola-back-icon) {
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
+  border-radius:50%!important;border:1px solid #ffffff26!important;background:linear-gradient(140deg,#ffffff18,#ffffff05)!important;box-shadow:inset 0 1px 1px #ffffff22!important;color:#f4f4f5;
+}
+#root .notes-motion > header .notes-header-back svg,
+#root .notes-motion .iphone-note-navigation > button > svg.viola-back-icon {width:20px!important;height:20px!important;}

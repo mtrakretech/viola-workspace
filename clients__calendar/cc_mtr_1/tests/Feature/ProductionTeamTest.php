@@ -406,4 +406,18 @@ class ProductionTeamTest extends TestCase
         $this->actingAs($this->admin())->put('/production-team/'.$client->id.'/plan', ['month' => '2026-10', 'override_count' => 0])->assertSessionHasNoErrors();
         $this->get('/production-team/'.$client->id)->assertInertia(fn (Assert $page) => $page->where('pageCount', 1)->has('rows', 1)->where('rows.0.position', 41)->where('rows.0.archived', true));
     }
+    public function test_extra_videos_add_rows_without_changing_the_package_and_show_in_reports(): void
+    {
+        $client = $this->client();
+        $month = '2026-10';
+        $this->actingAs($this->team())->post('/production-team/'.$client->id.'/extra?month='.$month)->assertRedirect();
+        $this->post('/production-team/'.$client->id.'/extra?month='.$month)->assertRedirect();
+        $plan = \App\Models\ProductionPlan::where(['client_id' => $client->id, 'month' => $month])->firstOrFail();
+        $this->assertSame(2, (int) $plan->extra_count);
+        $this->assertSame($plan->packageCount() + 2, $plan->rowCount());
+        $this->assertSame($client->fresh()->monthly_reels, $plan->packageCount());
+        $this->get('/production-team/'.$client->id.'?month='.$month)->assertInertia(fn ($page) => $page
+            ->where('extraCount', 2)->where('rowCount', $plan->rowCount())
+            ->where('rows.'.($plan->rowCount() - 1).'.extra', true)->where('rows.0.extra', false));
+    }
 }

@@ -20,6 +20,7 @@ export type ProductionRow = {
     notes: string;
     version: number;
     archived: boolean;
+    extra?: boolean;
     editor_avatar?: string | null;
     editor_name?: string | null;
     saved_at?: string | null;

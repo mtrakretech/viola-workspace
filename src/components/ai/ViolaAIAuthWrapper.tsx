@@ -14,6 +14,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 
+import { BackIcon } from '../common/BackIcon';
 interface ViolaAIAuthWrapperProps {
   children: React.ReactNode;
 }
@@ -597,7 +598,7 @@ export const ViolaAIAuthWrapper: React.FC<ViolaAIAuthWrapperProps> = ({ children
                       }}
                       className="text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
                      data-ui-copy="copy-5ad83772147b">
-                      ← Back to email login
+                      <BackIcon size={12} className="mr-1 inline-block align-[-2px]" />Back to email login
                     </button>
                   </div>
                 ) : (

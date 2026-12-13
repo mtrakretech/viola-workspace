@@ -33,7 +33,7 @@ const services = [
     return spawnSync(admin, ['--no-defaults', `--socket=${path.join(root, '.local-runtime/mysql.sock')}`, 'ping'], { stdio: 'ignore', timeout: 2000 }).status === 0;
   } },
   { name: 'Calendar', port: 3002, script: 'dev:calendar', check: () => checkHttp('http://127.0.0.1:3002/clients-calendar/workspace/session', async (r) => Object.hasOwn(await r.json(), 'user')) },
-  { name: 'AI', port: 3001, script: 'start:ai', check: () => checkHttp('http://127.0.0.1:3001/api/health', async (r) => (await r.json()).status === 'ok') },
+  { name: 'AI', port: 3001, script: 'dev:ai', check: () => checkHttp('http://127.0.0.1:3001/api/health', async (r) => (await r.json()).status === 'ok') },
   { name: 'Logo', port: 3003, script: 'dev:logo', check: () => checkHttp('http://127.0.0.1:3003/api/health', async (r) => (await r.json()).database === true) },
   { name: 'Branding', port: 3004, script: 'dev:branding', check: async () => { try { const r = await fetch('http://127.0.0.1:3004/', { signal: AbortSignal.timeout(2000) }); return r.status === 403 && (await r.text()).includes('Viola Workspace super administrators'); } catch { return false; } } },
   { name: 'Report', port: 3005, script: 'dev:report', check: async () => { try { const r = await fetch('http://127.0.0.1:3005/', { signal: AbortSignal.timeout(2000) }); return r.status === 401 && (await r.json()).error === 'Sign in again before saving.'; } catch { return false; } } },

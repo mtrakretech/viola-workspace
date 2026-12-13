@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$config = require dirname(__DIR__) . '/workspace-config.php';
+$config = require '/home/u621208804/.viola-workspace/config/workspace-config.php';
 $key = $config['gateway_key'] ?? '';
 if (!preg_match('/\A[a-f0-9]{64}\z/i', $key) || !hash_equals($key, $_SERVER['HTTP_X_VIOLA_WORKSPACE_KEY'] ?? '')) {
     http_response_code(404);
@@ -56,6 +56,23 @@ if (preg_match('~^/monthly-report(?:/|$)~', $path)) {
     putenv('WORKSPACE_REPORT_SESSION_URL=' . $session);
     putenv('REPORT_DATA_DIR=' . $data . '/report');
     putenv('REPORT_ENV_FILE=' . $data . '/report/.env');
+    // Authenticate through Calendar's normal middleware without holding one PHP
+    // worker open while waiting for a second request through the public gateway.
+    $reportSession = static function () use ($code, $session): array {
+        $calendar = $code . '/clients__calendar/cc_mtr_1';
+        require_once $calendar . '/vendor/autoload.php';
+        // Keep Laravel's environment out of the report app's getenv-based config.
+        \Illuminate\Support\Env::disablePutenv();
+        $app = require $calendar . '/bootstrap/app.php';
+        $request = \Illuminate\Http\Request::create($session, 'GET', [], $_COOKIE, [], [
+            'HTTP_ACCEPT' => 'application/json',
+            'REMOTE_ADDR' => $_SERVER['REMOTE_ADDR'] ?? '',
+        ]);
+        $kernel = $app->make(\Illuminate\Contracts\Http\Kernel::class);
+        $response = $kernel->handle($request);
+        $kernel->terminate($request, $response);
+        return [$response->getStatusCode(), $response->getContent()];
+    };
     require $code . '/scripts/report-router.php';
     exit;
 }

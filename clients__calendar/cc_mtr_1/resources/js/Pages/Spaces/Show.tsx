@@ -362,7 +362,7 @@ export default function Show({ client, clients, nodes: serverNodes, connections:
         return { zoom: scale, x: cx - (cx - v.x) * scale / v.zoom, y: cy - (cy - v.y) * scale / v.zoom };
     });
     return <AuthenticatedLayout title={`${client.name} Space`}><div className="space-shell" style={{ '--space-vignette': String(Math.max(.25, Math.min(.8, .28 + view.zoom * .3))), '--space-grid-size': Math.max(18, Math.min(60, 36 * view.zoom)) + 'px' } as React.CSSProperties}>
-        <div className="space-header"><div><a href="/clients-calendar/spaces">← Spaces</a><h1>{client.name}</h1><p>Content ideas connected to calendar tasks</p></div></div>
+        <div className="space-header"><div><a className="space-back" href="/clients-calendar/spaces"><Icon name="chevron-left" size={16} strokeWidth={1.75} /> Spaces</a><h1>{client.name}</h1><p>Content ideas connected to calendar tasks</p></div></div>
 
         {pendingWire && <div className="space-connect-hint" role="status">Select another card to connect. <button onClick={() => setPendingWire(null)}>Cancel</button></div>}<div ref={viewport} className={`space-viewport${panning ? ' is-panning' : ''}${hand ? ' is-hand' : ''}`} onPointerDown={pan} onClickCapture={e => {
             if (!pendingWire || hand) return;

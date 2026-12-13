@@ -2,8 +2,9 @@ import type React from 'react';
 import { computeBarSlots, computeListSlots, evaluateMorphFrame, getStageMetrics } from '../../lib/servicesMorph';
 import { useEffect, useId, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, Video, Code2, Fingerprint, createLucideIcon, Megaphone, Palette, Printer, Store } from 'lucide-react';
+import { ArrowUpRight, Video, Code2, Fingerprint, createLucideIcon, Megaphone, Palette, Printer, Store } from 'lucide-react';
 
+import { BackIcon } from '../common/BackIcon';
 const WeddingRing = createLucideIcon('WeddingRing', [
   ['path', { d: 'M9 3h6l2 3-5 5-5-5 2-3Z', key: 'diamond' }],
   ['path', { d: 'M8 10a7 7 0 1 0 8 0', key: 'band' }],
@@ -79,7 +80,7 @@ export function ServicesPage({ back }: { back: () => void }) {
   }, [reduced]);
   return <section className="services-page mx-auto w-full max-w-4xl px-5 pb-32 pt-5">
     <header className="mb-10 flex items-center gap-3">
-      <button onClick={back} aria-label="Back to Tools" className="rounded-full p-2 hover:bg-current/10"><ArrowLeft size={20}/></button>
+      <button onClick={back} aria-label="Back to Tools" className="rounded-full p-2 hover:bg-current/10"><BackIcon size={20}/></button>
       <h1 className="text-xl font-semibold tracking-tight">Services</h1>
     </header>
     <div ref={stage} className="services-morph-stage" aria-label="Choose a service">

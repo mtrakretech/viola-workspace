@@ -1,13 +1,26 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
+const rtlScript = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
+
+function notificationText(text) {
+  return text.split(/(\r\n|[\n\r\u2028\u2029])/u).map(paragraph => {
+    if (!rtlScript.test(paragraph)) return paragraph;
+    // Replace the server's legacy RLM + embedding wrapper with an isolate.
+    const content = paragraph.replace(/^\u200f\u202b(.*)\u202c\u200f$/u, '$1');
+    return '\u200f\u2067' + content + '\u2069\u200f';
+  }).join('');
+}
+
 self.addEventListener('push', event => {
   let notice = {};
   try { notice = event.data?.json() || {}; } catch { /* Show a generic notice for an unreadable payload. */ }
+  const title = notice.title || 'Viola Workspace';
+  const body = notice.body || 'بۆ بینینی ئاگادارکردنەوەکان، ڤیۆلا وۆرکسپەیس بکەرەوە.';
   event.waitUntil(Promise.all([
-    self.registration.showNotification(notice.title || 'Viola Workspace', {
-      dir: notice.dir === 'rtl' || notice.dir === 'ltr' ? notice.dir : (/[\u0600-\u06ff]/u.test((notice.title || '') + (notice.body || '')) ? 'rtl' : 'ltr'),
-      body: notice.body || 'بۆ بینینی ئاگادارکردنەوەکان، ڤیۆلا وۆرکسپەیس بکەرەوە.',
+    self.registration.showNotification(notificationText(title), {
+      dir: notice.dir === 'rtl' || notice.dir === 'ltr' ? notice.dir : (rtlScript.test(title + body) ? 'rtl' : 'ltr'),
+      body: notificationText(body),
       icon: '/viola-app-192-v2.png',
       silent: notice.silent === true,
       tag: notice.id ? 'announcement-' + notice.id : 'workspace-device-test',
@@ -22,16 +35,30 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil((async () => {
-    const url = event.notification.data?.url;
-    const destination = typeof url === 'string' && (url.startsWith('/clients-calendar/') || (/^[/][?]tool=(password-manager|feedback|inspiration|logo-branding-brief|attendance-requests)$/.test(url)) || url === '/?approvals=1' || /^\/\?support=[0-9a-f-]{36}$/i.test(url)) ? url : null;
+    const value = event.notification.data?.url;
+    let destination;
+    if (typeof value === 'string') {
+      try {
+        const url = new URL(value, self.location.origin);
+        if (url.origin === self.location.origin && (url.pathname === '/' || url.pathname.startsWith('/clients-calendar/'))) {
+          destination = url.pathname + url.search + url.hash;
+        }
+      } catch { /* An invalid action opens the notification center. */ }
+    }
+    const launch = destination && destination !== '/'
+      ? '/?destination=' + encodeURIComponent(destination)
+      : '/?notifications=1';
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
-      if (new URL(client.url).pathname !== '/' || !('focus' in client)) continue;
-      await client.focus();
-      client.postMessage(destination ? { type: 'viola:notification-destination', url: destination } : { type: 'viola:open-notifications' });
-      return;
+      if (client.frameType && client.frameType !== 'top-level') continue;
+      const current = new URL(client.url);
+      if (current.origin !== self.location.origin || current.pathname !== '/' || !client.navigate) continue;
+      try {
+        const updated = await client.navigate(launch);
+        if (updated) return updated.focus();
+      } catch { /* The app window may have closed during navigation. */ }
     }
-    return self.clients.openWindow(destination ? '/?destination=' + encodeURIComponent(destination) : '/?notifications=1');
+    return self.clients.openWindow(launch);
   })());
 });
 

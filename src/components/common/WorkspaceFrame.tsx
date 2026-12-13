@@ -3,13 +3,20 @@ import { useSnowMode } from '../ui/snow-mode';
 import dashboardSpacing from "../../workspace-page-spacing.css?raw";
 import { useEffect, useRef, useState, type IframeHTMLAttributes } from 'react';
 
-/** Keep Safari's initial blank iframe canvas behind the workspace surface. */
+/** Use a dark canvas, but let the browser paint content before images finish. */
 export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIFrameElement> & { onBack?: () => void }) {
   const winter = useSnowMode() && String(props.src).includes('/clients-calendar/dashboard');
-  const [loadedSource, setLoadedSource] = useState<string | undefined>(undefined);
   const cleanup = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => cleanup.current?.(), []);
-  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', opacity: loadedSource === props.src ? 1 : 0 }} onLoad={event => {
+  // A frame that is still loading paints opaque white over the dark app, so keep it invisible until its page arrives.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    setShown(false);
+    const timer = window.setTimeout(() => setShown(true), 7000);
+    return () => window.clearTimeout(timer);
+  }, [winter, props.src]);
+  return <iframe key={String(winter)} {...props} style={{ ...props.style, colorScheme: 'dark', background: '#0c0c0c', visibility: shown ? undefined : 'hidden' }} onLoad={event => {
+    setShown(true);
     try {
       cleanup.current?.();
       const doc = event.currentTarget.contentDocument;
@@ -49,17 +56,10 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           snowObserver.observe(doc, { childList: true, subtree: true });
         }
         doc.head.append(canvas);
-        const frame = event.currentTarget;
-        const hideDuringNavigation = () => { frame.style.opacity = '0'; setLoadedSource(undefined); };
-        const restoreAfterNavigation = () => { frame.style.opacity = '1'; setLoadedSource(props.src); };
-        doc.defaultView?.addEventListener('pagehide', hideDuringNavigation);
-        doc.defaultView?.addEventListener('pageshow', restoreAfterNavigation);
         cleanup.current = () => {
           snowObserver?.disconnect();
           canvas.remove();
           fonts?.remove();
-          doc.defaultView?.removeEventListener('pagehide', hideDuringNavigation);
-          doc.defaultView?.removeEventListener('pageshow', restoreAfterNavigation);
         };
       }
       const removeCanvas = cleanup.current;
@@ -69,8 +69,8 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           heading.className = 'workspace-inline-tool-header';
           heading.style.cssText = 'display:flex;align-items:center;gap:12px;padding:88px 24px 20px;color:#f4f4f5;background:#0c0c0c;';
           const back = doc.createElement('button');
-          back.type = 'button'; back.setAttribute('aria-label', 'Back to tools'); back.textContent = '←';
-          back.style.cssText = 'width:42px;height:42px;flex:none;border:1px solid #ffffff26;border-radius:13px;background:#ffffff05;color:inherit;font-size:24px;cursor:pointer;';
+          back.type = 'button'; back.setAttribute('aria-label', 'Back to tools'); back.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+          back.style.cssText = 'display:grid;place-items:center;padding:0;width:44px;height:44px;flex:none;border:1px solid #ffffff26;border-radius:50%;background:linear-gradient(140deg,#ffffff18,#ffffff05);box-shadow:inset 0 1px 1px #ffffff22;color:#f4f4f5;font-size:24px;cursor:pointer;';
           back.onclick = onBack;
           const title = doc.createElement('h1'); title.textContent = props.title || '';
           title.style.cssText = 'margin:0;font-size:20px;font-weight:700;';
@@ -112,15 +112,11 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           style.textContent += '@media screen{html body .workspace-inline-tool-header{padding-top:' + (belowChrome ? '16px' : 'var(--workspace-header-clearance)') + '!important}}';
           doc.head.append(style);
           cleanup.current = () => { heading.remove(); style.remove(); removeCanvasForTool?.(); };
-          event.currentTarget.style.opacity = '1';
-          setLoadedSource(props.src);
           props.onLoad?.(event);
           return;
       }
       if (doc && event.currentTarget.closest('main')?.querySelector(':scope > .workspace-tool-header')) {doc.documentElement.dataset.workspaceToolHeader = 'true'; const style = doc.createElement('style'); style.textContent = 'html, body { background-color: transparent !important; color-scheme: dark; } body { padding-top: 48px !important; box-sizing: border-box; } body:has(.dashboard-sidebar) { padding-top: 140px !important; } html[data-workspace-tool-header] #app > .main-content > div:first-child { padding-top: 112px !important; }'; if (['Logo Branding Brief', 'Social media questionnaire', 'Social brief designer dashboard'].includes(props.title || '')) style.textContent += 'html[data-workspace-tool-header] body{padding-top:0!important}.workspace-embedded{padding-top:8px!important}'; doc.head.appendChild(style); const header = event.currentTarget.closest('main')?.querySelector<HTMLElement>(':scope > .workspace-tool-header'); const update = (scrollEvent?: Event) => { const target = scrollEvent?.target; if (header) header.hidden = (target instanceof doc.defaultView!.Element ? (target as Element).scrollTop : doc.scrollingElement?.scrollTop || 0) > 24; }; doc.addEventListener('scroll', update, true); cleanup.current = () => { doc.removeEventListener('scroll', update, true); style.remove(); removeCanvas?.(); }; update(); }
     } catch { /* Remote embeds keep their own layout. */ }
-    event.currentTarget.style.opacity = '1';
-    setLoadedSource(props.src);
     props.onLoad?.(event);
   }} />;
 }

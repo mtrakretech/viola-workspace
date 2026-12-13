@@ -1,5 +1,6 @@
 import { attachmentPath } from '@/lib/attachment-path';
 import crypto from 'crypto';
+import { readOffice } from './office-files';
 import path from 'path';
 import sharp from 'sharp';
 import { mkdir, writeFile, readFile, unlink } from 'fs/promises';
@@ -45,16 +46,19 @@ export async function getUploadSettings(prisma: { systemSetting: any }): Promise
 
 export async function storeUpload(userId: string, file: File, settings: UploadSettings, asyncOcr = false) {
   if (file.size === 0 || file.size > settings.maxBytes) throw new Error(`File must be between 1 byte and ${Math.floor(settings.maxBytes / 1024 / 1024)} MB.`);
+  const office = /\.(docx|xlsx)$/i.test(file.name);
   const textExtension = /\.(txt|md|markdown|csv|tsv|json|jsonl|yaml|yml|xml|html|css|js|jsx|ts|tsx|py|sql|log|svg|ini|toml|rtf|srt|vtt|sh|php|rb|go|java|rs|c|cpp|h)$/i.test(file.name);
   const extensionType = /\.png$/i.test(file.name) ? 'image/png' : /\.jpe?g$/i.test(file.name) ? 'image/jpeg' : /\.webp$/i.test(file.name) ? 'image/webp' : /\.gif$/i.test(file.name) ? 'image/gif' : /\.pdf$/i.test(file.name) ? 'application/pdf' : textExtension ? 'text/plain' : '';
   const declaredType = settings.allowedMimeTypes.includes(file.type) && file.type !== 'text/plain' ? file.type : extensionType || (file.type === 'text/plain' ? 'text/plain' : '');
-  if (!settings.allowedMimeTypes.includes(declaredType)) throw new Error('Supported files: JPEG, PNG, WebP, GIF, PDF and UTF-8 text, code, CSV or JSON.');
+  if (!office && !settings.allowedMimeTypes.includes(declaredType)) throw new Error('Supported files: images, PDF, DOCX, XLSX and UTF-8 text.');
   const buffer = Buffer.from(await file.arrayBuffer());
   let width: number | undefined;
   let height: number | undefined;
   let extractedText: string | undefined;
   const isPdf = declaredType === 'application/pdf';
-  if (declaredType.startsWith('image/')) {
+  if (office) {
+    extractedText = await readOffice(buffer, file.name.toLowerCase());
+  } else if (declaredType.startsWith('image/')) {
     const image = sharp(buffer, { limitInputPixels: MAX_IMAGE_PIXELS, animated: false, failOn: 'error' });
     const metadata = await image.metadata();
     const expected = ({ 'image/jpeg': 'jpeg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' } as Record<string, string>)[declaredType];
@@ -73,7 +77,7 @@ export async function storeUpload(userId: string, file: File, settings: UploadSe
     if (extractedText.includes('\0')) throw new Error('Binary files are not supported as text.');
     extractedText = extractedText.slice(0, MAX_OCR_TEXT_CHARS);
   }
-  const extension = isPdf ? '.pdf' : declaredType === 'image/png' ? '.png' : declaredType === 'image/gif' ? '.gif' : declaredType === 'image/webp' ? '.webp' : declaredType === 'image/jpeg' ? '.jpg' : '.txt';
+  const extension = office ? (file.name.toLowerCase().endsWith(".docx") ? ".docx" : ".xlsx") : isPdf ? '.pdf' : declaredType === 'image/png' ? '.png' : declaredType === 'image/gif' ? '.gif' : declaredType === 'image/webp' ? '.webp' : declaredType === 'image/jpeg' ? '.jpg' : '.txt';
   const relativePath = path.posix.join(userId, `${crypto.randomUUID()}${extension}`);
   const destination = attachmentPath(relativePath);
   await mkdir(path.dirname(destination), { recursive: true });
@@ -82,7 +86,7 @@ export async function storeUpload(userId: string, file: File, settings: UploadSe
     const stored = await readFile(destination);
     if (stored.length !== buffer.length || !crypto.timingSafeEqual(crypto.createHash('sha256').update(stored).digest(), crypto.createHash('sha256').update(buffer).digest())) throw new Error('Stored file failed integrity verification.');
   } catch (error) { await unlink(destination).catch(() => {}); throw error; }
-  return { relativePath, width, height, isPdf, mimeType: declaredType, extractedText };
+  return { relativePath, width, height, isPdf, mimeType: office ? (extension === ".docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") : declaredType, extractedText };
 }
 
 async function extractPdfText(buffer: Buffer) {

@@ -1,11 +1,10 @@
 import type { RecordingCredit } from './types';
-import SatisfyingDeleteModal from '../../../../../../src/components/common/SatisfyingDeleteModal';
 import { useProductionMotion } from './useProductionMotion';
 import Icon from '@/Components/Icon';
 import { UnsavedChangesGuard, useDirtyProductionForm } from '@/Components/UnsavedChangesGuard';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { type PageProps } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type ProductionClient, type ProductionRow } from './types';
 import DatePopover from '@/Components/DatePopover';
@@ -17,6 +16,7 @@ interface Props extends PageProps {
     rowCount: number;
     sourceCount: number;
     overrideCount: number | null;
+    extraCount: number;
     rows: ProductionRow[];
     allXams: { month: string; position: number; page: number; recording_name: string; recorded_at: string | null; editing: boolean; posted: boolean; cancelled: boolean; archived: boolean; editor_name: string | null; recorded_by: RecordingCredit | null }[];
     page: number;
@@ -27,7 +27,10 @@ interface Props extends PageProps {
 export default function ProductionClientPage() {
     useProductionMotion();
     const props = usePage<Props>().props;
-    const { client, month, rows, allXams, page, pageCount, canFill, auth } = props;
+    const { client, month, rows, allXams, page, pageCount, canFill, auth, extraCount } = props;
+    const [addingExtra, setAddingExtra] = useState(false);
+    const [confirmExtra, setConfirmExtra] = useState(false);
+    const addExtra = () => { if (addingExtra) return; router.post('/clients-calendar/production-team/' + client.id + '/extra?month=' + month, {}, { preserveScroll: false, onStart: () => setAddingExtra(true), onFinish: () => { setAddingExtra(false); setConfirmExtra(false); } }); };
     const url = `/clients-calendar/production-team/${client.id}`;
     const activeXams = allXams.filter(xam => !xam.archived && !xam.cancelled);
     const progressRef = useRef<HTMLElement>(null);
@@ -50,8 +53,9 @@ export default function ProductionClientPage() {
         const timer = window.setTimeout(() => setFinishedXam(null), 2000);
         return () => window.clearTimeout(timer);
     }, [allXams]);
+    const visibleRows = rows;
     const pendingMonths = [...new Set(pendingXams.map(xam => xam.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
-    const rowMonths = [...new Set(rows.map(row => row.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
+    const rowMonths = [...new Set(visibleRows.map(row => row.recorded_at?.slice(0, 7) ?? ''))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : b.localeCompare(a));
     const monthLabel = (value: string) => value ? new Date(`${value}-01T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'No recording date';
     const renderXams = (xams: Props['allXams']) => <div className="production-client-xam-list">{xams.map(xam => <Link className="production-client-xam-item" key={`${xam.month}-${xam.position}`} href={`${url}?month=${xam.month}&page=${xam.page}#production-row-${xam.position}`} aria-label={`Go to ${xam.recording_name}, plan ${xam.month}, row ${xam.position}`}>
         <strong>{xam.recording_name}</strong><span className="production-client-xam-date">{xam.recorded_at ? new Date(`${xam.recorded_at}T12:00:00`).toLocaleDateString() : <span data-ui-copy="copy-97201abdb41d">{"No recording date"}</span>}</span>
@@ -59,22 +63,15 @@ export default function ProductionClientPage() {
     return <UnsavedChangesGuard><AuthenticatedLayout chrome={false} title="Production Team" data-ui-title="copy-6f82541e382a"><div className="production-client-page">
         <Head title={`${client.name} - Production Team`} />
         <ProductionRequestFeedback />
-        <Link className="btn btn-ghost production-back" href={`/clients-calendar/production-team?month=${month}`} aria-label="All production clients" title="All production clients">←</Link>
+        <div className="production-client-topbar">
+            <Link className="btn btn-ghost production-back viola-back" href={`/clients-calendar/production-team?month=${month}`} aria-label="All production clients" title="All production clients"><Icon name="chevron-left" size={20} strokeWidth={1.75} /></Link>
+            {canFill && <button type="button" className="viola-back production-extra-add" onClick={() => setConfirmExtra(true)} disabled={addingExtra} aria-label="Add extra video" title="Add extra video"><Icon name="plus" size={20} strokeWidth={1.75} /></button>}
+        </div>
 <header className="production-client-header">
             {client.logo_url ? <img className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}
             <div className="production-client-heading"><h1>{client.name}</h1>
                 </div>
         </header>
-        {(pendingXams.length > 0 || finishedXam) && <section ref={progressRef} className="production-needs-editing" aria-labelledby="client-pending-xams-title">
-            <div className="production-needs-editing-heading"><div><h2 id="client-pending-xams-title">Progress</h2></div><strong>{pendingXams.length}</strong></div>
-            {pendingMonths.map(recordingMonth => <div key={recordingMonth || 'undated'} className="production-client-xam-other">
-                <h3>{monthLabel(recordingMonth)}</h3>
-                {pendingXams.filter(xam => (xam.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(xam => <div key={xam.month + ':' + xam.position}>
-                    <XamProgress xam={xam} />{renderXams([xam])}
-                </div>)}
-            </div>)}
-            {finishedXam && <XamProgress xam={finishedXam} />}
-        </section>}
         <p className="production-tracking-help" data-ui-copy="copy-ade0a0c56feb">Editing and POSTED are production tracking fields only; they do not change calendar task statuses. Dates and times use Asia/Baghdad.</p>
         {!canFill && <p className="production-tracking-help" data-ui-copy="copy-4c526dc0505d">Read-only access. Ask an admin for Fill Production Team Forms permission to edit.</p>}
         {rows.length === 0 && <div className="empty-state"><Icon name="film" size={36} /><h2 className="empty-state-title" data-ui-copy="copy-dd3fe78d92a0">No production rows planned</h2><p className="empty-state-text">{auth.isSuperAdmin ? <span data-ui-copy="copy-1ca3fb893cd5">{"Set the client’s monthly Reels target or enter a monthly override above."}</span> : <span data-ui-copy="copy-cc6d31475826">{"An admin needs to set this client’s monthly Reels target or monthly override."}</span>}</p></div>}
@@ -83,7 +80,7 @@ export default function ProductionClientPage() {
             <div className="production-entry-list">
                 {rowMonths.flatMap(recordingMonth => [
                     <h3 className="production-entry-month-heading" key={`heading-${recordingMonth || 'undated'}`}>{monthLabel(recordingMonth)}</h3>,
-                    ...rows.filter(row => (row.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(row => <ProductionEntryForm key={`${client.id}-${month}-${row.position}`} row={row} month={month} clientId={client.id} canFill={canFill} onProgressSaved={() => setScrollRequest(value => value + 1)} />),
+                    ...visibleRows.filter(row => (row.recorded_at?.slice(0, 7) ?? '') === recordingMonth).map(row => <ProductionEntryForm key={`${client.id}-${month}-${row.position}`} row={row} month={month} clientId={client.id} canFill={canFill} onProgressSaved={() => setScrollRequest(value => value + 1)} />),
                 ])}
             </div>
         </div>
@@ -92,18 +89,29 @@ export default function ProductionClientPage() {
             <span><span data-ui-copy="copy-543c64288c2f">Page </span>{page}<span data-ui-copy="copy-1c4c305a085c">of </span>{pageCount}</span>
             {page < pageCount && <Link className="btn btn-secondary" href={`${url}?month=${month}&page=${page + 1}`}>Next rows</Link>}
         </nav>}
+        {confirmExtra && <div className="modal-backdrop task-completion-backdrop" onClick={() => !addingExtra && setConfirmExtra(false)}>
+            <div className="modal task-completion-modal glass-surface production-extra-confirm" role="dialog" aria-modal="true" aria-labelledby="extra-confirm-title" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape' && !addingExtra) setConfirmExtra(false); }}>
+                <div className="task-completion-heading"><div className="task-completion-icon"><Icon name="plus" size={18} /></div><div><h3 className="modal-title" id="extra-confirm-title">Add an extra video?</h3><span>{client.name} · {monthLabel(month)}</span></div><button type="button" aria-label="Close" disabled={addingExtra} onClick={() => setConfirmExtra(false)}>×</button></div>
+                <p className="production-extra-confirm-text">This adds one new card named Extra video, beyond the {client.monthly_reels}-video package. The package number stays the same; the extra shows in reports.</p>
+                <div className="modal-actions">
+                    <button type="button" className="btn btn-secondary" disabled={addingExtra} onClick={() => setConfirmExtra(false)}>Cancel</button>
+                    <button type="button" autoFocus className="glass-button glass-surface" disabled={addingExtra} onClick={addExtra}><span className="glass-button-text">{addingExtra ? 'Adding…' : 'Add extra video'}</span></button>
+                </div>
+            </div>
+        </div>}
     </div></AuthenticatedLayout></UnsavedChangesGuard>;
 }
 
 
 
-function XamProgress({ xam }: { xam: Props['allXams'][number] }) {
+function XamProgress({ xam, onStageClick }: { xam: { recording_name: string; recorded_at: string | null; editing: boolean; posted: boolean; cancelled: boolean }; onStageClick?: (stage: number) => void }) {
     const finished = xam.posted || xam.cancelled;
     const stages = [!!xam.recording_name.trim(), !!xam.recorded_at, xam.editing, finished];
-    return <ol className={'production-xam-progress' + (finished ? ' is-finished' : '')} aria-label={'XAM progress: ' + xam.recording_name}>
+    return <ol className={'production-xam-progress' + (finished ? ' is-finished' : '') + (xam.cancelled ? ' is-cancelled' : '')} aria-label={'XAM progress: ' + xam.recording_name}>
         {(['Xam', 'Registered', 'Edited', xam.cancelled ? 'Canceled' : 'Posted'] as const).map((label, index) => <li key={index} className={stages[index] ? 'is-active' : ''}>
-            <span className="production-xam-progress-circle">{index === 0 ? <img src="/clients-calendar/logo.png" alt="" /> : <Icon name={index === 3 && xam.cancelled ? 'close' : (['calendar', 'edit', 'send'] as const)[index - 1]} size={20} />}</span>
-            <span>{label}</span><span className="sr-only">{stages[index] ? ' completed' : ' pending'}</span>
+            {onStageClick ? <button type="button" className="production-xam-progress-circle production-xam-progress-trigger" aria-pressed={index >= 2 ? stages[index] : undefined} onClick={() => onStageClick(index)} aria-label={label}>{index === 0 ? <img src="/clients-calendar/logo.png" alt="" /> : <Icon name={index === 3 && xam.cancelled ? 'close' : (['calendar', 'edit', 'check'] as const)[index - 1]} size={20} />}</button>
+            : <span className="production-xam-progress-circle">{index === 0 ? <img src="/clients-calendar/logo.png" alt="" /> : <Icon name={index === 3 && xam.cancelled ? 'close' : (['calendar', 'edit', 'check'] as const)[index - 1]} size={20} />}</span>}
+            <span className="production-xam-progress-label">{label}</span><span className="sr-only">{stages[index] ? ' completed' : ' pending'}</span>
         </li>)}
     </ol>;
 }
@@ -130,12 +138,16 @@ function ProductionActivity({ row }: { row: ProductionRow }) {
             people.set(key, person);
         }
     }
-    return people.size > 0 ? <div className="production-row-activity" aria-label="Contributors">{[...people].map(([key, person]) => <span key={key} className="production-entry-person" title={person.actor}><img src={person.avatar || '/clients-calendar/images/user-placeholder.svg'} alt="" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/clients-calendar/images/user-placeholder.svg'; }} /><span><strong>{person.actor}</strong><small>{person.actions.join(' · ')}</small></span></span>)}</div> : null;
+    const [openPerson, setOpenPerson] = useState<string | null>(null);
+    return people.size > 0 ? <div className="production-row-activity" aria-label="Contributors">{[...people].map(([key, person]) => {
+        const expanded = openPerson === key;
+        return <button key={key} type="button" className={"production-entry-person" + (expanded ? " is-expanded" : "")} title={person.actor} aria-expanded={expanded} aria-label={person.actor} onClick={() => setOpenPerson(expanded ? null : key)}><img src={person.avatar || '/clients-calendar/images/user-placeholder.svg'} alt="" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/clients-calendar/images/user-placeholder.svg'; }} /><span><strong>{(person.actor || "").trim().split(/\s+/)[0]}</strong><small>{[...new Set(person.actions.map(a => a === 'Date' ? 'XAM' : a))].join(' · ')}</small></span></button>;
+    })}</div> : null;
 }
 
 function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }: { row: ProductionRow; month: string; clientId: number; canFill: boolean; onProgressSaved: () => void }) {
     const form = useForm({ month, recording_name: row.recording_name, recorded_at: row.recorded_at, editing: row.editing, posted: row.posted, cancelled: row.cancelled, notes: row.notes, version: row.version });
-    const [confirmReset, setConfirmReset] = useState(false);
+    const [confirmCancel, setConfirmCancel] = useState(false);
     const disabled = !canFill || row.can_edit === false || row.archived;
     const [nameWarning, setNameWarning] = useState(false);
     const [shake, setShake] = useState(0);
@@ -194,43 +206,29 @@ function ProductionEntryForm({ row, month, clientId, canFill, onProgressSaved }:
         // Enter in the text field must not start a competing save. The debounced
         // save above owns the row's version and serializes pending edits.
     };
-    return <form id={`production-row-${row.position}`} onSubmit={save} className={`production-entry${row.archived ? ' production-entry-archived' : ''}`} aria-label={`Production row ${row.position}`}>
-        <div className="production-entry-heading"><h2><span data-ui-copy="copy-2646455366c5">Row </span>{String(row.position).padStart(2, '0')}</h2>
+    const emptyRow = !form.data.recording_name.trim() && !form.data.recorded_at && !form.data.editing && !form.data.posted && !form.data.cancelled;
+    return <form id={`production-row-${row.position}`} onSubmit={save} className={`production-entry${row.archived ? ' production-entry-archived' : ''}${emptyRow ? ' production-entry-empty' : ''}${form.data.posted && !form.data.cancelled ? ' production-entry-posted' : ''}${form.data.cancelled ? ' production-entry-cancelled' : ''}`} aria-label={`Production row ${row.position}`}>
+        <div className="production-entry-heading"><h2>{row.extra ? <span>Extra video </span> : <span data-ui-copy="copy-2646455366c5">Row </span>}{String(row.position).padStart(2, '0')}</h2>
             <span className={`badge ${row.archived ? 'badge-warning' : row.version > 0 ? 'badge-success' : ''}`}>{row.archived ? <span data-ui-copy="copy-1669dad802a6">{"Archived · outside monthly plan"}</span> : row.version > 0 ? <span data-ui-copy="copy-3219511f6db3">{"Saved"}</span> : <span data-ui-copy="copy-b02e34b8f2ec">{"Not saved yet"}</span>}</span></div>
-         <div className="production-entry-activity-bar"><ProductionActivity row={row} />{!disabled && <><div className="production-entry-actions"><button type="button" className="production-notify-button production-reset-button" aria-label="Reset this row" title="Reset this row" disabled={form.processing || form.isDirty || (!form.data.recording_name && !form.data.recorded_at && !form.data.editing && !form.data.posted && !form.data.cancelled && !form.data.notes)} onClick={() => setConfirmReset(true)}><Icon name="refresh" size={19} /></button></div></>}</div><fieldset disabled={disabled} className="production-entry-fields">
+         <div className="production-entry-activity-bar">{!emptyRow && <ProductionActivity row={row} />}{!disabled && (form.data.recording_name.trim() || form.data.cancelled) && <><div className="production-entry-actions"><button type="button" className={"production-notify-button production-cancel-button" + (form.data.cancelled ? " is-cancelled" : "")} aria-pressed={form.data.cancelled} aria-label={form.data.cancelled ? "Uncancel video" : "Cancel video"} title={form.data.cancelled ? "Uncancel video" : "Cancel video"} disabled={disabled} onClick={() => { if (!requireName()) return; if (form.data.cancelled) { form.setData("cancelled", false); } else { setConfirmCancel(true); } }}><Icon name="close" size={18} /></button></div></>}</div><fieldset disabled={disabled} className="production-entry-fields">
             <div className="production-entry-reference-fields">
-                <label><span className="form-label" data-ui-copy="copy-419b35251d0f">Date</span><DatePopover value={form.data.recorded_at} onChange={value => { if (value && value !== form.data.recorded_at) shouldScroll.current = true; form.setData('recorded_at', value); }} disabled={disabled} beforeOpen={requireName} />
+                <label><span className="sr-only">Date</span><DatePopover value={form.data.recorded_at} onChange={value => { if (value && value !== form.data.recorded_at) shouldScroll.current = true; form.setData('recorded_at', value); }} disabled={disabled} beforeOpen={requireName} />
                     {form.errors.recorded_at && <span className="form-error">{form.errors.recorded_at}</span>}</label>
-                <label><span className="form-label">Note</span><input key={shake} ref={nameRef} type="text" className={`form-input${nameWarning ? ' production-name-warning' : ''}`} maxLength={255} value={form.data.recording_name} onChange={e => { form.setData('recording_name', e.target.value); setNameWarning(!e.target.value.trim() && !!form.data.recorded_at); }} placeholder="Add Note" aria-invalid={nameWarning} />
-                    {nameWarning && <span className="form-error" role="alert">Enter an XAM recording name before selecting a date.</span>}
+                <label><span className="sr-only">Note</span><input key={shake} ref={nameRef} type="text" className={`form-input${nameWarning ? ' production-name-warning' : ''}${form.data.recording_name.trim() ? ' is-filled' : ''}`} maxLength={255} value={form.data.recording_name} onChange={e => { form.setData('recording_name', e.target.value); setNameWarning(!e.target.value.trim() && !!form.data.recorded_at); }} placeholder="Add Note" aria-invalid={nameWarning} />
+                    {nameWarning && <span className="sr-only" role="alert">Enter an XAM recording name before selecting a date.</span>}
                     {form.errors.recording_name && <span className="form-error">{form.errors.recording_name}</span>}</label>
-            </div>
-            <div className="production-entry-status">
-                <button type="button" className="production-status-toggle edited" role="checkbox" aria-checked={form.data.editing} aria-label="Edited" onClick={() => { if (!form.data.editing) shouldScroll.current = true; form.setData('editing', !form.data.editing); }}><span data-ui-copy="copy-114c05529d48">Edited</span><Icon name="check" /></button>
-                <button type="button" className="production-status-toggle posted" role="checkbox" aria-checked={form.data.posted} aria-label="Posted" onClick={() => { if (!form.data.posted) shouldScroll.current = true; form.setData('posted', !form.data.posted); }}><span data-ui-copy="copy-b40bde88256c">Posted</span><Icon name="check" /></button>
-                <button type="button" className="production-status-toggle cancelled" role="checkbox" aria-checked={form.data.cancelled} aria-label="Canceled" onClick={() => { if (!form.data.cancelled) shouldScroll.current = true; form.setData('cancelled', !form.data.cancelled); }}><span data-ui-copy="copy-7b7029b732ff">Canceled</span><Icon name="close" /></button>
             </div>
         </fieldset>
         {form.errors.version && <p className="form-error" role="alert">{form.errors.version}</p>}
-        <SatisfyingDeleteModal isOpen={confirmReset} title="Reset this row?" description="This clears the date, content idea, notes, and statuses for everyone. The reset will be recorded under your name." confirmLabel="Reset row" onClose={() => setConfirmReset(false)} onConfirmDelete={() => new Promise<void>((resolve, reject) => {
-            const cleared = { ...form.data, recording_name: '', recorded_at: '', editing: false, posted: false, cancelled: false, notes: '' };
-            let settled = false;
-            const timer = window.setTimeout(() => { if (!settled) { settled = true; form.cancel(); reject(new Error('The server did not confirm the reset. Refresh to check the row.')); } }, 15000);
-            form.transform(() => cleared);
-            form.put(`/clients-calendar/production-team/${clientId}/entries/${row.position}`, {
-                preserveScroll: true, preserveState: true,
-                onSuccess: page => {
-                    const saved = (page.props.rows as ProductionRow[]).find(item => item.position === row.position);
-                    if (!saved) { settled = true; window.clearTimeout(timer); reject(new Error('Could not verify the saved row.')); return; }
-                    const next = { ...cleared, version: saved.version };
-                    latest.current = next; form.setDefaults(next); form.setData(next);
-                    settled = true; window.clearTimeout(timer); resolve();
-                },
-                onError: errors => { settled = true; window.clearTimeout(timer); reject(new Error(Object.values(errors)[0] || 'Could not reset this row.')); },
-                onCancel: () => { if (!settled) { settled = true; window.clearTimeout(timer); reject(new Error('Reset was cancelled.')); } },
-                onFinish: () => { form.transform(() => latest.current); if (!settled) { settled = true; window.clearTimeout(timer); reject(new Error('The server did not confirm the reset.')); } },
-            });
-        })} />
+        <XamProgress xam={{ recording_name: form.data.recording_name, recorded_at: form.data.recorded_at || null, editing: form.data.editing, posted: form.data.posted, cancelled: form.data.cancelled }} onStageClick={disabled ? undefined : (stage) => { if (stage === 0) { nameRef.current?.focus(); } else if (stage === 1) { if (!requireName()) return; (document.querySelector('#production-row-' + row.position + ' .recording-date-field button') as HTMLButtonElement | null)?.click(); } else if (stage === 2) { if (!requireName()) return; if (!form.data.editing) shouldScroll.current = true; form.setData('editing', !form.data.editing); } else if (stage === 3) { if (!requireName()) return; if (!form.data.posted) shouldScroll.current = true; form.setData('posted', !form.data.posted); } }} />
+        {confirmCancel && <div className="modal-backdrop task-completion-backdrop" onClick={() => setConfirmCancel(false)}>
+            <div className="modal task-completion-modal glass-surface production-extra-confirm" role="dialog" aria-modal="true" aria-labelledby={"cancel-confirm-title-" + row.position} onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === "Escape") setConfirmCancel(false); }}>
+                <div className="task-completion-heading"><div><h3 className="modal-title production-cancel-title" id={"cancel-confirm-title-" + row.position}>Cancel this video?</h3><span>{form.data.recording_name || "Video"}</span></div><button type="button" aria-label="Close" onClick={() => setConfirmCancel(false)}>×</button></div>
+                <div className="modal-actions">
+                    <button type="button" autoFocus className="glass-button glass-surface production-cancel-confirm" onClick={() => { shouldScroll.current = true; form.setData("cancelled", true); setConfirmCancel(false); }}><span className="glass-button-text">Video Canceled</span></button>
+                </div>
+            </div>
+        </div>}
         {row.saved_at && <p className="production-save-meta"><span data-ui-copy="copy-33bdee82e591">Last saved by </span>{row.editor_name || <span data-ui-copy="copy-9a4a0dddef20">{"Deleted user"}</span>} · {row.saved_at}<span data-ui-copy="copy-869845c30188">(Asia/Baghdad)</span></p>}
         {!disabled && <span className="production-autosave-status sr-only" aria-live="polite">{form.processing ? <span data-ui-copy="copy-a58661cd6b54">{"Saving…"}</span> : form.isDirty ? <span data-ui-copy="copy-615f90a28be4">{"Unsaved changes"}</span> : row.version > 0 ? <span data-ui-copy="copy-3219511f6db3">{"Saved"}</span> : ''}</span>}
     </form>;

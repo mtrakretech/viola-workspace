@@ -1,10 +1,11 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { calendarPanel, calendarRow } from '../ai/calendarMotion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bold, CheckSquare, Italic, List, ListOrdered, Pencil, Table2, Undo2, Rows3, Columns3, Check, X, Paperclip, FileDown, Camera, ScanLine, Share, MoreHorizontal, ArrowLeft, SquarePen, Type } from 'lucide-react';
+import { Bold, CheckSquare, Italic, List, ListOrdered, Pencil, Table2, Undo2, Rows3, Columns3, Check, X, Paperclip, FileDown, Camera, ScanLine, Share, MoreHorizontal, SquarePen, Type } from 'lucide-react';
 import './note-editor.css';
 import { NoteSketch } from './NoteSketch';
 
+import { BackIcon } from '../common/BackIcon';
 const prefix = '<!--viola-rich-->';
 const tags = new Set('P DIV BR H2 B STRONG I EM UL OL LI TABLE TBODY THEAD TR TD TH INPUT'.split(' '));
 
@@ -177,7 +178,7 @@ export function NoteEditor({ id, body, onChange, onDraw, drawing, sketch, onSket
     [Pencil, 'Draw', () => { setEditing(true); rememberAction('drawing', String(drawing)); onDraw(); }],
   ] as const;
   return <div className="iphone-note-editor flex min-h-0 flex-1 flex-col" data-editing={editing}>
-    <header className="iphone-note-navigation"><button type="button" aria-label="Back to notes" onClick={onBack}><ArrowLeft size={22}/></button><div className="iphone-note-top-actions"><button type="button" aria-label="Undo" onMouseDown={e => e.preventDefault()} onClick={undo}><Undo2 size={22}/></button>{editing && <button type="button" className="iphone-note-done" aria-label="Done and save note" disabled={savingDone} onMouseDown={e => e.preventDefault()} onClick={() => void done()}><Check size={24}/></button>}</div></header>
+    <header className="iphone-note-navigation"><button type="button" aria-label="Back to notes" onClick={onBack}><BackIcon size={22}/></button><div className="iphone-note-top-actions"><button type="button" aria-label="Undo" onMouseDown={e => e.preventDefault()} onClick={undo}><Undo2 size={22}/></button>{editing && <button type="button" className="iphone-note-done" aria-label="Done and save note" disabled={savingDone} onMouseDown={e => e.preventDefault()} onClick={() => void done()}><Check size={24}/></button>}</div></header>
     {moreOpen && <div className="iphone-note-more"><button type="button" onClick={() => {onNew();setMoreOpen(false);}}>New note</button><button type="button" onClick={() => void done()}>Save note</button></div>}
     {!editing && <div className="iphone-note-date">{new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</div>}
 

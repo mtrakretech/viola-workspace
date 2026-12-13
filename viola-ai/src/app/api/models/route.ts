@@ -153,7 +153,7 @@ export async function POST(req: Request) {
   } catch (err: any) {
     console.error('Model sync error:', err);
     return NextResponse.json(
-      { error: `Sync failed: ${err.message}` },
+      { error: 'Sync failed.' },
       { status: 500 }
     );
   }

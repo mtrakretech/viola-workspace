@@ -1,11 +1,12 @@
 import { GlassButton } from '../ui/glass-button';
-import { ArrowLeft } from 'lucide-react';
+
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { useEffect, useRef, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { elapsedWorkSeconds, formatWorkTimer } from './workTimer';
 
-type Member = { id: number | string; name: string; avatar: string | null; seconds: number | null; estimated: boolean; arrival?: string | null; departure?: string | null };
+import { BackIcon } from '../common/BackIcon';
+type Member = { id: number | string; name: string; avatar: string | null; seconds: number | null; estimated: boolean; onLeave?: boolean; arrival?: string | null; departure?: string | null };
 
 const punchClock = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Baghdad',
@@ -56,9 +57,9 @@ export function TeamWorkTime({ onClose, onManage }: { onClose: () => void; onMan
     const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
     if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) onClose();
   }}>
-    <header className="workspace-editor-heading"><GlassButton size="icon" aria-label="Close team work time" onClick={onClose}><ArrowLeft size={20} /></GlassButton><h2 className="flex-1">Team work time</h2><GlassButton size="sm" className="team-work-time-manage" onClick={onManage}>Manage</GlassButton></header>
+    <header className="workspace-editor-heading"><GlassButton size="icon" aria-label="Close team work time" onClick={onClose}><BackIcon size={20} /></GlassButton><h2 className="flex-1">Team work time</h2><GlassButton size="sm" className="team-work-time-manage" onClick={onManage}>Manage</GlassButton></header>
     {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table>
-      <thead><tr><th scope="col">Name</th><th scope="col">Arrival</th><th scope="col">Total</th><th scope="col">Departure</th></tr></thead>
+      <thead><tr><th scope="col">Name</th><th scope="col" className="team-time-arrival">Arrival</th><th scope="col">Total</th><th scope="col" className="team-time-departure">Departure</th></tr></thead>
       <tbody>{items.map(member => {
         const seconds = member.seconds === null ? null : elapsedWorkSeconds(member.seconds, member.estimated, receivedAt, now) ?? member.seconds;
         return <tr key={member.id}>
@@ -66,11 +67,19 @@ export function TeamWorkTime({ onClose, onManage }: { onClose: () => void; onMan
             <span className="team-time-member">
               {member.avatar ? <img src={member.avatar} alt="" /> : <span className="team-time-avatar" aria-hidden="true">{member.name.slice(0, 1)}</span>}
               <span title={member.name}>{member.name}</span>
+              {member.onLeave && (member.arrival || seconds !== null || member.departure) && <span className="team-time-leave" lang="ckb" dir="rtl">پشوو</span>}
             </span>
           </th>
-          <td>{punchLabel(member.arrival)}</td>
-          <td>{seconds === null ? null : formatWorkTimer(seconds)}</td>
-          <td>{punchLabel(member.departure)}</td>
+          {!member.arrival && seconds === null && !member.departure ? (
+            <td colSpan={3}>
+              {member.onLeave ? <span className="team-time-leave" lang="ckb" dir="rtl">پشوو</span>
+                : <small lang="ckb" dir="rtl" className="team-time-empty">هیچ کاتی کار تۆمار نەکراوە</small>}
+            </td>
+          ) : <>
+            <td className="team-time-arrival">{punchLabel(member.arrival)}</td>
+            <td>{seconds === null ? null : formatWorkTimer(seconds)}</td>
+            <td className="team-time-departure">{punchLabel(member.departure)}</td>
+          </>}
         </tr>;
       })}</tbody>
     </table>}

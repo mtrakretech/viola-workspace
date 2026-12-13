@@ -1,14 +1,15 @@
+import { lazyNamed } from './lib/lazyComponent';
 import { ChristmasSnowOverlay } from './components/ui/ChristmasSnowOverlay';
 import { ToolHeader } from './components/common/ToolHeader';
 import { GlassButton } from './components/ui/glass-button';
 import { WorkspaceFrame } from './components/common/WorkspaceFrame';
-import { ScopedMonthlyReports } from './components/viola/ScopedMonthlyReports';
 import { workspaceAccess, type WorkspaceAccount } from './lib/workspace-access';
 import ApprovalNotice from './components/calendar/ApprovalNotice';
 import { AppearanceRuntime, type Section } from './components/branding/SectionAppearance';
 import { ClientsCalendarIntegration } from './components/calendar/ClientsCalendarIntegration';
+import { retryTransient } from './lib/retryTransient';
 import { WorkspaceAuth, workspaceRequest } from './components/calendar/WorkspaceAuth';
-import React, { lazy, Suspense, useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { useSwipeBack } from './hooks/useSwipeBack';
 import { useSessionNavigation } from './hooks/useSessionNavigation';
 import { 
@@ -31,30 +32,32 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
-import { ActivityTracker } from './components/viola/ActivityTracker';
 import { ToolBackButton } from './components/common/ToolHeader';
-import { ContactTeamPanel } from './components/overlays/ContactTeamPanel';
+const ScopedMonthlyReports = lazyNamed<React.ComponentProps<typeof import('./components/viola/ScopedMonthlyReports')['ScopedMonthlyReports']>>(() => import('./components/viola/ScopedMonthlyReports'), 'ScopedMonthlyReports');
+const ActivityTracker = lazyNamed<React.ComponentProps<typeof import('./components/viola/ActivityTracker')['ActivityTracker']>>(() => import('./components/viola/ActivityTracker'), 'ActivityTracker');
+const ContactTeamPanel = lazyNamed<React.ComponentProps<typeof import('./components/overlays/ContactTeamPanel')['ContactTeamPanel']>>(() => import('./components/overlays/ContactTeamPanel'), 'ContactTeamPanel');
+const NotificationsDashboard = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationsDashboard')['NotificationsDashboard']>>(() => import('./components/overlays/NotificationsDashboard'), 'NotificationsDashboard');
+const ClientBriefModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientBriefModal')['ClientBriefModal']>>(() => import('./components/tools/ClientBriefModal'), 'ClientBriefModal');
+const ClientAssetsModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientAssetsModal')['ClientAssetsModal']>>(() => import('./components/tools/ClientAssetsModal'), 'ClientAssetsModal');
+const UniversalSearchModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/UniversalSearchModal')['UniversalSearchModal']>>(() => import('./components/overlays/UniversalSearchModal'), 'UniversalSearchModal');
+const NotificationCenterModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationCenterModal')['NotificationCenterModal']>>(() => import('./components/overlays/NotificationCenterModal'), 'NotificationCenterModal');
+const ViolaSocialModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/ViolaSocialModal')['ViolaSocialModal']>>(() => import('./components/overlays/ViolaSocialModal'), 'ViolaSocialModal');
 const ViolaAgencyView = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.ViolaAgencyView })));
 const OverTaskModal = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.OverTaskModal })));
 import { WorkspaceActivityHeartbeat } from './components/viola/WorkspaceActivityHeartbeat';
 import { ViolaAIAuthWrapper } from './components/ai/ViolaAIAuthWrapper';
 import { ProductionTeamView } from './components/production/ProductionTeamView';
-import { NotificationsDashboard } from './components/overlays/NotificationsDashboard';
 import { playNotificationSound, unlockNotificationAudio } from './notifications/sounds';
 
 // Modals
-import { ClientBriefModal } from './components/tools/ClientBriefModal';
-import { ClientAssetsModal } from './components/tools/ClientAssetsModal';
 import { CalendarReports } from './components/tools/CalendarReports';
 import { RoleWorkspaceView } from './components/roles/RoleWorkspaceView';
 import { CalendarModal } from './components/tools/CalendarModal';
-import { UniversalSearchModal } from './components/overlays/UniversalSearchModal';
 import { useDeviceAlerts } from './components/overlays/DeviceAlerts';
-import { NotificationCenterModal } from './components/overlays/NotificationCenterModal';
-import { ViolaSocialModal } from './components/overlays/ViolaSocialModal';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
-import { ArrowLeft, PenTool } from 'lucide-react';
+import { PenTool } from 'lucide-react';
 
+import { BackIcon } from './components/common/BackIcon';
 const NotesView = lazy(() => import('./components/viola/NotesView').then(module => ({ default: module.NotesView })));
 
 const ProfileView = lazy(() => import('./components/profile/ProfileView').then(module => ({ default: module.ProfileView })));
@@ -63,13 +66,8 @@ const ClientInspirationModal = lazy(() => import('./components/tools/ClientInspi
 const ViolaAIIntegration = lazy(() => import('./components/ai/ViolaAIIntegration').then(module => ({ default: module.ViolaAIIntegration })));
 const FontStudio = lazy(() => import('./components/fonts/FontStudio').then(module => ({ default: module.FontStudio })));
 
-function DeferredLoading({ label = "Loading Font Studio…" }: { label?: string }) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(true), 1000);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return visible ? <div role="status" className="workspace-page-canvas flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div> : null;
+function DeferredLoading({ label = "Loading workspace…" }: { label?: string }) {
+  return <div role="status" className="workspace-page-canvas flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div>;
 }
 
 function SocialBriefWorkspace({ superAdmin, clientAccount }: { superAdmin: boolean; clientAccount: boolean }) {
@@ -89,7 +87,9 @@ export default function App() {
   const [extraTaskDate, setExtraTaskDate] = useState<string>();
   useEffect(() => {
     const receive = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || !Array.from(document.querySelectorAll('iframe')).some(frame => frame.contentWindow === event.source)) return;
+      if (event.origin !== window.location.origin) return;
+      const frame = Array.from(document.querySelectorAll('iframe')).find(frame => frame.contentWindow === event.source);
+      if (!frame || frame.closest('[inert]') || !frame.getClientRects().length) return;
       if (event.data?.type === 'viola:task-editor') setTaskEditorOpen(Boolean(event.data.open));
       if (event.data?.type === 'viola:day-sheet') setDaySheetOpen(Boolean(event.data.open));
       if (event.data?.type === 'viola:extra-task') { setExtraTaskDate(event.data.date); setExtraTaskOpen(true); }
@@ -107,12 +107,18 @@ export default function App() {
   const [announcementsReturn, setAnnouncementsReturn] = useSessionNavigation<TabType>('viola_announcements_return', 'viola', ['viola', 'profile']);
   const [toolsVisited, setToolsVisited] = useState(activeTab === 'viola');
   useEffect(() => { if (activeTab === 'viola') setToolsVisited(true); }, [activeTab]);
+  const openedLaunchDestination = useRef(false);
   const [notificationDestination, setNotificationDestination] = useState<{ tab: TabType; url: string } | null>(null);
+  const [notificationTool, setNotificationTool] = useState<{ id: string } | null>(null);
   useEffect(() => {
     setNotificationDestination(current => current && current.tab !== activeTab ? null : current);
-  }, [activeTab]);
+    if (activeTab !== 'viola') setNotificationTool(null);
+    setTaskEditorOpen(false);
+    setDaySheetOpen(false);
+    setExtraTaskOpen(false);
+  }, [activeTab, notificationDestination?.url]);
   const openNotificationDestination = (value?: string) => {
-    if (!value) return false;
+    if (typeof value !== 'string' || !value) return false;
     let url: URL;
     try { url = new URL(value, window.location.origin); } catch { return false; }
     if (url.origin !== window.location.origin) return false;
@@ -125,6 +131,7 @@ export default function App() {
     }
     if (url.pathname === '/' && url.searchParams.has('support')) {
       setSupportThread(url.searchParams.get('support'));
+      setContactReturn(activeTab === 'support' ? 'feed' : activeTab);
       setActiveTab('support');
       setShowNotificationCenter(false);
       return true;
@@ -133,7 +140,10 @@ export default function App() {
       const tool=url.searchParams.get('tool')!;
       if (tool==='logo-branding-brief') setActiveTab('logo-brief');
       else if(tool==='inspiration') setActiveTab('inspiration');
-      else { setActiveTab('viola'); window.setTimeout(()=>window.dispatchEvent(new CustomEvent('viola:open-tool',{detail:tool})),200); }
+      else if (['feedback', 'attendance-requests', 'password-manager'].includes(tool)) {
+        setActiveTab('viola');
+        setNotificationTool({ id: tool });
+      } else return false;
       setShowNotificationCenter(false); return true;
     }
     if (!url.pathname.startsWith('/clients-calendar/')) return false;
@@ -142,29 +152,12 @@ export default function App() {
     if (section === 'production-team') setCalendarSection('production');
     if (section === 'reports') setCalendarSection('reports');
     if (section === 'calendar') setCalendarSection('calendar');
+    url.searchParams.set('workspace_embed', '1');
     setNotificationDestination({ tab, url: url.pathname + url.search + url.hash });
     setActiveTab(tab);
     setShowNotificationCenter(false);
     return true;
   };
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    let destination = url.searchParams.get('destination') || (url.searchParams.has('support') ? '/?support=' + encodeURIComponent(url.searchParams.get('support')!) : url.searchParams.get('approvals') === '1' ? '/?approvals=1' : url.searchParams.has('tool') ? '/?tool='+encodeURIComponent(url.searchParams.get('tool')!) : undefined);
-    if (destination && url.hash && !destination.includes('#')) destination += url.hash;
-    if (destination && openNotificationDestination(destination)) {
-      url.hash = '';
-      url.searchParams.delete('destination');
-      url.searchParams.delete('approvals');
-      url.searchParams.delete('support');
-      url.searchParams.delete('tool');
-      window.history.replaceState(window.history.state, '', url);
-    }
-    const receive = (event: MessageEvent) => {
-      if (event.source === navigator.serviceWorker?.controller && event.data?.type === 'viola:notification-destination') openNotificationDestination(event.data.url);
-    };
-    navigator.serviceWorker?.addEventListener('message', receive);
-    return () => navigator.serviceWorker?.removeEventListener('message', receive);
-  }, []);
   const [aiVisited, setAiVisited] = useState(activeTab === 'ai');
   useEffect(() => { if (activeTab === 'ai') setAiVisited(true); }, [activeTab]);
   const isDark = true;
@@ -200,6 +193,27 @@ export default function App() {
   const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'spaces', 'production', 'reports']);
   const [clientBrief, setClientBrief] = useState<ClientBriefData>(INITIAL_CLIENT_BRIEF);
   const [account, setAccount] = useState<WorkspaceAccount | null>(null);
+  useEffect(() => {
+    if (!account) return;
+    const url = new URL(window.location.href);
+    let destination = url.searchParams.get('destination') || (url.searchParams.has('support') ? '/?support=' + encodeURIComponent(url.searchParams.get('support')!) : url.searchParams.get('approvals') === '1' ? '/?approvals=1' : url.searchParams.has('tool') ? '/?tool='+encodeURIComponent(url.searchParams.get('tool')!) : undefined);
+    if (destination && url.hash && !destination.includes('#')) destination += url.hash;
+    if (destination) {
+      openedLaunchDestination.current = openNotificationDestination(destination);
+      if (!openedLaunchDestination.current) setShowNotificationCenter(true);
+      url.hash = '';
+      url.searchParams.delete('destination');
+      url.searchParams.delete('approvals');
+      url.searchParams.delete('support');
+      url.searchParams.delete('tool');
+      window.history.replaceState(window.history.state, '', url);
+    }
+    const receive = (event: MessageEvent) => {
+      if (event.source === navigator.serviceWorker?.controller && event.data?.type === 'viola:notification-destination') openNotificationDestination(event.data.url);
+    };
+    navigator.serviceWorker?.addEventListener('message', receive);
+    return () => navigator.serviceWorker?.removeEventListener('message', receive);
+  }, [account?.id]);
   const access = workspaceAccess(account);
   const adminToolBlocked = Boolean(account && !access.admin && ['branding-presentation', 'font-studio', 'bio-link'].includes(activeTab));
   useEffect(() => {
@@ -494,14 +508,23 @@ export default function App() {
 
   const handleOpenInspiration = () => setActiveTab('inspiration');
   const saveInspiration = (change: (board: InspirationBoard) => InspirationBoard): Promise<boolean> => {
-    if (!inspirationReady || access.client) return Promise.resolve(false);
+    if (!inspirationReady || !access.can('workspace-inspiration')) return Promise.resolve(false);
     const generation = inspirationGeneration.current;
     const request = inspirationQueue.current.then(async () => {
       if (generation !== inspirationGeneration.current) return false;
       setInspirationError('');
       try {
-        const board = change(savedInspiration.current);
-        const saved = await workspaceRequest(teamInspiration ? 'inspiration?team=1' : 'inspiration', board);
+        const path = teamInspiration ? 'inspiration?team=1' : 'inspiration';
+        const submit = () => retryTransient(() => workspaceRequest(path, change(savedInspiration.current)), 3);
+        let saved;
+        try { saved = await submit(); }
+        catch (error) {
+          if ((error as { status?: number }).status !== 409) throw error;
+          // A teammate saved first. Take their latest board, apply this change on top of it, and save once more.
+          const latest = await workspaceRequest(path);
+          savedInspiration.current = latest.board ?? { items: [], categories: [] };
+          saved = await submit();
+        }
         if (generation !== inspirationGeneration.current) return false;
         savedInspiration.current = saved.board;
         setInspirationBoard(saved.board);
@@ -602,6 +625,12 @@ export default function App() {
             categories={inspirationBoard.categories}
             error={inspirationError}
             onAddCategory={name => saveInspiration(board => ({ ...board, categories: [...board.categories, { id: 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), name }] }))}
+            onRenameCategory={access.admin ? (id, name) => saveInspiration(board => ({
+              ...board,
+              categories: board.categories.map(category => category.id === id ? { ...category, name } : category),
+              items: board.items.map(item => item.clientId === id ? { ...item, category: name, industryName: name } : item),
+            })) : undefined}
+            onDeleteCategory={access.admin ? id => saveInspiration(board => ({ ...board, categories: board.categories.filter(category => category.id !== id), items: board.items.filter(item => item.clientId !== id) })) : undefined}
             onClose={() => setActiveTab('viola')}
             onAddItem={handleAddInspiration}
             onUpdateItem={handleUpdateInspiration}
@@ -655,7 +684,10 @@ export default function App() {
   return (
     <>
       <AppearanceRuntime section={({feed:'dashboard',viola:'workspace','logo-brief':'logo-brief','social-brief':'social-brief','google-maps-review':'reviews','branding-presentation':'branding','monthly-report':'monthly-report','bio-link':'bio-link','font-studio':'font-studio',ai:'ai',assets:'assets',profile:'profile',inspiration:'inspiration',calendar:'calendar',production:'production','activity-log':'activity','telegram-settings':'telegram',users:'users',roles:'roles','calendar-settings':'calendar'} as Record<string,Section>)[activeTab] || 'workspace'} />
-    <WorkspaceAuth onEnterDashboard={() => setActiveTab('feed')}><WorkspaceActivityHeartbeat account={account} />
+    <WorkspaceAuth onEnterDashboard={() => {
+      const params = new URLSearchParams(window.location.search);
+      if (!openedLaunchDestination.current && !['destination', 'approvals', 'support', 'tool'].some(key => params.has(key))) setActiveTab('feed');
+    }}><WorkspaceActivityHeartbeat account={account} />
       <div className="workspace-app-canvas dark h-[100dvh] w-full flex flex-col overflow-hidden">
         <ScrollEnhancer />
         {extraTaskOpen && <Suspense fallback={<DeferredLoading />}><OverTaskModal initialDate={extraTaskDate} onClose={() => setExtraTaskOpen(false)} /></Suspense>}
@@ -690,6 +722,7 @@ export default function App() {
             key={sectionResets.viola}
             account={account}
             active={activeTab === 'viola'}
+            notificationTool={notificationTool}
             onOpenSearch={() => setShowUniversalSearch(true)}
             onOpenNotifications={() => setShowNotificationCenter(true)}
             onOpenSocial={() => setShowSocialModal(true)}
@@ -719,8 +752,8 @@ export default function App() {
             const screen = document.querySelector('main[data-appearance-section="ai"]');
             if (screen?.querySelector('.ai-reference-composer') || !screen?.querySelector('.ai-studio-shell')) setActiveTab('feed');
             else resetSection('ai');
-          }}><ArrowLeft size={20} aria-hidden="true" /></GlassButton>}
-        {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration clientAccount={access.client} resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
+          }}><BackIcon size={20} aria-hidden="true" /></GlassButton>}
+        {account && (aiVisited || activeTab === 'ai') && <div className={activeTab === 'ai' ? 'flex min-h-0 flex-1' : 'hidden'}><Suspense fallback={<DeferredLoading label="Loading Viola AI…" />}><ViolaAIIntegration clientAccount={access.client || Boolean(account?.roles?.includes('ai-no-client-info'))} resetVersion={sectionResets.ai ?? 0} canUseMemory={access.can('workspace-memory')} canUseDeveloper={access.can('workspace-developer')} workspaceClients={clients} active={activeTab === 'ai'} /></Suspense></div>}
       </main>
 
       {/* Centered Floating Liquid Glassmorphism Capsule Bar (Desktop + Mobile) */}

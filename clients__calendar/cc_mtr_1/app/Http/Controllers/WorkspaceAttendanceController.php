@@ -59,13 +59,19 @@ class WorkspaceAttendanceController extends Controller
         $recordsByEmployee = collect($data['records'])->where('date', $date)->groupBy('employee_id');
         $punchesByEmployee = $this->punchesByEmployee($data, $date);
         $users = \App\Models\User::query()->where('is_active', true)->whereNotNull('attendance_employee_id')->orderBy('name')->get(['id', 'name', 'avatar', 'attendance_employee_id']);
+        $onLeave = \Illuminate\Support\Facades\DB::table('workspace_attendance_requests')
+            ->where('kind', 'time_off')->where('status', 'approved')
+            ->where('start_date', '<=', $date)->where('end_date', '>=', $date)
+            ->whereIn('user_id', $users->modelKeys())
+            ->distinct()->pluck('user_id')->flip();
         // Build the team view from local account links. Never infer a person's time
         // from a neighboring attendance row or show an unlinked upstream employee.
-        $items = $users->filter(fn ($member) => $employees->has($member->attendance_employee_id))->map(function ($member) use ($recordsByEmployee, $punchesByEmployee) {
+        $items = $users->filter(fn ($member) => $employees->has($member->attendance_employee_id))->map(function ($member) use ($recordsByEmployee, $punchesByEmployee, $onLeave) {
             $records = $recordsByEmployee->get($member->attendance_employee_id, collect());
             $punches = $punchesByEmployee->get($member->attendance_employee_id, collect());
             return [
                 'id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar_url,
+                'onLeave' => $onLeave->has($member->id),
                 'seconds' => $records->isEmpty() ? null : (int) $records->sum('seconds'),
             ] + $this->punchTimes($records, $punches);
         })->values();

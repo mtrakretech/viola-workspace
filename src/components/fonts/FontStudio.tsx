@@ -1,7 +1,7 @@
 import { ToolBackButton } from '../common/ToolHeader';
 import React, { useEffect, useState } from 'react';
 import JSZip from 'jszip';
-import { ArrowLeft, Upload, Download, Save } from 'lucide-react';
+import { Upload, Download, Save } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { renameFont } from './sfnt';
 

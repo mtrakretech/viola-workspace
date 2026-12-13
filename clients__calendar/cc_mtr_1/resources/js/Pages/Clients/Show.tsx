@@ -4,6 +4,9 @@ import { Client, PageProps } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import ClientPrimaryLogo from '@/Components/ClientPrimaryLogo';
 import React, { useEffect, useRef, useState } from 'react';
+import AssetViewer, { type ViewerItem } from '@/Components/AssetViewer';
+import AssetThumb from '@/Components/AssetThumb';
+import { mediaKind } from '@/lib/assetMedia';
 
 interface ClientShowProps extends PageProps {
     client: Client;
@@ -253,14 +256,22 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
     const [assetSearch, setAssetSearch] = useState('');
     const sectionAssets = assets.filter(asset => asset.category === section);
     const canDownload = authCanDownload;
+    const saveFile = (event: React.MouseEvent<HTMLAnchorElement>, filename: string) => {
+        const host = window.parent as Window & { __violaSaveUrl?: (url: string, name: string) => Promise<void> };
+        if (document.referrer && new URL(document.referrer).origin !== window.location.origin) return;
+        if (!host.__violaSaveUrl) return;
+        event.preventDefault();
+        void host.__violaSaveUrl(event.currentTarget.href, filename).catch(() => window.alert('Download failed. Please try again.'));
+    };
+    const visibleAssets = sectionAssets.filter(asset => !assetSearch || (asset.name + ' ' + (asset.relative_path || '')).toLowerCase().includes(assetSearch.toLowerCase().replace(/^\./, '')));
+    const [viewerId, setViewerId] = useState<number | null>(null);
+    const viewerItems: ViewerItem[] = canDownload ? visibleAssets.filter(asset => !asset.is_entry && mediaKind(asset.name)).map(asset => ({
+        id: asset.id, name: asset.relative_path || asset.name, kind: mediaKind(asset.name)!,
+        src: `/clients-calendar/clients/${client.id}/assets/${asset.id}/media`, downloadUrl: `/clients-calendar/clients/${client.id}/assets/${asset.id}`,
+    })) : [];
+    const viewerIndex = viewerId === null ? -1 : viewerItems.findIndex(item => item.id === viewerId);
     const fileLink = (url: string, name: string, filename: string, hideName = false) => canDownload ? (
-        <a className="client-download-card" href={url} target="_top" aria-label={`Download ${name}`} onClick={event => {
-            const host = window.parent as Window & { __violaSaveUrl?: (url: string, name: string) => Promise<void> };
-            if (document.referrer && new URL(document.referrer).origin !== window.location.origin) return;
-            if (!host.__violaSaveUrl) return;
-            event.preventDefault();
-            void host.__violaSaveUrl(event.currentTarget.href, filename).catch(() => window.alert('Download failed. Please try again.'));
-        }}>
+        <a className="client-download-card" href={url} target="_top" aria-label={`Download ${name}`} onClick={event => saveFile(event, filename)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
             <span className={hideName ? 'client-image-filename' : undefined}>{name}</span>
         </a>
@@ -270,7 +281,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
         <Head title={client.name} />
         <div className="client-folder-view">
             <div className="client-folder-breadcrumb">
-                <Link href="/clients-calendar/clients" aria-label="Back to client folders" data-ui-aria-label="copy-e77cce15b727">←</Link>
+                <Link className="viola-back" href="/clients-calendar/clients" aria-label="Back to client folders" data-ui-aria-label="copy-e77cce15b727"><Icon name="chevron-left" size={20} strokeWidth={1.75} /></Link>
                 <Link href="/clients-calendar/clients">Clients</Link><span data-ui-copy="copy-34fe6b0fe94c">›</span>
                 {section ? <><button type="button" onClick={() => setSection(null)}>{client.name}</button><span data-ui-copy="copy-34fe6b0fe94c">›</span><strong>{section}</strong></> : <strong>{client.name}</strong>}
             </div>
@@ -281,10 +292,10 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                     : section === 'Brief' && client.description ? <div className="client-folder-content"><p className="client-folder-description">{client.description}</p></div>
                     : !assets.some(asset => asset.category === section) && <div className="client-folder-empty">{isEntryFolder ? `No ${section.toLowerCase()} yet.` : 'No files added yet.'}</div>}
                 <label className="client-asset-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg><input type="search" aria-label="Search files by name or extension" placeholder="Search files · png, pdf…" value={assetSearch} onChange={event => setAssetSearch(event.target.value)} /></label>
-                <ul className={`client-file-grid${isEntryFolder ? ' client-entry-grid' : ''}`}>{sectionAssets.filter(asset => !assetSearch || (asset.name + ' ' + (asset.relative_path || '')).toLowerCase().includes(assetSearch.toLowerCase().replace(/^\./, ''))).map(asset => {
+                <ul className={`client-file-grid${isEntryFolder ? ' client-entry-grid' : ''}`}>{visibleAssets.map(asset => {
                     const url = `/clients-calendar/clients/${client.id}/assets/${asset.id}`;
-                    const image = /\.(png|jpe?g|gif|webp)$/i.test(asset.name);
-                    const video = /\.(mp4|m4v|mov|webm|ogv)$/i.test(asset.name);
+                    const kind = mediaKind(asset.name);
+                    const image = kind === 'image';
                     return <li className="client-folder-content" key={asset.id}>
                         {asset.is_entry ? <div className="client-saved-entry">
                             {section === 'Links' && asset.content
@@ -292,8 +303,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                                 : <strong>{asset.name}</strong>}
                             {section === 'Notes' && asset.content && <p>{asset.content}</p>}
                         </div> : <>
-                            {image && canDownload ? <img className="client-file-preview" src={`${url}/preview`} alt={asset.name} loading="lazy" /> : video && canDownload ? <video className="client-file-preview" controls playsInline preload="none" src={`${url}/media`} aria-label={asset.name} onError={event => { event.currentTarget.nextElementSibling?.removeAttribute('hidden'); }} /> : <div className="client-file-placeholder" aria-hidden="true"><Icon name="clipboard" size={32} /><span>{asset.name.split('.').pop()?.toUpperCase()}</span></div>}
-                            {video && canDownload && <p hidden role="status">Video preview unavailable. Use Download to open the original file.</p>}
+                            {kind && canDownload ? <button type="button" className="client-asset-open" aria-label={`Preview ${asset.relative_path || asset.name}`} onClick={() => setViewerId(asset.id)}><AssetThumb kind={kind} src={`${url}/media`} name={asset.name} /></button> : <div className="client-file-placeholder" aria-hidden="true"><Icon name="clipboard" size={32} /><span>{asset.name.split('.').pop()?.toUpperCase()}</span></div>}
                             {!image && <span className="client-document-name">{asset.relative_path || asset.name}</span>}
                         </>}
                         <div className="client-asset-actions">
@@ -327,6 +337,7 @@ function ClientFolder({ initialSection, authCanDownload, client, assets, canEdit
                 </div>
             </>}
         </div>
+        {viewerIndex >= 0 && <AssetViewer items={viewerItems} index={viewerIndex} onChange={next => setViewerId(viewerItems[next].id)} onClose={() => setViewerId(null)} onDownload={(event, item) => saveFile(event, item.name.split("/").pop() || item.name)} />}
         {showPrintSettings && <div className="modal-backdrop" onClick={closeSettings}><div className="modal client-profile-print-modal" role="dialog" aria-modal="true" aria-labelledby="client-print-title" onClick={event => event.stopPropagation()}>
             <header className="client-print-modal-heading"><span><Icon name="printer" size={20} /></span><div><h2 id="client-print-title" data-ui-copy="copy-7bc60f8b96eb">Print settings</h2><p>Portrait calendar</p></div><button type="button" className="client-editor-close" aria-label="Close print settings" onClick={closeSettings}><Icon name="close" size={17} /></button></header>
             <form onSubmit={event => { event.preventDefault(); form.post(`/clients-calendar/clients/${client.id}`, { forceFormData: true, preserveScroll: true, onSuccess: closeSettings }); }}>

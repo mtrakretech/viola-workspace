@@ -125,7 +125,20 @@
     });
     PN.addListener('pushNotificationActionPerformed', function (a) {
       var url = a.notification && a.notification.data && a.notification.data.url;
-      if (url) location.href = url;
+      var launch = '/?notifications=1';
+      if (typeof url === 'string') {
+        try {
+          var target = new URL(url, location.origin);
+          if (target.origin === location.origin) {
+            if (target.pathname.indexOf('/clients-calendar/') === 0) {
+              launch = '/?destination=' + encodeURIComponent(target.pathname + target.search + target.hash);
+            } else if (target.pathname === '/' && target.search) {
+              launch = target.pathname + target.search + target.hash;
+            }
+          }
+        } catch (e) {}
+      }
+      location.assign(launch);
     });
     PN.checkPermissions().then(function (s) {
       setPerm(s.receive === 'granted' ? 'granted' : (s.receive === 'denied' ? 'denied' : 'default'));

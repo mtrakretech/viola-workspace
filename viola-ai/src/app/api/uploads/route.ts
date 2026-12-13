@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { attachmentPath } from '@/lib/attachment-path';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser, ownedConversationScope } from '@/lib/auth-user';
@@ -26,6 +27,6 @@ export async function POST(request: Request) {
     if (processing) setImmediate(() => processStoredUpload(stored.relativePath, stored.isPdf ? 'application/pdf' : 'image/*').then((extractedText) => prisma.attachment.update({ where: { id: attachment.id }, data: { extractedText } })).catch(() => prisma.attachment.update({ where: { id: attachment.id }, data: { extractedText: UPLOAD_PROCESSING_ERROR } }).catch(() => {})));
     return NextResponse.json({ attachment: { ...attachment, processing } }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Upload failed.' }, { status: 400 });
+    return NextResponse.json({ error: publicErrorMessage(error, 'Upload failed.') }, { status: 400 });
   }
 }

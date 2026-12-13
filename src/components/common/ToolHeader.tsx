@@ -1,8 +1,9 @@
-import { ArrowLeft } from 'lucide-react';
+
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import { BackIcon } from './BackIcon';
 export function ToolBackButton({ onClick, label = 'Back to tools' }: { onClick: () => void; label?: string }) {
-  return <button type="button" onClick={onClick} aria-label={label} title={label} className="workspace-tool-back" data-workspace-back><ArrowLeft size={20} /></button>;
+  return <button type="button" onClick={onClick} aria-label={label} title={label} className="workspace-tool-back" data-workspace-back><BackIcon size={20} /></button>;
 }
 
 export function ToolHeader({ title, onBack, children, iconOnly = false }: { iconOnly?: boolean; title: string; onBack: () => void; children?: ReactNode }) {

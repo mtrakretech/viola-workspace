@@ -140,3 +140,20 @@ test('server errors never replay writes', async t => {
   await assert.rejects(workspaceRequest('test/save', {}), { status: 500 });
   assert.equal(writes, 1);
 });
+
+test('a timed-out workspace read fails and the next read can recover', async t => {
+  const deadline = new AbortController();
+  t.mock.method(AbortSignal, 'timeout', (ms: number) => {
+    assert.equal(ms, 30000);
+    return deadline.signal;
+  });
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    if (++requests > 1) return json({ recovered: true });
+    return new Promise<Response>((_, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)));
+  });
+  const failed = assert.rejects(workspaceRequest('test/timeout'), { name: 'TimeoutError' });
+  deadline.abort(new DOMException('Timed out', 'TimeoutError'));
+  await failed;
+  assert.equal((await workspaceRequest('test/timeout')).recovered, true);
+});

@@ -1,12 +1,12 @@
 .tool-directory { padding-block: 8px 24px; }
 .tool-directory .workspace-tools-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(10px,1.5vw,20px); }
-.tool-directory .tool-directory-card { --tool-accent: #5089a0; position: relative; min-width: 0; width: 100%; min-height: 0; height: auto; min-block-size: 130px; border-radius: 20px; }
+.tool-directory .tool-directory-card { --tool-accent: #5089a0; display: grid; position: relative; min-width: 0; width: 100%; height: auto; min-block-size: 130px; border-radius: 20px; }
 .tool-directory-card[data-category="creative"] { --tool-accent: #a27bce; }
 .tool-directory-card[data-category="agency"] { --tool-accent: #b79450; }
 .tool-directory-card[data-tool="Notifications"] { --tool-accent: #cfab4d; }
 .tool-directory-card[data-tool="Work Timer"] { --tool-accent: #69ad91; }
 .tool-directory-card[data-tool="Tracker"] { --tool-accent: #efe7bc; }
-.tool-directory .tool-directory-open { width: 100%; height: 100%; min-width: 0; min-height: min-content; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px,2vw,22px); padding: clamp(12px,2vw,24px); border: 1px solid color-mix(in srgb,var(--tool-accent) 23%,#ddd); border-radius: inherit; background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--tool-accent) 12%,transparent),transparent 68%),#fff; text-align: center; transition: border-color .2s, box-shadow .2s; }
+.tool-directory .tool-directory-open { width: 100%; height: auto; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px,2vw,22px); padding: clamp(12px,2vw,24px); border: 1px solid color-mix(in srgb,var(--tool-accent) 23%,#ddd); border-radius: inherit; background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--tool-accent) 12%,transparent),transparent 68%),#fff; text-align: center; transition: border-color .2s, box-shadow .2s; }
 .dark .tool-directory .tool-directory-open { border-color: color-mix(in srgb,var(--tool-accent) 22%,#252528); background: #171719; }
 .tool-directory .tool-directory-open:hover { border-color: color-mix(in srgb,var(--tool-accent) 70%,transparent); box-shadow: 0 8px 30px #0001; }
 .tool-directory-icon { display: grid; place-items: center; flex: none; width: clamp(44px,4.5vw,64px); height: clamp(44px,4.5vw,64px); border-radius: 28%; color: var(--tool-accent); background: color-mix(in srgb,var(--tool-accent) 12%,transparent); border: 1px solid color-mix(in srgb,var(--tool-accent) 20%,transparent); }
@@ -19,10 +19,10 @@
 .tool-directory-card[data-locked="true"] .tool-directory-icon { color: #888; background: #8881; border-color: #8882; }
 @media(min-width:1400px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(5,minmax(0,1fr)); } }
 @media(max-width:1000px) and (min-width:601px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
-@media(max-width:600px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; } .tool-directory .tool-directory-card { min-height: 0; height: auto; border-radius: 16px; } .tool-directory .tool-directory-open { padding: 16px 8px; gap: 12px; } .tool-directory-name { font-size: clamp(11px,3.1vw,14px); } .tool-directory-icon { width: 44px; height: 44px; } }
+@media(max-width:600px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; } .tool-directory .tool-directory-card { min-block-size: 112px; border-radius: 16px; } .tool-directory .tool-directory-open { padding: 12px 8px; gap: 8px; } .tool-directory-name { font-size: clamp(11px,3.1vw,14px); } .tool-directory-icon { width: 44px; height: 44px; } }
 @media(prefers-reduced-motion:reduce) { .tool-directory * { transition: none !important; } }
 @media(max-width:639px) {
- .tool-directory .workspace-tools-grid .workspace-tool-card > .tool-directory-open { padding: 16px 8px; border-radius: inherit; }
+ .tool-directory .workspace-tools-grid .workspace-tool-card > .tool-directory-open { padding: 12px 8px; border-radius: inherit; }
  .tool-directory .workspace-tools-grid .workspace-tool-card > .tool-directory-open > .tool-directory-icon { width: 44px; height: 44px; }
  .tool-directory .workspace-tools-grid .tool-directory-name { font-size: clamp(11px,3.1vw,14px); line-height: 1.4; }
 }
@@ -81,49 +81,63 @@
 .tool-directory .tool-directory-card[data-admin-only="true"] { --tool-accent: #ce8793; }
 .tool-directory .tool-directory-card.is-coming-soon { --tool-accent: #777980; }
 
-.tool-directory-card { position:relative; }
-.timer-manager-chat { position:absolute; top:10px; right:10px; z-index:2; width:34px; height:34px; display:grid; place-items:center; color:#69adbf; background:rgba(80,137,160,.12); border:1px solid rgba(80,137,160,.25); border-radius:50%; cursor:pointer; }
-.timer-manager-chat:hover { background:color-mix(in srgb,var(--timer-color) 22%,transparent); }
-
-.tool-directory .tool-directory-card[data-tool="Work Timer"] { --timer-color:var(--workspace-primary,#f4e8be); --tool-accent:var(--timer-color); border-color:var(--timer-color) !important; }
-.tool-directory .tool-directory-card[data-tool="Work Timer"]:has(.tool-timer[data-overtime="true"]) { --timer-color:#f07171; }
-.tool-directory-card .timer-manager-chat { width:clamp(22px,10cqw,26px); height:clamp(22px,10cqw,26px); min-width:0; min-height:0; padding:0; box-sizing:border-box; top:clamp(8px,5cqw,12px); right:clamp(8px,5cqw,12px); color:var(--timer-color); background:color-mix(in srgb,var(--timer-color) 12%,transparent); border-color:color-mix(in srgb,var(--timer-color) 30%,transparent); }
-.timer-manager-chat svg { width:55%; height:55%; }
-
-/* Compact disc, consistent on mouse and touch; retain a 44px hit target. */
-#root .tool-directory-card .timer-manager-chat {
-  --chat-disc-size:clamp(30px,14cqw,34px);
-  width:44px; height:44px; min-width:44px; min-height:44px;
-  inset-block-start:4px;
-  left:auto; right:auto;
-  inset-inline-end:4px;
-  background:transparent; border:0; border-radius:50%;
-  isolation:isolate; touch-action:manipulation;
+.tool-directory .tool-directory-card[data-tool="Work Timer"] {
+  --timer-color: var(--workspace-primary,#f4e8be);
+  --tool-accent: var(--timer-color);
+  border-color: var(--timer-color) !important;
 }
-#root .tool-directory-card .timer-manager-chat::before {
-  content:""; position:absolute; pointer-events:none; z-index:-1;
-  width:var(--chat-disc-size); height:var(--chat-disc-size); box-sizing:border-box;
-  border:1px solid color-mix(in srgb,var(--timer-color) 30%,transparent);
-  border-radius:50%; background:color-mix(in srgb,var(--timer-color) 12%,transparent);
+.tool-directory .tool-directory-card[data-tool="Work Timer"]:has(.tool-timer[data-overtime="true"]) {
+  --timer-color: #f07171;
 }
-#root .tool-directory-card .timer-manager-chat svg {
-  width:calc(var(--chat-disc-size)*.60); height:calc(var(--chat-disc-size)*.60);
-  pointer-events:none;
+.tool-directory-card .timer-manager-chat {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--timer-color);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-#root .tool-directory-card .timer-manager-chat:hover::before {
-  background:color-mix(in srgb,var(--timer-color) 22%,transparent);
+.timer-manager-chat::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border: 1px solid color-mix(in srgb,var(--timer-color) 30%,transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb,var(--timer-color) 12%,transparent);
+  pointer-events: none;
 }
-#root .tool-directory-card .timer-manager-chat:focus-visible {
-  outline:2px solid var(--timer-color); outline-offset:2px;
+.timer-manager-chat svg {
+  position: relative;
+  inline-size: 13px;
+  block-size: 13px;
+  pointer-events: none;
+}
+.timer-manager-chat:hover::before {
+  background: color-mix(in srgb,var(--timer-color) 22%,transparent);
+}
+.timer-manager-chat:focus-visible {
+  outline: 2px solid var(--timer-color);
+  outline-offset: 2px;
+}
+.tool-directory-card:has(.timer-manager-chat) .tool-timer-dial {
+  inline-size: clamp(28px,30cqw,44px);
+  margin-inline-end: 44px;
 }
 
 .tool-update-badge{position:absolute;top:12px;right:12px;display:grid;place-items:center;min-width:20px;height:20px;box-sizing:border-box;padding:0 4px;border:0;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
 
 @media (max-width: 340px) { .tool-directory .workspace-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-.tool-directory .workspace-tools-grid .workspace-tool-card:has(.timer-manager-chat) > .tool-directory-open {
-  padding-block-start: 54px;
-}
 
 .tool-directory-open :is(.tool-admin-label, .tool-coming-soon-label) {
   max-inline-size: 100%;

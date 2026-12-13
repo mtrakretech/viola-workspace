@@ -172,6 +172,7 @@ class ReportController extends Controller
                 $quota = collect($packageMonths)->sum(fn ($month) => max(0, (int) ($clientTargets->get($month)?->{$key} ?? $client->{'monthly_'.$key})));
                 $scheduled = $tasks->filter(fn ($task) => in_array($task->workType?->slug, [$slug, $key], true))->count();
                 if ($key === 'reels') $scheduled = max($scheduled, $productionByClient->get($client->id)['saved'] ?? 0);
+                if ($key === 'reels') $quota += (int) ($productionByClient->get($client->id)['extra'] ?? 0);
                 $counts[$key] = ['quota' => $quota, 'scheduled' => $scheduled];
             }
             $total = collect($counts)->sum('quota');
@@ -183,9 +184,10 @@ class ReportController extends Controller
 
         return Inertia::render('Reports/Index', [
             'reelSummary' => [
-                'scheduled' => $productionReport['totals']['planned'],
+                'scheduled' => $productionReport['totals']['planned'] + $productionReport['totals']['extra'],
+                'extra' => $productionReport['totals']['extra'],
                 'completed' => $productionReport['totals']['posted'],
-                'pending' => max(0, $productionReport['totals']['planned'] - $productionReport['totals']['posted']),
+                'pending' => max(0, $productionReport['totals']['planned'] + $productionReport['totals']['extra'] - $productionReport['totals']['posted']),
             ],
             'designSummary' => ['scheduled' => $designTasks->count(), 'completed' => $designCompleted, 'pending' => $designTasks->count() - $designCompleted],
             'productionReport' => $productionReport,

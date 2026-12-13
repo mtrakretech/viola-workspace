@@ -1,3 +1,4 @@
+import { publicErrorMessage } from '@/lib/safe-error';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser, canUseWorkspaceMemory } from '@/lib/auth-user';
 import { memoryList, memoryRead, memoryWrite, memoryDelete } from '@/lib/memory/tools';
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true, message: res.message, version: res.current_version });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to save memory file' }, { status: 500 });
+    return NextResponse.json({ error: publicErrorMessage(err, 'Failed to save memory file') }, { status: 500 });
   }
 }
 
