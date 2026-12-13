@@ -10,6 +10,7 @@ class WorkspaceAttendanceManageController extends Controller
 {
     public function index(Request $request)
     {
+        if ($this->sandbox()) return $this->sandboxReply($request);
         $client = $this->client($request);
         $filters = $request->validate(['date' => ['sometimes', 'date_format:Y-m-d']]);
 
@@ -22,6 +23,7 @@ class WorkspaceAttendanceManageController extends Controller
 
     public function store(Request $request, string $operation)
     {
+        if ($this->sandbox()) return $this->sandboxReply($request, $operation);
         $client = $this->client($request, in_array($operation, ['import', 'sync'], true));
         $url = $this->url() . '?operation=' . $operation;
 
@@ -38,6 +40,47 @@ class WorkspaceAttendanceManageController extends Controller
         } catch (ConnectionException) {
             return $this->unavailable();
         }
+    }
+
+    private function sandbox(): bool
+    {
+        return app()->environment('local') && config('services.attendance.sandbox') === true;
+    }
+
+    private function sandboxReply(Request $request, ?string $operation = null)
+    {
+        $user = $request->user();
+        abort_unless($user && $user->is_active && ($user->isSuperAdmin() || $user->hasRole('manager')), 403);
+        if (in_array($operation, ['sync', 'import'], true)) {
+            abort_unless($user->isSuperAdmin(), 403);
+            return response()->json(['message' => 'Import and device sync are disabled in the local sandbox.'], 422);
+        }
+        $date = $request->validate(['date' => ['sometimes', 'date_format:Y-m-d']])['date'] ?? now('Asia/Baghdad')->toDateString();
+        $data = $request->session()->get('attendance_sandbox', ['corrections' => [], 'statuses' => []]);
+        if ($operation === 'correction' || $operation === 'status') {
+            abort_if($request->has('action'), 422, 'Editing and cancellation are not supported in this form-testing sandbox.');
+            $values = $request->validate([
+                'employee_id' => ['required', 'in:sandbox-1,sandbox-2'],
+                'start' => ['required', 'date_format:Y-m-d'],
+                'end' => ['required', 'date_format:Y-m-d', 'after_or_equal:start'],
+                'kind' => ['required_if:operation,correction', 'sometimes', 'string', 'max:80'],
+                'reason' => ['sometimes', 'string', 'max:500'],
+                'type' => ['sometimes', 'string', 'max:80'],
+                'minutes' => ['nullable', 'integer', 'between:0,1440'],
+                'check_in' => ['sometimes', 'string', 'max:8'],
+                'check_out' => ['sometimes', 'string', 'max:8'],
+            ]);
+            $key = $operation === 'correction' ? 'corrections' : 'statuses';
+            $values += ['id' => count($data[$key]) + 1, 'kind' => 'times', 'check_in' => '', 'check_out' => '', 'reason' => 'Sandbox entry', 'type' => 'Sample leave', 'minutes' => 480];
+            $data[$key][] = $values;
+            $request->session()->put('attendance_sandbox', $data);
+        } elseif ($operation !== null) abort(404);
+        return response()->json($data + [
+            'sandbox' => true,
+            'employees' => [['employee_id' => 'sandbox-1', 'name' => 'Sandbox employee A'], ['employee_id' => 'sandbox-2', 'name' => 'Sandbox employee B']],
+            'records' => [['employee_id' => 'sandbox-1', 'arrival' => $date.'T10:00:00', 'departure' => $date.'T18:00:00', 'seconds' => 28800, 'status' => 'Sample data']],
+            'sync' => ['state' => 'Disabled — local sandbox'],
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     private function client(Request $request, bool $superAdminOnly = false)

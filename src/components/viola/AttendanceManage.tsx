@@ -5,7 +5,7 @@ import { workspaceRequest } from '../../lib/workspace-request';
 import './attendance-manage.css';
 
 type Entry = { id: number; employee_id: string; kind: string; start: string; end: string; reason: string; check_in: string; check_out: string; cancelled_at?: string };
-type Snapshot = {
+type Snapshot = { sandbox?: boolean;
   employees: { employee_id: string; name: string }[];
   records: { employee_id: string; arrival: string | null; departure: string | null; seconds: number; status: string }[];
   corrections: Entry[];
@@ -86,6 +86,7 @@ export function AttendanceManage({ back, superAdmin }: { back: () => void; super
       <label className={label}>Date<input className={field} type="date" value={date} onChange={e => { if (e.target.value) { setDate(e.target.value); setEditing(undefined); setCancelling(undefined); } }} /></label>
       <label className={label}>Filter by employee<select className={field} value={employee} onChange={e => setEmployee(e.target.value)}><option value="">Everyone</option>{data?.employees.map(p => <option key={p.employee_id} value={p.employee_id}>{p.name}</option>)}</select></label>
     </div>
+    {data?.sandbox && <p role="status" className="attendance-manage-feedback">Local sandbox: fictional employees, session-only form history. Entries do not recalculate attendance. Editing, cancellation, import and device sync are disabled. No live attendance is changed.</p>}
     {error && <p role="alert" className="attendance-manage-feedback attendance-manage-error">{error} <GlassButton onClick={() => setRevision(value => value + 1)}>Refresh</GlassButton></p>}
     {message && <p role="status" className="attendance-manage-feedback">{message}</p>}
     {!data && !error && <p role="status" className="attendance-manage-feedback">Loading attendance…</p>}
