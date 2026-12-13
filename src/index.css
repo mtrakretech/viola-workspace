@@ -4670,5 +4670,5 @@ dialog.ai-pdf-modal > footer { min-height:52px; gap:20px; background:#101214; }
 
 /* Keep the attendance action compact while retaining a full touch target. */
 .team-work-time .team-work-time-manage .glass-button { min-height:44px; min-width:72px; }
-.team-work-time .team-work-time-manage .glass-button-text { padding:9px 12px; font-size:13px; }
+.team-work-time .team-work-time-manage .glass-button-text { padding:9px 12px; font-size:13px; white-space:nowrap; overflow-wrap:normal; }
 .team-work-time .workspace-editor-heading h2 { min-width:0; font-size:clamp(14px,3.5vw,18px); }
