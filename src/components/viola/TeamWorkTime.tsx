@@ -56,7 +56,7 @@ export function TeamWorkTime({ onClose, onManage }: { onClose: () => void; onMan
     const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
     if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) onClose();
   }}>
-    <header className="workspace-editor-heading"><GlassButton size="icon" aria-label="Close team work time" onClick={onClose}><ArrowLeft size={20} /></GlassButton><h2 className="flex-1">Team work time</h2><GlassButton onClick={onManage}>Manage</GlassButton></header>
+    <header className="workspace-editor-heading"><GlassButton size="icon" aria-label="Close team work time" onClick={onClose}><ArrowLeft size={20} /></GlassButton><h2 className="flex-1">Team work time</h2><GlassButton size="sm" className="team-work-time-manage" onClick={onManage}>Manage</GlassButton></header>
     {loading ? <p role="status">Loading work time…</p> : error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => retry(value => value + 1)}>Retry</button></div> : <table>
       <thead><tr><th scope="col">Name</th><th scope="col">Arrival</th><th scope="col">Total</th><th scope="col">Departure</th></tr></thead>
       <tbody>{items.map(member => {

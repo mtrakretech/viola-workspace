@@ -52,6 +52,9 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
           if (['Users', 'Roles', 'Activity Log', 'Client Assets'].includes(props.title || '')) {
             style.textContent += '@media screen{html body .workspace-inline-tool-header{box-sizing:border-box;padding:var(--dashboard-page-top) var(--dashboard-page-right) 16px var(--dashboard-page-left)!important}html body #app .workspace-embedded-layout > .main-content > main.page-content{padding-inline:var(--dashboard-page-left) var(--dashboard-page-right);padding-bottom:var(--dashboard-embedded-bottom)}}';
           }
+          if (props.title === 'Client Assets') {
+            style.textContent += '@media screen{.client-folder-breadcrumb > a[aria-label="Back to client folders"]{display:none}.client-folder-breadcrumb{padding-inline-start:0}}';
+          }
           if (props.title === 'Monthly Report' || props.title === 'Branding Presentation') {
             style.textContent += dashboardSpacing + '@media screen{html body .workspace-inline-tool-header{box-sizing:border-box;padding:var(--dashboard-page-top) var(--dashboard-page-right) 16px var(--dashboard-page-left)!important}}';
             if (props.title === 'Monthly Report') style.textContent += '@media screen{html body #app > .main-content > div:first-child{padding-inline:var(--dashboard-page-left) var(--dashboard-page-right);padding-top:0;padding-bottom:var(--dashboard-embedded-bottom);max-width:none}html body #clientModal{padding:var(--dashboard-page-top) var(--dashboard-page-right) var(--dashboard-embedded-bottom) var(--dashboard-page-left)}html body #clientModal .client-dialog{max-height:100%;margin:auto}}';
