@@ -13,6 +13,16 @@ class WorkspaceClientAssetController extends Controller
 {
     private const CATEGORIES = ['Brief', 'Logos', 'Fonts', 'Brand Assets', 'Video Outro', 'Notes', 'Links'];
 
+    /** Types the viewer may play inline. The response type comes from this map, never from the uploaded file. */
+    private const MEDIA = [
+        'jpg' => ['image', 'image/jpeg'], 'jpeg' => ['image', 'image/jpeg'], 'png' => ['image', 'image/png'], 'gif' => ['image', 'image/gif'],
+        'webp' => ['image', 'image/webp'], 'avif' => ['image', 'image/avif'], 'svg' => ['image', 'image/svg+xml'],
+        'mp4' => ['video', 'video/mp4'], 'm4v' => ['video', 'video/mp4'], 'mov' => ['video', 'video/quicktime'], 'webm' => ['video', 'video/webm'], 'ogv' => ['video', 'video/ogg'],
+        'mp3' => ['audio', 'audio/mpeg'], 'm4a' => ['audio', 'audio/mp4'], 'aac' => ['audio', 'audio/aac'], 'wav' => ['audio', 'audio/wav'],
+        'ogg' => ['audio', 'audio/ogg'], 'oga' => ['audio', 'audio/ogg'], 'flac' => ['audio', 'audio/flac'],
+        'pdf' => ['pdf', 'application/pdf'],
+    ];
+
     private function authorizeRead(Request $request, Client $client): void
     {
         $user = $request->user();
@@ -186,6 +196,71 @@ class WorkspaceClientAssetController extends Controller
         $mime = mime_content_type($disk->path($file->path));
         abort_unless(in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true), 415);
         return $disk->response($file->path, null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /**
+     * Streams an asset for in-page viewing. BinaryFileResponse answers Range requests (206),
+     * which iPhones and Safari require before they will play or seek a video.
+     */
+    public function media(Request $request, Client $client, int $asset)
+    {
+        $this->authorizeRead($request, $client);
+        abort_unless(ClientAssetAccess::canDownload($request->user()), 403);
+        $file = DB::table('workspace_client_assets')->where('client_id', $client->id)->find($asset);
+        $disk = Storage::disk('local');
+        abort_unless($file && $file->path && $disk->exists($file->path), 404);
+        $extension = strtolower(pathinfo(str_replace('\\', '/', $file->name), PATHINFO_EXTENSION));
+        abort_unless(isset(self::MEDIA[$extension]), 415);
+        [$kind, $mime] = self::MEDIA[$extension];
+        $full = $disk->path($file->path);
+        if ($kind === 'image' && in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            abort_unless(str_starts_with((string) @mime_content_type($full), 'image/'), 415);
+        }
+        if ($kind === 'video') {
+            $full = $this->compatibleVideoPreview($full);
+            $mime = 'video/mp4';
+        }
+        $headers = ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600'];
+        // An SVG can carry script; the sandbox keeps it inert even if it is opened directly.
+        if ($extension === 'svg') $headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+        return response()->file($full, $headers);
+    }
+
+    private function compatibleVideoPreview(string $original): string
+    {
+        $tools = config('services.client_assets.video_tools');
+        abort_unless(is_string($tools) && is_executable($tools.'/ffprobe') && is_executable($tools.'/ffmpeg'), 503, 'Video preview is unavailable.');
+        $probe = new \Symfony\Component\Process\Process([$tools.'/ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name', '-of', 'default=noprint_wrappers=1:nokey=1', $original]);
+        $probe->setTimeout(15);
+        $probe->run();
+        abort_unless($probe->isSuccessful(), 422, 'Could not inspect this video.');
+        if (trim($probe->getOutput()) === 'h264' && strtolower(pathinfo($original, PATHINFO_EXTENSION)) === 'mp4') return $original;
+
+        $directory = storage_path('app/private/workspace-video-previews');
+        if (!is_dir($directory)) mkdir($directory, 0700, true);
+        $key = hash('sha256', $original.'|'.filesize($original).'|'.filemtime($original));
+        $target = $directory.'/'.$key.'.mp4';
+        $lock = fopen($directory.'/'.$key.'.lock', 'c');
+        abort_unless($lock && flock($lock, LOCK_EX), 503, 'Video preview is unavailable.');
+        try {
+            if (!is_file($target) || filesize($target) === 0) {
+                $temporary = $directory.'/'.$key.'.'.bin2hex(random_bytes(8)).'.tmp.mp4';
+                $process = new \Symfony\Component\Process\Process([$tools.'/ffmpeg', '-nostdin', '-v', 'error', '-i', $original, '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', '-y', $temporary]);
+                $process->setTimeout(120);
+                try {
+                    $process->run();
+                    if (!$process->isSuccessful() || !is_file($temporary) || filesize($temporary) === 0 || !rename($temporary, $target)) {
+                        abort(503, 'Could not prepare a compatible video preview.');
+                    }
+                } finally {
+                    if (is_file($temporary)) unlink($temporary);
+                }
+            }
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+        return $target;
     }
 
     public function destroy(Request $request, Client $client, int $asset)
