@@ -29,7 +29,7 @@ HASHED = re.compile(r"assets/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8,}\.[a-z0-9]+")
 EXTENSIONS = {".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".svg",
               ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".ttf", ".woff",
               ".woff2", ".mp4", ".webm", ".avif", ".wasm", ".txt", ".otf"}
-DIRECTORIES = {"assets", "fonts", "images", "media", "previews", "review-google-maps"}
+DIRECTORIES = {"assets", "fonts", "images", "media", "previews", "review-google-maps", "seasonal"}
 LIMIT = 128 * 1024 * 1024
 
 
