@@ -398,6 +398,9 @@ class ProductionTeamController extends Controller
                 $url = '/clients-calendar/production-team/'.$client->id.'?'.http_build_query(['month'=>$month, 'page'=>(int) ceil($position / 20)]).'#production-row-'.$position;
                 \App\Jobs\SendNewXamNotification::dispatch($request->user()->id, 'خامێکی نوێ زیاد کرا 🎬', 'سڵاو {name} خامێکی نوێ زیاد کرا'.PHP_EOL.'بۆ '.\App\Support\DailyStaffNotifications::isolate($client->name).' لەلایەن '.\App\Support\DailyStaffNotifications::isolate(\App\Support\DailyStaffNotifications::firstName($request->user()->name)), $url)->delay(now()->addMinute())->afterCommit();
             }
+            if ($entry->editing && $entry->posted && !$entry->cancelled && $isRegistered) {
+                \App\Services\PostedWorkNotification::send($request->user(), 'production-'.$entry->id, $client->name, '/clients-calendar/production-team/'.$client->id.'?month='.$month.'#production-row-'.$position, true);
+            }
             $history = DB::table('production_entry_changes')->where('production_entry_id', $entry->id)->orderByDesc('id')->limit(12)->get()->reverse()->map(fn ($item) => [
                 'actor' => $item->actor, 'changes' => json_decode($item->changes, true, flags: JSON_THROW_ON_ERROR),
                 'at' => \Illuminate\Support\Carbon::parse($item->created_at, config('app.timezone'))->toIso8601String(),

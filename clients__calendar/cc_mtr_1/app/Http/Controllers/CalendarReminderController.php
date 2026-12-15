@@ -36,7 +36,11 @@ class CalendarReminderController extends Controller
         if (!$when || !$when->isFuture()) throw \Illuminate\Validation\ValidationException::withMessages(['time' => 'Choose a future date and time.']);
         $group = (string) \Illuminate\Support\Str::uuid();
         DB::transaction(function () use ($recipients, $group, $user, $data, $subject, $when) {
-            foreach ($recipients as $recipient) DB::table('calendar_reminders')->insert(['created_by' => $user->id, 'user_id' => $recipient->id, 'client_id' => $data['client_id'] ?? null, 'subject_name' => empty($data['client_id']) ? $subject : null, 'group_id' => $group, 'note' => trim($data['note']), 'remind_at' => $when, 'created_at' => now(), 'updated_at' => now()]);
+            foreach ($recipients as $recipient) {
+                DB::table('calendar_reminders')->insert(['created_by' => $user->id, 'user_id' => $recipient->id, 'client_id' => $data['client_id'] ?? null, 'subject_name' => empty($data['client_id']) ? $subject : null, 'group_id' => $group, 'note' => trim($data['note']), 'remind_at' => $when, 'created_at' => now(), 'updated_at' => now()]);
+                $client = Client::find($data['client_id'] ?? null);
+                \App\Support\ReminderDelivery::send($user->id, $recipient->id, $client?->name ?? $subject, trim($data['note']), $recipient->name, $when->format('Y-m-d H:i:s'), $client?->main_logo_url, 'created');
+            }
         });
         return back();
     }
@@ -63,6 +67,10 @@ class CalendarReminderController extends Controller
             abort_unless($row, 404);
             $user = $request->user();
             abort_unless($user->is_active && !$user->isClient() && ($row->user_id == $user->id || $user->isSuperAdmin() || $user->hasRole('manager')), 403);
+            if (!Carbon::parse($row->remind_at, 'Asia/Baghdad')->isPast()) throw \Illuminate\Validation\ValidationException::withMessages(['reminder' => 'This reminder can only be completed after its scheduled time.']);
+            $client = Client::find($row->client_id);
+            $recipient = User::find($row->user_id);
+            \App\Support\ReminderDelivery::send($user->id, $row->user_id, $client?->name ?? $row->subject_name ?? 'Reminder', $row->note, $recipient?->name ?? '', $row->remind_at, $client?->main_logo_url, 'completed');
             DB::table('calendar_reminders')->where('id', $reminder)->delete();
         });
         return back();

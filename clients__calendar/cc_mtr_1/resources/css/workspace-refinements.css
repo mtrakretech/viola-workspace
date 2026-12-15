@@ -3422,3 +3422,35 @@ html body .production-page-header-responsive .production-date-range input { widt
   .production-client-details .production-client-summary dt { font-size:12px; }
   .production-client-details .production-client-summary dd { font-size:13px; }
 }
+
+/* Reminder date retains the shared input silhouette with a localized display. */
+.calendar-reminder-form .reminder-date-control {
+ position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ min-height:46px;padding:10px 12px;box-sizing:border-box;border:1px solid #ffffff30;
+ border-radius:13px;background:#ffffff08;color:#f4f4f5;
+}
+.calendar-reminder-form .reminder-date-value { font-size:14px;line-height:24px; }
+.calendar-reminder-form .reminder-date-control svg { flex:none;color:#c4c4cc; }
+.calendar-reminder-form .reminder-date-control:focus-within { outline:2px solid #efe7bc;outline-offset:3px; }
+/* Higher-contrast report tones: bright labels, distinct accents, restrained glass. */
+.app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone] {
+ border:1px solid #ffffff40;box-shadow:inset 0 1px 0 #ffffff0d;
+}
+.app-layout .report-summary-group .reports-stat-card[data-summary-tone] .reports-stat-label { color:#e4e4e7; }
+.app-layout .report-summary-group .reports-stat-card[data-summary-tone] .reports-stat-value { color:#fafafa; }
+.app-layout .report-summary-group[aria-label="Designs"] .reports-stat-grid .reports-stat-card[data-summary-tone="design"] {
+ background:linear-gradient(135deg,#574400,#292000) !important;border-color:#facc1599;
+}
+.app-layout .report-summary-group[aria-label="Designs"] .reports-stat-card[data-summary-tone="design"] .reports-stat-value { color:#ffffff; }
+.app-layout .report-summary-group[aria-label="Reels"] .reports-stat-grid .reports-stat-card[data-summary-tone="design"] {
+ background:linear-gradient(135deg,#5c1428,#2c0a15) !important;border-color:#fb718599;
+}
+.app-layout .report-summary-group[aria-label="Reels"] .reports-stat-card[data-summary-tone="design"] .reports-stat-value { color:#ffffff; }
+.app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone="success"] {
+ background:linear-gradient(135deg,#064d38,#03271e) !important;border-color:#34d39999;
+}
+.app-layout .report-summary-group .reports-stat-card[data-summary-tone="success"] .reports-stat-value { color:#9af0ca; }
+.app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone="pending"] {
+ background:linear-gradient(135deg,#43206b,#211035) !important;border-color:#a78bfa99;
+}
+.app-layout .report-summary-group .reports-stat-card[data-summary-tone="pending"] .reports-stat-value { color:#dec7ff; }
