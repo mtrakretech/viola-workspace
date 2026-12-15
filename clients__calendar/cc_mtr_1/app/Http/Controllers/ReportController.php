@@ -170,8 +170,12 @@ class ReportController extends Controller
             $counts = [];
             foreach (['posts' => 'post', 'reels' => 'reel', 'stories' => 'story'] as $key => $slug) {
                 $quota = collect($packageMonths)->sum(fn ($month) => max(0, (int) ($clientTargets->get($month)?->{$key} ?? $client->{'monthly_'.$key})));
-                $scheduled = $tasks->filter(fn ($task) => in_array($task->workType?->slug, [$slug, $key], true))->count();
-                if ($key === 'reels') $scheduled = max($scheduled, $productionByClient->get($client->id)['saved'] ?? 0);
+                $scheduled = $tasks->filter(fn ($task) => in_array($task->workType?->slug, match ($key) { 'posts' => ['post', 'over-post'], 'reels' => ['reel', 'over-reel'], default => ['story', 'stories'] }, true))->count();
+                if ($key === 'reels') {
+                    // Production Team is the recording source; calendar bookings are not saved videos.
+                    $scheduled = (int) ($productionByClient->get($client->id)['saved'] ?? 0);
+                    $quota = (int) ($productionByClient->get($client->id)['planned'] ?? $quota);
+                }
                 if ($key === 'reels') $quota += (int) ($productionByClient->get($client->id)['extra'] ?? 0);
                 $counts[$key] = ['quota' => $quota, 'scheduled' => $scheduled];
             }

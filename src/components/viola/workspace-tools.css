@@ -119,3 +119,9 @@
     margin-inline-end:12px;
   }
 }
+
+/* Inspiration keeps its red identity for every role. */
+.tool-directory .tool-directory-card[data-tool="Inspiration"] {
+ --tool-accent:#f05252;
+ border-color:color-mix(in srgb,#f05252 55%,transparent);
+}

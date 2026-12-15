@@ -5,7 +5,7 @@ import { GlassButton } from '../../../../../../src/components/ui/glass-button';
 import { createPortal } from 'react-dom';
 import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
 import Icon from '@/Components/Icon';
-import { AlarmClock, CalendarPlus, UserRoundPen, Building2 } from 'lucide-react';
+import { AlarmClock, CalendarPlus, CalendarDays, UserRoundPen, Building2 } from 'lucide-react';
 import { getTaskPhaseStatus, TaskActionType } from '@/lib/taskMode';
 import { Task } from '@/types';
 import { useEffect, useRef, useState } from 'react';
@@ -152,7 +152,7 @@ export function DaySheet({
                         </div>
                         <div className="reminder-employee-date-row">
                             {canCreateTasks && <div className="reminder-assignees-field"><span className="reminder-field-label">Employees</span><ReminderEmployees value={reminderUsers} onChange={setReminderUsers} employees={employees} /></div>}
-                            <label>Date<input type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></label>
+                            <label>Date<span className="reminder-date-control"><span className="reminder-date-value">{reminderDate ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(reminderDate + 'T12:00:00')) : 'Select date'}</span><CalendarDays size={18} aria-hidden="true" /><input aria-label="Reminder date" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></span></label>
                         </div>
                         <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="" /></label>
                         <label>Time<ReminderTimePicker value={reminderTime} onChange={setReminderTime} /></label>

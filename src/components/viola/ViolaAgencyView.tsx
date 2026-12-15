@@ -433,8 +433,8 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
       (card.id === 'tool:monthly-report' && !can('workspace-reports-view'));
     return !locked;
   }).map(card => ({ ...card, title: card.id === 'Attendance Requests' ? 'Talk with Manager' : card.id === 'Bio Link' ? 'Create Bio Link' : card.id === 'tool:font-name' ? 'Font' : card.title, adminOnly: adminToolIds.includes(card.id), accessLocked: (adminToolIds.includes(card.id) && !admin) || (card.id === 'tool:password-manager' && !admin && (account?.accountType === 'client' || !account?.roles.includes('viola-staff'))), onClick: ((adminToolIds.includes(card.id) && !admin) || (card.id === 'tool:password-manager' && !admin && (account?.accountType === 'client' || !account?.roles.includes('viola-staff')))) ? undefined : card.onClick }));
-  const defaultOrder = ['Work Timer', 'tool:password-manager', 'tool:monthly-report', 'Client Assets', 'Notes', 'Inspiration', 'tool:logo-branding-brief', 'tool:social-media-brief', ...allCards.map(card => card.id)];
-  const sharedOrder = [...new Set([...cardOrder, ...defaultOrder])];
+  const defaultOrder = ['Work Timer', 'Inspiration', 'tool:password-manager', 'tool:monthly-report', 'Client Assets', 'Notes', 'Inspiration', 'tool:logo-branding-brief', 'tool:social-media-brief', ...allCards.map(card => card.id)];
+  const sharedOrder = [...new Set(['Work Timer', 'Inspiration', ...cardOrder, ...defaultOrder])];
   const positions = new Map(sharedOrder.map((id, index) => [id, index]));
   const fixedAdminOrder = ['tool:brand-presentation', 'tool:font-name', 'Bio Link'];
   const comingSoonOrder = ['shortcut:portfolio', 'shortcut:team', 'shortcut:jobs'];

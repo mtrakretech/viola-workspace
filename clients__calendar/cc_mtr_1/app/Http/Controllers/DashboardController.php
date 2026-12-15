@@ -100,7 +100,7 @@ class DashboardController extends Controller
             'stats' => $stats,
             'taskReminderTimes' => fn () => \Illuminate\Support\Facades\DB::table('task_reminders')->where('user_id', $user->id)->where('remind_at', '>', now())->pluck('remind_at', 'task_id')->all(),
             'reminderTaskIds' => fn () => \Illuminate\Support\Facades\DB::table('task_reminders')->where('user_id', $user->id)->where('remind_at', '>', now())->pluck('task_id')->all(),
-            'calendarReminders' => fn () => CalendarReminderController::visible($user, Carbon::today(), Carbon::create(9999, 12, 31), sharedDashboard: true),
+            'calendarReminders' => fn () => CalendarReminderController::visible($user, Carbon::create(2000, 1, 1), Carbon::create(9999, 12, 31), sharedDashboard: true),
             'reminderDates' => ['yesterday' => $yesterday->toDateString(), 'today' => $today->toDateString(), 'tomorrow' => $tomorrow->toDateString()],
         ]);
     }

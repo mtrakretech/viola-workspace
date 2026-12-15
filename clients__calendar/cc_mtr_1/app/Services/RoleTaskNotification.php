@@ -22,7 +22,7 @@ class RoleTaskNotification
         foreach ($recipients->chunk(500) as $chunk) DB::table('workspace_announcement_recipients')->insert($chunk->map(fn ($userId) => [
             'announcement_id' => $id, 'user_id' => $userId, 'delivered_at' => $now, 'created_at' => $now, 'updated_at' => $now,
         ])->all());
-        if (DB::table('workspace_push_keys')->where('id', 1)->exists()) {
+        if (!app()->environment('local') && DB::table('workspace_push_keys')->where('id', 1)->exists()) {
             DB::table('workspace_push_subscriptions')->whereIn('user_id', $recipients)->select('id', 'user_id')->chunkById(500, function ($devices) use ($id) {
                 foreach ($devices as $device) DeliverWorkspaceWebPush::dispatch($device->id, $device->user_id, $id)->afterCommit();
             });

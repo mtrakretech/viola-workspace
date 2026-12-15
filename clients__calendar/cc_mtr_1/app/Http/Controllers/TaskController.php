@@ -302,7 +302,13 @@ class TaskController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['published' => 'Publishing is available for Design tasks only.']);
         }
         $data = $request->validate(['published' => ['required', 'boolean']]);
-        $task->forceFill(['published_at' => $data['published'] ? ($task->published_at ?? now()) : null])->save();
+        DB::transaction(function () use ($task, $data, $request) {
+            $task = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            $task->forceFill(['published_at' => $data['published'] ? ($task->published_at ?? now()) : null])->save();
+            if ($task->published_at && $task->isEffectivelyCompleted()) {
+                \App\Services\PostedWorkNotification::send($request->user(), 'task-'.$task->id, $task->client?->name ?? $task->external_name ?? 'Task', '/clients-calendar/calendar?date='.$task->scheduled_date?->format('Y-m-d'), in_array($task->workType?->slug, ['reel', 'over-reel', 'production', 'cgi'], true));
+            }
+        });
         return back();
     }
 
@@ -318,6 +324,10 @@ class TaskController extends Controller
             $task = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
             $wasCompleted = $task->status === 'completed';
             $task->markCompleted($request->user()->hasPostOnlyAccess() ? null : ($validated['notes'] ?? null));
+            if ($task->published_at && $task->isEffectivelyCompleted()) {
+                \App\Services\PostedWorkNotification::send($request->user(), 'task-'.$task->id, $task->client?->name ?? $task->external_name ?? 'Task', '/clients-calendar/calendar?date='.$task->scheduled_date?->format('Y-m-d'), in_array($task->workType?->slug, ['reel', 'over-reel', 'production', 'cgi'], true));
+            }
+
             if ($wasCompleted || empty($validated['notify_roles'])) return;
 
             $name = $task->client?->name ?? $task->external_name ?? 'Task';
@@ -336,7 +346,13 @@ class TaskController extends Controller
             'notes' => 'nullable|string|max:2000',
         ]);
 
-        $task->markPrepared($validated['notes'] ?? null);
+        DB::transaction(function () use ($task, $validated, $request) {
+            $task = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            $task->markPrepared($validated['notes'] ?? null);
+            if ($task->published_at && $task->isEffectivelyCompleted()) {
+                \App\Services\PostedWorkNotification::send($request->user(), 'task-'.$task->id, $task->client?->name ?? $task->external_name ?? 'Task', '/clients-calendar/calendar?date='.$task->scheduled_date?->format('Y-m-d'), in_array($task->workType?->slug, ['reel', 'over-reel', 'production', 'cgi'], true));
+            }
+        });
 
         return back()->with('success', 'Task marked as prepared.');
     }

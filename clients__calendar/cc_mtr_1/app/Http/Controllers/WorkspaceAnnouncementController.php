@@ -61,11 +61,11 @@ class WorkspaceAnnouncementController extends Controller
         $items = (clone $recipients)
             ->join('workspace_announcements as announcements', 'announcements.id', '=', 'recipients.announcement_id')
             ->orderByDesc('announcements.id')
-            ->limit(100)
+            ->limit(1000)
             ->get(['announcements.id', 'announcements.title', 'announcements.body', 'announcements.sound', 'announcements.client_logo_url', 'announcements.action_url', 'announcements.created_at', 'recipients.read_at'])
             ->map(function ($item) use ($pattern, $request) {
                 $item->body = \App\Support\DailyStaffNotifications::personalized($item->body, $request->user()->name);
-                $item->is_reminder = preg_match($pattern, $item->title) === 1
+                $item->is_reminder = str_contains($item->action_url ?? '', '#reminder-') || str_starts_with($item->title, 'بیرخستنەوە') || preg_match($pattern, $item->title) === 1
                     || str_starts_with($item->title, 'Calendar reminder');
                 return $this->formatDates($item);
             });

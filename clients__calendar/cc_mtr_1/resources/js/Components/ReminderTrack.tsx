@@ -24,7 +24,7 @@ export default function ReminderTrack({ reminders, embedded = false }: { reminde
     }).format(now);
     const [arrived, setArrived] = useState(false);
     const [selectedId, setSelectedId] = useState<number | null>(null);
-    const visibleReminders = reminders.slice(0, 10);
+    const visibleReminders = reminders;
     const selected = visibleReminders.find(item => item.id === selectedId) || visibleReminders[0];
     useEffect(() => {
         if (!root.current) return;
@@ -63,10 +63,10 @@ export default function ReminderTrack({ reminders, embedded = false }: { reminde
                 })}
                 <text x="300" y="300" textAnchor="middle" dominantBaseline="central" fill="currentColor" style={{ fontSize: 30, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{currentTime}</text>
             </svg>
-            {visibleReminders.map((item, index) => <div key={item.id} className="reminder-track-marker" style={{'--client-outline': /^#[0-9a-f]{6}$/i.test(item.client_primary_color || '') ? item.client_primary_color : '#777d86', '--track-position': clockPosition(item.remind_at),'--track-delay':`${index * 90}ms`} as CSSProperties} role="img" aria-label={item.client}><Logo reminder={item} /></div>)}
+            {visibleReminders.map((item, index) => <div key={item.id} className="reminder-track-marker" style={{'--client-outline': /^#[0-9a-f]{6}$/i.test(item.client_primary_color || '') ? item.client_primary_color : '#777d86', '--track-position': clockPosition(item.remind_at),offsetPath: 'circle(' + Math.max(12, 41.6667 - visibleReminders.slice(0, index).filter(other => clockPosition(other.remind_at) === clockPosition(item.remind_at)).length * 9) + '% at 50% 50%)', '--track-delay':`${index * 90}ms`} as CSSProperties} role="img" aria-label={item.client}><Logo reminder={item} /></div>)}
         </div>
         </div>
         {!embedded && reminderList(visibleReminders)}
-        {reminders.length > 10 && <p className="reminder-track-more">Showing the next 10 reminders. All reminders are available in the reminder list.</p>}
+
     </section>;
 }
