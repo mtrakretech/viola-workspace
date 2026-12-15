@@ -13,7 +13,7 @@ class ReminderDelivery
     public static function send(int $creator, int $recipient, string $client, string $note, string $employee, string $remindAt, ?string $clientLogoUrl = null, string $event = 'due'): void
     {
         $user = \App\Models\User::find($recipient);
-        if (!$user?->is_active) return;
+        if (!$user?->is_active || $user->isClient()) return;
 
         $now = now();
         $scheduled = Carbon::parse($remindAt, config('app.timezone'))->setTimezone('Asia/Baghdad');

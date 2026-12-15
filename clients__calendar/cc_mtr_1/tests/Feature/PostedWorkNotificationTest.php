@@ -16,6 +16,9 @@ class PostedWorkNotificationTest extends TestCase {
   $client=User::factory()->create(['is_active'=>true]);$client->roles()->attach($role);$client->roles()->attach(Role::firstOrCreate(['slug'=>'client'],['name'=>'Client']));
   foreach(range(1,2) as $_) DB::transaction(fn()=>PostedWorkNotification::send($actor,'task-1','Fixture client','/clients-calendar/calendar?date=2026-12-18'));
   $this->assertDatabaseCount('workspace_announcements',1);
+  $notice=DB::table('workspace_announcements')->first();
+  $this->assertSame('🎨 دیزاین پۆست کرا',$notice->title);
+  $this->assertStringContainsString('پۆست کرا.',$notice->body);
   $this->assertSame([$staff->id],DB::table('workspace_announcement_recipients')->pluck('user_id')->all());
  }
 }
