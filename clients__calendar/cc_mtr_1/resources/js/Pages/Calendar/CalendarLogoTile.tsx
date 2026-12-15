@@ -17,7 +17,7 @@ export default function CalendarLogoTile({
         <div
             className={`calendar-logo-tile ${small ? 'calendar-logo-tile-small' : ''}`}
             style={{
-                opacity: occurrence.phase_status === 'completed' ? 0.62 : 1,
+                filter: occurrence.phase_status === 'completed' ? 'brightness(0) invert(0.25)' : undefined,
             }}
             title={`${clientName} • ${getPhaseLabel(occurrence.calendar_phase)}`}
         >
