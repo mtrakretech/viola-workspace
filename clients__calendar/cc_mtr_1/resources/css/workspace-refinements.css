@@ -3454,3 +3454,7 @@ html body .production-page-header-responsive .production-date-range input { widt
  background:linear-gradient(135deg,#43206b,#211035) !important;border-color:#a78bfa99;
 }
 .app-layout .report-summary-group .reports-stat-card[data-summary-tone="pending"] .reports-stat-value { color:#dec7ff; }
+
+.calendar-summary-list > [role="button"] { cursor:pointer;min-height:44px; }
+.calendar-summary-list > [role="button"]:focus-visible { outline:2px solid #efe7bc;outline-offset:3px; }
+.calendar-summary-list > [role="button"][aria-pressed="true"] { box-shadow:inset 0 0 0 2px currentColor; }
