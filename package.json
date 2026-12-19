@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev-all.mjs",
-    "dev:web": "vite --port=3000 --host=0.0.0.0 --strictPort",
+    "dev:web": "vite --port=3000 --host=127.0.0.1 --strictPort",
     "dev:ai": "cd viola-ai && npx -y node@22 node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3001",
     "dev:logo": "cd logo-viola && PORT=3003 APP_URL=http://127.0.0.1:3003 WORKSPACE_SESSION_URL=http://127.0.0.1:3002/clients-calendar/workspace/session npx -y node@22 server.js",
     "dev:branding": "BRANDING_DATA_DIR=\"$HOME/branding-viola-local-data\" BRANDING_BASE_URL=http://localhost:3000/branding-presentation BRANDING_WORKSPACE_EMBED=1 BRANDING_WORKSPACE_SESSION_URL=http://127.0.0.1:3002/clients-calendar/workspace/session .local-runtime/php/php -d upload_max_filesize=150M -d post_max_size=160M -S 127.0.0.1:3004 -t branding-viola/public scripts/branding-router.php",
