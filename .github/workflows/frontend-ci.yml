@@ -46,6 +46,9 @@ jobs:
       - run: php --version
       - run: mkdir -p bootstrap/cache storage/framework/{cache/data,sessions,views} storage/logs storage/app/{public,private}
       - run: composer install --no-interaction --no-progress --prefer-dist
+      # Calendar screens import shared components from the root src folder.
+      - run: npm ci --no-audit --no-fund
+        working-directory: .
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: cp .env.example .env && php artisan key:generate
