@@ -228,10 +228,15 @@ class WorkspaceInspirationController extends Controller
         $disk = Storage::disk('local');
         $path = "workspace-inspiration/{$scope}.json";
         $board = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
-        $counts = collect($board['items'] ?? [])->countBy(fn ($item) => $item['clientId'] ?? '');
+        $items = collect($board['items'] ?? []);
+        $counts = $items->countBy(fn ($item) => $item['clientId'] ?? '');
+        $covers = $items->groupBy(fn ($item) => $item['clientId'] ?? '')
+            ->map(fn ($group) => $group->map(fn ($item) => $item['images'][0] ?? $item['imageUrl'] ?? null)
+                ->first(fn ($url) => is_string($url) && !str_starts_with($url, 'data:')));
         return response()->json([
             'categories' => collect($board['categories'] ?? [])->map(fn ($category) => [
                 'id' => $category['id'], 'name' => $category['name'], 'count' => $counts->get($category['id'], 0),
+                'cover' => $covers->get($category['id']),
             ])->values(),
             'canUseTeam' => $user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff')),
             'canManageCategories' => $scope !== 'viola-staff-team' || $user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff')),

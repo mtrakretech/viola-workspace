@@ -15,91 +15,148 @@
   const host = document.createElement('viola-save');
   host.style.cssText = 'all:initial;position:fixed;inset:0 auto auto 0;z-index:2147483647;pointer-events:none';
   const root = host.attachShadow({ mode: 'closed' });
+  const ICON = {
+    chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+    search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    stack: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>',
+    check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+    close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  };
   root.innerHTML = `<style>
-    *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-    .btn{position:fixed;display:none;pointer-events:auto;align-items:stretch;height:36px;border-radius:18px;overflow:hidden;
-      background:#7c3aed;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:14px;font-weight:600;user-select:none}
-    .btn button{all:unset;cursor:pointer;display:flex;align-items:center;padding:0 14px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .btn button:hover{background:#6d28d9}
-    .btn .more{padding:0 10px;border-left:1px solid rgba(255,255,255,.3)}
-    .btn.busy{opacity:.75;pointer-events:none}
-    .pick{position:fixed;display:none;pointer-events:auto;width:300px;max-height:440px;flex-direction:column;background:#18181b;color:#f4f4f5;
-      border:1px solid #3f3f46;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden;font-size:14px}
-    .tabs{display:flex;gap:4px;padding:10px 10px 0}
-    .tabs button{all:unset;cursor:pointer;flex:1;text-align:center;padding:7px;border-radius:10px;color:#a1a1aa;font-weight:600}
-    .tabs button.on{background:#27272a;color:#fff}
-    input,textarea{all:unset;display:block;margin:8px 10px 0;padding:9px 12px;background:#27272a;border-radius:10px;color:#fff;font-size:14px}
-    textarea{min-height:34px;max-height:80px;white-space:pre-wrap;overflow:auto}
+    :host{all:initial}
+    *{box-sizing:border-box;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;-webkit-font-smoothing:antialiased}
+    button{all:unset;cursor:pointer;box-sizing:border-box}
+    /* hover bar */
+    .bar{position:fixed;display:none;pointer-events:auto;gap:6px;align-items:center;opacity:0;transform:translateY(-4px);transition:opacity .14s,transform .14s}
+    .bar.show{display:flex;opacity:1;transform:none}
+    .cat{display:flex;align-items:center;gap:6px;height:40px;max-width:170px;padding:0 12px 0 14px;border-radius:999px;background:rgba(12,12,14,.72);
+      backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);color:#fff;font-size:13px;font-weight:600;
+      border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 18px rgba(0,0,0,.28)}
+    .cat span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .cat:hover{background:rgba(12,12,14,.9)}
+    .save{height:40px;padding:0 18px;border-radius:999px;background:#f4e8c1;color:#111;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;
+      box-shadow:0 4px 18px rgba(0,0,0,.3);transition:transform .1s,background .15s}
+    .save:hover{background:#fff3d1}.save:active{transform:scale(.96)}
+    .save.done{background:#22c55e;color:#fff}
+    .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(0,0,0,.25);border-top-color:#111;animation:r .7s linear infinite}
+    @keyframes r{to{transform:rotate(360deg)}}
+    /* picker */
+    .pick{position:fixed;display:none;pointer-events:auto;width:340px;max-height:520px;flex-direction:column;background:#0e0e10;color:#f4f4f5;
+      border:1px solid #26262b;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden;font-size:14px;
+      opacity:0;transform:scale(.97);transform-origin:top right;transition:opacity .14s,transform .14s}
+    .pick.show{display:flex;opacity:1;transform:none}
+    .head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px}
+    .head h3{font-size:17px;font-weight:800;letter-spacing:-.01em}
+    .x{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#a1a1aa;background:#1a1a1e}.x:hover{color:#fff;background:#26262b}
+    .seg{display:flex;margin:0 16px;padding:4px;border-radius:14px;background:#18181b;border:1px solid #232328}
+    .seg button{flex:1;text-align:center;padding:8px 0;border-radius:10px;color:#a1a1aa;font-weight:600;font-size:13px;transition:background .15s,color .15s}
+    .seg button.on{background:#f4e8c1;color:#111}
+    .field{display:flex;align-items:center;gap:8px;margin:12px 16px 4px;padding:0 14px;height:44px;border-radius:14px;background:#18181b;border:1px solid #232328;color:#71717a}
+    .field:focus-within{border-color:#f4e8c1;color:#f4e8c1}
+    input,textarea{all:unset;flex:1;color:#fff;font-size:14px;min-width:0}
     input::placeholder,textarea::placeholder{color:#71717a}
-    .list{flex:1;overflow:auto;margin-top:8px;padding:0 6px 8px;min-height:60px}
-    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:10px;cursor:pointer}
-    .row:hover,.row.sel{background:#7c3aed}
-    .row small{color:#a1a1aa}.row:hover small,.row.sel small{color:#ede9fe}
-    .row.new{color:#c4b5fd;font-weight:600}.row.new:hover,.row.new.sel{color:#fff}
-    .msg{padding:14px;color:#a1a1aa;text-align:center}
-    .msg button{all:unset;cursor:pointer;display:inline-block;margin-top:8px;padding:7px 14px;border-radius:10px;background:#7c3aed;color:#fff;font-weight:600}
-    .toast{position:fixed;display:none;pointer-events:auto;right:20px;bottom:20px;padding:12px 16px;border-radius:12px;background:#18181b;color:#fff;
-      border:1px solid #3f3f46;box-shadow:0 8px 30px rgba(0,0,0,.4);font-size:14px;max-width:340px}
-    .toast.err{border-color:#ef4444}.toast a{color:#c4b5fd;cursor:pointer;margin-left:8px;text-decoration:underline}
+    .label{padding:12px 20px 6px;color:#71717a;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+    .list{flex:1;overflow:auto;padding:0 8px 8px;min-height:80px;scrollbar-width:thin;scrollbar-color:#2a2a30 transparent}
+    .row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px;cursor:pointer}
+    .row:hover,.row.sel{background:#1c1c21}
+    .thumb{width:48px;height:48px;flex:none;border-radius:12px;background:#1f1f24 center/cover no-repeat;display:grid;place-items:center;color:#71717a;overflow:hidden}
+    .meta{flex:1;min-width:0}.meta b{display:block;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .meta small{color:#71717a;font-size:12px}
+    .go{opacity:0;padding:8px 14px;border-radius:999px;background:#f4e8c1;color:#111;font-weight:700;font-size:13px;transition:opacity .12s}
+    .row:hover .go,.row.sel .go{opacity:1}
+    .row.last .meta small::after{content:" · last used";color:#f4e8c1}
+    .row.new .thumb{background:#f4e8c1;color:#111}
+    .empty{padding:28px 20px;color:#a1a1aa;text-align:center;line-height:1.5}
+    .empty .cta{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:999px;background:#f4e8c1;color:#111;font-weight:700}
+    .sk{height:64px;margin:0 0 4px;border-radius:16px;background:linear-gradient(90deg,#16161a 0%,#1e1e23 50%,#16161a 100%);background-size:200% 100%;animation:sh 1.2s infinite}
+    @keyframes sh{to{background-position:-200% 0}}
+    .more{border-top:1px solid #1f1f24;padding:10px 16px 14px}
+    .toggle{color:#a1a1aa;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}.toggle:hover{color:#fff}
+    .extra{display:none;flex-direction:column;gap:8px;margin-top:10px}.extra.open{display:flex}
+    .extra input,.extra textarea{display:block;padding:11px 14px;border-radius:12px;background:#18181b;border:1px solid #232328}
+    .extra textarea{min-height:64px;resize:none}
+    .extra input:focus,.extra textarea:focus{border-color:#f4e8c1}
+    /* toast */
+    .toast{position:fixed;left:50%;bottom:28px;display:none;pointer-events:auto;align-items:center;gap:12px;padding:8px 8px 8px 8px;border-radius:999px;
+      background:#0e0e10;color:#fff;border:1px solid #26262b;box-shadow:0 16px 40px rgba(0,0,0,.5);font-size:14px;font-weight:600;max-width:440px;
+      transform:translate(-50%,12px);opacity:0;transition:opacity .18s,transform .18s}
+    .toast.show{display:flex;opacity:1;transform:translate(-50%,0)}
+    .toast .ti{width:36px;height:36px;border-radius:50%;flex:none;background:#22c55e center/cover;display:grid;place-items:center}
+    .toast.err .ti{background:#ef4444}
+    .toast .tt{padding-right:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .toast a{cursor:pointer;flex:none;padding:8px 14px;border-radius:999px;background:#f4e8c1;color:#111;font-weight:700;font-size:13px}
   </style>
-  <div class="btn"><button class="main"></button><button class="more" title="Choose category">▾</button></div>
-  <div class="pick">
-    <div class="tabs"><button data-team="1">Team</button><button data-team="0">Mine</button></div>
-    <input class="search" placeholder="Search or create category" maxlength="60">
+  <div class="bar"><button class="cat" title="Choose category"><span class="catname">Choose board</span>${ICON.chev}</button><button class="save">Save</button></div>
+  <div class="pick" role="dialog" aria-label="Save to Inspiration">
+    <div class="head"><h3>Save to Inspiration</h3><button class="x" title="Close">${ICON.close}</button></div>
+    <div class="seg"><button data-team="1">Team board</button><button data-team="0">My board</button></div>
+    <label class="field">${ICON.search}<input class="search" placeholder="Search or create a category" maxlength="60"></label>
+    <div class="label">Categories</div>
     <div class="list"></div>
-    <input class="title" placeholder="Title (optional)" maxlength="300">
-    <textarea class="note" placeholder="Note (optional)" maxlength="4000" rows="1"></textarea>
-    <div style="height:10px"></div>
+    <div class="more"><button class="toggle">${ICON.plus}<span>Add title or note</span></button>
+      <div class="extra"><input class="title" placeholder="Title" maxlength="300"><textarea class="note" placeholder="Note" maxlength="4000"></textarea></div></div>
   </div>
-  <div class="toast"></div>`;
+  <div class="toast"><div class="ti"></div><div class="tt"></div></div>`;
   (document.body || document.documentElement).appendChild(host);
-  const $ = (s) => root.querySelector(s);
-  const btn = $('.btn'), main = $('.main'), pick = $('.pick'), list = $('.list'), search = $('.search'), toastEl = $('.toast');
+  const $ = (q) => root.querySelector(q);
+  const bar = $('.bar'), saveBtn = $('.save'), catBtn = $('.cat'), catName = $('.catname');
+  const pick = $('.pick'), list = $('.list'), search = $('.search'), toastEl = $('.toast');
 
   let state = { team: true, last: null };
-  let target = null;      // element under the pointer
-  let pinned = null;      // element the picker is open for
-  let cats = [], canTeam = true, selIndex = 0;
+  let target = null;   // media under the pointer
+  let pinned = null;   // media the picker is open for
+  let busy = false;
+  let cats = [], canTeam = true, selIndex = 0, loadedFor = null;
 
-  send({ type: 'state' }).then((r) => { if (r.ok) { state = r.data; renderMain(); } });
-  chrome.storage.onChanged.addListener((c) => { if (c.lastCategory || c.team || c.server) send({ type: 'state' }).then((r) => { if (r.ok) { state = r.data; renderMain(); } }); });
+  const refreshState = () => send({ type: 'state' }).then((r) => { if (r.ok) { state = r.data; renderBar(); } });
+  refreshState();
+  chrome.storage.onChanged.addListener((c) => { if (c.lastCategory || c.team || c.server) refreshState(); });
 
-  function renderMain() { main.textContent = state.last ? `Save · ${state.last.name}` : 'Save'; }
+  function renderBar() {
+    if (busy) return;
+    catName.textContent = state.last ? state.last.name : 'Choose category';
+    saveBtn.className = 'save'; saveBtn.textContent = 'Save';
+  }
 
   // ---------- finding media under the pointer ----------
   // Sites like Pinterest cover images with transparent layers, so look through the whole stack.
   function mediaAt(x, y) {
     for (const el of document.elementsFromPoint(x, y)) {
-      if (host.contains(el) || el === host) return 'ui';
-      if (el.tagName === 'VIDEO' || el.tagName === 'IMG') { const r = el.getBoundingClientRect(); if (r.width >= MIN && r.height >= MIN) return el; }
-      if (el.tagName === 'PICTURE') { const img = el.querySelector('img'); if (img) return img; }
+      if (el === host) return 'ui';
+      if (el.tagName === 'VIDEO' || el.tagName === 'IMG') {
+        const r = el.getBoundingClientRect();
+        if (r.width >= MIN && r.height >= MIN && getComputedStyle(el).visibility !== 'hidden') return el;
+      }
     }
     return null;
   }
 
-  let raf = 0, lastXY = [0, 0];
+  let raf = 0, xy = [0, 0];
   addEventListener('mousemove', (e) => {
-    lastXY = [e.clientX, e.clientY];
+    xy = [e.clientX, e.clientY];
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = 0;
-      if (pinned) return;
-      const m = mediaAt(...lastXY);
+      if (pinned || busy) return;
+      const m = mediaAt(xy[0], xy[1]);
       if (m === 'ui') return;
       if (m !== target) { target = m; place(); }
     });
   }, { passive: true, capture: true });
-  addEventListener('scroll', () => { if (pinned) placePicker(); else if (target) place(); }, { passive: true, capture: true });
-  addEventListener('resize', () => place(), { passive: true });
+  addEventListener('scroll', () => { if (pinned) placePicker(); place(); }, { passive: true, capture: true });
+  addEventListener('resize', () => { place(); placePicker(); }, { passive: true });
+  document.addEventListener('mouseleave', () => { if (!pinned && !busy) { target = null; place(); } });
 
   function place() {
-    if (!target || !target.isConnected) { btn.style.display = 'none'; return; }
-    const r = target.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) { btn.style.display = 'none'; return; }
-    btn.style.display = 'flex';
-    const w = btn.offsetWidth || 120;
-    btn.style.left = Math.max(4, Math.min(r.right - w - 10, innerWidth - w - 4)) + 'px';
-    btn.style.top = Math.max(4, r.top + 10) + 'px';
+    const el = pinned || target;
+    if (!el || !el.isConnected) { bar.classList.remove('show'); return; }
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 60 || r.top > innerHeight - 20) { bar.classList.remove('show'); return; }
+    bar.classList.add('show');
+    const w = bar.offsetWidth || 200;
+    bar.style.left = Math.max(6, Math.min(r.right - w - 10, innerWidth - w - 6)) + 'px';
+    bar.style.top = Math.max(6, r.top + 10) + 'px';
   }
 
   // ---------- describing the media ----------
@@ -110,115 +167,153 @@
       const w = parseFloat(d) || 0;
       if (u && w > bestW) { best = u; bestW = w; }
     }
-    return new URL(best, location.href).href;
+    return best ? new URL(best, location.href).href : '';
   }
   function upgrade(url) {
-    // Pinterest thumbnails: ask for the big version first.
-    const m = url.match(/^(https:\/\/i\.pinimg\.com\/)(\d+x|\d+x\d+)(\/.*)$/);
-    return m ? [`${m[1]}originals${m[3]}`, `${m[1]}736x${m[3]}`, url] : [url];
+    // Pinterest thumbnails: ask for the large version first.
+    const m = url.match(/^(https:\/\/i\.pinimg\.com\/)([^/]+)(\/.*)$/);
+    return m && m[2] !== 'originals' ? [`${m[1]}originals${m[3]}`, `${m[1]}736x${m[3]}`, url] : [url];
   }
   function sourceLink(el) {
     const a = el.closest('a[href]');
-    if (a && /^https?:/.test(a.href) && !/^javascript:/i.test(a.getAttribute('href'))) {
+    if (a && /^https?:/i.test(a.href)) {
       try { const u = new URL(a.href); if (u.host === location.host || /\/pin\/\d+/.test(u.pathname)) return u.href; } catch {}
     }
     return location.href;
   }
+  function cleanTitle(t) { return (t || '').replace(/\s+/g, ' ').replace(/^This may contain:\s*/i, '').trim().slice(0, 300); }
   function describe(el) {
     const r = el.getBoundingClientRect();
-    const rect = { x: r.left, y: r.top, w: r.width, h: r.height, dpr: devicePixelRatio };
+    const rect = { x: Math.max(0, r.left), y: Math.max(0, r.top), w: Math.min(r.right, innerWidth) - Math.max(0, r.left), h: Math.min(r.bottom, innerHeight) - Math.max(0, r.top), vw: innerWidth };
     const sourceUrl = sourceLink(el);
     if (el.tagName === 'VIDEO') {
-      const near = el.closest('[data-test-id="pin"], article, figure') || el.parentElement;
-      const posterImg = near?.querySelector('img');
+      const near = el.closest('[data-test-id="pin"], [data-grid-item], article, figure') || el.parentElement;
+      const posterImg = near && near.querySelector('img');
       const candidates = [el.poster, posterImg && bestImageSrc(posterImg)].filter(Boolean).map((u) => new URL(u, location.href).href);
-      return { kind: 'video', candidates: candidates.flatMap(upgrade), rect, sourceUrl, title: el.getAttribute('aria-label') || document.title };
+      return { kind: 'video', candidates: candidates.flatMap(upgrade), rect, sourceUrl, title: cleanTitle(el.getAttribute('aria-label') || posterImg?.alt) || document.title };
     }
-    return { kind: 'image', candidates: upgrade(bestImageSrc(el)), rect, sourceUrl, title: (el.alt || '').trim() || document.title };
+    // Pinterest shows a poster <img> over videos: treat it as a video when one is nearby.
+    const video = el.closest('[data-test-id="pin"], [data-grid-item]')?.querySelector('video');
+    return { kind: video ? 'video' : 'image', candidates: upgrade(bestImageSrc(el)), rect, sourceUrl, title: cleanTitle(el.alt) || document.title };
   }
 
   // ---------- saving ----------
   async function doSave(el, category) {
+    if (busy) return;
     const info = describe(el);
     const title = $('.title').value.trim() || info.title;
     const note = $('.note').value.trim();
-    closePicker();
-    btn.classList.add('busy'); main.textContent = 'Saving…';
-    // Hide our UI so a screen capture fallback doesn't include it.
-    btn.style.visibility = 'hidden';
+    closePicker(true);
+    busy = true; pinned = el;
+    saveBtn.innerHTML = '<span class="spin"></span>'; catName.textContent = category.name;
+    // Hide our UI so the screen-capture fallback doesn't include it.
+    bar.style.visibility = 'hidden';
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
     const r = await send({ type: 'save', ...info, title, note, team: state.team, categoryId: category.id, categoryName: category.name });
-    btn.style.visibility = ''; btn.classList.remove('busy'); renderMain();
-    if (r.ok) toast(`Saved to ${r.data.category.name}${r.data.category.created ? ' (new)' : ''}`);
-    else toast(r.error, true, r.login);
+    bar.style.visibility = '';
+    busy = false; pinned = null;
+    if (r.ok) {
+      saveBtn.className = 'save done'; saveBtn.innerHTML = ICON.check + 'Saved';
+      toast(`Saved to ${r.data.category.name}`, false, { label: 'View', url: r.data.board }, info.candidates[0]);
+      setTimeout(renderBar, 1600);
+    } else {
+      renderBar();
+      toast(r.error, true, r.login ? { label: 'Log in' } : null);
+    }
+    place();
   }
 
-  main.addEventListener('click', (e) => {
+  saveBtn.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
-    if (!target) return;
-    if (state.last) doSave(target, state.last); else openPicker(target);
+    const el = pinned || target; if (!el) return;
+    if (state.last) doSave(el, state.last); else openPicker(el);
   });
-  $('.more').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (target) openPicker(target); });
-  for (const b of [main, $('.more')]) b.addEventListener('mousedown', (e) => e.stopPropagation(), true);
+  catBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const el = pinned || target; if (el) pinned ? closePicker() : openPicker(el); });
+  for (const b of [saveBtn, catBtn]) for (const t of ['mousedown', 'pointerdown', 'mouseup', 'pointerup']) b.addEventListener(t, (e) => e.stopPropagation());
 
   // ---------- picker ----------
   function placePicker() {
     if (!pinned) return;
     const r = pinned.getBoundingClientRect();
-    const w = 300, h = Math.min(440, innerHeight - 16);
-    let left = r.right - w - 10; if (left < 8) left = Math.min(r.left + 10, innerWidth - w - 8);
-    let top = r.top + 52; if (top + h > innerHeight - 8) top = innerHeight - h - 8;
-    pick.style.left = Math.max(8, left) + 'px'; pick.style.top = Math.max(8, top) + 'px';
+    const w = 340, h = Math.min(pick.offsetHeight || 520, innerHeight - 16);
+    let left = r.right - w - 10;
+    if (left < 8) left = Math.min(Math.max(8, r.left + 10), innerWidth - w - 8);
+    let top = Math.max(r.top, 0) + 58;
+    if (top + h > innerHeight - 8) top = Math.max(8, innerHeight - h - 8);
+    pick.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + 'px';
+    pick.style.top = top + 'px';
   }
   async function openPicker(el) {
     pinned = el; target = el; place();
-    pick.style.display = 'flex'; placePicker();
     search.value = ''; $('.title').value = ''; $('.note').value = '';
-    setTabs();
-    await loadCats(false);
-    search.focus({ preventScroll: true });
+    $('.extra').classList.remove('open');
+    pick.classList.add('show'); placePicker();
+    setTabs(); selIndex = 0;
+    const p = loadCats(false);
+    setTimeout(() => search.focus({ preventScroll: true }), 30);
+    await p;
   }
-  function closePicker() { pick.style.display = 'none'; pinned = null; }
-  function setTabs() { for (const b of root.querySelectorAll('.tabs button')) { b.classList.toggle('on', (b.dataset.team === '1') === state.team); b.style.display = (!canTeam && b.dataset.team === '1') ? 'none' : ''; } }
-  for (const b of root.querySelectorAll('.tabs button')) b.addEventListener('click', async () => {
-    state.team = b.dataset.team === '1'; setTabs();
-    await send({ type: 'setTeam', team: state.team });
+  function closePicker(keepTarget) { pick.classList.remove('show'); if (!keepTarget) { pinned = null; place(); } }
+  $('.x').addEventListener('click', () => closePicker());
+  $('.toggle').addEventListener('click', () => { $('.extra').classList.toggle('open'); placePicker(); if ($('.extra').classList.contains('open')) $('.title').focus(); });
+  function setTabs() {
+    for (const b of root.querySelectorAll('.seg button')) {
+      b.classList.toggle('on', (b.dataset.team === '1') === state.team);
+      b.style.display = (!canTeam && b.dataset.team === '1') ? 'none' : '';
+    }
+  }
+  for (const b of root.querySelectorAll('.seg button')) b.addEventListener('click', async () => {
+    const team = b.dataset.team === '1';
+    if (team === state.team) return;
+    state.team = team; setTabs(); cats = []; selIndex = 0;
+    await send({ type: 'setTeam', team });
+    await refreshState();
     await loadCats(false);
   });
 
   async function loadCats(fresh) {
-    if (!cats.length) list.innerHTML = '<div class="msg">Loading…</div>';
-    const r = await send({ type: 'categories', team: state.team, fresh });
+    const forBoard = state.team;
+    if (!cats.length || loadedFor !== forBoard) list.innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+    const r = await send({ type: 'categories', team: forBoard, fresh });
+    if (forBoard !== state.team) return;
     if (!r.ok) {
-      cats = [];
-      list.innerHTML = `<div class="msg">${esc(r.error)}${r.login ? '<br><button class="login">Open Workspace to log in</button>' : ''}</div>`;
-      list.querySelector('.login')?.addEventListener('click', () => send({ type: 'openLogin' }));
+      cats = []; loadedFor = null;
+      list.innerHTML = `<div class="empty">${esc(r.error)}${r.login ? '<br><button class="cta">Open Workspace to log in</button>' : ''}</div>`;
+      list.querySelector('.cta')?.addEventListener('click', () => send({ type: 'open' }));
       return;
     }
-    cats = r.data.categories; canTeam = r.data.canUseTeam;
-    if (!canTeam && state.team) { state.team = false; setTabs(); send({ type: 'setTeam', team: false }); return loadCats(fresh); }
-    setTabs(); renderList();
-    if (r.data.cached) send({ type: 'categories', team: state.team, fresh: true }).then((n) => { if (n.ok && pinned) { cats = n.data.categories; renderList(); } });
+    apply(r.data);
+    if (r.data.cached) send({ type: 'categories', team: forBoard, fresh: true }).then((n) => { if (n.ok && pinned && forBoard === state.team) apply(n.data); });
   }
-  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function apply(data) {
+    cats = data.categories; canTeam = data.canUseTeam; loadedFor = state.team;
+    if (!canTeam && state.team) { state.team = false; send({ type: 'setTeam', team: false }).then(() => loadCats(false)); return; }
+    setTabs(); renderList();
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function rows() {
-    const q = search.value.trim().toLowerCase();
-    const found = cats.filter((c) => c.name.toLowerCase().includes(q));
-    const out = found.map((c) => ({ ...c }));
-    if (q && !cats.some((c) => c.name.toLowerCase() === q)) out.push({ create: true, name: search.value.trim().replace(/\s+/g, ' ') });
-    return out;
+    const q = search.value.trim().replace(/\s+/g, ' ');
+    const ql = q.toLowerCase();
+    const lastId = state.last && state.last.id;
+    const found = cats.filter((c) => c.name.toLowerCase().includes(ql))
+      .sort((a, b) => (b.id === lastId) - (a.id === lastId));
+    if (q && !cats.some((c) => c.name.toLowerCase() === ql)) found.push({ create: true, name: q.slice(0, 60) });
+    return found;
   }
   function renderList() {
     const items = rows();
     if (selIndex >= items.length) selIndex = 0;
-    if (!items.length) { list.innerHTML = '<div class="msg">No categories yet. Type a name to create one.</div>'; return; }
+    if (!items.length) { list.innerHTML = '<div class="empty">No categories yet.<br>Type a name above to create one.</div>'; return; }
+    const lastId = state.last && state.last.id;
     list.innerHTML = items.map((c, i) => c.create
-      ? `<div class="row new${i === selIndex ? ' sel' : ''}" data-i="${i}">+ Create “${esc(c.name)}”</div>`
-      : `<div class="row${i === selIndex ? ' sel' : ''}" data-i="${i}"><span>${esc(c.name)}</span><small>${c.count}</small></div>`).join('');
+      ? `<div class="row new${i === selIndex ? ' sel' : ''}" data-i="${i}"><div class="thumb">${ICON.plus}</div><div class="meta"><b>Create “${esc(c.name)}”</b><small>New category</small></div><span class="go">Create</span></div>`
+      : `<div class="row${i === selIndex ? ' sel' : ''}${c.id === lastId ? ' last' : ''}" data-i="${i}"><div class="thumb"${c.thumb ? ` style="background-image:url('${c.thumb}')"` : ''}>${c.thumb ? '' : ICON.stack}</div><div class="meta"><b>${esc(c.name)}</b><small>${c.count} idea${c.count === 1 ? '' : 's'}</small></div><span class="go">Save</span></div>`).join('');
+    list.querySelector('.row.sel')?.scrollIntoView({ block: 'nearest' });
   }
-  list.addEventListener('click', (e) => {
-    const row = e.target.closest('.row'); if (!row) return;
-    choose(rows()[+row.dataset.i]);
+  list.addEventListener('click', (e) => { const row = e.target.closest('.row'); if (row) choose(rows()[+row.dataset.i]); });
+  list.addEventListener('mousemove', (e) => {
+    const row = e.target.closest('.row'); if (!row || +row.dataset.i === selIndex) return;
+    list.querySelector('.row.sel')?.classList.remove('sel'); row.classList.add('sel'); selIndex = +row.dataset.i;
   });
   function choose(c) { if (c && pinned) doSave(pinned, c.create ? { name: c.name } : { id: c.id, name: c.name }); }
   search.addEventListener('input', () => { selIndex = 0; renderList(); });
@@ -230,16 +325,25 @@
     else if (e.key === 'ArrowUp') { e.preventDefault(); selIndex = Math.max(0, selIndex - 1); renderList(); }
     else if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); choose(items[selIndex]); }
   });
-  for (const t of ['keyup', 'keypress', 'input']) pick.addEventListener(t, (e) => e.stopPropagation());
-  document.addEventListener('mousedown', (e) => { if (pinned && !e.composedPath().includes(host)) closePicker(); }, true);
+  for (const t of ['keyup', 'keypress', 'input', 'wheel']) pick.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
+  document.addEventListener('mousedown', (e) => { if (pinned && !busy && !e.composedPath().includes(host)) closePicker(); }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinned && !busy) closePicker(); }, true);
 
   // ---------- toast ----------
   let toastTimer = 0;
-  function toast(text, error, login) {
+  function toast(text, error, action, image) {
     toastEl.className = 'toast' + (error ? ' err' : '');
-    toastEl.innerHTML = esc(text) + (login ? '<a>Log in</a>' : '');
-    toastEl.querySelector('a')?.addEventListener('click', () => send({ type: 'openLogin' }));
-    toastEl.style.display = 'block';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, error ? 6000 : 2500);
+    const ti = toastEl.querySelector('.ti');
+    ti.style.backgroundImage = image && !error ? `url("${image.replace(/"/g, '%22')}")` : '';
+    ti.innerHTML = image && !error ? '' : (error ? ICON.close : ICON.check);
+    toastEl.querySelector('.tt').textContent = text;
+    toastEl.querySelector('a')?.remove();
+    if (action) {
+      const a = document.createElement('a'); a.textContent = action.label;
+      a.addEventListener('click', () => send({ type: 'open', url: action.url }));
+      toastEl.append(a);
+    } else toastEl.style.paddingRight = '20px';
+    requestAnimationFrame(() => toastEl.classList.add('show'));
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), error ? 6000 : 3500);
   }
 })();

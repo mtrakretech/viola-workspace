@@ -1,19 +1,26 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><style>
-body{margin:0;width:280px;padding:16px;background:#18181b;color:#f4f4f5;font:14px system-ui,sans-serif}
-h1{font-size:16px;margin:0 0 12px}
-.seg{display:flex;gap:4px;background:#27272a;padding:4px;border-radius:12px;margin:6px 0 14px}
-.seg button{all:unset;flex:1;text-align:center;padding:7px;border-radius:9px;cursor:pointer;color:#a1a1aa;font-weight:600}
-.seg button.on{background:#7c3aed;color:#fff}
-.status{padding:10px 12px;border-radius:10px;background:#27272a;color:#d4d4d8;line-height:1.4}
-.status button{all:unset;cursor:pointer;display:block;margin-top:8px;padding:7px 12px;border-radius:9px;background:#7c3aed;color:#fff;font-weight:600;text-align:center}
-label{color:#a1a1aa;font-size:12px}
-p{color:#71717a;font-size:12px;margin:12px 0 0}
+*{box-sizing:border-box;margin:0}
+body{width:300px;padding:18px;background:#0e0e10;color:#f4f4f5;font:14px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1{font-size:17px;font-weight:800;display:flex;align-items:center;gap:10px}
+h1 img{width:28px;height:28px;border-radius:8px}
+.label{margin:18px 0 8px;color:#71717a;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.seg{display:flex;padding:4px;border-radius:14px;background:#18181b;border:1px solid #232328}
+.seg button{all:unset;flex:1;text-align:center;padding:8px 0;border-radius:10px;cursor:pointer;color:#a1a1aa;font-weight:600;font-size:13px}
+.seg button.on{background:#f4e8c1;color:#111}
+.card{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:#18181b;border:1px solid #232328;line-height:1.35}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:#71717a}
+.ok .dot{background:#22c55e}.bad .dot{background:#ef4444}
+.card small{display:block;color:#a1a1aa;font-size:12px}
+.btn{all:unset;cursor:pointer;display:block;margin-top:10px;padding:11px;border-radius:999px;background:#f4e8c1;color:#111;font-weight:700;text-align:center}
+p{color:#71717a;font-size:12px;line-height:1.5;margin-top:16px}
+b{color:#d4d4d8}
 </style></head><body>
-<h1>Save to Inspiration</h1>
-<label>Workspace</label>
+<h1><img src="icons/48.png" alt="">Save to Inspiration</h1>
+<div class="label">Workspace</div>
 <div class="seg"><button data-s="live">Live</button><button data-s="local">Local</button></div>
-<div class="status" id="status">Checking…</div>
-<p>Hover any image or video and press <b>Save</b>. Use ▾ to pick another category.</p>
+<div class="label">Account</div>
+<div id="status"></div>
+<p>Hover an image or video and press <b>Save</b>. Tap the category name to choose another one.</p>
 <script src="popup.js"></script>
 </body></html>
