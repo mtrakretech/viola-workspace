@@ -205,12 +205,11 @@ class WorkspaceInspirationController extends Controller
 
                     $category = $categories->get($item['clientId'] ?? '');
                     $name = $category['name'] ?? $item['category'];
-                    $key = $category['id'] ?? 'name:'.mb_strtolower(trim($name));
-                    $this->notifyCategory($user, $key, $name, false);
+                    $this->notifyCategory($user, $name, false);
                 }
 
                 foreach ($categories->except($previousCategories->all()) as $category) {
-                    $this->notifyCategory($user, $category['id'], $category['name'], true);
+                    $this->notifyCategory($user, $category['name'], true);
                 }
             }
             return response()->json(['ok' => true, 'board' => $data])->header('Cache-Control', 'private, no-store');
@@ -220,11 +219,12 @@ class WorkspaceInspirationController extends Controller
             : $save();
     }
 
-    private function notifyCategory(User $user, string $categoryKey, string $category, bool $created): void
+    private function notifyCategory(User $user, string $category, bool $created): void
     {
-        // The team board lock serializes the cooldown check across staff saves.
+        // One notification per person every 24 hours, whatever the category: someone may add hundreds of ideas a day.
+        // The team board lock serializes this check across staff saves.
         $cache = \Illuminate\Support\Facades\Cache::store('file');
-        $key = 'workspace-inspiration-notification:'.hash('sha256', $user->id.':'.$categoryKey);
+        $key = 'workspace-inspiration-notification-daily:'.$user->id;
         if ($cache->has($key)) {
             return;
         }
@@ -243,6 +243,6 @@ class WorkspaceInspirationController extends Controller
             'inspiration',
             greetRecipient: false
         );
-        $cache->put($key, true, 300);
+        $cache->put($key, true, now()->addDay());
     }
 }
