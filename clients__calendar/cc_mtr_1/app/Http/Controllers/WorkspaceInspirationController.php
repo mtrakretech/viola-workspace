@@ -220,6 +220,103 @@ class WorkspaceInspirationController extends Controller
             : $save();
     }
 
+    /** Light list for the browser extension: categories with idea counts, no item payloads. */
+    public function categories(Request $request)
+    {
+        $user = $request->user();
+        $scope = $this->scope($request);
+        $disk = Storage::disk('local');
+        $path = "workspace-inspiration/{$scope}.json";
+        $board = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
+        $counts = collect($board['items'] ?? [])->countBy(fn ($item) => $item['clientId'] ?? '');
+        return response()->json([
+            'categories' => collect($board['categories'] ?? [])->map(fn ($category) => [
+                'id' => $category['id'], 'name' => $category['name'], 'count' => $counts->get($category['id'], 0),
+            ])->values(),
+            'canUseTeam' => $user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff')),
+            'canManageCategories' => $scope !== 'viola-staff-team' || $user->isSuperAdmin() || (!$user->isClient() && $user->hasRole('viola-staff')),
+            'user' => ['id' => (string) $user->id, 'name' => $user->name],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Adds one idea (from the browser extension) without resending the whole board. */
+    public function quickSave(Request $request)
+    {
+        $user = $request->user();
+        $scope = $this->scope($request);
+        $data = $request->validate([
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:204800'],
+            'category_id' => ['nullable', 'required_without:category_name', 'string', 'regex:/^custom-[a-z0-9-]{1,80}$/'],
+            'category_name' => ['nullable', 'required_without:category_id', 'string', 'max:60'],
+            'title' => ['nullable', 'string', 'max:300'],
+            'note' => ['nullable', 'string', 'max:4000'],
+            'source_url' => ['nullable', 'string', 'max:2048', 'regex:/^https?:\/\//i'],
+            'kind' => ['nullable', 'in:image,video'],
+        ]);
+        $stored = $request->file('image')->store("workspace-inspiration-images/{$scope}", 'local');
+        abort_unless($stored, 500, 'Could not store the image.');
+        self::saveThumbnail($scope, basename($stored));
+        $imageUrl = '/clients-calendar/workspace/inspiration/images/'.($scope === 'viola-staff-team' ? 'team-' : '').basename($stored);
+
+        $disk = Storage::disk('local');
+        $path = "workspace-inspiration/{$scope}.json";
+        $save = function () use ($disk, $path, $scope, $data, $user, $imageUrl) {
+            $board = $disk->exists($path) ? json_decode($disk->get($path), true, flags: JSON_THROW_ON_ERROR) : [];
+            $board['items'] = $board['items'] ?? [];
+            $board['categories'] = $board['categories'] ?? [];
+            $categories = collect($board['categories']);
+            $created = false;
+            if (!empty($data['category_id'])) {
+                $category = $categories->firstWhere('id', $data['category_id']);
+                abort_unless($category, 422, 'That category no longer exists.');
+            } else {
+                $name = trim(preg_replace('/\s+/u', ' ', $data['category_name']));
+                abort_if($name === '', 422, 'Category name is required.');
+                $category = $categories->first(fn ($c) => mb_strtolower($c['name']) === mb_strtolower($name));
+                if (!$category) {
+                    abort_if(count($board['categories']) >= 40, 422, 'You already have 40 categories.');
+                    $category = ['id' => 'custom-'.strtolower(\Illuminate\Support\Str::random(16)), 'name' => $name];
+                    $created = true;
+                }
+            }
+            $now = now()->toISOString();
+            $isVideo = ($data['kind'] ?? 'image') === 'video';
+            $item = [
+                'id' => 'insp_'.((int) floor(microtime(true) * 1000)).bin2hex(random_bytes(2)),
+                'title' => trim((string) ($data['title'] ?? '')) ?: 'Web Resource',
+                'category' => $category['name'],
+                'clientId' => $category['id'],
+                'industryType' => $category['id'],
+                'note' => trim((string) ($data['note'] ?? '')) ?: null,
+                'sourceUrl' => $data['source_url'] ?? null,
+                'images' => [$imageUrl],
+                'isPinned' => false,
+                'linkPreview' => $isVideo && !empty($data['source_url']),
+                'viewerLiked' => false,
+                'likeCount' => 0,
+                'createdAt' => $now,
+                'updatedAt' => $now,
+                'author' => ['id' => (string) $user->id, 'name' => $user->name],
+            ];
+            array_unshift($board['items'], $item);
+            abort_if(count($board['items']) > 2000, 422, 'The board is full (2000 ideas).');
+            // Newest category first, like the Workspace board does on save.
+            $board['categories'] = collect($board['categories'])->reject(fn ($c) => $c['id'] === $category['id'])
+                ->prepend(['id' => $category['id'], 'name' => $category['name']])->values()->all();
+            if ($scope === 'viola-staff-team') $board['revision'] = ($board['revision'] ?? 0) + 1;
+            abort_unless($disk->put($path, json_encode($board, JSON_THROW_ON_ERROR)), 500);
+            if ($scope === 'viola-staff-team') $this->notifyCategory($user, $category['id'], $category['name'], $created);
+            return response()->json([
+                'ok' => true,
+                'item' => ['id' => $item['id'], 'imageUrl' => $imageUrl],
+                'category' => $category + ['created' => $created],
+            ], 201)->header('Cache-Control', 'private, no-store');
+        };
+        return $scope === 'viola-staff-team'
+            ? \Illuminate\Support\Facades\Cache::store('file')->lock('workspace-inspiration-team', 30)->block(5, $save)
+            : \Illuminate\Support\Facades\Cache::store('file')->lock('workspace-inspiration-'.$scope, 30)->block(5, $save);
+    }
+
     private function notifyCategory(User $user, string $categoryKey, string $category, bool $created): void
     {
         // The team board lock serializes the cooldown check across staff saves.

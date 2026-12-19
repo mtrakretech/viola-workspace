@@ -157,6 +157,8 @@ Route::middleware('auth')->group(function () {
     Route::match(['get', 'post'], '/workspace/inspiration', \App\Http\Controllers\WorkspaceInspirationController::class);
     Route::post('/workspace/inspiration/preview', \App\Http\Controllers\InspirationLinkPreviewController::class)->middleware('throttle:20,1');
     Route::post('/workspace/inspiration/images', [\App\Http\Controllers\WorkspaceInspirationController::class, 'upload']);
+    Route::get('/workspace/inspiration/categories', [\App\Http\Controllers\WorkspaceInspirationController::class, 'categories']);
+    Route::post('/workspace/inspiration/items', [\App\Http\Controllers\WorkspaceInspirationController::class, 'quickSave'])->middleware('throttle:60,1');
     Route::get('/workspace/inspiration/images/{name}', [\App\Http\Controllers\WorkspaceInspirationController::class, 'image']);
     Route::match(['get', 'post'], '/workspace/ai-instructions', function (Request $request) {
         abort_unless($request->user()->is_active, 403);
