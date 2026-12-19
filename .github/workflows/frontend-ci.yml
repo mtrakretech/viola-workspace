@@ -33,6 +33,9 @@ jobs:
   calendar-tests:
     name: Calendar backend tests
     runs-on: ubuntu-24.04
+    env:
+      # The runner's Xdebug changes PHP exceptions and breaks date parsing; live has no Xdebug.
+      XDEBUG_MODE: 'off'
     defaults:
       run:
         working-directory: clients__calendar/cc_mtr_1
