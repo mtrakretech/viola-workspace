@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Support\AssetPreview;
 use App\Support\ClientAssetAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -215,6 +216,9 @@ class WorkspaceClientAssetController extends Controller
         $full = $disk->path($file->path);
         if ($kind === 'image' && in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
             abort_unless(str_starts_with((string) @mime_content_type($full), 'image/'), 415);
+            if ($request->boolean('preview') && ($small = AssetPreview::path($full))) {
+                return response()->file($small, ['Content-Type' => 'image/webp', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=2592000, immutable']);
+            }
         }
         if ($kind === 'video') {
             $full = $this->compatibleVideoPreview($full, $extension);
@@ -287,6 +291,7 @@ class WorkspaceClientAssetController extends Controller
         abort_unless($file, 404);
         $query->delete();
         if ($file->path) {
+            AssetPreview::forget(Storage::disk('local')->path($file->path));
             Storage::disk('local')->delete($file->path);
         }
         return back()->with('success', 'Asset deleted.');

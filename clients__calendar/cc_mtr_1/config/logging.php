@@ -58,9 +58,11 @@ return [
             'ignore_exceptions' => false,
         ],
 
+        // LOG_STACK=single is set on the live server; keep 30 daily files instead of one endless file.
         'single' => [
-            'driver' => 'single',
+            'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
+            'days' => 30,
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
         ],

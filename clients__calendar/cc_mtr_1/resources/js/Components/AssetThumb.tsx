@@ -42,7 +42,7 @@ function VideoFrame({ src, name }: { src: string; name: string }) {
 }
 
 export default function AssetThumb({ kind, src, name }: { kind: MediaKind; src: string; name: string }) {
-    if (kind === 'image') return <ImageThumb src={src} name={name} />;
+    if (kind === 'image') return <ImageThumb src={src + '?preview=1'} name={name} />;
     if (kind === 'video') return <VideoFrame src={src} name={name} />;
     return <div className={'client-file-placeholder client-media-' + kind} aria-hidden="true">
         <Icon name={kind === 'audio' ? 'audio' : 'file'} size={32} />

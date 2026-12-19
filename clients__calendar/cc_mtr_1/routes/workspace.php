@@ -70,7 +70,10 @@ Route::post('/workspace/logout', function (Request $request) {
     return response()->json(['ok' => true]);
 });
 
-Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()])->header('Cache-Control', 'no-store, private'));
+// Public reads the shell makes on every load (the token before every write too). They never use the
+// account, so skip the middleware that looks it up and with it a database connection each time.
+$withoutAccount = [\App\Http\Middleware\EnsureActiveWorkspaceUser::class, \App\Http\Middleware\HandleInertiaRequests::class, \App\Http\Middleware\LogActivity::class];
+Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()])->header('Cache-Control', 'no-store, private'))->withoutMiddleware($withoutAccount);
 
 Route::post('/workspace/pending-avatar', function (Request $request) {
     $pending = \App\Models\User::find($request->session()->get('workspace_pending_user'));
@@ -447,14 +450,14 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-Route::get('/workspace/branding', [\App\Http\Controllers\WorkspaceBrandingController::class, 'show']);
+Route::get('/workspace/branding', [\App\Http\Controllers\WorkspaceBrandingController::class, 'show'])->withoutMiddleware($withoutAccount);
 Route::post('/workspace/branding', [\App\Http\Controllers\WorkspaceBrandingController::class, 'update'])->middleware('auth');
 Route::get('/workspace/search', \App\Http\Controllers\WorkspaceSearchController::class)->middleware(['auth', 'throttle:60,1']);
 
 Route::post('/workspace/branding/logo', [\App\Http\Controllers\WorkspaceBrandingController::class, 'logo'])->middleware('auth');
 
 Route::post('/workspace/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->middleware('auth');
-Route::get('/workspace/appearance', [\App\Http\Controllers\SectionAppearanceController::class, 'index']);
+Route::get('/workspace/appearance', [\App\Http\Controllers\SectionAppearanceController::class, 'index'])->withoutMiddleware($withoutAccount);
 Route::post('/workspace/appearance', [\App\Http\Controllers\SectionAppearanceController::class, 'update'])->middleware('auth');
 
 Route::post('/workspace/recovery', [\App\Http\Controllers\WorkspaceRecoveryController::class, 'start'])->middleware('throttle:3,10');

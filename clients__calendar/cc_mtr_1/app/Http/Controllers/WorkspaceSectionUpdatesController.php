@@ -43,7 +43,18 @@ class WorkspaceSectionUpdatesController extends Controller {
    $through['activity-log']=$latest;
    $counts['activity-log']=$activity->where('id','>',(int)($reads['activity-log'] ?? $latest))->count();
   }
-  foreach($sections as $section) {
+  // One grouped query covers every section without per-client rules.
+  $perClient=$user->isClient() ? ['Client Assets','tool:social-media-brief','tool:logo-branding-brief'] : ['Client Assets'];
+  $simple=array_values(array_diff($sections,$perClient));
+  foreach($simple as $section) { $through[$section]=0; $counts[$section]=0; }
+  if ($simple) {
+   $unread='SUM(CASE '.str_repeat('WHEN section = ? AND id > ? THEN 1 ',count($simple)).'ELSE 0 END)';
+   $bindings=array_merge(...array_map(fn($section)=>[$section,(int)($reads[$section] ?? 0)],$simple));
+   $rows=DB::table('workspace_section_updates')->whereIn('section',$simple)->where(fn($q)=>$q->whereNull('actor_id')->orWhere('actor_id','!=',$user->id))
+    ->groupBy('section')->selectRaw('section, MAX(id) AS latest, '.$unread.' AS unread',$bindings)->get();
+   foreach($rows as $row) { $through[$row->section]=(int)$row->latest; $counts[$row->section]=(int)$row->unread; }
+  }
+  foreach(array_diff($sections,$simple) as $section) {
    $q=DB::table('workspace_section_updates')->where('section',$section)->where(fn($q)=>$q->whereNull('actor_id')->orWhere('actor_id','!=',$user->id));
    if ($section==='Client Assets') {
     $ids=($staff ? \App\Models\Client::query() : $user->workspaceClients())->where('is_active',true)->pluck('id');

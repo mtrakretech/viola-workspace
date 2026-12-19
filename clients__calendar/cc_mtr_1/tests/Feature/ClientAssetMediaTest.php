@@ -77,4 +77,32 @@ class ClientAssetMediaTest extends TestCase
         $this->actingAs($this->account('client'))->get('/clients/'.$client->id.'/assets/'.$id.'/media')->assertForbidden();
         $this->actingAs($this->account('designer'))->get('/clients/'.$client->id.'/assets/'.$id.'/media')->assertForbidden();
     }
+
+    public function test_grid_previews_are_small_keep_transparency_and_go_away_with_the_file(): void
+    {
+        Storage::fake('local');
+        $client = Client::create(['name' => 'Cafe', 'is_active' => true]);
+        $image = imagecreatetruecolor(1200, 600);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        for ($x = 0; $x < 1200; $x++) for ($y = 0; $y < 600; $y++) imagesetpixel($image, $x, $y, imagecolorallocatealpha($image, random_int(0, 255), 0, 0, $x < 600 ? 127 : 0));
+        ob_start();
+        imagepng($image);
+        $png = ob_get_clean();
+        $id = $this->asset($client, 'logo.png', $png);
+        $url = '/clients/'.$client->id.'/assets/'.$id;
+        $this->get($url.'/media?preview=1')->assertRedirect();
+        $this->actingAs($this->account('super-admin'));
+
+        $response = $this->get($url.'/media?preview=1')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $small = imagecreatefromstring(file_get_contents($response->baseResponse->getFile()->getPathname()));
+        $this->assertSame([480, 240], [imagesx($small), imagesy($small)]);
+        $this->assertSame(127, (imagecolorat($small, 40, 120) >> 24) & 127);
+        $this->assertSame(0, (imagecolorat($small, 440, 120) >> 24) & 127);
+        $this->get($url.'/media')->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Content-Length', (string) strlen($png));
+        $this->assertCount(1, Storage::disk('local')->files('workspace-asset-previews'));
+
+        $this->delete($url);
+        $this->assertCount(0, Storage::disk('local')->files('workspace-asset-previews'));
+    }
 }
