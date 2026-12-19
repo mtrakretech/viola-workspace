@@ -8,6 +8,7 @@ import {
   IndustryPlaylist
 } from '../../types';
 import { InspirationCard } from './InspirationCard';
+import { QueuedImage } from './QueuedImage';
 import { InspirationFormModal } from './InspirationFormModal';
 import { SatisfyingDeleteModal } from '../common/SatisfyingDeleteModal';
 import { categoryIcon } from './categoryIcon';
@@ -18,7 +19,7 @@ import { BackIcon } from '../common/BackIcon';
 function InspirationCover({ src, name, fallback }: { src?: string; name: string; fallback: React.ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   if (!src || attempt >= 2) return <div className="inspiration-cover-fallback" aria-label={name}>{fallback}</div>;
-  return <img src={attempt ? src : inspirationThumbnail(src)} alt={name} loading="lazy" decoding="async"
+  return <QueuedImage src={attempt ? src : inspirationThumbnail(src)} alt={name}
     onError={() => setAttempt(value => value + 1)} className="w-full h-full object-cover " />;
 }
 
