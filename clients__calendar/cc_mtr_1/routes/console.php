@@ -71,7 +71,8 @@ Artisan::command('workspace:task-reminders', function () {
         });
     });
 });
-Schedule::command('workspace:task-reminders')->everySecond()->withoutOverlapping();
+// Each run is a new process and database connection, and the host caps new connections per second.
+Schedule::command('workspace:task-reminders')->everyTenSeconds()->withoutOverlapping();
 
 Artisan::command('workspace:daily-staff-notifications', function () {
     $this->info('Scheduled campaigns sent: '.\App\Support\DailyStaffNotifications::run());

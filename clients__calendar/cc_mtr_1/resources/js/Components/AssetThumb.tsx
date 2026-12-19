@@ -3,15 +3,15 @@ import Icon from '@/Components/Icon';
 import { acquireMediaSlot } from '@/lib/mediaQueue';
 import { type MediaKind } from '@/lib/assetMedia';
 
-/** Shows the first frame of a video once it nears the screen, a few at a time. */
-function VideoFrame({ src, name }: { src: string; name: string }) {
+/** Gives out the address once the holder nears the screen, a few at a time. */
+function useQueuedSource(src: string) {
     const holder = useRef<HTMLDivElement>(null);
     const release = useRef<(() => void) | null>(null);
     const [loadSrc, setLoadSrc] = useState<string>();
-    const [failed, setFailed] = useState(false);
     useEffect(() => {
+        setLoadSrc(undefined);
         let cancelled = false;
-        const start = () => { void acquireMediaSlot().then(done => { if (cancelled) { done(); return; } release.current = done; setLoadSrc(src + '#t=0.1'); }); };
+        const start = () => { void acquireMediaSlot().then(done => { if (cancelled) { done(); return; } release.current = done; setLoadSrc(src); }); };
         let observer: IntersectionObserver | undefined;
         if (holder.current && 'IntersectionObserver' in window) {
             observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { observer?.disconnect(); start(); } }, { rootMargin: '200px' });
@@ -20,6 +20,20 @@ function VideoFrame({ src, name }: { src: string; name: string }) {
         return () => { cancelled = true; observer?.disconnect(); release.current?.(); release.current = null; };
     }, [src]);
     const finish = () => { release.current?.(); release.current = null; };
+    return { holder, loadSrc, finish };
+}
+
+function ImageThumb({ src, name }: { src: string; name: string }) {
+    const { holder, loadSrc, finish } = useQueuedSource(src);
+    return <div className="client-file-preview client-image-thumb" ref={holder}>
+        {loadSrc && <img src={loadSrc} alt={name} decoding="async" onLoad={finish} onError={finish} />}
+    </div>;
+}
+
+/** Shows the first frame of a video. */
+function VideoFrame({ src, name }: { src: string; name: string }) {
+    const { holder, loadSrc, finish } = useQueuedSource(src + '#t=0.1');
+    const [failed, setFailed] = useState(false);
     return <div className="client-file-preview client-video-thumb" ref={holder} aria-hidden="true">
         {!failed && <video src={loadSrc} muted playsInline preload="metadata" tabIndex={-1} aria-label={name} onLoadedData={finish} onError={() => { finish(); setFailed(true); }} />}
         {failed && <Icon name="film" size={32} />}
@@ -28,7 +42,7 @@ function VideoFrame({ src, name }: { src: string; name: string }) {
 }
 
 export default function AssetThumb({ kind, src, name }: { kind: MediaKind; src: string; name: string }) {
-    if (kind === 'image') return <img className="client-file-preview" src={src} alt={name} loading="lazy" decoding="async" />;
+    if (kind === 'image') return <ImageThumb src={src} name={name} />;
     if (kind === 'video') return <VideoFrame src={src} name={name} />;
     return <div className={'client-file-placeholder client-media-' + kind} aria-hidden="true">
         <Icon name={kind === 'audio' ? 'audio' : 'file'} size={32} />
