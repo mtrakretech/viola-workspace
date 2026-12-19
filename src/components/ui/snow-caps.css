@@ -27,8 +27,11 @@
   #root [data-winter-tools] .tool-directory .tool-directory-open {
     background: linear-gradient(125deg, rgba(176, 207, 235, .075), rgba(20, 35, 50, .26)) !important;
     border: 1px solid rgba(188, 217, 240, .21) !important;
-    backdrop-filter: blur(22px) saturate(125%);
-    -webkit-backdrop-filter: blur(22px) saturate(125%);
+    /* The page behind these cards is one flat colour, so a blur is invisible but
+       is redrawn on every snow frame. Isolation keeps the same stacking order. */
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    isolation: isolate;
     box-shadow: inset 0 1px 2px #e7f6ff38, inset 1px 0 1px #bddef819, inset 0 -1px 1px #79b1dc19, 0 0 22px #7bb6e00a, 0 8px 24px #00050c29 !important;
   }
   #root [data-winter-tools] .tool-directory-card { background: transparent !important; }

@@ -5,8 +5,9 @@
   overflow: hidden;
   pointer-events: none;
   contain: strict;
-  background: radial-gradient(ellipse at 50% 0%, #070f18, #02070d 65%, #040d16);
-  mix-blend-mode: screen;
+  /* Same blue tint as screen-blending #070f18/#02070d/#040d16, as plain alpha:
+     a full-screen blend mode recomposites the whole page on every snow frame. */
+  background: radial-gradient(ellipse at 50% 0%, rgb(74 159 255 / .094), rgb(39 137 255 / .051) 65%, rgb(46 151 255 / .086));
 }
 .christmas-snow-overlay > span {
   position: absolute;

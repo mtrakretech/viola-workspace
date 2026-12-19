@@ -288,7 +288,8 @@ export default function App() {
         }));
         const justArrived = announcements.find(item => !seen.has(item.id) && !item.readAt);
         announcements.forEach(item => seen.add(item.id));
-        setNotifications(announcements);
+        // Keep the same array when nothing changed so a poll does not re-render the app.
+        setNotifications(previous => JSON.stringify(previous) === JSON.stringify(announcements) ? previous : announcements);
         setUnreadAnnouncements(data.unreadCount ?? announcements.filter(item => !item.readAt).length);
         setNotificationError('');
         if (justArrived) {
