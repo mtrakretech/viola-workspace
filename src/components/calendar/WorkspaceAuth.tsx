@@ -1,14 +1,17 @@
 import './auth-neutral-dark.css';
 import { WorkspaceIntro } from "./WorkspaceIntro";
 import { Camera, Eye, EyeOff, Folder, MessageCircle, Settings } from 'lucide-react';
-import { OtpVerificationCard } from './OtpVerificationCard';
+import { lazyNamed } from '../../lib/lazyComponent';
 import PasswordRecovery from './PasswordRecovery';
-import { BannerCrop } from '../profile/BannerCrop';
 import { ApprovalTrail } from './ApprovalTrail';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { workspaceRequest } from '../../lib/workspace-request';
 export { workspaceRequest };
+
+// Only new accounts need these, so keep them (and the animation library) out of the first download.
+const OtpVerificationCard = lazyNamed<React.ComponentProps<typeof import('./OtpVerificationCard')['OtpVerificationCard']>>(() => import('./OtpVerificationCard'), 'OtpVerificationCard');
+const BannerCrop = lazyNamed<React.ComponentProps<typeof import('../profile/BannerCrop')['BannerCrop']>>(() => import('../profile/BannerCrop'), 'BannerCrop');
 
 let aiConnection: Promise<void> | null = null;
 export function connectWorkspaceAI() {

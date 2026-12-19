@@ -69,7 +69,13 @@ class WorkspaceAnnouncementController extends Controller
                     || str_starts_with($item->title, 'Calendar reminder');
                 return $this->formatDates($item);
             });
-        return response()->json(['items' => $items, 'unreadCount' => $recipients->whereNull('read_at')->count()])->header('Cache-Control', 'no-store');
+        $inbox = ['items' => $items, 'unreadCount' => $recipients->whereNull('read_at')->count()];
+        // Polling clients echo the last version back and skip the full list when nothing changed.
+        $version = md5(json_encode($inbox));
+        if ($request->query('version') === $version) {
+            return response()->json(['unchanged' => true])->header('Cache-Control', 'no-store');
+        }
+        return response()->json($inbox + ['version' => $version])->header('Cache-Control', 'no-store');
     }
 
     public function markRead(Request $request)

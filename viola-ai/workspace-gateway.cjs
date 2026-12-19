@@ -76,8 +76,14 @@ async function staticFile(req, res, root, pathname) {
   if (!file.isFile()) return false;
   const type = types[path.extname(filename)] || ({'.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.avif':'image/avif','.woff':'font/woff'})[path.extname(filename)];
   if (!type) return false;
-  res.writeHead(200, { 'content-type': type, 'content-length': file.size, 'x-content-type-options':'nosniff',
-    'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' });
+  // Without a validator, "no-cache" files are downloaded in full on every visit.
+  const etag = `W/"${file.size.toString(16)}-${Math.trunc(file.mtimeMs).toString(16)}"`;
+  const caching = { etag, 'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable'
+    : ['.ttf','.woff','.woff2'].includes(path.extname(filename)) ? 'public, max-age=86400, stale-while-revalidate=604800' : 'no-cache' };
+  // Proxies may mark a compressed copy's tag, e.g. W/"abc-br" or W/"abc;br".
+  const known = String(req.headers['if-none-match'] || '').split(',').map(tag => tag.trim().replace(/^W\//, '').replace(/[-;](?:br|gzip|gz|zstd)"$/, '"'));
+  if (known.includes(etag.slice(2))) { res.writeHead(304, caching).end(); return true; }
+  res.writeHead(200, { 'content-type': type, 'content-length': file.size, 'x-content-type-options':'nosniff', ...caching });
   if (req.method === 'HEAD') res.end();
   else await pipeline(createReadStream(filename), res);
   return true;

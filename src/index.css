@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Scan the shell only. The default scans every app in this monorepo. */
+@import "tailwindcss" source("./");
+@source "../index.html";
 @import "./workspace-page-spacing.css";
 @import "./workspace-dialog.css";
 @import "./components/ai/image-generation-loader.css";

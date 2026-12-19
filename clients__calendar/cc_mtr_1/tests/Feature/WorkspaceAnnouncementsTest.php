@@ -75,8 +75,10 @@ class WorkspaceAnnouncementsTest extends TestCase
         $this->actingAs($staff)->getJson('/workspace/notifications/inbox')->assertOk()->assertJsonPath('items', []);
         $this->postJson('/workspace/notifications/read', ['id' => $id])->assertOk();
         $this->actingAs($client)->getJson('/workspace/notifications/inbox')->assertJsonPath('unreadCount', 1)->assertJsonPath('items.0.id', $id)->assertJsonPath('items.0.sound', 'bell');
+        $version = $this->getJson('/workspace/notifications/inbox')->json('version');
+        $this->getJson('/workspace/notifications/inbox?version='.$version)->assertOk()->assertExactJson(['unchanged' => true]);
         $this->postJson('/workspace/notifications/read', ['id' => $id])->assertOk();
-        $this->getJson('/workspace/notifications/inbox')->assertJsonPath('unreadCount', 0);
+        $this->getJson('/workspace/notifications/inbox?version='.$version)->assertJsonPath('unreadCount', 0)->assertJsonCount(1, 'items');
     }
 
     public function test_device_ownership_validation_encrypted_delivery_and_expiration(): void

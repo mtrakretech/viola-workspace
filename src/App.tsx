@@ -45,14 +45,9 @@ const ViolaSocialModal = lazyNamed<React.ComponentProps<typeof import('./compone
 const ViolaAgencyView = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.ViolaAgencyView })));
 const OverTaskModal = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.OverTaskModal })));
 import { WorkspaceActivityHeartbeat } from './components/viola/WorkspaceActivityHeartbeat';
-import { ViolaAIAuthWrapper } from './components/ai/ViolaAIAuthWrapper';
-import { ProductionTeamView } from './components/production/ProductionTeamView';
 import { playNotificationSound, unlockNotificationAudio } from './notifications/sounds';
 
 // Modals
-import { CalendarReports } from './components/tools/CalendarReports';
-import { RoleWorkspaceView } from './components/roles/RoleWorkspaceView';
-import { CalendarModal } from './components/tools/CalendarModal';
 import { useDeviceAlerts } from './components/overlays/DeviceAlerts';
 import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 import { PenTool } from 'lucide-react';
@@ -251,6 +246,8 @@ export default function App() {
   const showDeviceSetup = closedDeviceWarning !== notificationUser && notificationUser !== undefined && !deviceAlerts.busy && deviceAlerts.permission !== 'granted' && !deviceAlerts.enabled
     && Boolean(deviceAlerts.needsInstall || deviceAlerts.supported);
   const [notifications, setNotifications] = useState<ViolaNotification[]>([]);
+  const shownNotifications = useRef(notifications);
+  shownNotifications.current = notifications;
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const [notificationError, setNotificationError] = useState('');
   const [noticeBanner, setNoticeBanner] = useState<ViolaNotification>();
@@ -273,14 +270,20 @@ export default function App() {
     let pending = false;
     let refreshAgain = false;
     let loadedInbox = false;
+    let inboxVersion = '';
+    let inboxItems: ViolaNotification[] | undefined;
     const seen = new Set<string>();
     const refresh = async () => {
       if (document.visibilityState !== 'visible') return;
       if (pending) { refreshAgain = true; return; }
       pending = true;
       try {
-        const data = await workspaceRequest('notifications/inbox');
-        if (!active || !Array.isArray(data.items)) return;
+        // Only claim a version while the list on screen is exactly what the server sent.
+        const known = inboxVersion && shownNotifications.current === inboxItems ? `?version=${inboxVersion}` : '';
+        const data = await workspaceRequest(`notifications/inbox${known}`);
+        if (!active) return;
+        if (data.unchanged) { setNotificationError(''); return; }
+        if (!Array.isArray(data.items)) return;
         const announcements: ViolaNotification[] = data.items.map((item: any) => ({
           id: `announcement-${item.id}`, title: item.title, body: item.body,
           clientLogoUrl: item.client_logo_url, isReminder: Boolean(item.is_reminder),
@@ -288,8 +291,11 @@ export default function App() {
         }));
         const justArrived = announcements.find(item => !seen.has(item.id) && !item.readAt);
         announcements.forEach(item => seen.add(item.id));
+        inboxVersion = typeof data.version === 'string' ? data.version : '';
         // Keep the same array when nothing changed so a poll does not re-render the app.
-        setNotifications(previous => JSON.stringify(previous) === JSON.stringify(announcements) ? previous : announcements);
+        const shown = shownNotifications.current;
+        inboxItems = JSON.stringify(shown) === JSON.stringify(announcements) ? shown : announcements;
+        setNotifications(inboxItems);
         setUnreadAnnouncements(data.unreadCount ?? announcements.filter(item => !item.readAt).length);
         setNotificationError('');
         if (justArrived) {
