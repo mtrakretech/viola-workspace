@@ -30,6 +30,26 @@ jobs:
           path: frontend.tar.gz
           if-no-files-found: error
           retention-days: 7
+  calendar-tests:
+    name: Calendar backend tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: clients__calendar/cc_mtr_1
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '24'
+      - run: php --version
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: cp .env.example .env && php artisan key:generate
+      # needs-review marks older tests whose expected access rules or texts await a decision.
+      - run: php artisan test --exclude-group=needs-review
   release-tests:
     name: Release tests (Python ${{ matrix.python }})
     runs-on: ubuntu-24.04

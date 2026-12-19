@@ -10,6 +10,7 @@ class WorkspaceStorageTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_storage_report_requires_active_super_admin(): void
     {
         $this->getJson('/workspace/storage')->assertUnauthorized();

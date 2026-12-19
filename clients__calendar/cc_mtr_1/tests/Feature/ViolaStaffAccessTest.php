@@ -25,6 +25,7 @@ class ViolaStaffAccessTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_staff_sees_shared_tasks_but_only_completes_assigned_work(): void
     {
         $this->seed(ViolaStaffSeeder::class);

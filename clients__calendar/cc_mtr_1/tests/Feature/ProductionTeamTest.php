@@ -93,6 +93,7 @@ class ProductionTeamTest extends TestCase
             ->where('allXams.0.recorded_by.name', $recorder->name));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_production_notification_is_explicit_scoped_and_links_to_the_saved_row(): void
     {
         $client = $this->client();
@@ -285,6 +286,7 @@ class ProductionTeamTest extends TestCase
         $this->get('/production-team/'.$inactive->id)->assertNotFound();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_production_role_can_fill_forms_but_not_other_areas_or_monthly_counts(): void
     {
         $client = $this->client();

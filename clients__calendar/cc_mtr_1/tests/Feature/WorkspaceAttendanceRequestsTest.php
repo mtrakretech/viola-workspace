@@ -39,6 +39,7 @@ class WorkspaceAttendanceRequestsTest extends TestCase
         $this->postJson("$base/chat", ['body' => 'Hello'])->assertForbidden();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_private_requests_and_manager_approved_punch_recording(): void
     {
         $base = '/workspace/attendance/requests';

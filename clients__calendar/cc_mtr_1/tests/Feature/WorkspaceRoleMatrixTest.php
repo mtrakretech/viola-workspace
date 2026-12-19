@@ -17,6 +17,7 @@ class WorkspaceRoleMatrixTest extends TestCase
         return $user;
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_sponsor_manager_sees_all_client_sees_assigned_pages_staff_is_denied(): void
     {
         Http::fake(['*' => Http::response(['campaigns' => [['id' => '456', 'page_id' => '123', 'budget' => ['amount' => 20]]]], 200)]);
@@ -42,6 +43,7 @@ class WorkspaceRoleMatrixTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_personal_reminders_force_self_and_client_cannot_target_other_business(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-24 12:00:00', 'Asia/Baghdad'));

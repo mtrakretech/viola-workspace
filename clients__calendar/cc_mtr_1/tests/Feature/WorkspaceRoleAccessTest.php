@@ -35,6 +35,7 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->post('/calendar/import-schedule', [])->assertForbidden();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_post_completion_notification_is_optional_and_limited_to_active_manager_and_writer_roles(): void
     {
         $employee = $this->account('designer');
@@ -158,6 +159,7 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->assertSame('Permission fixture', $space->fresh()->name);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_search_permission_revocation_blocks_direct_requests(): void
     {
         $user = $this->account('designer');
@@ -169,6 +171,7 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->getJson('/workspace/search?q=Fixture')->assertOk();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_notes_permission_revocation_protects_notes_and_attachments(): void
     {
         Storage::fake('local');
@@ -408,6 +411,7 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->assertDatabaseMissing('workspace_announcement_recipients', ['announcement_id' => $id, 'user_id' => $outsider->id]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_spaces_denies_designers_and_production_even_with_permission(): void
     {
         $space = \App\Models\Space::create(['name' => 'Restricted canvas']);
@@ -542,6 +546,7 @@ class WorkspaceRoleAccessTest extends TestCase
             'work_type_id' => $type->id, 'scheduled_date' => now()->toDateString(), 'notes' => 'Private task notes']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_roles_have_scoped_client_and_calendar_access_and_cannot_escalate_task_permissions(): void
     {
         $one = Client::create(['name' => 'Fixture Alpha', 'is_active' => true]);

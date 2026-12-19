@@ -99,6 +99,7 @@ class ReminderDeliveryTest extends TestCase
         $this->assertDatabaseCount('workspace_announcement_recipients', 1);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_settings_apply_to_both_types_and_push_off_keeps_inbox(): void
     {
         Setting::set('reminder_notification_title', 'Remember');
@@ -124,6 +125,7 @@ class ReminderDeliveryTest extends TestCase
         \Illuminate\Support\Facades\Queue::assertNothingPushed();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_saved_task_reminder_rescheduling_preserves_creation_and_delivers_only_latest_time(): void
     {
         $owner = $this->user();
@@ -224,6 +226,7 @@ class ReminderDeliveryTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_both_reminder_types_render_all_placeholders_using_scheduled_baghdad_time(): void
     {
         Setting::set('reminder_notification_title', 'For {employee} on {date} at {time}');

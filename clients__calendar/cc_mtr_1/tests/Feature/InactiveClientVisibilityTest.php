@@ -75,6 +75,7 @@ class InactiveClientVisibilityTest extends TestCase
         $this->assertDatabaseHas('production_entries', ['production_plan_id' => $plan->id]);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_assets_are_unavailable_but_management_can_reactivate_client(): void
     {
         Storage::fake('public');

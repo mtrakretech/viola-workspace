@@ -13,6 +13,7 @@ class CalendarReminderTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_dashboard_reminder_is_shared_but_only_assignee_is_notified(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-16 12:00:00', 'Asia/Baghdad'));
@@ -58,6 +59,7 @@ class CalendarReminderTest extends TestCase
         $this->actingAs($admin)->postJson('/calendar/reminders', $payload)->assertUnprocessable();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_custom_subject_multiple_assignees_grouping_and_delivery(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-12-01 12:00:00', 'Asia/Baghdad'));

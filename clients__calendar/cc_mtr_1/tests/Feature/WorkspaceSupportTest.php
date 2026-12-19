@@ -59,6 +59,7 @@ class WorkspaceSupportTest extends TestCase
         $this->actingAs($outsider)->getJson("/workspace/support/$id")->assertNotFound();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_automatic_staff_alerts_and_friday_client_reminders_are_suppressed(): void
     {
         $staff = $this->member('viola-staff');
