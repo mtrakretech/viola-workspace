@@ -80,6 +80,7 @@ class ProductionReportController extends Controller
             ->selectRaw('SUM(CASE WHEN entries.position <= (COALESCE(plans.override_count, plans.source_count, targets.reels, clients.monthly_reels) + COALESCE(plans.extra_count, 0)) THEN 1 ELSE 0 END) AS saved')
             ->selectRaw('SUM(CASE WHEN entries.position <= (COALESCE(plans.override_count, plans.source_count, targets.reels, clients.monthly_reels) + COALESCE(plans.extra_count, 0)) AND entries.editing = 1 THEN 1 ELSE 0 END) AS editing')
             ->selectRaw('SUM(CASE WHEN entries.position <= (COALESCE(plans.override_count, plans.source_count, targets.reels, clients.monthly_reels) + COALESCE(plans.extra_count, 0)) AND entries.posted = 1 THEN 1 ELSE 0 END) AS posted')
+            ->selectRaw('SUM(CASE WHEN entries.position <= (COALESCE(plans.override_count, plans.source_count, targets.reels, clients.monthly_reels) + COALESCE(plans.extra_count, 0)) AND entries.editing = 1 AND entries.posted = 0 THEN 1 ELSE 0 END) AS edited_unposted')
             ->selectRaw("SUM(CASE WHEN entries.position <= (COALESCE(plans.override_count, plans.source_count, targets.reels, clients.monthly_reels) + COALESCE(plans.extra_count, 0)) AND entries.editing = 0 AND entries.recording_name IS NOT NULL AND entries.recording_name <> '' THEN 1 ELSE 0 END) AS pending")
             ->selectRaw('SUM(CASE WHEN entries.position > (COALESCE(plans.override_count, plans.source_count, targets.reels, clients.monthly_reels) + COALESCE(plans.extra_count, 0)) THEN 1 ELSE 0 END) AS archived')
             ->get()->keyBy('client_id');
@@ -91,10 +92,11 @@ class ProductionReportController extends Controller
             $count = $counts->get($client->id);
             return ['id' => $client->id, 'name' => $client->name, 'logo_url' => $client->main_logo_url, 'planned' => $planned, 'extra' => $extra,
                 'saved' => (int) ($count->saved ?? 0), 'editing' => (int) ($count->editing ?? 0), 'posted' => (int) ($count->posted ?? 0),
+                'edited_unposted' => (int) ($count->edited_unposted ?? 0),
                 'unsaved' => max(0, $planned + $extra - (int) ($count->saved ?? 0)), 'pending' => (int) ($count->pending ?? 0),
                 'archived' => (int) ($count->archived ?? 0)];
         })->values();
-        $totals = collect(['planned', 'extra', 'saved', 'editing', 'posted', 'unsaved', 'pending', 'archived'])->mapWithKeys(fn ($key) => [$key => $summary->sum($key)])->all();
+        $totals = collect(['planned', 'extra', 'saved', 'editing', 'posted', 'edited_unposted', 'unsaved', 'pending', 'archived'])->mapWithKeys(fn ($key) => [$key => $summary->sum($key)])->all();
         return [
             'filters' => $filters, 'clients' => $clients->map(fn ($client) => ['id' => $client->id, 'name' => $client->name, 'logo_url' => $client->main_logo_url]), 'summary' => $summary, 'totals' => $totals,
             'entries' => !$includeEntries ? null : $this->entries($filters)->paginate(20)->withQueryString()->through(function ($entry) {

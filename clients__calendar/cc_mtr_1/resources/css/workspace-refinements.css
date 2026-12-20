@@ -3454,6 +3454,15 @@ html body .production-page-header-responsive .production-date-range input { widt
  background:linear-gradient(135deg,#43206b,#211035) !important;border-color:#a78bfa99;
 }
 .app-layout .report-summary-group .reports-stat-card[data-summary-tone="pending"] .reports-stat-value { color:#dec7ff; }
+.app-layout .report-summary-group .reports-stat-grid .reports-stat-card[data-summary-tone="edited"] {
+  background:linear-gradient(135deg,#17407a,#10233f) !important; border-color:#3b82f6a6 !important;
+}
+.app-layout .report-summary-group .reports-stat-card[data-summary-tone="edited"] .reports-stat-value { color:#a9ceff; }
+/* Reels has a fourth card: four across on desktop, two by two on phones. */
+.app-layout .report-summary-group[aria-label="Reels"] .reports-stat-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media(max-width:760px) {
+  .app-layout .report-summary-group[aria-label="Reels"] .reports-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 
 .calendar-summary-list > [role="button"] { cursor:pointer;min-height:44px; }
 .calendar-summary-list > [role="button"]:focus-visible { outline:2px solid #efe7bc;outline-offset:3px; }

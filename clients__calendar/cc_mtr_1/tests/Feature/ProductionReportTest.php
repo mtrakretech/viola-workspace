@@ -39,7 +39,28 @@ class ProductionReportTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('reelSummary.scheduled', 10)
                 ->where('reelSummary.completed', 1)
+                ->where('reelSummary.edited', 1)
                 ->where('reelSummary.pending', 9));
+    }
+
+    public function test_edited_reels_exclude_posted_cancelled_unedited_and_archived_rows(): void
+    {
+        $admin = $this->admin();
+        $client = Client::create(['name' => 'Edited client', 'monthly_reels' => 6]);
+        $plan = ProductionPlan::create(['client_id' => $client->id, 'month' => '2026-11', 'source_count' => 6]);
+        foreach ([
+            1 => ['editing' => true, 'posted' => false],
+            2 => ['editing' => true, 'posted' => true],
+            3 => ['editing' => false, 'posted' => true],
+            4 => ['editing' => false, 'posted' => false],
+            5 => ['editing' => true, 'posted' => false, 'cancelled' => true],
+            6 => ['editing' => true, 'posted' => false, 'recorded_at' => '2026-10-31 09:00:00'],
+            7 => ['editing' => true, 'posted' => false],
+        ] as $position => $row) {
+            $plan->entries()->create($row + ['position' => $position, 'recorded_at' => '2026-11-02 09:00:00', 'recording_name' => 'Reel '.$position, 'updated_by' => $admin->id]);
+        }
+        $this->actingAs($admin)->get('/reports?start_date=2026-11-01&end_date=2026-11-30')
+            ->assertInertia(fn (Assert $page) => $page->where('reelSummary.edited', 1)->where('reelSummary.completed', 2));
     }
 
     public function test_removed_tasks_page_redirects_to_calendar(): void

@@ -191,6 +191,7 @@ class ReportController extends Controller
                 'scheduled' => $productionReport['totals']['planned'] + $productionReport['totals']['extra'],
                 'extra' => $productionReport['totals']['extra'],
                 'completed' => $productionReport['totals']['posted'],
+                'edited' => $productionReport['totals']['edited_unposted'],
                 'pending' => max(0, $productionReport['totals']['planned'] + $productionReport['totals']['extra'] - $productionReport['totals']['posted']),
             ],
             'designSummary' => ['scheduled' => $designTasks->count(), 'completed' => $designCompleted, 'pending' => $designTasks->count() - $designCompleted],
