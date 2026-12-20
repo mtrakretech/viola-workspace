@@ -13,7 +13,7 @@ export const chartArrival: Plugin = {
                 if (visible) continue;
                 visible = true;
                 const type = 'type' in chart.config ? chart.config.type : '';
-                chart.options.animation = { duration: 2200, easing: 'easeInOutCubic',
+                chart.options.animation = { duration: 900, easing: 'easeInOutCubic',
                     ...(type === 'doughnut' || type === 'pie' || type === 'polarArea' ? { animateRotate: true, animateScale: true } : {}),
                     delay: context => context.type === 'data' ? Math.min(context.dataIndex * 35 + context.datasetIndex * 65, 300) : 0,
                 };

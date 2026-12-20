@@ -85,7 +85,7 @@ function PackageProgressRing({ client }: { client: PackageProgress }) {
 
     return <div ref={ring} className={`reports-package-ring${entered ? ' is-in-view' : ''}`} role="progressbar" aria-label={client.name + ' package coverage'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={client.progress}>
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" /><circle style={{stroke:client.progress < 100 ? '#ff5268' : '#20d997',strokeDashoffset:100-client.progress,'--package-ring-offset':100-client.progress} as React.CSSProperties} className="package-ring-progress" cx="50" cy="50" r="44" pathLength="100" strokeDasharray="100" /></svg>
-        {client.logo ? <img src={client.logo} alt="" /> : <span>{client.name.slice(0,2)}</span>}
+        {client.logo ? <img loading="lazy" src={client.logo} alt="" /> : <span>{client.name.slice(0,2)}</span>}
     </div>;
 }
 
@@ -280,7 +280,7 @@ export default function ReportsIndex() {
                 <p>Ranked by total designs, reels and stories</p>
                 <div className="reports-podium">{topClients.map((client, index) => <article key={client.id} className={`reports-podium-place place-${index + 1}`} aria-label={`Rank ${index + 1}: ${client.name}`}>
                     <div className="reports-podium-identity">
-                        <div className="reports-podium-avatar">{client.logo ? <img src={client.logo} alt="" width={80} height={80} /> : <span>{client.name.slice(0,2).toUpperCase()}</span>}
+                        <div className="reports-podium-avatar">{client.logo ? <img loading="lazy" src={client.logo} alt="" width={80} height={80} /> : <span>{client.name.slice(0,2).toUpperCase()}</span>}
                         </div>
                         <h3>{client.name}</h3>
                         <dl>{[['Designs',client.posts],['Reels',client.reels],['Stories',client.stories]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd><CountUp value={Number(value)} /></dd></div>)}</dl>
@@ -306,7 +306,7 @@ export default function ReportsIndex() {
                 <div className="card reports-chart-card">
                     <h3 className="reports-chart-title" data-ui-copy="copy-18ea90731c72">Design &amp; video tasks by employee</h3>
                     <div className="reports-chart-canvas">
-                        <Bar plugins={[chartArrival]} options={commonOptions} data={employeeData} /></div><div className="report-employee-people">{stats.employees.map(employee => <span key={employee.name} className="calendar-task-employee"><img src={employee.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{employee.name}</span></span>)}</div>
+                        <Bar plugins={[chartArrival]} options={commonOptions} data={employeeData} /></div><div className="report-employee-people">{stats.employees.map(employee => <span key={employee.name} className="calendar-task-employee"><img loading="lazy" src={employee.avatar_url || '/clients-calendar/images/user-placeholder.svg'} alt=""/><span>{employee.name}</span></span>)}</div>
                 </div>
 
                 {/* 6. Line Chart */}
@@ -378,7 +378,7 @@ export default function ReportsIndex() {
                                 <th scope="row">
                                     <span className="reports-package-client">
                                         <span className="reports-package-logo" aria-hidden="true">
-                                            {client.logo ? <img src={client.logo} alt="" width={32} height={32} /> : client.name.slice(0, 2).toUpperCase()}
+                                            {client.logo ? <img loading="lazy" src={client.logo} alt="" width={32} height={32} /> : client.name.slice(0, 2).toUpperCase()}
                                         </span>
                                         <span>{client.name}</span>
                                     </span>

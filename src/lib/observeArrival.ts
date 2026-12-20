@@ -35,7 +35,7 @@ export function observeArrival(root: HTMLElement, selector: string, viewport: HT
             if (visible.has(element)) continue;
             visible.add(element);
             const delay = index++ * 65;
-            void reveal(element, element.matches?.('.production-client-card, .production-needs-editing-item, .workspace-client-folder') ? delay : Math.min(delay, 390));
+            void reveal(element, element.matches?.('.workspace-client-folder') ? delay : Math.min(delay, 390));
         }
     }, { threshold: 0, root: viewport });
     const watch = () => root.querySelectorAll<HTMLElement>(selector).forEach(element => {

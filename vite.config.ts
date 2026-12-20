@@ -12,6 +12,7 @@ export default defineConfig(() => {
         const roots = {
           '/clients-calendar/storage/clients/': path.resolve('clients__calendar/cc_mtr_1/storage/app/public/clients'),
           '/clients-calendar/storage/settings/': path.resolve('clients__calendar/cc_mtr_1/storage/app/public/settings'),
+          '/clients-calendar/storage/avatars/': path.resolve('clients__calendar/cc_mtr_1/storage/app/public/avatars'),
           '/clients-calendar/build/assets/': path.resolve('clients__calendar/cc_mtr_1/public/build/assets'),
           '/build/assets/': path.resolve('clients__calendar/cc_mtr_1/public/build/assets'),
         };

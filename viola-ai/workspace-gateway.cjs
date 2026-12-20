@@ -59,7 +59,7 @@ function relay(req, res, backend, route, publicOrigin, secret) {
   req.pipe(upstream);
 }
 
-async function staticFile(req, res, root, pathname) {
+async function staticFile(req, res, root, pathname, cacheControl) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false;
   const relative = pathname === '/' ? 'index.html' : pathname.slice(1);
   if (relative.split('/').some(part => part.startsWith('.'))) return false;
@@ -68,18 +68,19 @@ async function staticFile(req, res, root, pathname) {
   let file;
   try {
     file = await stat(filename);
-    if (file.isDirectory() && pathname.endsWith('/')) return staticFile(req, res, root, pathname + 'index.html');
+    if (file.isDirectory() && pathname.endsWith('/')) return staticFile(req, res, root, pathname + 'index.html', cacheControl);
   } catch (error) {
     if (['ENOENT','ENOTDIR'].includes(error.code)) return false;
     throw error;
   }
   if (!file.isFile()) return false;
-  const type = types[path.extname(filename)] || ({'.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.avif':'image/avif','.woff':'font/woff'})[path.extname(filename)];
+  const extension = path.extname(filename).toLowerCase();
+  const type = types[extension] || ({'.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.avif':'image/avif','.woff':'font/woff'})[extension];
   if (!type) return false;
   // Without a validator, "no-cache" files are downloaded in full on every visit.
   const etag = `W/"${file.size.toString(16)}-${Math.trunc(file.mtimeMs).toString(16)}"`;
-  const caching = { etag, 'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable'
-    : ['.ttf','.woff','.woff2'].includes(path.extname(filename)) ? 'public, max-age=86400, stale-while-revalidate=604800' : 'no-cache' };
+  const caching = { etag, 'cache-control': cacheControl || (pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable'
+    : ['.ttf','.woff','.woff2'].includes(path.extname(filename)) ? 'public, max-age=86400, stale-while-revalidate=604800' : 'no-cache') };
   // Proxies may mark a compressed copy's tag, e.g. W/"abc-br" or W/"abc;br".
   const known = String(req.headers['if-none-match'] || '').split(',').map(tag => tag.trim().replace(/^W\//, '').replace(/[-;](?:br|gzip|gz|zstd)"$/, '"'));
   if (known.includes(etag.slice(2))) { res.writeHead(304, caching).end(); return true; }
@@ -136,6 +137,10 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
       for (const [prefix, directory] of assets) {
         if (pathname.startsWith(prefix) && await staticFile(req, res, path.resolve(codeRoot, directory), '/' + pathname.slice(prefix.length))) return true;
       }
+      // Logos and avatars are already public and get a new random name on every upload. Through PHP they
+      // queue behind each other and are never cached, which held up every page that shows them.
+      const image = /^\/clients-calendar\/storage(\/(?:clients|settings|avatars)\/.+\.(?:png|jpe?g|webp|gif|svg))$/i.exec(pathname);
+      if (image && await staticFile(req, res, path.resolve(codeRoot, 'clients__calendar/cc_mtr_1/storage/app/public'), image[1], 'private, max-age=86400, stale-while-revalidate=604800')) return true;
     }
     if (/^\/(?:clients-calendar|flux|livewire(?:-[a-zA-Z0-9]+)?|branding-presentation|monthly-report)(?:\/|$)/.test(url.pathname)) {
       relay(req, res, php, route, publicOrigin, secret);

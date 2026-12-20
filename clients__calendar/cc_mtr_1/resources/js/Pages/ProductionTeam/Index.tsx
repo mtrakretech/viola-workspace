@@ -54,10 +54,10 @@ export default function ProductionTeamIndex() {
             <div className="production-needs-editing-list">
                 {pendingEditing.map((entry, index) => <Link key={`${entry.client_id}-${entry.month}-${entry.position}`} className={`production-needs-editing-item${index === 0 && entry.date ? ' production-needs-editing-oldest' : ''}`} href={`/clients-calendar/production-team/${entry.client_id}?month=${entry.month}&page=${Math.floor((entry.position - 1) / 20) + 1}#production-row-${entry.position}`}>
                     {index === 0 && entry.date && <svg className="production-comet" aria-hidden="true"><rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /><rect className="production-comet-head" x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /></svg>}
-                    {entry.logo_url ? <img className="production-needs-editing-logo" src={entry.logo_url} alt="" decoding="async" /> : <span className="production-needs-editing-logo production-needs-editing-logo-fallback"><Icon name="film" size={20} /></span>}
+                    {entry.logo_url ? <img loading="lazy" className="production-needs-editing-logo" src={entry.logo_url} alt="" decoding="async" /> : <span className="production-needs-editing-logo production-needs-editing-logo-fallback"><Icon name="film" size={20} /></span>}
                     <span className="production-needs-editing-client">{entry.client_name}</span><span className="production-needs-editing-date">{entry.date ? prettyDate(entry.date) : 'No recording date'}</span>{(entry.notes?.trim() || entry.recording_name?.trim()) && <span className="production-needs-editing-note" dir="auto">{entry.recording_name}{entry.notes?.trim() && entry.notes.trim() !== entry.recording_name.trim() && <><br />{entry.notes}</>}</span>}
                     {entry.recorded_by
-                        ? <img className="production-needs-editing-avatar" src={entry.recorded_by.avatar || '/clients-calendar/images/user-placeholder.svg'} alt={`Recorded by ${entry.recorded_by.name}`} title={entry.recorded_by.name} onError={event => {
+                        ? <img loading="lazy" className="production-needs-editing-avatar" src={entry.recorded_by.avatar || '/clients-calendar/images/user-placeholder.svg'} alt={`Recorded by ${entry.recorded_by.name}`} title={entry.recorded_by.name} onError={event => {
                             const image = event.currentTarget;
                             const fallback = '/clients-calendar/images/user-placeholder.svg';
                             if (!image.src.endsWith(fallback)) image.src = fallback;
@@ -71,10 +71,10 @@ export default function ProductionTeamIndex() {
             <div className="production-needs-editing-list">
                 {pendingPosting.map((entry, index) => <Link key={`${entry.client_id}-${entry.month}-${entry.position}`} className={`production-needs-editing-item${index === 0 && entry.date ? ' production-needs-editing-oldest' : ''}`} href={`/clients-calendar/production-team/${entry.client_id}?month=${entry.month}&page=${Math.floor((entry.position - 1) / 20) + 1}#production-row-${entry.position}`}>
                     {index === 0 && entry.date && <svg className="production-comet" aria-hidden="true"><rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /><rect className="production-comet-head" x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="8" pathLength="100" /></svg>}
-                    {entry.logo_url ? <img className="production-needs-editing-logo" src={entry.logo_url} alt="" decoding="async" /> : <span className="production-needs-editing-logo production-needs-editing-logo-fallback"><Icon name="film" size={20} /></span>}
+                    {entry.logo_url ? <img loading="lazy" className="production-needs-editing-logo" src={entry.logo_url} alt="" decoding="async" /> : <span className="production-needs-editing-logo production-needs-editing-logo-fallback"><Icon name="film" size={20} /></span>}
                     <span className="production-needs-editing-client">{entry.client_name}</span><span className="production-needs-editing-date">{entry.date ? prettyDate(entry.date) : 'No recording date'}</span>{(entry.notes?.trim() || entry.recording_name?.trim()) && <span className="production-needs-editing-note" dir="auto">{entry.recording_name}{entry.notes?.trim() && entry.notes.trim() !== entry.recording_name.trim() && <><br />{entry.notes}</>}</span>}
                     {entry.recorded_by
-                        ? <img className="production-needs-editing-avatar" src={entry.recorded_by.avatar || '/clients-calendar/images/user-placeholder.svg'} alt={`Recorded by ${entry.recorded_by.name}`} title={entry.recorded_by.name} onError={event => {
+                        ? <img loading="lazy" className="production-needs-editing-avatar" src={entry.recorded_by.avatar || '/clients-calendar/images/user-placeholder.svg'} alt={`Recorded by ${entry.recorded_by.name}`} title={entry.recorded_by.name} onError={event => {
                             const image = event.currentTarget;
                             const fallback = '/clients-calendar/images/user-placeholder.svg';
                             if (!image.src.endsWith(fallback)) image.src = fallback;
@@ -85,7 +85,7 @@ export default function ProductionTeamIndex() {
         </section>}
         <div className="production-clients-grid">
                 {activeClients.map(client => <Link key={client.id} className={`card production-client-card ${client.row_count > 0 && client.posted_count === client.row_count ? 'production-client-complete' : ''}`} style={{ '--client-hover-color': /^#[0-9a-f]{6}$/i.test(client.primary_color ?? '') ? client.primary_color : '#a6a6a6' } as CSSProperties} href={`/clients-calendar/production-team/${client.id}?month=${startDate.slice(0, 7)}`}>
-                {client.logo_url ? <img className="production-client-logo" src={client.logo_url} alt={`${client.name} logo`} decoding="async" /> : <div className="production-client-logo production-logo-fallback"><Icon name="film" size={36} /></div>}
+                {client.logo_url ? <img loading="lazy" className="production-client-logo" src={client.logo_url} alt={`${client.name} logo`} decoding="async" /> : <div className="production-client-logo production-logo-fallback"><Icon name="film" size={36} /></div>}
                 <div className="production-client-details"><h2>{client.name}</h2><dl className="production-client-summary">
                     <div><dt>Package</dt><dd>{client.reel_target}</dd></div>
                     {(client.extra_count ?? 0) > 0 && <div className="production-client-extra"><dt>Extra</dt><dd>+{client.extra_count}</dd></div>}

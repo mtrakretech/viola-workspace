@@ -21,7 +21,7 @@ for (const type of ['bar', 'line', 'doughnut', 'polarArea', 'pie', 'radar']) {
     assert.deepEqual(updates, [], 'No offscreen animation');
     intersect([{ isIntersecting: true }]);
     assert.deepEqual(updates, ['reset', undefined], 'Resolve animation options and reset before building');
-    assert.equal(chart.options.animation.duration, 2200);
+    assert.equal(chart.options.animation.duration, 900);
     intersect([{ isIntersecting: true }]);
     assert.equal(updates.length, 2, 'No idle replay');
     intersect([{ isIntersecting: false }]);

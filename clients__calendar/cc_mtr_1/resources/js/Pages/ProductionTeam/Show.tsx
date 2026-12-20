@@ -68,7 +68,7 @@ export default function ProductionClientPage() {
             {canFill && <button type="button" className="viola-back production-extra-add" onClick={() => setConfirmExtra(true)} disabled={addingExtra} aria-label="Add extra video" title="Add extra video"><Icon name="plus" size={20} strokeWidth={1.75} /></button>}
         </div>
 <header className="production-client-header">
-            {client.logo_url ? <img className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}
+            {client.logo_url ? <img loading="lazy" className="production-header-logo" src={client.logo_url} alt={`${client.name} logo`} /> : <div className="production-header-logo production-logo-fallback"><Icon name="film" size={48} /></div>}
             <div className="production-client-heading"><h1>{client.name}</h1>
                 </div>
         </header>
@@ -141,7 +141,7 @@ function ProductionActivity({ row }: { row: ProductionRow }) {
     const [openPerson, setOpenPerson] = useState<string | null>(null);
     return people.size > 0 ? <div className="production-row-activity" aria-label="Contributors">{[...people].map(([key, person]) => {
         const expanded = openPerson === key;
-        return <button key={key} type="button" className={"production-entry-person" + (expanded ? " is-expanded" : "")} title={person.actor} aria-expanded={expanded} aria-label={person.actor} onClick={() => setOpenPerson(expanded ? null : key)}><img src={person.avatar || '/clients-calendar/images/user-placeholder.svg'} alt="" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/clients-calendar/images/user-placeholder.svg'; }} /><span><strong>{(person.actor || "").trim().split(/\s+/)[0]}</strong><small>{[...new Set(person.actions.map(a => a === 'Date' ? 'XAM' : a))].join(' · ')}</small></span></button>;
+        return <button key={key} type="button" className={"production-entry-person" + (expanded ? " is-expanded" : "")} title={person.actor} aria-expanded={expanded} aria-label={person.actor} onClick={() => setOpenPerson(expanded ? null : key)}><img loading="lazy" src={person.avatar || '/clients-calendar/images/user-placeholder.svg'} alt="" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/clients-calendar/images/user-placeholder.svg'; }} /><span><strong>{(person.actor || "").trim().split(/\s+/)[0]}</strong><small>{[...new Set(person.actions.map(a => a === 'Date' ? 'XAM' : a))].join(' · ')}</small></span></button>;
     })}</div> : null;
 }
 
