@@ -861,7 +861,6 @@ a:hover {
 
 /* Date Picker Styling Fix */
 input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(0.8);
     cursor: pointer;
 }
 

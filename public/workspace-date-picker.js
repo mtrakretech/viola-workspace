@@ -10,7 +10,7 @@
     doc.__violaDatePickerInstalled = true;
     const style = doc.createElement('link');
     style.rel = 'stylesheet';
-    style.href = new URL('workspace-date-picker.css?v=native-2', assetRoot).href;
+    style.href = new URL('workspace-date-picker.css?v=native-3', assetRoot).href;
     doc.head.append(style);
     const frames = new WeakSet();
     function connect() {

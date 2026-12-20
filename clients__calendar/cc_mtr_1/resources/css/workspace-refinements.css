@@ -1430,7 +1430,6 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
  .app-layout :is(.batch-task-footer,.schedule-import-actions) { padding:14px 16px; }
 }
 .production-report-filters :is(input[type="month"],.form-select,.avatar-select summary) { color-scheme:dark; color:#f1f1f3; background-color:#1c1d20; border:1px solid #ffffff24; border-radius:11px; box-sizing:border-box; min-width:0; width:100%; min-height:44px; }
-.production-report-filters input[type="month"]::-webkit-calendar-picker-indicator { filter:invert(.8); cursor:pointer; }
 .production-report-filter-field { min-width:0; }
 .production-report-filter-field .avatar-select summary > span:not(.avatar-option-image):not(:last-child) { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .production-report-filter-field .avatar-select-options { max-height:min(300px,40dvh); overflow-y:auto; width:min(300px,calc(100vw - 48px)); max-width:calc(100vw - 48px); }
@@ -1451,7 +1450,6 @@ body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1
 .production-report-filter-field .avatar-select summary > span:not(.avatar-option-image):not(:last-child) { grid-column:1; grid-row:1; width:100%; }
 .production-report-filter-field .avatar-select summary > span:last-child { grid-column:2; grid-row:1; width:20px; min-width:20px; margin:0; display:grid; place-items:center; line-height:1; }
 .production-report-filters .production-report-status-control > select.form-select { padding-right:44px; background-position:right 14px center; }
-.production-report-filters input[type="month"]::-webkit-calendar-picker-indicator { opacity:.68; }
 .production-report-filters > .btn:disabled { background:#34363a; border-color:#42454a; color:#a6a7ac; box-shadow:none; }
 
 /* Calendar-inspired surfaces shared by both report views. */
@@ -3399,6 +3397,19 @@ html body .production-page-header-responsive .production-date-range input { widt
 }
 @media(max-width:350px) {
     html body .production-page-header-responsive .production-date-range { grid-template-columns:minmax(0,1fr); }
+}
+/* Beside the title, each date is one compact field with its label inside. */
+@media(min-width:641px) {
+    html body .production-page-header.production-page-header-responsive { grid-template-columns:minmax(0,1fr) auto; padding-block:16px; }
+    html body .production-page-header-responsive .production-date-range { display:flex; flex-wrap:nowrap; width:auto; gap:8px; }
+    html body .production-page-header-responsive .production-date-range label {
+        display:flex; flex:none; align-items:center; width:auto; gap:0; padding:0 0 0 14px;
+        border:1px solid #3a3a3a; border-radius:12px; background:#212121; cursor:pointer;
+    }
+    html body .production-page-header-responsive .production-date-range label:focus-within { border-color:var(--color-primary,#f4e8be); }
+    html body .production-page-header-responsive .production-date-range .form-input {
+        width:134px; height:42px; min-height:42px; padding:0 12px 0 10px; border:0; background:transparent; box-shadow:none; outline:none;
+    }
 }
 
 /* All three desktop calendar cards share a single stretched grid row. */

@@ -14,6 +14,12 @@ html body input:is([type="date"], [type="month"], [type="datetime-local"])::-web
   flex-shrink: 0;
   margin-inline-start: 4px;
 }
+/* The browser already draws a light icon on dark fields: inverting or fading it hides it. */
+html body input:is([type="date"], [type="month"], [type="datetime-local"], [type="time"])::-webkit-calendar-picker-indicator {
+  filter: none;
+  opacity: 1;
+  cursor: pointer;
+}
 @media (max-width: 640px) {
   html body input:is([type="date"], [type="month"], [type="datetime-local"]) {
     font-size: 16px; /* Prevent iOS focus zoom. */
