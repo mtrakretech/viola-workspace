@@ -390,10 +390,6 @@
       "colorLiterals": 21
     },
     {
-      "path": "viola-ai/src/app/icon.tsx",
-      "colorLiterals": 2
-    },
-    {
       "path": "viola-ai/src/components/chat/ChatArea.tsx",
       "colorLiterals": 10
     },

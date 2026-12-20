@@ -10,7 +10,7 @@
         <title inertia>{{ config('app.name', 'Viola Calendar') }}</title>
 
         <!-- Browser Branding -->
-        <link rel="icon" type="image/png" href="/clients-calendar/logo.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="/viola-app-192-v2.png?v=3">
         <meta name="theme-color" content="#0c0c0c">
         
         <!-- Open Graph / Link Preview -->
