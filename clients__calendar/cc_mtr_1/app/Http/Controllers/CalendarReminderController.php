@@ -32,6 +32,12 @@ class CalendarReminderController extends Controller
         foreach ($recipients as $recipient) abort_if($recipient->isClient() && $recipient->id !== $user->id, 422, 'Choose a staff member.');
         $subject = trim($data['subject_name'] ?? '');
         if (empty($data['client_id']) && $subject === '') throw \Illuminate\Validation\ValidationException::withMessages(['subject_name' => 'Enter a person or place name, or select a client.']);
+        // A typed title that is a client's name (any capitals/spacing) is that client: link it,
+        // so its logo and name come from the client everywhere.
+        if (empty($data['client_id']) && $subject !== '') {
+            $match = self::clientNamed($subject, $user->workspaceClients()->get(['clients.id', 'clients.name']));
+            if ($match) $data['client_id'] = $match->id;
+        }
         $when = Carbon::createFromFormat('!Y-m-d H:i', $data['date'].' '.$data['time'], 'Asia/Baghdad');
         if (!$when || !$when->isFuture()) throw \Illuminate\Validation\ValidationException::withMessages(['time' => 'Choose a future date and time.']);
         $group = (string) \Illuminate\Support\Str::uuid();
@@ -95,21 +101,36 @@ class CalendarReminderController extends Controller
         if ($reminders->isEmpty()) return $reminders;
 
         $clients = Client::whereIn('id', $reminders->pluck('client_id')->unique())->get()->keyBy('id');
+        // Older reminders saved with a typed title that matches a client show that client's logo.
+        $typed = $reminders->whereNull('client_id')->pluck('subject_name')->filter()->unique();
+        $named = $typed->isEmpty() ? collect() : $user->workspaceClients()->get()->keyBy(fn ($client) => self::nameKey($client->name));
 
         $groups = $reminders->pluck('group_id')->filter()->unique();
         $members = $groups->isEmpty() ? collect() : DB::table('calendar_reminders')->whereIn('group_id', $groups)->get(['id', 'group_id', 'user_id']);
         $employees = User::whereIn('id', $members->pluck('user_id')->merge($reminders->pluck('user_id'))->unique())->get()->keyBy('id');
-        return $reminders->groupBy(fn ($row) => $row->group_id ?: 'legacy-'.$row->id)->map(function ($rows) use ($clients, $employees, $members, $user) {
+        return $reminders->groupBy(fn ($row) => $row->group_id ?: 'legacy-'.$row->id)->map(function ($rows) use ($clients, $named, $employees, $members, $user) {
             $row = $rows->firstWhere('user_id', $user->id) ?? $rows->first();
             $assigned = $row->group_id ? $members->where('group_id', $row->group_id) : collect([$row]);
             $row->employees = $assigned->map(fn ($item) => ['id' => $item->user_id, 'name' => $employees->get($item->user_id)?->name ?? 'Employee', 'avatar' => $employees->get($item->user_id)?->avatar_url])->values();
             $row->can_complete = !$user->isClient() && $row->user_id == $user->id;
             $row->employee = $row->employees->pluck('name')->implode(', ');
             $row->client = $row->client ?: $row->subject_name;
-            $row->client_logo = $clients->get($row->client_id)?->main_logo_url;
-            $row->client_primary_color = $clients->get($row->client_id)?->print_primary_color;
+            $client = $clients->get($row->client_id) ?? ($row->client_id ? null : $named->get(self::nameKey((string) $row->subject_name)));
+            $row->client_logo = $client?->main_logo_url;
+            $row->client_primary_color = $client?->print_primary_color;
             $row->employee_avatar = $employees->get($row->user_id)?->avatar_url;
             return $row;
         })->values();
+    }
+
+    private static function nameKey(string $name): string
+    {
+        return mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)));
+    }
+
+    private static function clientNamed(string $name, $clients): ?Client
+    {
+        $key = self::nameKey($name);
+        return $key === '' ? null : $clients->first(fn ($client) => self::nameKey($client->name) === $key);
     }
 }
