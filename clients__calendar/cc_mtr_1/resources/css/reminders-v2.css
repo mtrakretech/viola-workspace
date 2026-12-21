@@ -150,3 +150,19 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   .reminders-v2 .rmd-row:has(> .rmd-done) .rmd-text > strong { grid-column:3; }
   .reminders-v2 .rmd-row > .rmd-done { grid-column:4; grid-row:2; justify-self:end; align-self:center; margin:0; }
 }
+
+/* Phones (holds up with Android's larger font setting): Done is a round ✓ under the faces,
+   so the client line and the note keep their width; the note may use two lines. */
+@media (max-width: 560px) {
+  .reminders-v2 .rmd-row { grid-template-columns:48px 44px minmax(0,1fr) auto; gap:4px 10px; }
+  .reminders-v2 .rmd-logo { width:44px; height:44px; border-radius:11px; }
+  .reminders-v2 .rmd-time strong { font-size:14px; }
+  .reminders-v2 .rmd-row:has(> .rmd-done) .rmd-text > strong { grid-column:3; }
+  .reminders-v2 .rmd-text > strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; line-height:1.3; }
+  .reminders-v2 .rmd-row > .rmd-done { grid-column:4; grid-row:2; justify-self:end; align-self:start; width:40px; height:40px; min-height:40px; padding:0; justify-content:center; border-radius:50%; }
+  .reminders-v2 .rmd-row > .rmd-done > span { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .reminders-v2 .rmd-row > .rmd-done > svg { width:18px; height:18px; }
+}
+@media (max-width: 560px) {
+  .reminders-v2 .rmd-text > small { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.35; }
+}

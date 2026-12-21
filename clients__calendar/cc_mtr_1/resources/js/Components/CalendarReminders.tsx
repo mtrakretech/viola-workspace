@@ -36,7 +36,10 @@ type Person = { id: number; name: string; avatar: string | null };
  */
 function Faces({ reminder }: { reminder: CalendarReminder }) {
     const people: Person[] = reminder.employees?.length ? reminder.employees : [{ id: 0, name: reminder.employee, avatar: reminder.employee_avatar }];
-    const shown = people.slice(0, MAX_FACES);
+    // Phones show 2 faces + count so the client name keeps its room (also with large system fonts).
+    const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 560px)').matches);
+    useEffect(() => { const query = window.matchMedia('(max-width: 560px)'); const change = () => setPhone(query.matches); query.addEventListener('change', change); return () => query.removeEventListener('change', change); }, []);
+    const shown = people.slice(0, phone ? 2 : MAX_FACES);
     const extra = people.length - shown.length;
     const trigger = useRef<HTMLButtonElement>(null);
     const [pos, setPos] = useState<{ top: number; left: number; up: boolean; sheet?: boolean } | null>(null);
