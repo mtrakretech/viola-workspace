@@ -153,7 +153,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                                 <time className="rmd-time" dateTime={date.toISOString()}><strong dir="ltr">{clock}</strong><small>{reminderPeriod(hour).label}</small></time>
                                 <ReminderImage className="rmd-logo" src={reminder.client_logo} name={reminder.client} />
                                 <div className="rmd-text">
-                                    <small dir="auto">{reminder.client}{isDue && <em className="rmd-due">Due</em>}</small>
+                                    <small dir="auto"><span className="rmd-client" title={reminder.client}>{reminder.client}</span>{isDue && <em className="rmd-due">Due</em>}</small>
                                     <strong dir="auto" title={reminder.note}>{reminder.note}</strong>
                                 </div>
                                 <Faces reminder={reminder} />
