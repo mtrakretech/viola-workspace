@@ -7,7 +7,8 @@ import { BrandingProvider } from './components/branding/WorkspaceBranding';
 
 function mount() {
 if ((window as unknown as {__violaFramedShell?: boolean}).__violaFramedShell) { document.getElementById('root')!.textContent = 'Loading…'; return; }
-if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+// Not on localhost: a cached worker serves stale files during development.
+if ('serviceWorker' in navigator && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) void navigator.serviceWorker.register('/service-worker.js').catch(() => {});
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrandingProvider><App /></BrandingProvider>

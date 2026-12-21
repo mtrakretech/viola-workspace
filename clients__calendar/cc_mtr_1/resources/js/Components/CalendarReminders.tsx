@@ -59,10 +59,17 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
         const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { close(); trigger.current?.focus(); } };
         window.addEventListener('pointerdown', outside, true);
         window.addEventListener('keydown', key);
-        window.addEventListener('scroll', close, true);
-        window.addEventListener('resize', close);
-        return () => { window.removeEventListener('pointerdown', outside, true); window.removeEventListener('keydown', key); window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
-    }, [pos, close, reminder.id]);
+        // Scrolling inside the list must not close it; scrolling the page moves it with its
+        // button, and it only closes once the button has left the screen.
+        const follow = (event: Event) => {
+            if (document.getElementById(`rmd-people-${reminder.id}`)?.contains(event.target as Node)) return;
+            const box = trigger.current?.getBoundingClientRect();
+            if (!box || box.bottom < 0 || box.top > window.innerHeight) close(); else open();
+        };
+        window.addEventListener('scroll', follow, true);
+        window.addEventListener('resize', follow);
+        return () => { window.removeEventListener('pointerdown', outside, true); window.removeEventListener('keydown', key); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow); };
+    }, [pos, close, open, reminder.id]);
 
     const hoverCapable = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const names = people.map(person => person.name).join(', ');
@@ -71,12 +78,12 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
         <button type="button" ref={trigger} className="rmd-faces" aria-label={`Assigned to ${names}. Show all`} aria-expanded={Boolean(pos)} aria-controls={`rmd-people-${reminder.id}`}
             onClick={() => (pos ? close() : open())}
             onMouseEnter={() => { if (hoverCapable()) { window.clearTimeout(hoverTimer.current); open(); } }}
-            onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 150); }}>
+            onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 400); }}>
             {shown.map(person => <ReminderImage key={person.id || person.name} className="rmd-face" src={person.avatar} name={person.name} />)}
             {extra > 0 && <span className="rmd-face rmd-face-more">+{extra}</span>}
         </button>
         {pos && createPortal(<div id={`rmd-people-${reminder.id}`} role="dialog" aria-label="Assigned people" className={'rmd-people' + (pos.up ? ' is-up' : '')} style={{ top: pos.top, left: pos.left }}
-            onMouseEnter={() => window.clearTimeout(hoverTimer.current)} onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 150); }}>
+            onMouseEnter={() => window.clearTimeout(hoverTimer.current)} onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 400); }}>
             <p>{people.length === 1 ? 'Assigned to' : `${people.length} people assigned`}</p>
             <ul>{people.map(person => <li key={person.id || person.name}><ReminderImage className="rmd-face" src={person.avatar} name={person.name} /><span dir="auto">{person.name}</span></li>)}</ul>
         </div>, document.body)}

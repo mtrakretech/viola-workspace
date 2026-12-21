@@ -118,14 +118,14 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
             <div>
               <p className="section-eyebrow">WORKSPACE</p>
               <h1>Bio pages</h1>
-              <p>One link page per client, each at its own address.</p>
+              <p>One link page per client, each at its own address. Visits and taps cover the last 30 days.</p>
             </div>
           </div>
 
           <div className="overview-stats clients-stats">
             <div className="stat-card"><span className="stat-icon">▦</span><div><small>PAGES</small><strong>{String(pages.length).padStart(2, "0")}</strong></div></div>
-            <div className="stat-card"><span className="stat-icon">◉</span><div><small>VISITS · 30 DAYS</small><strong>{totals.views.toLocaleString()}</strong></div></div>
-            <div className="stat-card"><span className="stat-icon">↗</span><div><small>LINK TAPS · 30 DAYS</small><strong>{totals.clicks.toLocaleString()}</strong></div></div>
+            <div className="stat-card"><span className="stat-icon">◉</span><div><small>VISITS</small><strong>{totals.views.toLocaleString()}</strong></div></div>
+            <div className="stat-card"><span className="stat-icon">↗</span><div><small>LINK TAPS</small><strong>{totals.clicks.toLocaleString()}</strong></div></div>
           </div>
 
           {creating && <form className="panel clients-create" onSubmit={create}>

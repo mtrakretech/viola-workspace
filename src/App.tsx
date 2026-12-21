@@ -249,7 +249,10 @@ export default function App() {
   const deviceAlerts = useDeviceAlerts(notificationUser);
 
   const [closedDeviceWarning, setClosedDeviceWarning] = useState<number>();
-  const showDeviceSetup = closedDeviceWarning !== notificationUser && notificationUser !== undefined && !deviceAlerts.busy && deviceAlerts.permission !== 'granted' && !deviceAlerts.enabled
+  // Local development: no push service is set up and the service worker can't register,
+  // so this prompt would appear on every load. Production behaviour is unchanged.
+  const localDevelopment = import.meta.env.DEV || ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const showDeviceSetup = !localDevelopment && closedDeviceWarning !== notificationUser && notificationUser !== undefined && !deviceAlerts.busy && deviceAlerts.permission !== 'granted' && !deviceAlerts.enabled
     && Boolean(deviceAlerts.needsInstall || deviceAlerts.supported);
   const [notifications, setNotifications] = useState<ViolaNotification[]>([]);
   const shownNotifications = useRef(notifications);
