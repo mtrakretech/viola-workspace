@@ -4143,7 +4143,9 @@ html[data-ai-keyboard=open] #root .ai-chat-content:has(.ai-reference-welcome) > 
 }
 #root .workspace-app-canvas > header.workspace-utility-header[data-appearance-shell="header"] {
   --utility-header-height:var(--workspace-chrome-control);
-  left:50%; right:auto; transform:translateX(-50%); margin:0;
+  /* Centred without transform: on Android Chrome a transformed header smeared the buttons'
+     glass blur across its whole box (a frosted strip between Search, bell and headset). */
+  left:0; right:0; margin:0 auto;
   width:var(--workspace-chrome-width) !important; max-width:calc(100vw - 24px);
   height:var(--workspace-chrome-control); min-height:var(--workspace-chrome-control); max-height:var(--workspace-chrome-control);
   padding:0; gap:8px;
