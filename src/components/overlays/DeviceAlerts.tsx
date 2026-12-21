@@ -37,6 +37,8 @@ export function useDeviceAlerts(userId: number | undefined) {
     let active = true;
     const load = async () => {
       if (changing.current) return;
+      // Localhost: no push service and no service worker while developing.
+      if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
       setPermission(Notification.permission);
       try {
         const [config] = await Promise.all([
