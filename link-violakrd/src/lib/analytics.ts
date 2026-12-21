@@ -1,5 +1,6 @@
 import "server-only";
 import { getPool } from "@/lib/db";
+import { ensureEventsProfileColumn } from "@/lib/profile";
 
 export type LinkStat = { key: string; label: string; kind: string; views: number; clicks: number };
 
@@ -11,12 +12,14 @@ const clean = (value: string, max: number) => value.replace(/\s+/g, " ").trim().
  * never break the visitor's page, and a missing table on a fresh install
  * should degrade quietly instead of erroring every request.
  */
-export async function trackEvent(input: { linkKey?: string; linkTitle?: string; kind?: string; event: string }): Promise<void> {
+export async function trackEvent(input: { profileKey?: string; linkKey?: string; linkTitle?: string; kind?: string; event: string }): Promise<void> {
   try {
     const pool = getPool();
+    await ensureEventsProfileColumn();
     await pool.execute(
-      "INSERT INTO link_events (link_key, link_title, kind, event, day) VALUES (?, ?, ?, ?, CURDATE())",
+      "INSERT INTO link_events (profile_key, link_key, link_title, kind, event, day) VALUES (?, ?, ?, ?, ?, CURDATE())",
       [
+        input.profileKey || "default",
         clean(input.linkKey ?? "", 120),
         clean(input.linkTitle ?? "", 120),
         clean(input.kind ?? "link", 20),
@@ -28,15 +31,16 @@ export async function trackEvent(input: { linkKey?: string; linkTitle?: string; 
   }
 }
 
-export async function getStats(days: number): Promise<{ totals: { views: number; clicks: number }; links: LinkStat[] }> {
+export async function getStats(days: number, profileKey = "default"): Promise<{ totals: { views: number; clicks: number }; links: LinkStat[] }> {
   const pool = getPool();
+  await ensureEventsProfileColumn();
   const window = Math.min(Math.max(Number(days) || 30, 1), 365);
   const [rows] = await pool.execute<import("mysql2").RowDataPacket[]>(
     `SELECT link_key, link_title, kind, event, COUNT(*) AS hits
        FROM link_events
-      WHERE day >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+      WHERE profile_key = ? AND day >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
       GROUP BY link_key, link_title, kind, event`,
-    [window],
+    [profileKey, window],
   );
 
   const byKey = new Map<string, LinkStat>();

@@ -10,12 +10,12 @@ import { useEffect } from "react";
  * navigates immediately, and silently gives up on failure: a visitor must
  * never see an error because a metric did not record.
  */
-export default function ClickTracker({ linkCount }: { linkCount: number }) {
+export default function ClickTracker({ linkCount, profile }: { linkCount: number; profile: string }) {
   useEffect(() => {
     if (window.self !== window.top) return;
 
     const record = (key: string) => {
-      const body = JSON.stringify({ key });
+      const body = JSON.stringify({ key, profile });
       try {
         if (navigator.sendBeacon) {
           navigator.sendBeacon(bioPath("/api/track"), new Blob([body], { type: "application/json" }));
@@ -41,7 +41,7 @@ export default function ClickTracker({ linkCount }: { linkCount: number }) {
 
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [linkCount]);
+  }, [linkCount, profile]);
 
   return null;
 }

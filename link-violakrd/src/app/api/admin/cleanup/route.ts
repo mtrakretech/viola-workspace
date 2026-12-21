@@ -27,17 +27,15 @@ export async function POST(request: Request) {
   const confirmed = body !== null && typeof body === "object" && body.confirm === true;
   const cutoff = Date.now() - 24 * 60 * 60 * 1000;
 
-  // Collect the filenames still referenced by the stored profile.
+  // Collect the filenames still referenced by ANY stored page (agency and every client).
   let referenced = new Set<string>();
   try {
     const pool = getPool();
-    const [rows] = await pool.execute<import("mysql2").RowDataPacket[]>(
-      "SELECT profile_data FROM profiles WHERE profile_key = ? LIMIT 1",
-      ["default"],
-    );
-    const raw = rows[0]?.profile_data;
-    const profile = typeof raw === "string" ? JSON.parse(raw) : raw;
-    if (!profile || typeof profile !== "object") throw new Error("Missing profile");
+    const [rows] = await pool.query<import("mysql2").RowDataPacket[]>("SELECT profile_data FROM profiles");
+    if (!rows.length) throw new Error("Missing profile");
+    // Any unreadable page aborts the cleanup: its files must not be deleted.
+    const profiles = rows.map(row => typeof row.profile_data === "string" ? JSON.parse(row.profile_data) : row.profile_data);
+    if (profiles.some(profile => !profile || typeof profile !== "object")) throw new Error("Unreadable profile");
     const collect = (value: unknown) => {
       if (typeof value !== "string") return;
       const match = /^\/uploads\/(?:media|fonts)\/([A-Za-z0-9._-]+)$/.exec(value.trim());
@@ -48,7 +46,7 @@ export async function POST(request: Request) {
       if (Array.isArray(node)) return node.forEach(walk);
       if (node && typeof node === "object") return Object.values(node).forEach(walk);
     };
-    walk(profile);
+    profiles.forEach(walk);
   } catch {
     // If the profile cannot be read, delete nothing. Losing assets is worse
     // than leaving some clutter behind.

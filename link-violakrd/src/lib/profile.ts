@@ -279,47 +279,196 @@ async function ensureSchema(): Promise<void> {
 
 const SELECT_PROFILE = "SELECT profile_data FROM profiles WHERE profile_key = ? LIMIT 1";
 
-export async function getProfile(): Promise<Profile> {
-  const pool = getPool();
+/* ------------------------------------------------------------------ *
+ * Client profiles
+ *
+ * Every bio page is one row. "default" is the agency's own page at "/";
+ * each client row is keyed by its URL slug and served at "/<slug>".
+ * ------------------------------------------------------------------ */
 
-  // A fresh deployment has no tables yet. Creating them on first touch means
-  // the app works as soon as it is pointed at an empty database, instead of
-  // failing until someone imports db/*.sql by hand.
-  let rows: import("mysql2").RowDataPacket[];
+export const DEFAULT_PROFILE = "default";
+
+/** Paths the app already owns; a client may never take one of these. */
+const RESERVED_SLUGS = new Set([
+  "default", "admin", "api", "uploads", "_next", "robots.txt", "sitemap.xml", "opengraph-image",
+  "icon", "apple-icon", "favicon.ico", "login", "logout", "static", "public", "assets", "fonts",
+]);
+
+const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+
+/** Lower-cases and tidies what the admin typed into a URL-safe slug. */
+export function toSlug(value: unknown): string {
+  return String(value ?? "").normalize("NFKD").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
+}
+
+/** Returns an error message, or "" when the slug can be used. */
+export function slugProblem(slug: string): string {
+  if (!slug) return "Add a URL for this page.";
+  if (slug.length < 2) return "The URL must be at least 2 characters.";
+  if (!SLUG_PATTERN.test(slug)) return "Use only letters, numbers and dashes.";
+  if (RESERVED_SLUGS.has(slug)) return "That URL is reserved. Choose another one.";
+  return "";
+}
+
+/** Normalises a key from a request; anything unusable means the agency page. */
+export function profileKey(value: unknown): string {
+  const slug = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!slug || slug === DEFAULT_PROFILE) return DEFAULT_PROFILE;
+  return SLUG_PATTERN.test(slug) && !RESERVED_SLUGS.has(slug) ? slug : "";
+}
+
+const parseStored = (value: unknown): unknown => {
+  if (typeof value !== "string") return value;
+  try { return JSON.parse(value); }
+  catch { return null; } // corrupt JSON must not take the public page down
+};
+
+async function selectProfile(key: string): Promise<import("mysql2").RowDataPacket[]> {
+  const pool = getPool();
   try {
-    [rows] = await pool.execute<import("mysql2").RowDataPacket[]>(SELECT_PROFILE, ["default"]);
+    const [rows] = await pool.execute<import("mysql2").RowDataPacket[]>(SELECT_PROFILE, [key]);
+    return rows;
   } catch (error) {
+    // A fresh deployment has no tables yet: create them on first touch.
     if (!isMissingTable(error)) throw error;
     await ensureSchema();
-    [rows] = await pool.execute<import("mysql2").RowDataPacket[]>(SELECT_PROFILE, ["default"]);
+    const [rows] = await pool.execute<import("mysql2").RowDataPacket[]>(SELECT_PROFILE, [key]);
+    return rows;
   }
+}
 
+export async function getProfile(key: string = DEFAULT_PROFILE): Promise<Profile> {
+  const rows = await selectProfile(key);
   if (rows.length) {
-    const value = rows[0].profile_data;
-    let parsed: unknown = value;
-    if (typeof value === "string") {
-      try { parsed = JSON.parse(value); }
-      catch { parsed = null; } // corrupt JSON must not take the public page down
-    }
+    const parsed = parseStored(rows[0].profile_data);
     const normalized = normalizeProfile(parsed);
     if (parsed && typeof parsed === "object" && Array.isArray((parsed as Profile).links) && (parsed as Profile).links.some(link => !link.id)) {
-      await saveProfile(normalized);
+      await saveProfile(normalized, key);
     }
     return normalized;
   }
 
-  // First run: seed the row. A read-only replica should still render the page.
-  try { await saveProfile(initial); }
-  catch { /* fall through to defaults */ }
+  // First run of the agency page: seed the row. A read-only replica should still render the page.
+  if (key === DEFAULT_PROFILE) {
+    try { await saveProfile(initial, key); }
+    catch { /* fall through to defaults */ }
+  }
   return normalizeProfile(initial);
 }
 
-export async function saveProfile(profile: Profile): Promise<Profile> {
+/** A client page, or null when no row has that slug (the route then 404s). */
+export async function findProfile(key: string): Promise<Profile | null> {
+  if (!key) return null;
+  if (key === DEFAULT_PROFILE) return getProfile();
+  const rows = await selectProfile(key);
+  return rows.length ? normalizeProfile(parseStored(rows[0].profile_data)) : null;
+}
+
+export async function saveProfile(profile: Profile, key: string = DEFAULT_PROFILE): Promise<Profile> {
   const normalized = normalizeProfile(profile);
   const pool = getPool();
   await pool.execute(
     "INSERT INTO profiles (profile_key, profile_data) VALUES (?, ?) ON DUPLICATE KEY UPDATE profile_data = VALUES(profile_data)",
-    ["default", JSON.stringify(normalized)],
+    [key, JSON.stringify(normalized)],
   );
   return normalized;
+}
+
+export type ProfileSummary = {
+  slug: string; title: string; avatar: string; links: number; updatedAt: string; views: number; clicks: number;
+};
+
+/** Every page with its last 30 days of views and taps, agency first. */
+export async function listProfiles(): Promise<ProfileSummary[]> {
+  await getProfile(); // makes sure the tables and the agency row exist
+  const pool = getPool();
+  await ensureEventsProfileColumn();
+  const [rows] = await pool.query<import("mysql2").RowDataPacket[]>(
+    "SELECT profile_key, profile_data, updated_at FROM profiles ORDER BY profile_key = 'default' DESC, updated_at DESC",
+  );
+  const [stats] = await pool.query<import("mysql2").RowDataPacket[]>(
+    `SELECT profile_key, SUM(event = 'view' AND link_key = 'profile') AS views, SUM(link_key <> 'profile') AS clicks
+       FROM link_events WHERE day >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) GROUP BY profile_key`,
+  );
+  const byKey = new Map(stats.map(row => [String(row.profile_key), row]));
+  return rows.map(row => {
+    const profile = normalizeProfile(parseStored(row.profile_data));
+    const key = String(row.profile_key);
+    const stat = byKey.get(key);
+    return {
+      slug: key,
+      title: profile.title,
+      avatar: profile.avatar,
+      links: profile.links.filter(link => link.url && link.enabled !== false).length,
+      updatedAt: String(row.updated_at ?? ""),
+      views: Number(stat?.views) || 0,
+      clicks: Number(stat?.clicks) || 0,
+    };
+  });
+}
+
+export async function profileExists(key: string): Promise<boolean> {
+  return (await selectProfile(key)).length > 0;
+}
+
+/** New client page, starting from the agency page's look but with its own name and no links. */
+export async function createProfile(slug: string, title: string): Promise<Profile> {
+  const base = await getProfile();
+  const name = title.trim().slice(0, 120) || slug;
+  const fresh: Profile = {
+    ...base,
+    title: name,
+    description: "",
+    avatar: "",
+    copy: { ...base.copy, brandName: name, brandTag: "", sectionTitle: `Connect with ${name}`, footerBrand: name },
+    seo: { ...base.seo, title: name, description: "", image: "", keywords: "" },
+    links: [],
+  };
+  const pool = getPool();
+  await pool.execute("INSERT INTO profiles (profile_key, profile_data) VALUES (?, ?)", [slug, JSON.stringify(normalizeProfile(fresh))]);
+  return normalizeProfile(fresh);
+}
+
+/** Moves a page (and its analytics) to a new URL. The old URL stops working. */
+export async function renameProfile(from: string, to: string): Promise<void> {
+  const pool = getPool();
+  await ensureEventsProfileColumn();
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [result] = await connection.execute<import("mysql2").ResultSetHeader>("UPDATE profiles SET profile_key = ? WHERE profile_key = ?", [to, from]);
+    if (!result.affectedRows) throw Object.assign(new Error("Not found"), { code: "NOT_FOUND" });
+    await connection.execute("UPDATE link_events SET profile_key = ? WHERE profile_key = ?", [to, from]);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function deleteProfile(slug: string): Promise<void> {
+  const pool = getPool();
+  await ensureEventsProfileColumn();
+  await pool.execute("DELETE FROM profiles WHERE profile_key = ?", [slug]);
+  await pool.execute("DELETE FROM link_events WHERE profile_key = ?", [slug]);
+}
+
+/**
+ * Analytics rows written before client pages existed have no page key; they
+ * all belong to the agency page, which is what the column default says.
+ */
+let eventsColumnReady: Promise<void> | null = null;
+export async function ensureEventsProfileColumn(): Promise<void> {
+  eventsColumnReady ??= (async () => {
+    const pool = getPool();
+    await ensureSchema();
+    const [cols] = await pool.query<import("mysql2").RowDataPacket[]>("SHOW COLUMNS FROM link_events LIKE 'profile_key'");
+    if (!cols.length) {
+      await pool.query("ALTER TABLE link_events ADD COLUMN profile_key VARCHAR(64) NOT NULL DEFAULT 'default' AFTER id, ADD KEY link_events_profile_day (profile_key, day)");
+    }
+  })().catch(error => { eventsColumnReady = null; throw error; });
+  return eventsColumnReady;
 }

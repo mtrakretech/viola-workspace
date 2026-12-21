@@ -11,7 +11,7 @@ type Payload = { totals: Totals; links: Stat[]; error?: string };
 
 const ranges = [7, 30, 90] as const;
 
-export default function AnalyticsPanel({ profile }: { profile: Profile }) {
+export default function AnalyticsPanel({ profile, slug }: { profile: Profile; slug: string }) {
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,7 +23,7 @@ export default function AnalyticsPanel({ profile }: { profile: Profile }) {
     pending.current = controller;
     setLoading(true);
     try {
-      const res = await fetch(bioPath(`/api/admin/stats?days=${range}`), { cache: "no-store", signal: controller.signal });
+      const res = await fetch(bioPath(`/api/admin/stats?days=${range}&profile=${encodeURIComponent(slug)}`), { cache: "no-store", signal: controller.signal });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not load analytics.");
       if (!controller.signal.aborted) setData(json);
@@ -33,7 +33,7 @@ export default function AnalyticsPanel({ profile }: { profile: Profile }) {
     } finally {
       if (pending.current === controller) setLoading(false);
     }
-  }, []);
+  }, [slug]);
 
   useEffect(() => { void load(days); return () => pending.current?.abort(); }, [days, load]);
 

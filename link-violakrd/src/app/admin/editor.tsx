@@ -33,7 +33,8 @@ const descriptions: Record<Section, string> = {
   browser: "Manage search and sharing details.",
 };
 
-export default function AdminEditor({ initial }: { initial: Profile }) {
+export default function AdminEditor({ initial, slug }: { initial: Profile; slug: string }) {
+  const publicPath = slug === "default" ? "/" : `/${slug}`;
   const [profile, setProfile] = useState(initial);
   const [section, setSection] = useState<Section>("overview");
   const [saveState, setSaveState] = useState("All changes saved");
@@ -55,7 +56,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
       if (version !== revision.current || version === savedRevision.current) return;
       setSaveState("Saving changes…");
       try {
-        const res = await fetch(bioPath("/api/profile"), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(snapshot) });
+        const res = await fetch(bioPath(`/api/profile?profile=${encodeURIComponent(slug)}`), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(snapshot) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Unable to save changes.");
         if (version === revision.current) {
@@ -69,7 +70,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
       }
     });
     return saveQueue.current;
-  }, []);
+  }, [slug]);
 
   useEffect(() => {
     if (revision.current === 0) return;
@@ -149,11 +150,11 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
           ))}
         </nav>
         <header className="dashboard-topbar">
-          <div className="breadcrumbs"><span data-ui-copy="copy-674705823b5a">Workspace</span><span data-ui-copy="copy-12e0772495a7">/</span><strong>{selected.label}</strong></div>
+          <div className="breadcrumbs"><Link className="breadcrumb-back" href="/admin">← Bio pages</Link><span>/</span><span className="breadcrumb-page">{profile.title}</span><span>/</span><strong>{selected.label}</strong></div>
           <div className="topbar-actions">
             <span className="save-indicator" role="status"><i className={saveState === "All changes saved" ? "saved" : "pending"} />{saveState}</span>
             <button className="save-button" onClick={saveNow} data-ui-copy="copy-8c0c0b56931a">Save changes</button>
-            <Link className="view-profile-button" href="/" target="_blank">View profile <span data-ui-copy="copy-625b6ec24ba6">↗</span></Link>
+            <Link className="view-profile-button" href={publicPath} target="_blank">View profile <span data-ui-copy="copy-625b6ec24ba6">↗</span></Link>
           </div>
         </header>
 
@@ -162,7 +163,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
             <div className="section-heading">
               <div>
                 <p className="section-eyebrow">{selected.group}</p>
-                <h1>{section === "overview" ? "Bio link" : selected.label}</h1>
+                <h1>{section === "overview" ? profile.title : selected.label}</h1>
                 <p>{descriptions[section]}</p>
               </div>
             </div>
@@ -170,7 +171,7 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
             {section === "overview" && <Overview profile={profile} visibleCount={visibleCount} hiddenCount={hiddenCount} onSelect={next => setSection(next as Section)} />}
             {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
             {section === "links" && <LinksSettings links={profile.links} update={updateLink} add={addLink} remove={removeLink} move={moveLink} upload={uploadAsset} uploads={uploads} />}
-            {section === "insights" && <AnalyticsPanel profile={profile} />}
+            {section === "insights" && <AnalyticsPanel profile={profile} slug={slug} />}
             {section === "tools" && <Tools profile={profile} replace={next => changeProfile(() => next)} />}
             {section === "appearance" && <AppearanceSettings profile={profile} update={updateTheme} />}
             {section === "browser" && <BrowserSettings profile={profile} updateSeo={updateSeo} updateTheme={updateTheme} upload={uploadAsset} uploads={uploads} />}
@@ -182,8 +183,8 @@ export default function AdminEditor({ initial }: { initial: Profile }) {
                 <div><strong data-ui-copy="copy-f6b893e9bddb">Live preview</strong><small data-ui-copy="copy-32b4ef74ea89">Updates after each save</small></div>
                 <span className="preview-live"><i /><span data-ui-copy="copy-08821b1ba025">LIVE</span></span>
               </div>
-              <div className="preview-frame"><iframe key={previewKey} src={bioPath("/")} title="Live profile preview" data-ui-title="copy-a6b44160057d" /></div>
-              <Link className="preview-open" href="/" target="_blank">Open public profile <span data-ui-copy="copy-625b6ec24ba6">↗</span></Link>
+              <div className="preview-frame"><iframe key={previewKey} src={bioPath(publicPath)} title="Live profile preview" data-ui-title="copy-a6b44160057d" /></div>
+              <Link className="preview-open" href={publicPath} target="_blank">Open public profile <span data-ui-copy="copy-625b6ec24ba6">↗</span></Link>
             </div>
             <div className="quick-tip">
               <span data-ui-copy="copy-8f21b46630fb">✦</span>

@@ -1,15 +1,24 @@
 import { NextResponse } from "next/server";
-import { getProfile, normalizeProfile, saveProfile } from "@/lib/profile";
+import { findProfile, normalizeProfile, profileExists, profileKey, saveProfile, DEFAULT_PROFILE } from "@/lib/profile";
 import { adminAuthorized } from "@/lib/upload";
 
 export const runtime = "nodejs";
 
-export async function GET() {
-  return NextResponse.json(await getProfile());
+const pageFrom = (request: Request) => profileKey(new URL(request.url).searchParams.get("profile") ?? DEFAULT_PROFILE);
+
+export async function GET(request: Request) {
+  const profile = await findProfile(pageFrom(request));
+  return profile ? NextResponse.json(profile) : NextResponse.json({ error: "Not found" }, { status: 404 });
 }
 
 export async function PUT(request: Request) {
   if (!await adminAuthorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const page = pageFrom(request);
+  // Saving never creates a page: a renamed or deleted client must not come back from an open tab.
+  if (!page || (page !== DEFAULT_PROFILE && !await profileExists(page))) {
+    return NextResponse.json({ error: "This page no longer exists. Reload the list." }, { status: 404 });
+  }
 
   let parsed: unknown;
   try { parsed = await request.json(); }
@@ -26,7 +35,7 @@ export async function PUT(request: Request) {
   // normalizeProfile() clamps every field, so out-of-range values are corrected
   // rather than rejected; the sanitized result is what gets stored and echoed.
   try {
-    const saved = await saveProfile(normalizeProfile(input));
+    const saved = await saveProfile(normalizeProfile(input), page);
     return NextResponse.json({ profile: saved });
   } catch (error) {
     const message = error instanceof Error && (error as { code?: string }).code === "ER_DUP_ENTRY"
