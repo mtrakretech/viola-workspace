@@ -54,7 +54,10 @@ class CalendarReminderTest extends TestCase
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 1);
         $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($admin, now(), now(), true));
-        $this->actingAs($admin)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertRedirect();
+        // An admin can see the reminder but cannot close someone else's.
+        $this->actingAs($admin)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertForbidden();
+        $this->assertDatabaseCount('calendar_reminders', 1);
+        $this->actingAs($employee)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertRedirect();
         $this->assertDatabaseCount('calendar_reminders', 0);
         $this->actingAs($admin)->postJson('/calendar/reminders', $payload)->assertUnprocessable();
     }

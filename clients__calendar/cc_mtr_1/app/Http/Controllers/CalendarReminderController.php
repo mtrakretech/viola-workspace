@@ -66,7 +66,9 @@ class CalendarReminderController extends Controller
             $row = DB::table('calendar_reminders')->where('id', $reminder)->lockForUpdate()->first();
             abort_unless($row, 404);
             $user = $request->user();
-            abort_unless($user->is_active && !$user->isClient() && ($row->user_id == $user->id || $user->isSuperAdmin() || $user->hasRole('manager')), 403);
+            // Only the person the reminder is for can finish it: admins and managers can see
+            // everyone's reminders, and one tap must not close someone else's.
+            abort_unless($user->is_active && !$user->isClient() && $row->user_id == $user->id, 403);
             if (!Carbon::parse($row->remind_at, 'Asia/Baghdad')->isPast()) throw \Illuminate\Validation\ValidationException::withMessages(['reminder' => 'This reminder can only be completed after its scheduled time.']);
             $client = Client::find($row->client_id);
             $recipient = User::find($row->user_id);
@@ -101,7 +103,7 @@ class CalendarReminderController extends Controller
             $row = $rows->firstWhere('user_id', $user->id) ?? $rows->first();
             $assigned = $row->group_id ? $members->where('group_id', $row->group_id) : collect([$row]);
             $row->employees = $assigned->map(fn ($item) => ['id' => $item->user_id, 'name' => $employees->get($item->user_id)?->name ?? 'Employee', 'avatar' => $employees->get($item->user_id)?->avatar_url])->values();
-            $row->can_complete = !$user->isClient() && ($row->user_id == $user->id || $user->isSuperAdmin() || $user->hasRole('manager'));
+            $row->can_complete = !$user->isClient() && $row->user_id == $user->id;
             $row->employee = $row->employees->pluck('name')->implode(', ');
             $row->client = $row->client ?: $row->subject_name;
             $row->client_logo = $clients->get($row->client_id)?->main_logo_url;

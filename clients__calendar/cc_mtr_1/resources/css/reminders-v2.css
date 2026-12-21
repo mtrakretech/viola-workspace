@@ -70,3 +70,21 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   .reminders-v2 .rmd-face { width:26px; height:26px; }
   .reminders-v2 .rmd-done { grid-column:3 / -1; justify-self:start; }
 }
+
+/* Faces are a button: hover (mouse) or tap (touch) opens the full list. */
+.reminders-v2 button.rmd-faces { border:0; background:transparent; cursor:pointer; border-radius:99px; padding:4px 4px 4px 12px; min-height:40px; font:inherit; }
+.reminders-v2 button.rmd-faces:hover, .reminders-v2 button.rmd-faces[aria-expanded="true"] { background:#ffffff0d; }
+.reminders-v2 button.rmd-faces:focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
+.rmd-people { position:fixed; z-index:2000; width:min(260px, calc(100vw - 24px)); max-height:320px; overflow:auto; padding:10px; border:1px solid #333; border-radius:14px; background:#1c1c1c; color:#f3f1e9; box-shadow:0 16px 40px #000a; animation:rmd-pop .12s ease-out; }
+.rmd-people.is-up { transform:translateY(-100%); }
+.rmd-people p { margin:2px 6px 8px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#9a968c; }
+.rmd-people ul { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+.rmd-people li { display:flex; align-items:center; gap:10px; min-height:40px; padding:4px 6px; border-radius:10px; font-size:13px; }
+.rmd-people li:hover { background:#ffffff0a; }
+.rmd-people .rmd-face { display:grid; place-items:center; width:30px; height:30px; margin:0; border-radius:50%; overflow:hidden; border:0; background:#2a2a2a; color:#e8e2cf; font-size:11px; font-weight:700; flex:none; }
+.rmd-people .rmd-face img { width:100%; height:100%; object-fit:cover; }
+@keyframes rmd-pop { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .rmd-people { animation:none; } }
+@media (max-width: 560px) {
+  .reminders-v2 button.rmd-faces { min-height:44px; padding-left:10px; }
+}

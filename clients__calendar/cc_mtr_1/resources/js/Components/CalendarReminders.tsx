@@ -1,6 +1,8 @@
 import { reminderPeriod } from '@/lib/reminderPeriods';
 import ReminderTrack from './ReminderTrack';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import ConfirmModal from '@/Components/ConfirmModal';
 import { router, usePage } from '@inertiajs/react';
 import { AlarmClock, Check } from 'lucide-react';
 
@@ -25,14 +27,60 @@ function dayLabel(date: Date, now: number) {
     return new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, weekday: 'short', day: 'numeric', month: 'short' }).format(date);
 }
 
+type Person = { id: number; name: string; avatar: string | null };
+
+/**
+ * Overlapping faces. Hover (mouse) or tap (touch) shows everyone with names.
+ * The list is portalled to <body> with fixed positioning so the scrolling
+ * reminders list can't clip it, and it flips above when there is no room below.
+ */
 function Faces({ reminder }: { reminder: CalendarReminder }) {
-    const people = reminder.employees?.length ? reminder.employees : [{ id: 0, name: reminder.employee, avatar: reminder.employee_avatar }];
+    const people: Person[] = reminder.employees?.length ? reminder.employees : [{ id: 0, name: reminder.employee, avatar: reminder.employee_avatar }];
     const shown = people.slice(0, MAX_FACES);
     const extra = people.length - shown.length;
-    return <div className="rmd-faces" aria-label={`Assigned to ${people.map(person => person.name).join(', ')}`}>
-        {shown.map(person => <ReminderImage key={person.id || person.name} className="rmd-face" src={person.avatar} name={person.name} />)}
-        {extra > 0 && <span className="rmd-face rmd-face-more" title={people.slice(MAX_FACES).map(person => person.name).join(', ')}>+{extra}</span>}
-    </div>;
+    const trigger = useRef<HTMLButtonElement>(null);
+    const [pos, setPos] = useState<{ top: number; left: number; up: boolean } | null>(null);
+    const hoverTimer = useRef<number | undefined>(undefined);
+
+    const open = useCallback(() => {
+        const box = trigger.current?.getBoundingClientRect();
+        if (!box) return;
+        const width = Math.min(260, window.innerWidth - 24);
+        const listHeight = Math.min(people.length * 44 + 52, 320);
+        const up = box.bottom + listHeight + 12 > window.innerHeight && box.top > listHeight + 12;
+        const left = Math.max(12, Math.min(box.right - width, window.innerWidth - width - 12));
+        setPos({ top: up ? box.top - 8 : box.bottom + 8, left, up });
+    }, [people.length]);
+    const close = useCallback(() => setPos(null), []);
+
+    useEffect(() => {
+        if (!pos) return;
+        const outside = (event: PointerEvent) => { const t = event.target as Node; if (!trigger.current?.contains(t) && !document.getElementById(`rmd-people-${reminder.id}`)?.contains(t)) close(); };
+        const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { close(); trigger.current?.focus(); } };
+        window.addEventListener('pointerdown', outside, true);
+        window.addEventListener('keydown', key);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        return () => { window.removeEventListener('pointerdown', outside, true); window.removeEventListener('keydown', key); window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
+    }, [pos, close, reminder.id]);
+
+    const hoverCapable = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const names = people.map(person => person.name).join(', ');
+
+    return <>
+        <button type="button" ref={trigger} className="rmd-faces" aria-label={`Assigned to ${names}. Show all`} aria-expanded={Boolean(pos)} aria-controls={`rmd-people-${reminder.id}`}
+            onClick={() => (pos ? close() : open())}
+            onMouseEnter={() => { if (hoverCapable()) { window.clearTimeout(hoverTimer.current); open(); } }}
+            onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 150); }}>
+            {shown.map(person => <ReminderImage key={person.id || person.name} className="rmd-face" src={person.avatar} name={person.name} />)}
+            {extra > 0 && <span className="rmd-face rmd-face-more">+{extra}</span>}
+        </button>
+        {pos && createPortal(<div id={`rmd-people-${reminder.id}`} role="dialog" aria-label="Assigned people" className={'rmd-people' + (pos.up ? ' is-up' : '')} style={{ top: pos.top, left: pos.left }}
+            onMouseEnter={() => window.clearTimeout(hoverTimer.current)} onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 150); }}>
+            <p>{people.length === 1 ? 'Assigned to' : `${people.length} people assigned`}</p>
+            <ul>{people.map(person => <li key={person.id || person.name}><ReminderImage className="rmd-face" src={person.avatar} name={person.name} /><span dir="auto">{person.name}</span></li>)}</ul>
+        </div>, document.body)}
+    </>;
 }
 
 export function CalendarReminders({ reminders, showEmpty = false, canDelete = false, withClock = false }: { reminders: CalendarReminder[]; showEmpty?: boolean; canDelete?: boolean; withClock?: boolean }) {
@@ -40,6 +88,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
     const { auth } = usePage<any>().props;
     const [saving, setSaving] = useState<number | null>(null);
     const [error, setError] = useState('');
+    const [confirming, setConfirming] = useState<CalendarReminder | null>(null);
     // Only decides which reminders are due; re-rendering the list every second was wasted work.
     const [now, setNow] = useState(Date.now());
     useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(timer); }, []);
@@ -95,12 +144,27 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                                     <strong dir="auto" title={reminder.note}>{reminder.note}</strong>
                                 </div>
                                 <Faces reminder={reminder} />
-                                {canComplete && <button type="button" className="rmd-done" disabled={saving !== null} aria-label={`Mark ${reminder.note} done`} onClick={() => { setSaving(reminder.id); setError(''); router.post(`/clients-calendar/calendar/reminders/${reminder.id}/complete`, {}, { preserveScroll: true, onError: () => setError('Could not complete reminder. Please try again.'), onFinish: () => setSaving(null) }); }}><Check size={16} strokeWidth={2.5} aria-hidden="true" /><span>{saving === reminder.id ? 'Saving…' : 'Done'}</span></button>}
+                                {canComplete && <button type="button" className="rmd-done" disabled={saving !== null} aria-label={`Mark ${reminder.note} done`} onClick={() => setConfirming(reminder)}><Check size={16} strokeWidth={2.5} aria-hidden="true" /><span>{saving === reminder.id ? 'Saving…' : 'Done'}</span></button>}
                             </li>;
                         })}
                     </ul>
                 </section>)}
             </div> : <div className="reminders-empty">No reminders yet. Add one from a day in the calendar.</div>}
         </div>
+        <ConfirmModal
+            isOpen={confirming !== null}
+            type="primary"
+            title="Mark this reminder done?"
+            message={confirming ? <span><strong dir="auto">{confirming.client}</strong> · <span dir="auto">{confirming.note}</span><br />It leaves the list for everyone and can't be undone.</span> : ''}
+            confirmText="Mark done"
+            isProcessing={saving !== null}
+            onCancel={() => setConfirming(null)}
+            onConfirm={() => {
+                const reminder = confirming;
+                if (!reminder) return;
+                setSaving(reminder.id); setError('');
+                router.post(`/clients-calendar/calendar/reminders/${reminder.id}/complete`, {}, { preserveScroll: true, onError: () => setError('Could not complete reminder. Please try again.'), onFinish: () => { setSaving(null); setConfirming(null); } });
+            }}
+        />
     </section>;
 }
