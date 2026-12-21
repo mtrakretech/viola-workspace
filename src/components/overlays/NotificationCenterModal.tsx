@@ -65,6 +65,8 @@ export function NotificationCenterModal({
       ...Array.from(document.querySelectorAll<HTMLElement>('.workspace-page-canvas, .profile-view'))];
     const saved = containers.map(element => ({ element, overflow: element.style.overflow }));
     saved.forEach(({ element }) => { element.style.overflow = 'hidden'; });
+    // A class instead of a :has() rule: :has() made the browser re-check the whole page on open.
+    document.documentElement.classList.add('notifications-open');
     // Freeze background controls and embedded tools as well as page scrolling.
     const background: {element: HTMLElement; inert: boolean}[] = [];
     let layer: HTMLElement | null = root.current;
@@ -105,6 +107,7 @@ export function NotificationCenterModal({
     return () => {
       background.forEach(({element,inert}) => {element.inert = inert;});
       saved.forEach(({ element, overflow }) => { element.style.overflow = overflow; });
+      document.documentElement.classList.remove('notifications-open');
       document.removeEventListener('touchstart', start, true);
       document.removeEventListener('touchmove', guard, true);
       document.removeEventListener('wheel', guard, true);

@@ -3800,8 +3800,8 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
 .notification-center-panel :is(.notification-list,.notification-detail) {overscroll-behavior:none;touch-action:pan-y;}
 
 /* Hide shell chrome behind notifications without shifting the dashboard. */
-.workspace-app-canvas:has(.notification-overlay) [data-appearance-shell="header"],
-.workspace-app-canvas:has(.notification-overlay) [data-appearance-shell="navigation"] {
+html.notifications-open .workspace-app-canvas [data-appearance-shell="header"],
+html.notifications-open .workspace-app-canvas [data-appearance-shell="navigation"] {
  visibility:hidden !important;
  pointer-events:none !important;
 }
@@ -3877,7 +3877,7 @@ body:has(.ai-image-dialog[open]) { overflow: hidden; }
   backdrop-filter:none; -webkit-backdrop-filter:none;
 }
 /* Critical overlays own the foreground, not the floating chrome. */
-.workspace-app-canvas:has([role="dialog"][aria-modal="true"],dialog[open],.notification-overlay,.extra-task-sheet-backdrop,.profile-edit-overlay) > :is(header.workspace-utility-header,nav[data-appearance-shell="navigation"]) {
+.workspace-app-canvas:has([role="dialog"][aria-modal="true"],dialog[open],.extra-task-sheet-backdrop,.profile-edit-overlay) > :is(header.workspace-utility-header,nav[data-appearance-shell="navigation"]) {
   visibility:hidden !important; pointer-events:none !important;
 }
 @media (max-width:380px) {
@@ -4868,3 +4868,12 @@ dialog.team-work-time.workspace-centered-panel.workspace-centered-panel { paddin
 @media (max-width:600px) {
   .inspiration-shell .inspiration-rename-form { grid-template-columns:minmax(0,1fr);padding:12px;border-radius:18px; }
 }
+
+/* Notification center: no live blur. Three stacked backdrop blurs over the animated
+   dashboard (clock, reminder track) were re-rendered every frame, which made
+   opening and scrolling the panel heavy. A solid panel and a plain dim look the same. */
+.notification-overlay .workspace-overlay-backdrop { background:rgba(0,0,0,.55); -webkit-backdrop-filter:none; backdrop-filter:none; }
+html body .notification-overlay .notification-center-panel.glass-surface { background:linear-gradient(-75deg,#ffffff05,#ffffff10,#ffffff05),#18171b; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.notification-center-panel .notification-category-tabs button { -webkit-backdrop-filter:none; backdrop-filter:none; }
+.notification-center-panel { contain:layout paint; }
+.notification-center-panel .notification-list { contain:content; }

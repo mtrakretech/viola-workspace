@@ -40,7 +40,13 @@ const NotificationsDashboard = lazyNamed<React.ComponentProps<typeof import('./c
 const ClientBriefModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientBriefModal')['ClientBriefModal']>>(() => import('./components/tools/ClientBriefModal'), 'ClientBriefModal');
 const ClientAssetsModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientAssetsModal')['ClientAssetsModal']>>(() => import('./components/tools/ClientAssetsModal'), 'ClientAssetsModal');
 const UniversalSearchModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/UniversalSearchModal')['UniversalSearchModal']>>(() => import('./components/overlays/UniversalSearchModal'), 'UniversalSearchModal');
-const NotificationCenterModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationCenterModal')['NotificationCenterModal']>>(() => import('./components/overlays/NotificationCenterModal'), 'NotificationCenterModal');
+const loadNotificationCenter = () => import('./components/overlays/NotificationCenterModal');
+const NotificationCenterModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationCenterModal')['NotificationCenterModal']>>(loadNotificationCenter, 'NotificationCenterModal');
+// Fetch the notification panel once the app is idle, so the first open does not wait for a download.
+if (typeof window !== 'undefined') {
+  const warm = () => { void loadNotificationCenter().catch(() => undefined); };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(warm, { timeout: 6000 }); else setTimeout(warm, 4000);
+}
 const ViolaSocialModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/ViolaSocialModal')['ViolaSocialModal']>>(() => import('./components/overlays/ViolaSocialModal'), 'ViolaSocialModal');
 const ViolaAgencyView = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.ViolaAgencyView })));
 const OverTaskModal = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.OverTaskModal })));

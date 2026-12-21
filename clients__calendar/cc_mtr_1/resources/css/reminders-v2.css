@@ -1,0 +1,72 @@
+/* Reminders: one card per reminder, grouped by day, clock beside the list.
+   Scoped to .reminders-v2 and loaded last so the older layered rules don't apply. */
+html body .calendar-reminders.reminders-v2, html body .workspace-dashboard .calendar-reminders.reminders-v2.has-clock {
+  display:block; grid-template-columns:none; padding:22px; border:1px solid #292929; border-radius:22px; background:#121212; color:#f3f1e9;
+}
+.reminders-v2 .rmd-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.reminders-v2 .rmd-head h4 { display:flex; align-items:center; gap:8px; margin:0; font-size:17px; font-weight:700; color:#f5f5f5; }
+.reminders-v2 .rmd-head h4 svg { color:#f07171; }
+.reminders-v2 .rmd-head p { margin:4px 0 0; font-size:12px; color:#939393; }
+.reminders-v2 .rmd-count { display:grid; place-items:center; min-width:32px; height:32px; padding:0 9px; border-radius:99px; border:1px solid #f0717144; background:#401f22; color:#ffb4b4; font-size:13px; font-weight:700; }
+.reminders-v2 .rmd-error { margin:0 0 12px; padding:10px 14px; border-radius:12px; background:#401f22; color:#ffb4b4; font-size:13px; }
+
+.reminders-v2 .rmd-body { display:block; }
+.reminders-v2.has-clock .rmd-body { display:grid; grid-template-columns:minmax(240px,320px) minmax(0,1fr); gap:28px; align-items:start; }
+.reminders-v2 .rmd-clock { position:sticky; top:16px; }
+html body .reminders-v2 .rmd-clock .reminder-track-card.is-embedded { margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; aspect-ratio:auto; display:block; }
+html body .reminders-v2 .rmd-clock .reminder-track-layout { margin:0; }
+html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width:320px; margin:0 auto; aspect-ratio:1; }
+
+/* List: scrolls inside the card when long, so the dashboard below stays reachable. */
+.reminders-v2 .rmd-list { display:grid; gap:18px; min-width:0; }
+.reminders-v2.has-clock .rmd-list { max-height:min(620px, 75vh); overflow-y:auto; padding-right:6px; scrollbar-width:thin; scrollbar-color:#3a3a3a transparent; overscroll-behavior:contain; }
+.reminders-v2 .rmd-group ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.reminders-v2 .rmd-day { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:4px 0; background:#121212; color:#c9c4b5; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.reminders-v2 .rmd-day span { padding:1px 7px; border-radius:99px; background:#ffffff10; color:#9a968c; font-size:10px; letter-spacing:0; }
+
+.reminders-v2 .rmd-row {
+  display:grid; grid-template-columns:72px 40px minmax(0,1fr) auto auto; align-items:center; gap:14px;
+  min-height:64px; padding:10px 14px 10px 0; border:1px solid #262626; border-radius:14px; background:#1a1a1a;
+  transition:border-color .15s, background .15s;
+}
+.reminders-v2 .rmd-row:hover { border-color:#3a3a3a; background:#1d1d1d; }
+.reminders-v2 .rmd-row.is-due { border-color:#f0717140; background:linear-gradient(90deg,#f071710f,#1a1a1a 40%); }
+
+.reminders-v2 .rmd-time { display:grid; justify-items:center; gap:1px; align-self:stretch; align-content:center; border-right:1px solid #262626; }
+.reminders-v2 .rmd-time strong { font-size:16px; font-weight:700; color:#f5f5f5; font-variant-numeric:tabular-nums; }
+.reminders-v2 .rmd-time small { font-size:10px; color:#f07171; }
+
+.reminders-v2 .rmd-logo { display:grid; place-items:center; width:40px; height:40px; border-radius:11px; overflow:hidden; background:#ffffff0c; color:#f4e8be; font-weight:700; font-size:14px; }
+.reminders-v2 .rmd-logo img { width:100%; height:100%; object-fit:contain; padding:3px; }
+
+.reminders-v2 .rmd-text { display:grid; gap:3px; min-width:0; }
+.reminders-v2 .rmd-text small { display:flex; align-items:center; gap:8px; font-size:11px; color:#9a968c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.reminders-v2 .rmd-text strong { font-size:14px; font-weight:650; color:#f5f5f5; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.reminders-v2 .rmd-due { font-style:normal; padding:1px 7px; border-radius:99px; background:#401f22; color:#ffb4b4; font-size:10px; font-weight:700; }
+
+/* Assignees overlap in one row, never a tall column. */
+.reminders-v2 .rmd-faces { display:flex; align-items:center; padding-left:8px; }
+.reminders-v2 .rmd-face { display:grid; place-items:center; width:30px; height:30px; margin-left:-8px; border-radius:50%; overflow:hidden; border:2px solid #1a1a1a; background:#2a2a2a; color:#e8e2cf; font-size:11px; font-weight:700; }
+.reminders-v2 .rmd-face img { width:100%; height:100%; object-fit:cover; }
+.reminders-v2 .rmd-face-more { background:#2f2c25; color:#f4e8be; font-size:10px; }
+
+.reminders-v2 .rmd-done { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; border-radius:10px; border:1px solid #36634c; background:linear-gradient(135deg,#35865b,#205b3e); color:#fff; font-size:12px; font-weight:600; cursor:pointer; }
+.reminders-v2 .rmd-done:hover:not(:disabled) { background:linear-gradient(135deg,#409d6b,#286f4c); }
+.reminders-v2 .rmd-done:disabled { opacity:.5; cursor:not-allowed; }
+.reminders-v2 .rmd-done:focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
+
+@media (max-width: 900px) {
+  .reminders-v2.has-clock .rmd-body { grid-template-columns:1fr; gap:18px; }
+  .reminders-v2 .rmd-clock { position:static; }
+  html body .reminders-v2 .rmd-clock .reminder-track-stage { max-width:260px; }
+  .reminders-v2.has-clock .rmd-list { max-height:none; overflow:visible; padding-right:0; }
+}
+@media (max-width: 560px) {
+  html body .calendar-reminders.reminders-v2, html body .workspace-dashboard .calendar-reminders.reminders-v2.has-clock { padding:16px; border-radius:18px; }
+  .reminders-v2 .rmd-row { grid-template-columns:58px 34px minmax(0,1fr) auto; gap:10px; padding-right:10px; }
+  .reminders-v2 .rmd-time strong { font-size:14px; }
+  .reminders-v2 .rmd-logo { width:34px; height:34px; border-radius:9px; }
+  .reminders-v2 .rmd-text strong { font-size:13px; }
+  .reminders-v2 .rmd-face { width:26px; height:26px; }
+  .reminders-v2 .rmd-done { grid-column:3 / -1; justify-self:start; }
+}
