@@ -2,7 +2,7 @@ import { GlassButton } from '../ui/glass-button';
 
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { useEffect, useRef, useState } from 'react';
-import { workspaceRequest } from '../calendar/WorkspaceAuth';
+import { cachedAttendance, loadAttendance, prefetchAttendance, managePath, baghdadToday } from './attendanceCache';
 import { elapsedWorkSeconds, formatWorkTimer } from './workTimer';
 
 import { BackIcon } from '../common/BackIcon';
@@ -21,10 +21,11 @@ function punchLabel(timestamp?: string | null) {
 export function TeamWorkTime({ onClose, onManage }: { onClose: () => void; onManage: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useWorkspaceDialog(dialog, true);
-  const [items, setItems] = useState<Member[]>([]);
-  const [date, setDate] = useState('');
+  const cached = cachedAttendance<{ date: string; items: Member[] }>('attendance/team-today');
+  const [items, setItems] = useState<Member[]>(cached?.items ?? []);
+  const [date, setDate] = useState(cached?.date ?? '');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached);
   const [receivedAt, setReceivedAt] = useState(Date.now());
   const [now, setNow] = useState(Date.now());
   const [attempt, retry] = useState(0);
@@ -32,12 +33,14 @@ export function TeamWorkTime({ onClose, onManage }: { onClose: () => void; onMan
   useEffect(() => {
     let active = true;
     let pending = false;
-    setLoading(true); setError('');
+    if (!cachedAttendance('attendance/team-today')) setLoading(true);
+    setError('');
+    prefetchAttendance(managePath(baghdadToday())); // Manage opens without waiting.
     const refresh = async () => {
       if (pending) return;
       pending = true;
       try {
-        const data = await workspaceRequest('attendance/team-today');
+        const data = await loadAttendance('attendance/team-today');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date) || !Array.isArray(data.items) || data.items.some((item: Member) => (item.seconds !== null && (!Number.isFinite(item.seconds) || item.seconds < 0)) || typeof item.name !== 'string')) throw new Error('Invalid attendance response.');
         if (active) { setItems(data.items); setDate(data.date); setReceivedAt(Date.now()); setError(''); }
       } catch (error) { if (active) setError(error instanceof Error ? error.message : 'Attendance unavailable.'); }

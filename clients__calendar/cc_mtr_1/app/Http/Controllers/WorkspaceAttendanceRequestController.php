@@ -228,6 +228,7 @@ class WorkspaceAttendanceRequestController extends Controller
                 return response()->json(['status' => $row->value('status')]);
             }
             abort_unless($response->ok() && $response->json('recorded') === true, 502, 'Punch recording could not be confirmed. Retry approval.');
+            \App\Services\Attendance::forget();
             (clone $row)->whereIn('status', ['recording', 'conflict'])->update(['status' => 'approved', 'updated_at' => now()]);
         } else {
             $reviewable = $decision === 'declined' ? ['pending', 'conflict'] : ['pending'];

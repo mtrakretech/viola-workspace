@@ -61,6 +61,7 @@ class WorkspaceAttendanceManageController extends Controller
     {
         $payload = $upstream->json();
         if ($upstream->successful() && is_array($payload)) {
+            \App\Services\Attendance::forget();
             return response()->json($payload, $upstream->status())->header('Cache-Control', 'private, no-store');
         }
         if (in_array($upstream->status(), [400, 409, 413], true)) {

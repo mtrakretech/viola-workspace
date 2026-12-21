@@ -18,6 +18,9 @@ class PasswordController extends Controller
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'string', 'confirmed'],
+        ], [
+            'current_password.current_password' => 'Your current password is not correct. Use the password you sign in with.',
+            'password.confirmed' => 'The new password and its confirmation do not match.',
         ]);
 
         $request->user()->update([

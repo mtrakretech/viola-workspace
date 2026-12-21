@@ -7,7 +7,25 @@ use Illuminate\Support\Facades\Validator;
 
 class Attendance
 {
+    public const CACHE_KEY = 'workspace:attendance:employees';
+
+    /**
+     * Upstream attendance, shared for 15 seconds: the timer, the team list and
+     * daily notices all read it, and each fresh call costs a slow external round trip.
+     * Failures are not cached. Management changes call forget().
+     */
     public function fetch(): array
+    {
+        $seconds = (int) config('services.attendance.cache_seconds', 15);
+        return $seconds > 0 ? \Illuminate\Support\Facades\Cache::remember(self::CACHE_KEY, $seconds, fn () => $this->fetchFresh()) : $this->fetchFresh();
+    }
+
+    public static function forget(): void
+    {
+        \Illuminate\Support\Facades\Cache::forget(self::CACHE_KEY);
+    }
+
+    private function fetchFresh(): array
     {
         $request = Http::acceptJson()->connectTimeout(3)->timeout(10);
         // ponytail: upstream is public today; set ATTENDANCE_API_TOKEN when it requires bearer authentication.

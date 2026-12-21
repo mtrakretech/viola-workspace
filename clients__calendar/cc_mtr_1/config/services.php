@@ -17,7 +17,8 @@ return [
     ],
     'client_assets' => ['video_tools' => env('CLIENT_ASSETS_VIDEO_TOOLS')],
 
-    'attendance' => ['token' => env('ATTENDANCE_API_TOKEN'), 'punch_token' => env('ATTENDANCE_PUNCH_TOKEN'), 'management_token' => env('ATTENDANCE_MANAGEMENT_TOKEN')],
+    'attendance' => [
+        'cache_seconds' => (int) env('ATTENDANCE_CACHE_SECONDS', 15),'token' => env('ATTENDANCE_API_TOKEN'), 'punch_token' => env('ATTENDANCE_PUNCH_TOKEN'), 'management_token' => env('ATTENDANCE_MANAGEMENT_TOKEN')],
 
     /*
     |--------------------------------------------------------------------------

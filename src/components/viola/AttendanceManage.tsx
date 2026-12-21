@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { GlassButton } from '../ui/glass-button';
 import { workspaceRequest } from '../../lib/workspace-request';
 import './attendance-manage.css';
+import { cachedAttendance, loadAttendance, managePath, forgetAttendance } from './attendanceCache';
 
 type Entry = { id: number; employee_id: string; kind: string; start: string; end: string; reason: string; check_in: string; check_out: string; cancelled_at?: string };
 type Snapshot = {
@@ -26,7 +27,7 @@ export function AttendanceManage({ back, superAdmin }: { back: () => void; super
   const [kind, setKind] = useState<keyof typeof correctionTypes>('times');
   const [editing, setEditing] = useState<Entry>();
   const [cancelling, setCancelling] = useState<Entry>();
-  const [data, setData] = useState<Snapshot>();
+  const [data, setData] = useState<Snapshot | undefined>(() => cachedAttendance<Snapshot>(managePath(dateToday())));
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -34,8 +35,8 @@ export function AttendanceManage({ back, superAdmin }: { back: () => void; super
 
   useEffect(() => {
     let active = true;
-    setData(undefined);
-    workspaceRequest('attendance/manage?' + new URLSearchParams({ date }))
+    setData(cachedAttendance<Snapshot>(managePath(date)));
+    loadAttendance(managePath(date))
       .then(result => { if (active) { setData(result); setError(''); } })
       .catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
@@ -54,6 +55,7 @@ export function AttendanceManage({ back, superAdmin }: { back: () => void; super
       setEditing(undefined);
       setCancelling(undefined);
       setMessage(operation === 'sync' ? 'Device sync queued.' : operation === 'import' ? `Imported ${result.added} scans.` : 'Saved.');
+      forgetAttendance();
       setRevision(value => value + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not complete the action.');

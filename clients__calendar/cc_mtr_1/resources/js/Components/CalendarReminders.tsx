@@ -39,12 +39,14 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
     const shown = people.slice(0, MAX_FACES);
     const extra = people.length - shown.length;
     const trigger = useRef<HTMLButtonElement>(null);
-    const [pos, setPos] = useState<{ top: number; left: number; up: boolean } | null>(null);
+    const [pos, setPos] = useState<{ top: number; left: number; up: boolean; sheet?: boolean } | null>(null);
     const hoverTimer = useRef<number | undefined>(undefined);
 
     const open = useCallback(() => {
         const box = trigger.current?.getBoundingClientRect();
         if (!box) return;
+        // Phones and touch screens: a centred card over a dimmed page, never cut off.
+        if (window.innerWidth < 640 || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) { setPos({ top: 0, left: 0, up: false, sheet: true }); return; }
         const width = Math.min(260, window.innerWidth - 24);
         const listHeight = Math.min(people.length * 44 + 52, 320);
         const up = box.bottom + listHeight + 12 > window.innerHeight && box.top > listHeight + 12;
@@ -62,7 +64,7 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
         // Scrolling inside the list must not close it; scrolling the page moves it with its
         // button, and it only closes once the button has left the screen.
         const follow = (event: Event) => {
-            if (document.getElementById(`rmd-people-${reminder.id}`)?.contains(event.target as Node)) return;
+            if (pos.sheet || document.getElementById(`rmd-people-${reminder.id}`)?.contains(event.target as Node)) return;
             const box = trigger.current?.getBoundingClientRect();
             if (!box || box.bottom < 0 || box.top > window.innerHeight) close(); else open();
         };
@@ -82,11 +84,12 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
             {shown.map(person => <ReminderImage key={person.id || person.name} className="rmd-face" src={person.avatar} name={person.name} />)}
             {extra > 0 && <span className="rmd-face rmd-face-more">+{extra}</span>}
         </button>
-        {pos && createPortal(<div id={`rmd-people-${reminder.id}`} role="dialog" aria-label="Assigned people" className={'rmd-people' + (pos.up ? ' is-up' : '')} style={{ top: pos.top, left: pos.left }}
+        {pos && createPortal(<>{pos.sheet && <div className="rmd-people-backdrop" onClick={close} />}<div id={`rmd-people-${reminder.id}`} role="dialog" aria-label="Assigned people" className={'rmd-people' + (pos.up ? ' is-up' : '') + (pos.sheet ? ' is-sheet' : '')} style={pos.sheet ? undefined : { top: pos.top, left: pos.left }}
             onMouseEnter={() => window.clearTimeout(hoverTimer.current)} onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 400); }}>
             <p>{people.length === 1 ? 'Assigned to' : `${people.length} people assigned`}</p>
             <ul>{people.map(person => <li key={person.id || person.name}><ReminderImage className="rmd-face" src={person.avatar} name={person.name} /><span dir="auto">{person.name}</span></li>)}</ul>
-        </div>, document.body)}
+            {pos.sheet && <button type="button" className="rmd-people-close" onClick={close}>Close</button>}
+        </div></>, document.body)}
     </>;
 }
 

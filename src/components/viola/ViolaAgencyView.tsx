@@ -13,6 +13,7 @@ import { CardSnowEdges } from '../ui/CardSnowEdges';
 import { useSnowMode } from '../ui/snow-mode';
 import { AttendanceRequests } from './AttendanceRequests';
 import { AttendanceManage } from './AttendanceManage';
+import { prefetchAttendance } from './attendanceCache';
 import { TeamWorkTime } from './TeamWorkTime';
 import { ActivityTracker } from './ActivityTracker';
 import { workspaceAccess, type WorkspaceAccount } from '../../lib/workspace-access';
@@ -334,6 +335,12 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   const [showActivityTracker, setShowActivityTracker] = useState(false);
   const [manageAttendance, setManageAttendance] = useState(false);
   const canViewTeamTime = account?.accountType === 'super-admin' || account?.roles.includes('manager');
+  // Managers: load Team work time in the background so it opens at once.
+  useEffect(() => {
+    if (!canViewTeamTime) return;
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 800));
+    idle(() => prefetchAttendance('attendance/team-today'));
+  }, [canViewTeamTime]);
   const canViewAttendance = !!account?.attendanceEmployeeId || canViewTeamTime;
   useEffect(() => {
     if (!account || !canViewAttendance || !sectionActive) return;
@@ -401,12 +408,17 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   useEffect(() => {
     let active = true;
     if (!account) return;
-    setOrderReady(false);
-    setCardOrder([]);
+    // Show the last known arrangement at once; the server copy replaces it when it arrives.
+    const storeKey = `viola:card-order:${account.id}`;
+    let saved: string[] | null = null;
+    try { const parsed = JSON.parse(localStorage.getItem(storeKey) || 'null'); if (Array.isArray(parsed)) saved = parsed; } catch { /* ignore */ }
+    setOrderReady(Boolean(saved));
+    setCardOrder(saved ?? []);
     setOrderError('');
     workspaceRequest('card-order').then(data => {
       if (!active) return;
       const order = Array.isArray(data.order) ? data.order : [];
+      try { localStorage.setItem(storeKey, JSON.stringify(order)); } catch { /* storage full or blocked */ }
       setCardOrder(order);
       setOrderReady(true);
     }).catch(() => { if (active) { setOrderReady(true); setOrderError('The shared arrangement could not load. Refresh to retry.'); } });
