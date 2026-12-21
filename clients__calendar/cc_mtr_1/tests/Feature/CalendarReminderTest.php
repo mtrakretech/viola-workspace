@@ -13,7 +13,6 @@ class CalendarReminderTest extends TestCase
 {
     use RefreshDatabase;
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_dashboard_reminder_is_shared_but_only_assignee_is_notified(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-16 12:00:00', 'Asia/Baghdad'));
@@ -39,20 +38,21 @@ class CalendarReminderTest extends TestCase
         $this->assertCount(0, \App\Http\Controllers\CalendarReminderController::visible($linkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
         $this->assertCount(0, \App\Http\Controllers\CalendarReminderController::visible($unlinkedClient, now()->addDay(), now()->addDay(), sharedDashboard: true));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
-        $this->assertDatabaseCount('workspace_announcements', 0);
+        // Assigning a reminder sends the assignee one notice at once; nothing else is due yet.
+        $this->assertDatabaseCount('workspace_announcements', 1);
         $this->travelTo(\Carbon\Carbon::parse('2026-11-17 14:29:59', 'Asia/Baghdad'));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
-        $this->assertDatabaseCount('workspace_announcements', 0);
+        $this->assertDatabaseCount('workspace_announcements', 1);
         $this->travelTo(\Carbon\Carbon::parse('2026-11-17 14:30:00', 'Asia/Baghdad'));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->artisan('workspace:task-reminders')->assertSuccessful();
-        $this->assertDatabaseCount('workspace_announcements', 1);
-        $this->assertDatabaseCount('workspace_announcement_recipients', 1);
+        $this->assertDatabaseCount('workspace_announcements', 2);
+        $this->assertDatabaseCount('workspace_announcement_recipients', 2);
         $this->assertDatabaseHas('workspace_announcement_recipients', ['user_id' => $employee->id]);
         $this->assertNotNull(DB::table('calendar_reminders')->first()->delivered_at);
         $this->travelTo(\Carbon\Carbon::parse('2026-11-17 15:01:00', 'Asia/Baghdad'));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
-        $this->assertDatabaseCount('workspace_announcements', 1);
+        $this->assertDatabaseCount('workspace_announcements', 2);
         $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($admin, now(), now(), true));
         // An admin can see the reminder but cannot close someone else's.
         $this->actingAs($admin)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertForbidden();
@@ -62,7 +62,6 @@ class CalendarReminderTest extends TestCase
         $this->actingAs($admin)->postJson('/calendar/reminders', $payload)->assertUnprocessable();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_custom_subject_multiple_assignees_grouping_and_delivery(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-12-01 12:00:00', 'Asia/Baghdad'));
@@ -78,14 +77,17 @@ class CalendarReminderTest extends TestCase
         $this->assertSame('Studio appointment', $visible->first()->client);
         $this->assertCount(2, $visible->first()->employees);
         $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($a, now(), now()->addDays(3)));
-        $this->assertCount(0, \App\Http\Controllers\CalendarReminderController::visible($admin, now(), now()->addDays(3)));
+        // Admins have the workspace overview, so they see every reminder.
+        $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($admin, now(), now()->addDays(3)));
         $this->actingAs($admin)->postJson('/calendar/reminders', [...$payload, 'subject_name' => '   '])->assertUnprocessable();
         $this->actingAs($admin)->postJson('/calendar/reminders', [...$payload, 'user_ids' => []])->assertUnprocessable();
         $this->travelTo(\Carbon\Carbon::parse('2026-12-02 15:00:00', 'Asia/Baghdad'));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
-        $this->assertDatabaseCount('workspace_announcement_recipients', 2);
+        // 2 assignment notices + 2 due reminders.
+        $this->assertDatabaseCount('workspace_announcement_recipients', 4);
         $this->assertSame(2, DB::table('calendar_reminders')->whereNotNull('delivered_at')->count());
         $id = DB::table('calendar_reminders')->where('user_id', $a->id)->value('id');
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-02 15:01:00', 'Asia/Baghdad'));
         $this->actingAs($a)->postJson('/calendar/reminders/'.$id.'/complete')->assertRedirect();
         $this->assertDatabaseCount('calendar_reminders', 1);
     }

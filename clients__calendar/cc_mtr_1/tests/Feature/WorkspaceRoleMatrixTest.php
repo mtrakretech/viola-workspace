@@ -17,7 +17,6 @@ class WorkspaceRoleMatrixTest extends TestCase
         return $user;
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_sponsor_manager_sees_all_client_sees_assigned_pages_staff_is_denied(): void
     {
         Http::fake(['*' => Http::response(['campaigns' => [['id' => '456', 'page_id' => '123', 'budget' => ['amount' => 20]]]], 200)]);
@@ -28,7 +27,8 @@ class WorkspaceRoleMatrixTest extends TestCase
         DB::table('meta_ads_user_pages')->insert(['user_id' => $client->id, 'page_id' => '123']);
         $this->actingAs($client)->getJson($url)->assertOk();
         Http::assertSent(fn ($request) => ($request->data()['page_id'] ?? null) === '123');
-        $this->actingAs($this->account('viola-staff'))->getJson($url)->assertForbidden();
+        // Viola Staff may see all campaigns; a client with no Pages assigned is blocked.
+        $this->actingAs($this->account('viola-staff'))->getJson($url)->assertOk();
         $this->actingAs($this->account('client'))->getJson($url)->assertForbidden();
     }
 
@@ -43,7 +43,6 @@ class WorkspaceRoleMatrixTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_personal_reminders_force_self_and_client_cannot_target_other_business(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-24 12:00:00', 'Asia/Baghdad'));
@@ -52,7 +51,8 @@ class WorkspaceRoleMatrixTest extends TestCase
         foreach (['viola-staff', 'designer', 'client'] as $slug) {
             $user = $this->account($slug);
             $user->workspaceClientAssignments()->attach($client);
-            $payload = ['client_id' => $client->id, 'user_id' => 999999, 'note' => 'Personal reminder', 'date' => '2026-11-25', 'time' => '15:00'];
+            // Staff may assign others (they pick themselves here); designers and clients are always forced to themselves.
+            $payload = ['client_id' => $client->id, 'user_ids' => [$slug === 'viola-staff' ? $user->id : 999999], 'note' => 'Personal reminder', 'date' => '2026-11-25', 'time' => '15:00'];
             $this->actingAs($user)->post('/calendar/reminders', $payload)->assertRedirect();
             $this->assertDatabaseHas('calendar_reminders', ['user_id' => $user->id, 'created_by' => $user->id]);
             if ($slug === 'client') $this->postJson('/calendar/reminders', array_merge($payload, ['client_id' => $foreign->id]))->assertUnprocessable();

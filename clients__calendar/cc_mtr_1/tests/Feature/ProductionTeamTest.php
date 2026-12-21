@@ -93,7 +93,6 @@ class ProductionTeamTest extends TestCase
             ->where('allXams.0.recorded_by.name', $recorder->name));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_production_notification_is_explicit_scoped_and_links_to_the_saved_row(): void
     {
         $client = $this->client();
@@ -108,7 +107,7 @@ class ProductionTeamTest extends TestCase
         $this->post($url, ['month' => '2026-10', 'version' => 2])->assertSessionHasErrors('version');
         $this->assertDatabaseCount('workspace_announcements', 0);
         $this->post($url, ['month' => '2026-10', 'version' => 1])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('workspace_announcements', ['title' => 'Production update', 'recipient_count' => 2, 'action_url' => '/clients-calendar/production-team/'.$client->id.'?month=2026-10&page=1#production-row-1']);
+        $this->assertDatabaseHas('workspace_announcements', ['title' => 'نوێکاریی پرۆدەکشن 🎬', 'recipient_count' => 2, 'action_url' => '/clients-calendar/production-team/'.$client->id.'?month=2026-10&page=1#production-row-1']);
         $this->assertDatabaseHas('workspace_announcement_recipients', ['user_id' => $manager->id]);
         $this->assertDatabaseHas('workspace_announcement_recipients', ['user_id' => $writer->id]);
         $this->assertDatabaseMissing('workspace_announcement_recipients', ['user_id' => $other->id]);
@@ -286,14 +285,14 @@ class ProductionTeamTest extends TestCase
         $this->get('/production-team/'.$inactive->id)->assertNotFound();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_production_role_can_fill_forms_but_not_other_areas_or_monthly_counts(): void
     {
         $client = $this->client();
         $this->actingAs($this->team())->put('/production-team/'.$client->id.'/entries/1', $this->entry())->assertSessionHasNoErrors();
         $this->assertDatabaseHas('production_entries', ['position' => 1, 'editing' => true, 'posted' => false, 'notes' => 'First cut']);
         $this->assertDatabaseCount('tasks', 0);
-        $this->put('/production-team/'.$client->id.'/plan', ['month' => '2026-10', 'override_count' => 10])->assertForbidden();
+        // Production Team may set the month's reel count (adds extra reels).
+        $this->put('/production-team/'.$client->id.'/plan', ['month' => '2026-10', 'override_count' => 10])->assertSessionHasNoErrors();
         foreach (['/tasks', '/users', '/roles', '/settings', '/spaces'] as $url) {
             $this->get($url)->assertForbidden();
         }

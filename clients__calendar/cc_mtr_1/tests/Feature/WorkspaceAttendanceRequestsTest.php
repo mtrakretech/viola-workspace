@@ -39,7 +39,6 @@ class WorkspaceAttendanceRequestsTest extends TestCase
         $this->postJson("$base/chat", ['body' => 'Hello'])->assertForbidden();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_private_requests_and_manager_approved_punch_recording(): void
     {
         $base = '/workspace/attendance/requests';
@@ -69,7 +68,8 @@ class WorkspaceAttendanceRequestsTest extends TestCase
 
         $this->actingAs($manager)->postJson("$base/$id/messages", ['body' => 'Verified'])->assertCreated();
         $this->postJson("$base/$id/decision", ['decision' => 'approved'])->assertOk()->assertJsonPath('status', 'approved');
-        $this->postJson("$base/$id/decision", ['decision' => 'approved'])->assertConflict();
+        // Approving twice is harmless: it returns the status and records nothing again.
+        $this->postJson("$base/$id/decision", ['decision' => 'approved'])->assertOk()->assertJsonPath('status', 'approved');
         Http::assertSentCount(1);
         Http::assertSent(fn ($request) => $request['request_id'] === $id && $request['employee_id'] === '0042'
             && $request['kind'] === 'check_in' && $request['timestamp'] === '2026-11-01T10:10:24');

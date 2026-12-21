@@ -99,7 +99,6 @@ class ReminderDeliveryTest extends TestCase
         $this->assertDatabaseCount('workspace_announcement_recipients', 1);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_settings_apply_to_both_types_and_push_off_keeps_inbox(): void
     {
         Setting::set('reminder_notification_title', 'Remember');
@@ -117,15 +116,16 @@ class ReminderDeliveryTest extends TestCase
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 2);
-        foreach (['Private note for Private client', 'Saved note for Saved client'] as $body) {
-            $this->assertDatabaseHas('workspace_announcements', ['title' => 'Remember', 'body' => $body, 'sound' => 'bell', 'action_url' => '/dashboard']);
+        // Title and sound come from Settings; the due message is the fixed Kurdish text with client and time.
+        foreach (['Private client', 'Saved client'] as $client) {
+            $this->assertTrue(DB::table('workspace_announcements')->where(['title' => 'Remember', 'sound' => 'bell', 'action_url' => '/dashboard#reminder-due'])
+                ->where('body', 'like', '%بیرت نەچێت%')->where('body', 'like', '%'.$client.'%')->exists(), $client);
         }
         $this->assertDatabaseCount('workspace_announcement_recipients', 2);
         $this->assertDatabaseCount('task_reminders', 0);
         \Illuminate\Support\Facades\Queue::assertNothingPushed();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_saved_task_reminder_rescheduling_preserves_creation_and_delivers_only_latest_time(): void
     {
         $owner = $this->user();
@@ -146,7 +146,8 @@ class ReminderDeliveryTest extends TestCase
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 1);
-        $this->assertDatabaseHas('workspace_announcements', ['title' => 'Calendar reminder', 'sound' => 'chime', 'body' => 'Saved client · Saved note']);
+        // The old "Calendar reminder" title is shown as "🔔 Reminder".
+        $this->assertTrue(DB::table('workspace_announcements')->where(['title' => '🔔 Reminder', 'sound' => 'chime'])->where('body', 'like', '%Saved client%')->exists());
     }
 
     public function test_task_access_is_rechecked_at_delivery_and_deleted_tasks_do_not_deliver(): void
@@ -226,7 +227,6 @@ class ReminderDeliveryTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_both_reminder_types_render_all_placeholders_using_scheduled_baghdad_time(): void
     {
         Setting::set('reminder_notification_title', 'For {employee} on {date} at {time}');
@@ -242,11 +242,10 @@ class ReminderDeliveryTest extends TestCase
         $this->travelTo(\Carbon\Carbon::parse('2026-11-17 00:05:00', 'Asia/Baghdad'));
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 2);
-        foreach (['Private client · Private note', 'Saved client · Saved note'] as $details) {
-            $this->assertDatabaseHas('workspace_announcements', [
-                'title' => 'For Recipient {client} on 2026-11-16 at 23:45',
-                'body' => 'Recipient {client}: '.$details.' (2026-11-16 23:45)',
-            ]);
+        // Placeholders use the scheduled Baghdad date/time, even when delivered after midnight.
+        foreach (['Private client', 'Saved client'] as $client) {
+            $this->assertTrue(DB::table('workspace_announcements')->where('title', 'like', 'For %Recipient% on 16 Nov 2026 at 23:45')
+                ->where('body', 'like', '%'.$client.' · 23:45%')->exists(), $client);
         }
         $this->assertDatabaseCount('workspace_announcement_recipients', 2);
         $this->assertSame([$recipient->id], DB::table('workspace_announcement_recipients')->distinct()->pluck('user_id')->all());

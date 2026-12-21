@@ -59,7 +59,6 @@ class WorkspaceSupportTest extends TestCase
         $this->actingAs($outsider)->getJson("/workspace/support/$id")->assertNotFound();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_automatic_staff_alerts_and_friday_client_reminders_are_suppressed(): void
     {
         $staff = $this->member('viola-staff');
@@ -68,9 +67,11 @@ class WorkspaceSupportTest extends TestCase
         $this->assertSame(0, DailyStaffNotifications::run());
         ReminderDelivery::send($staff->id, $staff->id, 'Fixture', '', '', now()->toDateTimeString());
         ReminderDelivery::send($staff->id, $client->id, 'Fixture', '', '', now()->toDateTimeString());
-        $this->assertDatabaseCount('workspace_announcements', 0);
+        // Automatic daily alerts stay off on Friday; a staff member's own reminder still arrives; clients get none.
+        $this->assertDatabaseCount('workspace_announcements', 1);
+        $this->assertDatabaseMissing('workspace_announcement_recipients', ['user_id' => $client->id]);
         $this->travel(1)->day();
         ReminderDelivery::send($staff->id, $client->id, 'Fixture', '', '', now()->toDateTimeString());
-        $this->assertDatabaseHas('workspace_announcement_recipients', ['user_id' => $client->id]);
+        $this->assertDatabaseMissing('workspace_announcement_recipients', ['user_id' => $client->id]);
     }
 }

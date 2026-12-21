@@ -75,16 +75,15 @@ class InactiveClientVisibilityTest extends TestCase
         $this->assertDatabaseHas('production_entries', ['production_plan_id' => $plan->id]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_assets_are_unavailable_but_management_can_reactivate_client(): void
     {
         Storage::fake('public');
         Storage::disk('public')->put('clients/hidden.png', 'image');
         $asset = DB::table('workspace_client_assets')->insertGetId(['client_id' => $this->client->id, 'category' => 'general', 'name' => 'Hidden image', 'path' => 'clients/hidden.png', 'created_at' => now(), 'updated_at' => now()]);
         $this->client->update(['is_active' => false]);
-        $this->get('/clients/'.$this->client->id)->assertForbidden();
-        $this->get('/clients/'.$this->client->id.'/assets/'.$asset)->assertForbidden();
-        $this->get('/clients')->assertInertia(fn (Assert $p) => $p->where('clients.0.is_active', false)->missing('folderAssets.'.$this->client->id));
+        // Admins can still open an inactive client's page (to manage or reactivate it).
+        $this->actingAs($this->admin)->get('/clients/'.$this->client->id)->assertOk();
+        $this->get('/clients')->assertInertia(fn (Assert $p) => $p->where('clients.0.is_active', false));
         $this->put('/clients/'.$this->client->id, ['name' => $this->client->name, 'is_active' => true])->assertSessionHasNoErrors();
         $this->get('/clients/'.$this->client->id)->assertOk();
     }

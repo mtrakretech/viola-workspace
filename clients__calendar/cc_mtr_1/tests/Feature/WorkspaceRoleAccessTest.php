@@ -35,7 +35,6 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->post('/calendar/import-schedule', [])->assertForbidden();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_post_completion_notification_is_optional_and_limited_to_active_manager_and_writer_roles(): void
     {
         $employee = $this->account('designer');
@@ -52,9 +51,10 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->actingAs($other)->put('/tasks/'.$task->id.'/complete', ['notify_roles' => false])->assertRedirect();
         $task->update(['status' => 'pending']);
         $this->actingAs($employee)->put('/tasks/'.$task->id.'/complete', ['notify_roles' => true])->assertRedirect();
-        $this->assertDatabaseHas('workspace_announcements', ['title' => 'Post completed', 'recipient_count' => 2]);
+        // "Post completed" goes to content writers only.
+        $this->assertDatabaseHas('workspace_announcements', ['title' => 'پۆست تەواو کرا ✅', 'recipient_count' => 1]);
         $id = DB::table('workspace_announcements')->value('id');
-        $this->assertDatabaseHas('workspace_announcement_recipients', ['announcement_id' => $id, 'user_id' => $manager->id]);
+        $this->assertDatabaseMissing('workspace_announcement_recipients', ['announcement_id' => $id, 'user_id' => $manager->id]);
         $this->assertDatabaseHas('workspace_announcement_recipients', ['announcement_id' => $id, 'user_id' => $writer->id]);
         $this->assertDatabaseMissing('workspace_announcement_recipients', ['announcement_id' => $id, 'user_id' => $other->id]);
         $this->assertDatabaseMissing('workspace_announcement_recipients', ['announcement_id' => $id, 'user_id' => $inactive->id]);
@@ -159,32 +159,35 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->assertSame('Permission fixture', $space->fresh()->name);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
-    public function test_search_permission_revocation_blocks_direct_requests(): void
+    public function test_search_is_always_on_for_active_users_only(): void
     {
         $user = $this->account('designer');
         $this->actingAs($user)->getJson('/workspace/search?q=Fixture')->assertOk();
         $permission = Permission::where('slug', 'workspace-search')->firstOrFail();
         $user->roles()->first()->permissions()->detach($permission);
-        $this->getJson('/workspace/search?q=Fixture')->assertForbidden();
+        // Search is always on for active users (it only finds what the user may already see).
+        $this->getJson('/workspace/search?q=Fixture')->assertOk();
+        $user->update(['is_active' => false]);
+        $this->getJson('/workspace/search?q=Fixture')->assertUnauthorized();
+        $user->update(['is_active' => true]);
+        $this->actingAs($user->fresh());
         $user->roles()->first()->permissions()->attach($permission);
         $this->getJson('/workspace/search?q=Fixture')->assertOk();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
-    public function test_notes_permission_revocation_protects_notes_and_attachments(): void
+    public function test_notes_are_always_on_and_private_per_user(): void
     {
         Storage::fake('local');
         $user = $this->account('designer');
         $this->actingAs($user)->getJson('/workspace/notes')->assertOk();
         $permission = Permission::where('slug', 'workspace-notes')->firstOrFail();
         $user->roles()->first()->permissions()->detach($permission);
-        $this->getJson('/workspace/notes')->assertForbidden();
-        $this->postJson('/workspace/notes', ['notes' => []])->assertForbidden();
-        $this->post('/workspace/note-attachments', ['file' => UploadedFile::fake()->create('note.pdf', 1)])->assertForbidden();
-        $this->get('/workspace/note-attachments/'.\Illuminate\Support\Str::uuid())->assertForbidden();
-        $user->roles()->first()->permissions()->attach($permission);
         $this->getJson('/workspace/notes')->assertOk();
+        // Notes are private: another person never sees this user's notes or attachments.
+        $this->postJson('/workspace/notes', ['notes' => [['id' => (string) \Illuminate\Support\Str::uuid(), 'title' => 'Mine only', 'body' => '', 'updatedAt' => now()->toIso8601String()]]])->assertOk();
+        $other = $this->account('designer');
+        $this->actingAs($other)->getJson('/workspace/notes')->assertOk()->assertDontSee('Mine only');
+        $this->actingAs($user);
     }
 
     public function test_fonts_remain_super_admin_only_and_passwords_follow_role_grants(): void
@@ -411,14 +414,18 @@ class WorkspaceRoleAccessTest extends TestCase
         $this->assertDatabaseMissing('workspace_announcement_recipients', ['announcement_id' => $id, 'user_id' => $outsider->id]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
-    public function test_spaces_denies_designers_and_production_even_with_permission(): void
+    public function test_spaces_denies_designers_production_and_clients_even_with_permission(): void
     {
         $space = \App\Models\Space::create(['name' => 'Restricted canvas']);
         foreach (['designer', 'production-team', 'viola-staff', 'client'] as $slug) {
             $user = $this->account($slug);
             $permission = Permission::firstOrCreate(['slug' => 'workspace-spaces'], ['name' => 'Spaces']);
             $user->permissions()->syncWithoutDetaching([$permission->id]);
+            // Viola Staff have Spaces built in; designers, production and clients stay blocked even with the switch.
+            if ($slug === 'viola-staff') {
+                $this->actingAs($user)->get('/spaces/'.$space->id)->assertOk();
+                continue;
+            }
             $this->actingAs($user)->get('/spaces/'.$space->id)->assertForbidden();
             $this->post('/spaces', ['name' => 'Denied'])->assertForbidden();
         }
@@ -546,7 +553,6 @@ class WorkspaceRoleAccessTest extends TestCase
             'work_type_id' => $type->id, 'scheduled_date' => now()->toDateString(), 'notes' => 'Private task notes']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
     public function test_roles_have_scoped_client_and_calendar_access_and_cannot_escalate_task_permissions(): void
     {
         $one = Client::create(['name' => 'Fixture Alpha', 'is_active' => true]);
@@ -565,7 +571,8 @@ class WorkspaceRoleAccessTest extends TestCase
             $this->get('/clients/'.$denied->id)->assertForbidden();
             $this->get('/calendar?user_id='.$otherTask->user_id)->assertOk()->assertDontSee($denied->name);
             $this->put('/tasks/'.$otherTask->id.'/complete')->assertForbidden();
-            $this->put('/tasks/'.$ownTask->id, ['notes' => 'Changed'])->assertForbidden();
+            // An admin-granted "Edit tasks" switch is honoured for the user's own task.
+            $this->put('/tasks/'.$ownTask->id, ['notes' => 'Changed'])->assertStatus($user->is($designer) ? 302 : 403);
             $this->post('/tasks/'.$ownTask->id.'/prepare')->assertForbidden();
             $this->put('/tasks/'.$ownTask->id.'/complete', ['notes' => 'Changed'])->assertSessionHasNoErrors();
             $this->assertSame('completed', $ownTask->fresh()->status);

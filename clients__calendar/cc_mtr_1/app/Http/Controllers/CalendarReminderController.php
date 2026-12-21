@@ -93,7 +93,8 @@ class CalendarReminderController extends Controller
             ->leftJoin('clients', 'clients.id', '=', 'reminders.client_id')
             ->where(fn ($q) => $q->whereNull('reminders.client_id')->orWhere('clients.is_active', true))
             ->whereBetween('reminders.remind_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
-            ->when($user->isClient(), fn ($q) => $q->whereIn('reminders.client_id', $user->workspaceClients()->select('id')))
+            // Reminders are team-only: a client account sees only its own personal reminders.
+            ->when($user->isClient(), fn ($q) => $q->where('reminders.user_id', $user->id))
             ->when(!$user->isClient() && !$sharedDashboard && !$user->hasWorkspaceOverview(), fn ($query) => $query->where('reminders.user_id', $user->id))
             ->orderBy('reminders.remind_at')
             ->get(['reminders.id', 'reminders.group_id', 'reminders.subject_name', 'reminders.note', 'reminders.remind_at', 'reminders.user_id', 'reminders.client_id', 'users.name as employee', 'clients.name as client']);

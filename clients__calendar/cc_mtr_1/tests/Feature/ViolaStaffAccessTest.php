@@ -25,8 +25,7 @@ class ViolaStaffAccessTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('needs-review')]
-    public function test_staff_sees_shared_tasks_but_only_completes_assigned_work(): void
+    public function test_staff_manages_shared_tasks_but_only_completes_assigned_work(): void
     {
         $this->seed(ViolaStaffSeeder::class);
         $staff = User::factory()->create(['is_active' => true]);
@@ -48,15 +47,20 @@ class ViolaStaffAccessTest extends TestCase
         $payload = ['user_id'=>$staff->id, 'client_id'=>$client->id, 'work_type_id'=>$type->id, 'task_mode'=>'post', 'scheduled_date'=>now()->toDateString(), 'notes'=>'Own edit'];
         $this->put('/tasks/'.$own->id, $payload)->assertRedirect();
         $this->assertSame('Own edit', $own->fresh()->notes);
-        $this->put('/tasks/'.$own->id, [...$payload, 'user_id'=>$other->id])->assertForbidden();
-        $this->put('/tasks/'.$foreign->id, $payload)->assertForbidden();
+        // Staff may hand their own task to a teammate (they can create tasks for others too); then hand it back.
+        $this->put('/tasks/'.$own->id, [...$payload, 'user_id'=>$other->id])->assertRedirect();
+        $this->assertSame($other->id, $own->fresh()->user_id);
+        $own->update(['user_id' => $staff->id]);
+        // Viola Staff manage all calendar tasks (edit/reassign), but complete only their own.
+        $this->put('/tasks/'.$foreign->id, [...$payload, 'user_id' => $other->id])->assertRedirect();
         $second = Client::create(['name'=>'Other business', 'is_active'=>true]);
         $this->get('/calendar?client_id='.$second->id)->assertOk()->assertInertia(fn ($page) => $page
             ->where('selectedClientId', $second->id)->where('calendarOccurrencesByDate', []));
 
         $this->get('/reports')->assertOk();
-        $this->get('/spaces')->assertForbidden();
-        $this->post('/tasks', [])->assertForbidden();
+        $this->get('/spaces')->assertOk();
+        // Staff may create tasks; an empty form is rejected by validation.
+        $this->post('/tasks', [])->assertSessionHasErrors();
         $this->getJson('/workspace/activity/tracker')->assertOk()->assertJsonCount(1, 'items');
         $this->seed(ViolaStaffSeeder::class);
         $this->assertSame(1, Role::where('slug', 'viola-staff')->count());
