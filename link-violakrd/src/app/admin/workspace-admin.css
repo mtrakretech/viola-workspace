@@ -48,3 +48,9 @@ body:has(.dashboard) { color-scheme:dark; background:#080808; }
 @media(prefers-reduced-motion:reduce) {
   .dashboard *, .dashboard *::before, .dashboard *::after { transition:none !important; animation:none !important; }
 }
+
+/* Keep the tabs and the breadcrumb bar on the same edges as the centred content (max 1520px, 32px padding). */
+@media (min-width: 821px) {
+  .dashboard > .dashboard-main > .dashboard-nav,
+  .dashboard .dashboard-topbar { padding-inline: max(32px, calc((100% - 1520px) / 2 + 32px)); }
+}
