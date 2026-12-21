@@ -151,7 +151,7 @@ Timezone Asia/Baghdad. Five scheduled messages (morning 10:10, design/production
 
 ## Persistent mobile verification defaults
 - Read AGENTS.md every repository task; preserve local-only work.
-- Test every mobile layout at BOTH phone sizes (owner's choice, never skip either): Poco X4 GT 375 × 854 (the owner's phone, Android Chrome, DPR ≈ 2.88) and iPhone 17 Pro Max 440 × 956. Verify actual innerWidth/innerHeight.
+- Test every mobile layout at BOTH phone sizes (owner's choice, never skip either): Poco X4 GT 375 × 854 (the owner's phone, Android Chrome, DPR ≈ 2.88) and iPhone 17 Pro Max 440 × 956. Verify actual innerWidth/innerHeight. The owner's Poco uses a larger Android font size (text about 130%): also check phone layouts with text scaled 1.3× so nothing is cut.
 - Never claim tested or deployed without evidence; distinguish local and live.
 - No database changes for UI-only or AI runtime-only deployments.
 
