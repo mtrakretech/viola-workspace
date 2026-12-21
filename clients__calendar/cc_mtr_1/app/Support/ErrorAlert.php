@@ -15,6 +15,17 @@ use Throwable;
  */
 class ErrorAlert
 {
+    /** A test message to the owner's chat; returns whether Telegram accepted it. */
+    public static function test(): bool
+    {
+        $chat = config('services.error_alerts.chat_id');
+        $token = TelegramConfig::query()->find(1)?->bot_token;
+        if (!$chat || !$token) return false;
+        return Http::connectTimeout(3)->timeout(8)->asForm()->withHeaders(['X-Viola-Owner-Alert' => '1'])
+            ->post('https://api.telegram.org/bot'.$token.'/sendMessage', ['chat_id' => $chat, 'text' => '✅ Workspace error alerts are on. You get a short message here when live has a server error (same error at most once an hour).'])
+            ->json('ok') === true;
+    }
+
     public static function report(Throwable $error): void
     {
         $chat = config('services.error_alerts.chat_id');
@@ -43,7 +54,7 @@ class ErrorAlert
             try {
                 $token = TelegramConfig::query()->find(1)?->bot_token;
                 if (!$token) return;
-                Http::connectTimeout(3)->timeout(5)->asForm()
+                Http::connectTimeout(3)->timeout(5)->asForm()->withHeaders(['X-Viola-Owner-Alert' => '1'])
                     ->post('https://api.telegram.org/bot'.$token.'/sendMessage', ['chat_id' => $chat, 'text' => $text, 'disable_web_page_preview' => 'true']);
             } catch (Throwable) { /* never report the reporter */ }
         });
