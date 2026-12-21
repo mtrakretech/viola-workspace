@@ -7,7 +7,23 @@ async function requestError(response: Response): Promise<Error> {
   return Object.assign(new Error((firstError as string | undefined) || data.message || 'Unable to complete the request.'), { status: response.status });
 }
 
+// Startup: session, csrf token, branding and appearance come in ONE request (/workspace/boot).
+// Parts are shared only during the first 5 seconds after page load; later reads go to their own address.
+const BOOT_PARTS = ['session', 'csrf', 'branding', 'appearance'];
+let boot: Promise<Record<string, { status: number; body: unknown } | null>> | null = null;
+function fromBoot(name: string): Promise<Response | null> {
+  if (!BOOT_PARTS.includes(name) || performance.now() > 5000) return Promise.resolve(null);
+  boot ??= fetch('/clients-calendar/workspace/boot', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) })
+    .then(response => (response.ok ? response.json() : {})).catch(() => ({}));
+  return boot.then(parts => {
+    const part = parts[name];
+    return part && part.status === 200 ? new Response(JSON.stringify(part.body), { status: 200, headers: { 'Content-Type': 'application/json' } }) : null;
+  });
+}
+
 async function csrfToken(): Promise<string> {
+  const booted = await fromBoot('csrf');
+  if (booted) { const data = await booted.json(); if (typeof data.token === 'string' && data.token) return data.token; }
   const response = await fetch('/clients-calendar/workspace/csrf', {
     credentials: 'same-origin', signal: AbortSignal.timeout(30000), cache: 'no-store', headers: { Accept: 'application/json' },
   });
@@ -60,7 +76,7 @@ export async function workspaceRequest(path: string, body?: object) {
     }
   } else {
     // Each caller gets its own body and parsed objects, as with separate fetches.
-    response = (await readWorkspace(url, headers)).clone();
+    response = (await fromBoot(path)) ?? (await readWorkspace(url, headers)).clone();
   }
 
   if (!response.ok) throw await requestError(response);

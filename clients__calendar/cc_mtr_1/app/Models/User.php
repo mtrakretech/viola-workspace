@@ -47,7 +47,12 @@ class User extends Authenticatable
 
     public function getAvatarUrlAttribute(): ?string
     {
-        return $this->avatar ? Storage::disk('public')->url($this->avatar) : null;
+        if (!$this->avatar) return null;
+        // Uploaded avatars are shown small everywhere: send a 320 px WebP copy (see /workspace/avatars).
+        if (preg_match('#^avatars/([A-Za-z0-9._-]+\.(?:jpe?g|png|webp))$#i', $this->avatar, $m)) {
+            return preg_replace('#/storage$#', '', (string) config('filesystems.disks.public.url')).'/workspace/avatars/'.$m[1];
+        }
+        return Storage::disk('public')->url($this->avatar);
     }
 
     public function client(): BelongsTo

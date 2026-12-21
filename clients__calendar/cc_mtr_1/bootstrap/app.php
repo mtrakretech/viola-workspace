@@ -40,4 +40,5 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['bot_token']);
+        $exceptions->report(fn (\Throwable $e) => \App\Support\ErrorAlert::report($e));
     })->create();

@@ -73,6 +73,23 @@ Route::post('/workspace/logout', function (Request $request) {
 // Public reads the shell makes on every load (the token before every write too). They never use the
 // account, so skip the middleware that looks it up and with it a database connection each time.
 $withoutAccount = [\App\Http\Middleware\EnsureActiveWorkspaceUser::class, \App\Http\Middleware\HandleInertiaRequests::class, \App\Http\Middleware\LogActivity::class];
+// One startup answer instead of four: session, csrf token, branding and appearance.
+// Each part runs the same route code as its own address, so the answers are identical.
+Route::get('/workspace/boot', function (Request $request) {
+    $parts = [];
+    foreach (['session', 'csrf', 'branding', 'appearance'] as $name) {
+        try {
+            $route = app('router')->getRoutes()->match(Request::create($request->getBaseUrl().'/'.ltrim(preg_replace('#/boot$#', '/'.$name, $request->getPathInfo()), '/'), 'GET'));
+            $response = \Illuminate\Routing\Router::toResponse($request, $route->bind($request)->run());
+            $parts[$name] = ['status' => $response->getStatusCode(), 'body' => json_decode($response->getContent())];
+        } catch (\Throwable $error) {
+            report($error);
+            $parts[$name] = null; // the browser then asks for this part on its own
+        }
+    }
+    return response()->json($parts)->header('Cache-Control', 'no-store, private');
+})->withoutMiddleware($withoutAccount)->middleware('throttle:60,1');
+
 Route::get('/workspace/csrf', fn () => response()->json(['token' => csrf_token()])->header('Cache-Control', 'no-store, private'))->withoutMiddleware($withoutAccount);
 
 Route::post('/workspace/pending-avatar', function (Request $request) {
@@ -85,6 +102,15 @@ Route::post('/workspace/pending-avatar', function (Request $request) {
     if ($oldAvatar && str_starts_with($oldAvatar, 'avatars/')) \Illuminate\Support\Facades\Storage::disk('public')->delete($oldAvatar);
     return response()->json(['ok' => true, 'avatar_url' => $pending->avatar_url])->header('Cache-Control', 'no-store');
 })->middleware('throttle:20,10');
+
+// Small avatars. File names are random per upload, so the answer never changes: cache it for a month.
+Route::get('/workspace/avatars/{file}', function (string $file) {
+    abort_unless(preg_match('/^[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i', $file), 404);
+    $full = \Illuminate\Support\Facades\Storage::disk('public')->path('avatars/'.$file);
+    abort_unless(is_file($full), 404);
+    $small = \App\Support\AssetPreview::path($full, 320);
+    return response()->file($small ?? $full, ['Cache-Control' => 'public, max-age=2592000, immutable']);
+})->middleware('throttle:600,1');
 
 Route::middleware('auth')->group(function () {
     Route::post('/workspace/password', [\App\Http\Controllers\Auth\PasswordController::class, 'update'])->middleware('throttle:10,1');

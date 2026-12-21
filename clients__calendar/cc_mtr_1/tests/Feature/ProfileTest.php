@@ -38,9 +38,10 @@ class ProfileTest extends TestCase
 
         $user->refresh();
         Storage::disk('public')->assertExists($user->avatar);
-        $this->getJson('/workspace/session')->assertOk()->assertJsonPath('user.avatar_url', Storage::disk('public')->url($user->avatar));
+        $this->getJson('/workspace/session')->assertOk()->assertJsonPath('user.avatar_url', preg_replace('#/storage$#', '', (string) config('filesystems.disks.public.url')).'/workspace/avatars/'.basename($user->avatar));
+        $this->get('/workspace/avatars/'.basename($user->avatar))->assertOk(); // the small copy is served
         $this->get('/profile')->assertInertia(fn (Assert $page) => $page
-            ->where('auth.user.avatar_url', Storage::disk('public')->url($user->avatar)));
+            ->where('auth.user.avatar_url', preg_replace('#/storage$#', '', (string) config('filesystems.disks.public.url')).'/workspace/avatars/'.basename($user->avatar)));
     }
 
     public function test_client_and_production_accounts_can_manage_their_own_profile_picture(): void

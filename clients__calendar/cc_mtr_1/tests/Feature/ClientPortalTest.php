@@ -411,7 +411,7 @@ class ClientPortalTest extends TestCase
         $this->assertNotSame($oldAvatarPath, $employee->avatar);
         Storage::disk('public')->assertMissing($oldAvatarPath);
         Storage::disk('public')->assertExists($employee->avatar);
-        $this->assertSame(Storage::disk('public')->url($employee->avatar), $employee->avatar_url);
+        $this->assertSame(preg_replace('#/storage$#', '', (string) config('filesystems.disks.public.url')).'/workspace/avatars/'.basename($employee->avatar), $employee->avatar_url);
     }
 
     public function test_client_role_requires_an_active_linked_client_and_cannot_be_mixed_with_staff_roles(): void

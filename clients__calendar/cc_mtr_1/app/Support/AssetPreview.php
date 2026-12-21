@@ -10,14 +10,14 @@ final class AssetPreview
     private const SIZE = 480;
 
     /** Null means the caller should send the original: it is small, animated, or too big to decode safely. */
-    public static function path(string $source): ?string
+    public static function path(string $source, int $size = self::SIZE): ?string
     {
         $info = @getimagesize($source);
         if (! $info || ! function_exists('imagewebp') || filesize($source) < 60_000) return null;
         $create = match ($info[2]) { IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_WEBP => 'imagecreatefromwebp', default => null };
         if (! $create || $info[0] < 1 || $info[1] < 1) return null;
         if ($info[2] === IMAGETYPE_WEBP && ord(file_get_contents($source, false, null, 20, 1) ?: "\0") & 2 && file_get_contents($source, false, null, 12, 4) === 'VP8X') return null;
-        $target = self::target($source);
+        $target = self::target($source, $size);
         if (is_file($target)) return $target;
         // GD needs about 5 bytes per pixel while decoding; stay well inside memory_limit.
         $limit = ini_parse_quantity((string) ini_get('memory_limit'));
@@ -31,7 +31,7 @@ final class AssetPreview
                 $angle = [3 => 180, 6 => -90, 8 => 90][@exif_read_data($source)['Orientation'] ?? 1] ?? 0;
                 if ($angle && ($rotated = imagerotate($image, $angle, 0))) $image = $rotated;
             }
-            $scale = min(1, self::SIZE / max(imagesx($image), imagesy($image)));
+            $scale = min(1, $size / max(imagesx($image), imagesy($image)));
             $width = max(1, (int) round(imagesx($image) * $scale));
             $height = max(1, (int) round(imagesy($image) * $scale));
             $small = imagecreatetruecolor($width, $height);
@@ -56,8 +56,9 @@ final class AssetPreview
         if (is_file($target)) unlink($target);
     }
 
-    private static function target(string $source): string
+    private static function target(string $source, int $size = self::SIZE): string
     {
-        return Storage::disk('local')->path('workspace-asset-previews/'.hash('sha256', $source.'|'.@filesize($source).'|'.@filemtime($source)).'.webp');
+        $key = $source.'|'.@filesize($source).'|'.@filemtime($source).($size === self::SIZE ? '' : '|'.$size);
+        return Storage::disk('local')->path('workspace-asset-previews/'.hash('sha256', $key).'.webp');
     }
 }

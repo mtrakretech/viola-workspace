@@ -67,4 +67,8 @@ return [
         ],
     ],
 
+    'error_alerts' => [
+        'chat_id' => env('ERROR_ALERT_TELEGRAM_CHAT_ID'),
+    ],
+
 ];
