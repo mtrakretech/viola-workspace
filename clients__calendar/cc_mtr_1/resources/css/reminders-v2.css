@@ -112,3 +112,34 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   .reminders-v2 .rmd-row > .rmd-faces, .reminders-v2 .rmd-row > .rmd-done { margin-top:2px; }
   .reminders-v2 .rmd-logo, .reminders-v2 .rmd-text { align-self:start; }
 }
+
+/* Phones (final): time | big logo | client + note | faces in the top-right corner.
+   Done sits on its own line at the bottom right, under the faces, only when it exists. */
+@media (max-width: 560px) {
+  .reminders-v2 .rmd-row { grid-template-columns:52px 48px minmax(0,1fr) auto; grid-template-rows:auto; gap:8px 12px; padding:12px 12px 12px 0; align-items:start; }
+  .reminders-v2 .rmd-row:has(> .rmd-done) { grid-template-rows:auto auto; }
+  .reminders-v2 .rmd-time { grid-column:1; grid-row:1 / -1; align-self:stretch; }
+  .reminders-v2 .rmd-logo { grid-column:2; grid-row:1; width:48px; height:48px; border-radius:12px; font-size:18px; align-self:start; }
+  .reminders-v2 .rmd-text { grid-column:3; grid-row:1; align-self:center; min-width:0; }
+  .reminders-v2 .rmd-row > .rmd-faces { grid-column:4; grid-row:1; justify-self:end; align-self:start; margin:-4px -4px 0 0; min-height:36px; min-width:36px; }
+  .reminders-v2 .rmd-row > .rmd-done { grid-column:3 / 5; grid-row:2; justify-self:end; align-self:center; margin:0; min-height:38px; padding:0 16px; font-size:13px; border-radius:11px; }
+  .reminders-v2 .rmd-face { width:28px; height:28px; }
+}
+/* Very narrow phones: slightly tighter columns. */
+@media (max-width: 380px) {
+  .reminders-v2 .rmd-row { grid-template-columns:48px 44px minmax(0,1fr) auto; gap:8px 10px; }
+  .reminders-v2 .rmd-logo { width:44px; height:44px; }
+  .reminders-v2 .rmd-face { width:26px; height:26px; }
+}
+
+/* Phones: client line and faces share the top line; the note gets the full width below. */
+@media (max-width: 560px) {
+  .reminders-v2 .rmd-row { grid-template-rows:auto auto; row-gap:4px; }
+  .reminders-v2 .rmd-row:has(> .rmd-done) { grid-template-rows:auto auto auto; }
+  .reminders-v2 .rmd-text { display:contents; }
+  .reminders-v2 .rmd-text > small { grid-column:3; grid-row:1; align-self:center; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .reminders-v2 .rmd-text > strong { grid-column:3 / 5; grid-row:2; min-width:0; }
+  .reminders-v2 .rmd-logo { grid-row:1 / span 2; align-self:center; }
+  .reminders-v2 .rmd-row > .rmd-faces { margin:-6px -4px -6px 0; }
+  .reminders-v2 .rmd-row > .rmd-done { grid-row:3; margin-top:6px; }
+}
