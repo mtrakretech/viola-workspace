@@ -4879,3 +4879,8 @@ html body .notification-overlay .notification-center-panel.glass-surface { backg
 .notification-center-panel .notification-category-tabs button { -webkit-backdrop-filter:none; backdrop-filter:none; }
 .notification-center-panel { contain:layout paint; }
 .notification-center-panel .notification-list { contain:content; }
+
+/* Header buttons: keep the glass look (shine + border) but no backdrop blur. Android Chrome
+   spread even this 1px blur into a frosted strip across the whole header. */
+#root .workspace-utility-header > .liquid-glass-material,
+#root .workspace-utility-header .workspace-header-search.liquid-glass-material { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }

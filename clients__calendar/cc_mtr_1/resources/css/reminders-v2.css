@@ -143,3 +143,10 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   .reminders-v2 .rmd-row > .rmd-faces { margin:-6px -4px -6px 0; }
   .reminders-v2 .rmd-row > .rmd-done { grid-row:3; margin-top:6px; }
 }
+
+/* Phones: Done sits beside the note on the right (no extra line), so the card stays compact. */
+@media (max-width: 560px) {
+  .reminders-v2 .rmd-row:has(> .rmd-done) { grid-template-rows:auto auto; }
+  .reminders-v2 .rmd-row:has(> .rmd-done) .rmd-text > strong { grid-column:3; }
+  .reminders-v2 .rmd-row > .rmd-done { grid-column:4; grid-row:2; justify-self:end; align-self:center; margin:0; }
+}
