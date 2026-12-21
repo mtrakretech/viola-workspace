@@ -191,3 +191,8 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   .reminders-v2 .rmd-due { position:absolute; left:24px; bottom:12px; transform:translateX(-50%); margin:0; }
   .reminders-v2 .rmd-client { -webkit-line-clamp:2; }
 }
+@media (max-width: 560px) {
+  /* Show the whole note and client name: no "…" on phones. */
+  .reminders-v2 .rmd-text > strong, .reminders-v2 .rmd-client { display:block; -webkit-line-clamp:unset; overflow:visible; text-overflow:clip; white-space:normal; overflow-wrap:anywhere; }
+  .reminders-v2 .rmd-text > small { overflow:visible; white-space:normal; }
+}
