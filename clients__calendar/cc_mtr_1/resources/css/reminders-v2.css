@@ -70,8 +70,8 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   .reminders-v2 .rmd-logo { grid-row:1; width:34px; height:34px; border-radius:9px; }
   .reminders-v2 .rmd-text { grid-column:3; grid-row:1; }
   .reminders-v2 .rmd-text strong { font-size:13px; }
-  .reminders-v2 .rmd-row > .rmd-faces { grid-column:2 / 4; grid-row:2; justify-self:start; margin-left:-4px; }
-  .reminders-v2 .rmd-row > .rmd-done { grid-column:3; grid-row:2; justify-self:end; align-self:center; min-height:36px; }
+  .reminders-v2 .rmd-row > .rmd-faces { grid-column:3; grid-row:2; justify-self:start; margin-left:-6px; min-height:36px; min-width:36px; }
+  .reminders-v2 .rmd-row > .rmd-done { grid-column:3; grid-row:2; justify-self:end; align-self:center; min-height:36px; padding:0 14px; font-size:13px; border-radius:10px; }
   .reminders-v2 .rmd-face { width:26px; height:26px; }
 }
 
@@ -105,3 +105,10 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 .rmd-people.is-sheet .rmd-face { width:36px; height:36px; }
 .rmd-people-close { margin-top:10px; min-height:44px; border:1px solid #3a3a3a; border-radius:12px; background:#262626; color:#f3f1e9; font:inherit; font-weight:600; cursor:pointer; }
 @keyframes rmd-fade { from { opacity:0; } }
+
+/* Phones: one tidy footer line under the note: faces left, Done right. */
+@media (max-width: 560px) {
+  .reminders-v2 .rmd-row { align-items:center; }
+  .reminders-v2 .rmd-row > .rmd-faces, .reminders-v2 .rmd-row > .rmd-done { margin-top:2px; }
+  .reminders-v2 .rmd-logo, .reminders-v2 .rmd-text { align-self:start; }
+}
