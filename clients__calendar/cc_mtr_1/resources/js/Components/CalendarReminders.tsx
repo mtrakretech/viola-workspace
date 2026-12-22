@@ -44,6 +44,9 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
     const trigger = useRef<HTMLButtonElement>(null);
     const [pos, setPos] = useState<{ top: number; left: number; up: boolean; sheet?: boolean } | null>(null);
     const hoverTimer = useRef<number | undefined>(undefined);
+    // Opened by a click or tap: it stays until dismissed and the page behind stands still.
+    // Opened by hover: it goes away with the mouse, and only scrolling over the list is kept in.
+    const [pinned, setPinned] = useState(false);
 
     const open = useCallback(() => {
         const box = trigger.current?.getBoundingClientRect();
@@ -56,7 +59,7 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
         const left = Math.max(12, Math.min(box.right - width, window.innerWidth - width - 12));
         setPos({ top: up ? box.top - 8 : box.bottom + 8, left, up });
     }, [people.length]);
-    const close = useCallback(() => setPos(null), []);
+    const close = useCallback(() => { setPos(null); setPinned(false); }, []);
 
     useEffect(() => {
         if (!pos) return;
@@ -76,19 +79,51 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
         return () => { window.removeEventListener('pointerdown', outside, true); window.removeEventListener('keydown', key); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow); };
     }, [pos, close, open, reminder.id]);
 
+    // overscroll-behavior does nothing when the list is short enough to fit, so the scroll
+    // would pass through to the page. Only movement the list itself can use is let through.
+    const isOpen = Boolean(pos);
+    useEffect(() => {
+        if (!isOpen) return;
+        let lastY = 0;
+        const keepIn = (event: Event, delta: number) => {
+            const list = document.getElementById(`rmd-people-${reminder.id}`);
+            const target = event.target as Element;
+            const inside = Boolean(list?.contains(target));
+            if (!inside && !pinned) return;
+            for (let el: Element | null = inside ? target : null; el; el = el === list ? null : el.parentElement) {
+                const room = el.scrollHeight - el.clientHeight;
+                if (room > 1 && /auto|scroll/.test(getComputedStyle(el).overflowY) && (delta < 0 ? el.scrollTop > 0 : el.scrollTop < room - 1)) return;
+            }
+            if (event.cancelable) event.preventDefault();
+        };
+        const wheel = (event: WheelEvent) => { if (!event.ctrlKey) keepIn(event, event.deltaY); };
+        const start = (event: TouchEvent) => { lastY = event.touches[0].clientY; };
+        const move = (event: TouchEvent) => {
+            if (event.touches.length > 1) return;
+            const y = event.touches[0].clientY;
+            keepIn(event, lastY - y);
+            lastY = y;
+        };
+        const options = { capture: true, passive: false };
+        window.addEventListener('wheel', wheel, options);
+        window.addEventListener('touchstart', start, { capture: true, passive: true });
+        window.addEventListener('touchmove', move, options);
+        return () => { window.removeEventListener('wheel', wheel, true); window.removeEventListener('touchstart', start, true); window.removeEventListener('touchmove', move, true); };
+    }, [isOpen, pinned, reminder.id]);
+
     const hoverCapable = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const names = people.map(person => person.name).join(', ');
 
     return <>
         <button type="button" ref={trigger} className="rmd-faces" aria-label={`Assigned to ${names}. Show all`} aria-expanded={Boolean(pos)} aria-controls={`rmd-people-${reminder.id}`}
-            onClick={() => (pos ? close() : open())}
+            onClick={() => { if (pos && pinned) close(); else { window.clearTimeout(hoverTimer.current); open(); setPinned(true); } }}
             onMouseEnter={() => { if (hoverCapable()) { window.clearTimeout(hoverTimer.current); open(); } }}
-            onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 400); }}>
+            onMouseLeave={() => { if (!pinned && hoverCapable()) hoverTimer.current = window.setTimeout(close, 400); }}>
             {shown.map(person => <ReminderImage key={person.id || person.name} className="rmd-face" src={person.avatar} name={person.name} />)}
             {extra > 0 && <span className="rmd-face rmd-face-more">+{extra}</span>}
         </button>
         {pos && createPortal(<>{pos.sheet && <div className="rmd-people-backdrop" onClick={close} />}<div id={`rmd-people-${reminder.id}`} role="dialog" aria-label="Assigned people" className={'rmd-people' + (pos.up ? ' is-up' : '') + (pos.sheet ? ' is-sheet' : '')} style={pos.sheet ? undefined : { top: pos.top, left: pos.left }}
-            onMouseEnter={() => window.clearTimeout(hoverTimer.current)} onMouseLeave={() => { if (hoverCapable()) hoverTimer.current = window.setTimeout(close, 400); }}>
+            onMouseEnter={() => window.clearTimeout(hoverTimer.current)} onMouseLeave={() => { if (!pinned && hoverCapable()) hoverTimer.current = window.setTimeout(close, 400); }}>
             <p>{people.length === 1 ? 'Assigned to' : `${people.length} people assigned`}</p>
             <ul>{people.map(person => <li key={person.id || person.name}><ReminderImage className="rmd-face" src={person.avatar} name={person.name} /><span dir="auto">{person.name}</span></li>)}</ul>
             {pos.sheet && <button type="button" className="rmd-people-close" onClick={close}>Close</button>}
