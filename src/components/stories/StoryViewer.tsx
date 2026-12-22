@@ -65,7 +65,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     const finish = () => onClose();
     const target = shrunk(stage.current, box, request.frame);
     if (!target || calm()) { finish(); return; }
-    stage.current!.animate([{ transform: 'none', opacity: 1 }, { transform: target, opacity: .2 }], { duration: 180, easing: 'ease-in' }).onfinish = finish;
+    stage.current!.animate([{ transform: 'none', opacity: 1 }, { transform: target, opacity: .2 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = finish;
   }, [box, onClose, request.frame, tell]);
   useWorkspaceDialog(panel, true, close);
   useEffect(() => {
@@ -100,11 +100,13 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   useLayoutEffect(() => {
     const now = turn.current; turn.current = null;
     if (!now || !stage.current) return;
-    const { copy, step } = now; const timing = { duration: 380, easing: 'cubic-bezier(.3,.7,.2,1)' };
-    copy.style.transformOrigin = step > 0 ? '100% 50%' : '0 50%';
-    copy.animate([{ transform: 'none' }, { transform: `translateX(${-100 * step}%) rotateY(${-90 * step}deg)` }], { ...timing, fill: 'forwards' }).onfinish = () => copy.remove();
-    const origin = step > 0 ? '0 50%' : '100% 50%';
-    stage.current.animate([{ transformOrigin: origin, transform: `translateX(${100 * step}%) rotateY(${90 * step}deg)` }, { transformOrigin: origin, transform: 'none' }], timing);
+    const { copy, step } = now; const timing = { duration: 420, easing: 'cubic-bezier(.45,.05,.25,1)' };
+    // Both sides turn around the middle of the cube. The side facing the viewer must be on top, or the old
+    // story shows through the new one at the end of the turn.
+    const half = stage.current.offsetWidth / 2;
+    const side = (angle: number) => `translateZ(${-half}px) rotateY(${angle}deg) translateZ(${half}px)`;
+    copy.animate([{ transform: side(0), zIndex: 2 }, { transform: side(-90 * step), zIndex: 0 }], { ...timing, fill: 'forwards' }).onfinish = () => copy.remove();
+    stage.current.animate([{ transform: side(90 * step), zIndex: 0 }, { transform: side(0), zIndex: 2 }], timing);
   }, [at.person]);
 
   // The next picture is ready before the story changes, so the old one never leaves an empty frame behind.

@@ -4,6 +4,8 @@ import { bioPath } from "@/lib/base-path";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { onLive } from "@/lib/live";
 import type { Link as ProfileLink, Profile } from "@/lib/defaults";
 import { LinksSettings, Overview, ProfileSettings } from "./panels";
 const AppearanceSettings = dynamic(() => import("./appearance"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
@@ -79,6 +81,18 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
     timer.current = setTimeout(() => { void persist(snapshot, version); }, 700);
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [profile, persist]);
+
+  // Someone else saved this page: load it, unless there are unsaved changes here.
+  const router = useRouter();
+  useEffect(() => onLive(() => router.refresh()), [router]);
+  const loaded = useRef(initial);
+  useEffect(() => {
+    if (loaded.current === initial) return;
+    loaded.current = initial;
+    if (revision.current !== savedRevision.current || JSON.stringify(initial) === JSON.stringify(profile)) return;
+    setProfile(initial);
+    setPreviewKey(key => key + 1);
+  }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changeProfile = (update: (current: Profile) => Profile) => {
     revision.current += 1;

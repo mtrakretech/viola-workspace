@@ -6,7 +6,7 @@ const upstreamAgent = new Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets
 const mediaAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
 const authenticationAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
 const { createReadStream } = require('node:fs');
-const { stat, readFile, readdir } = require('node:fs/promises');
+const { stat, readFile, readdir, mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
 
@@ -107,6 +107,28 @@ function liveSignal(directory) {
   };
 }
 
+// The apps below keep their data outside Laravel, so a successful save passing through here marks their area.
+// Sign-ins, drafts, uploads on their own and visit counts are left out: they change nothing on screen.
+const changes = [
+  [/^\/branding-presentation\/api\.php$/, 'branding'],
+  [/^\/monthly-report\/api\/workspace$/, 'report'],
+  [/^\/logo-brief\/api\/(?:submissions|admin)(?:\/|$)/, 'logo'],
+  [/^\/bio-link\/api\/(?:profile|admin\/profiles)(?:\/|$)/, 'bio'],
+  [/^\/api\/(?:chat|conversations|clients|memory)(?:\/|$)/, 'ai'],
+];
+function markChanges(directory) {
+  return (req, res) => {
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return;
+    const pathname = (req.url || '').split('?')[0];
+    const area = changes.find(([pattern]) => pattern.test(pathname))?.[1];
+    if (area) res.once('finish', () => {
+      if (res.statusCode < 200 || res.statusCode > 299) return;
+      // A missed mark only means the change shows on the next visit.
+      mkdir(directory, { recursive: true }).then(() => writeFile(path.join(directory, area), String(Date.now()))).catch(() => {});
+    });
+  };
+}
+
 function workspaceGateway({ env = process.env, root = path.join(__dirname, 'workspace-ui') } = {}) {
   if (!env.VIOLA_WORKSPACE_ORIGIN) return null;
   const publicOrigin = origin(env.VIOLA_WORKSPACE_ORIGIN, 'VIOLA_WORKSPACE_ORIGIN');
@@ -126,7 +148,9 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
     }
   }
 
-  const live = env.VIOLA_PHP_CODE_ROOT ? liveSignal(path.resolve(env.VIOLA_PHP_CODE_ROOT, 'clients__calendar/cc_mtr_1/storage/app/live')) : null;
+  const marks = env.VIOLA_PHP_CODE_ROOT ? path.resolve(env.VIOLA_PHP_CODE_ROOT, 'clients__calendar/cc_mtr_1/storage/app/live') : null;
+  const live = marks ? liveSignal(marks) : null;
+  const mark = marks ? markChanges(marks) : null;
 
   return async (req, res) => {
     const raw = req.url || '/';
@@ -142,6 +166,7 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
       return true;
     }
     const route = url.pathname + url.search;
+    mark?.(req, res);
     // Only known public asset directories may bypass their PHP front controllers.
     // Private uploads and application routes continue through authorization.
     if (live && pathname === '/workspace-live' && req.method === 'GET') { await live(req, res); return true; }
@@ -249,4 +274,4 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
   };
 }
 
-module.exports = { workspaceGateway, liveSignal };
+module.exports = { workspaceGateway, liveSignal, markChanges };

@@ -43,6 +43,7 @@ import { ShareView } from './components/ShareView';
 import { FormAccessGate } from './components/FormAccessGate';
 import { FormLinkManager } from './components/FormLinkManager';
 import { baghdadYear } from './time';
+import { onLive } from './live';
 
 const normalizeSubmission = (submission: SubmittedBrief): SubmittedBrief => {
   const data = { ...submission.data };
@@ -126,9 +127,14 @@ function AppShell() {
 
   useEffect(() => {
     if (!admin) return;
-    fetch(appPath('/api/admin/submissions')).then((response) => response.json()).then((result) => {
-      if (Array.isArray(result.submissions)) setSubmissions(result.submissions.map(normalizeSubmission));
+    const load = () => fetch(appPath('/api/admin/submissions')).then((response) => response.json()).then((result) => {
+      if (!Array.isArray(result.submissions)) return;
+      const briefs: SubmittedBrief[] = result.submissions.map(normalizeSubmission);
+      setSubmissions(briefs);
+      setActiveBrief(current => briefs.find(brief => brief.id === current?.id) ?? current);
     });
+    void load();
+    return onLive(() => { load().catch(() => {}); });
   }, [admin]);
 
   useEffect(() => {

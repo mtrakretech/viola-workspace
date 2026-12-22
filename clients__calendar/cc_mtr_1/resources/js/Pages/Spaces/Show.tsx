@@ -9,6 +9,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Icon from '@/Components/Icon';
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { liveHold } from '@/liveUpdates';
 import './spaces.css';
 import RichText from './RichText';
 import ViolaGenerate from './ViolaGenerate';
@@ -50,6 +51,8 @@ export default function Show({ client, clients, nodes: serverNodes, connections:
     useEffect(() => setConnections(serverConnections), [serverConnections]);
     const saves = useRef(new Map<number, Promise<void>>());
     const [positions, setPositions] = useState<Record<number, { x: number; y: number }>>({});
+    // A saved position no longer needs its local copy, which would hide a later move by someone else.
+    useEffect(() => setPositions(current => Object.fromEntries(Object.entries(current).filter(([id, point]) => { const node = serverNodes.find(item => item.id === Number(id)); return node && (node.x !== point.x || node.y !== point.y); }))), [serverNodes]);
     const [draftPosition, setDraftPosition] = useState({ x: 740, y: 100 });
     const [showTask, setShowTask] = useState(false);
     const [editingTask, setEditingTask] = useState<number | null>(null);
@@ -95,6 +98,8 @@ export default function Show({ client, clients, nodes: serverNodes, connections:
     const motionActive = useRef(false);
     const fitAfterArrange = useRef(false);
     const [arrangePreview, setArrangePreview] = useState<Record<string, { x: number; y: number }> | null>(null);
+    useEffect(() => { liveHold.current = () => saves.current.size > 0 || arranging || showTask || editingTask !== null || Boolean(wire || pendingWire); });
+    useEffect(() => () => { liveHold.current = null; }, []);
     useEffect(() => () => cancelAnimationFrame(arrangeFrame.current), []);
     const viewport = useRef<HTMLDivElement>(null);
     const fitSpaceView = () => {

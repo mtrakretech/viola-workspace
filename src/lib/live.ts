@@ -15,10 +15,13 @@ export function onLive(areas: string[], run: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
+// Apps inside a frame on this address; each reloads its own data.
+const FRAMES = /^\/(?:clients-calendar|branding-presentation|monthly-report|logo-brief|bio-link)(?:\/|$)/;
+
 function announce(changed: string[]) {
   listeners.forEach(listener => { if (listener.areas.some(area => changed.includes(area))) listener.run(); });
   document.querySelectorAll('iframe').forEach(frame => {
-    try { if (frame.contentWindow?.location.pathname.startsWith('/clients-calendar')) frame.contentWindow.postMessage({ type: 'viola:live', areas: changed }, window.location.origin); } catch { /* Another origin. */ }
+    try { if (frame.contentWindow && FRAMES.test(frame.contentWindow.location.pathname)) frame.contentWindow.postMessage({ type: 'viola:live', areas: changed }, window.location.origin); } catch { /* Another origin. */ }
   });
 }
 

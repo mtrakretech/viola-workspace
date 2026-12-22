@@ -1,7 +1,8 @@
 "use client";
 import { bioPath } from "@/lib/base-path";
 import { bioMedia } from "@/lib/base-path";
-import { useMemo, useState } from "react";
+import { onLive } from "@/lib/live";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { confirmReplace } from "./confirmReplace";
 
@@ -55,6 +56,8 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
     const res = await fetch(bioPath("/api/admin/profiles"), { cache: "no-store" });
     if (res.ok) setPages((await res.json()).profiles);
   };
+
+  useEffect(() => onLive(() => { reload().catch(() => {}); }), []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -5,7 +5,7 @@ import { createReadStream, readFileSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const { liveSignal } = createRequire(import.meta.url)('./viola-ai/workspace-gateway.cjs');
+const { liveSignal, markChanges } = createRequire(import.meta.url)('./viola-ai/workspace-gateway.cjs');
 
 export default defineConfig(() => {
   return {
@@ -20,7 +20,9 @@ export default defineConfig(() => {
           '/build/assets/': path.resolve('clients__calendar/cc_mtr_1/public/build/assets'),
         };
         const types: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.js': 'application/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.mjs': 'application/javascript' };
-        const live = liveSignal(path.resolve('clients__calendar/cc_mtr_1/storage/app/live'));
+        const marks = path.resolve('clients__calendar/cc_mtr_1/storage/app/live');
+        const live = liveSignal(marks); const mark = markChanges(marks);
+        server.middlewares.use((req, res, next) => { mark(req, res); next(); });
         server.middlewares.use('/workspace-live', (req, res) => { void live(req, res); });
         server.middlewares.use((req, res, next) => {
           if (req.method !== 'GET' && req.method !== 'HEAD') return next();

@@ -1,3 +1,4 @@
+import { onLive } from '../../lib/live';
 import { MetaAdsSelect } from '../viola/MetaAdsSelect';
 import { shouldSendOnEnter } from "./composer-input";
 import { GlassButton } from '../ui/glass-button';
@@ -330,6 +331,34 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     const navigationVersion = ++chatNavigationVersion.current;
     try { setError(''); const { conversation, before } = await api(`/api/conversations/${encodeURIComponent(id)}?history=recent`); if (chatNavigationVersion.current !== navigationVersion) return false; setConversationId(id); rememberConversation(id); setHistoryBefore(before); setMessages(conversation.messages); setModelId(conversation.modelId); setClientId(conversation.workspaceClientId ? 'workspace:' + conversation.workspaceClientId : ''); setWorkMode(Boolean(conversation.workspaceClientId) && !clientAccount); setAttachments([]); setSection('chat'); await refreshAlternatives(id); return true; } catch (e) { if (chatNavigationVersion.current === navigationVersion) { setError(e instanceof Error ? e.message : 'Unable to open conversation.'); const status = (e as { status?: number })?.status; if (status === 401 || status === 403 || status === 404) { if (session?.user?.email) removeCachedChat(session.user.email, id); setConversationId(null); setMessages([]); setHistoryBefore(null); setAlternatives([]); rememberConversation(null); } } return false; }
   };
+  // Saved elsewhere, for example on the phone: refresh the chat list and add new messages to the open chat.
+  const liveWaiting = useRef(false);
+  const liveRefresh = useRef<() => Promise<void>>(async () => {});
+  const busyRef = useRef(busy); busyRef.current = busy;
+  liveRefresh.current = async () => {
+    if (!session?.user || !active || busy || document.hidden) { liveWaiting.current = true; return; }
+    liveWaiting.current = false;
+    if (section === 'memory' && canUseMemory) { await refreshMemory(); return; }
+    await refreshConversations();
+    if (section !== 'chat' || !conversationId) return;
+    const { conversation, before } = await api(`/api/conversations/${encodeURIComponent(conversationId)}?history=recent`);
+    if (conversationIdRef.current !== conversationId || busyRef.current) return;
+    const server: Message[] = conversation.messages;
+    const last = server[server.length - 1]; const shown = messages[messages.length - 1];
+    if (!last || last.id === shown?.id || (last.role === shown?.role && last.content === shown?.content)) return;
+    const known = server.findIndex(message => message.id === shown?.id);
+    if (shown?.id && known >= 0) setMessages(current => [...current, ...server.slice(known + 1)]);
+    else { setMessages(server); setHistoryBefore(before); }
+  };
+  useEffect(() => {
+    const run = () => { liveRefresh.current().catch(() => { /* The next change or visit shows it. */ }); };
+    const resume = () => { if (liveWaiting.current) run(); };
+    const stopLive = onLive(['ai'], run);
+    document.addEventListener('visibilitychange', resume);
+    resume();
+    return () => { stopLive(); document.removeEventListener('visibilitychange', resume); };
+  }, [active, busy, session?.user?.email]);
+  useEffect(() => onLive(['clients'], () => { if (session?.user) refreshClients().catch(() => {}); }), [session?.user?.email]);
   const loadOlder = async () => {
     if (busy || !conversationId || !historyBefore) return;
     setBusy(true); setError('');

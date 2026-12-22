@@ -1,3 +1,4 @@
+import { onLive } from '../../lib/live';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, BarChart3, CalendarDays, Download, Film, Image, Layers, Users } from 'lucide-react';
 import { MetaAdsSelect } from './MetaAdsSelect';
@@ -17,14 +18,16 @@ export function ScopedMonthlyReports({ canExport, onBack, clientAccount = false 
   const [status, setStatus] = useState('Loading reports…');
   useEffect(() => {
     const request = new AbortController();
-    fetch('/monthly-report/api/scoped-reports', { signal: request.signal }).then(async response => {
+    const load = () => fetch('/monthly-report/api/scoped-reports', { signal: request.signal }).then(async response => {
       if (!response.ok) throw new Error('Could not load reports.');
       const data = await response.json();
       setReports(data.reports);
-      setClientId(data.reports[0]?.id || '');
+      setClientId(current => data.reports.some((entry: Report) => entry.id === current) ? current : data.reports[0]?.id || '');
       setStatus(data.reports.length ? '' : 'No reports are linked to your clients yet. Ask your admin to link them.');
-    }).catch(() => { if (!request.signal.aborted) setStatus('Could not load reports. Please try again.'); });
-    return () => request.abort();
+    });
+    load().catch(() => { if (!request.signal.aborted) setStatus('Could not load reports. Please try again.'); });
+    const stopLive = onLive(['report', 'clients'], () => { load().catch(() => {}); });
+    return () => { stopLive(); request.abort(); };
   }, []);
   const report = reports.find(entry => entry.id === clientId);
   const posts = report?.posts.filter(post => postDate(post.date).startsWith(month) && !report.excludedPostUrls.includes(post.url || '')) ?? [];

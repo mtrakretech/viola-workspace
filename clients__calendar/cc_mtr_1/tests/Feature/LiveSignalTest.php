@@ -32,6 +32,13 @@ class LiveSignalTest extends TestCase
         $this->assertFileDoesNotExist(LiveSignal::$directory.'/tasks');
     }
 
+    public function test_space_edits_do_not_wake_the_space_list(): void
+    {
+        DB::table('space_nodes')->where('id', 0)->update(['x' => 1]);
+        $this->assertFileExists(LiveSignal::$directory.'/space-content');
+        $this->assertFileDoesNotExist(LiveSignal::$directory.'/spaces');
+    }
+
     public function test_reading_and_private_marks_stay_silent(): void
     {
         DB::table('tasks')->count();

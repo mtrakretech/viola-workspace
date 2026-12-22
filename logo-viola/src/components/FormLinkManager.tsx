@@ -1,6 +1,7 @@
 import { appPath, basePath } from '../base';
 import React, { useEffect, useState } from 'react';
 import { Link2, Plus, Copy, Pencil, Ban, Trash2, ShieldCheck, Clock3 } from 'lucide-react';
+import { onLive } from '../live';
 import { baghdadDateTime, baghdadDeadline, baghdadInput } from '../time';
 
 type Link = { token: string; slug: string | null; label: string; revoked_at: string | null; pin_expires_at: string | null; link_expires_at: string | null };
@@ -22,11 +23,12 @@ export function FormLinkManager() {
   const url = (link: Link) => `${window.location.origin}${basePath}/form/${link.slug || link.token}`;
 
   useEffect(() => {
-    fetch(appPath('/api/admin/form-links'), { credentials: 'same-origin' })
-      .then((response) => response.json()).then((result) => setLinks(result.links || []))
-      .catch(() => setError('Could not load private links.'));
+    const load = () => fetch(appPath('/api/admin/form-links'), { credentials: 'same-origin' })
+      .then((response) => response.json()).then((result) => setLinks(result.links || []));
+    load().catch(() => setError('Could not load private links.'));
+    const stopLive = onLive(() => { load().catch(() => {}); });
     const timer = setInterval(() => setClock(Date.now()), 30000);
-    return () => clearInterval(timer);
+    return () => { clearInterval(timer); stopLive(); };
   }, []);
 
   const remaining = (value: string) => {
