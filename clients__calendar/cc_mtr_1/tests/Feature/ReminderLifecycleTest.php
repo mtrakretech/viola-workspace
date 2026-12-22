@@ -46,9 +46,8 @@ class ReminderLifecycleTest extends TestCase {
   $at('12:00:00'); $run(); $this->assertCount(1,$late($slow));
   $at('12:59:59'); $run(); $this->assertCount(1,$late($slow));
   $at('13:00:00'); $run(); $this->assertCount(2,$late($slow));
-  $this->assertStringContainsString('٢ کاتژمێر',$late($slow)[0]);
-  $this->assertStringContainsString('٣ کاتژمێر',$late($slow)[1]);
-  $this->assertStringContainsString('Zak Music · Send the video',$late($slow)[1]);
+  $this->assertSame('ئەگەر تەواوت کردووە، تکایە Done دابگرە ✅',preg_replace('/[\x{200F}\x{2066}-\x{2069}]/u','',$late($slow)[1]));
+  $this->assertDatabaseHas('workspace_announcements',['title'=>'⏰ ڕیمایندەرەکەت تەواو نەکراوە']);
   $this->assertCount(0,$late($quick)); $this->assertCount(0,$late($admin));
   // Heads-up, created notice and the two late ones reach the phone.
   \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\DeliverWorkspaceWebPush::class,4);

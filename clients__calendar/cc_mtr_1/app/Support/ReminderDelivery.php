@@ -29,7 +29,7 @@ class ReminderDelivery
             'created_by' => $creator,
             'client_logo_url' => $clientLogoUrl,
             'title' => $event === 'created' ? '🔔 ئاگاداریی نوێ' : strtr($title, $placeholders),
-            'body' => $event === 'overdue' ? self::overdueBody($user->name, $client, $note, $scheduled) : "\u{200F}".'سڵاو '.DailyStaffNotifications::isolate(DailyStaffNotifications::firstName($user->name)).'، '.($event === 'created'
+            'body' => $event === 'overdue' ? "\u{200F}".'ئەگەر تەواوت کردووە، تکایە '.DailyStaffNotifications::isolate('Done').' دابگرە ✅' : "\u{200F}".'سڵاو '.DailyStaffNotifications::isolate(DailyStaffNotifications::firstName($user->name)).'، '.($event === 'created'
                 ? DailyStaffNotifications::isolate('Reminder').'ێکی نوێت بۆ زیاد کرا بۆ '.DailyStaffNotifications::isolate($client).'.'
                 : ($event === 'completed' ? DailyStaffNotifications::isolate('Reminder').'ەکەت تەواو کرا.' : 'بیرت نەچێت، ٣٠ خولەک ماوە بۆ کاتی '.DailyStaffNotifications::isolate('Reminder').'ەکەت.')).($event === 'created' ? '' : ($event === 'due' ? PHP_EOL.DailyStaffNotifications::isolate($client.' · '.$scheduled->format('H:i')) : PHP_EOL.strtr(Setting::get('reminder_notification_message', '{client} · {note}'), $placeholders).PHP_EOL.'کاتەکەی: '.DailyStaffNotifications::isolate($scheduled->format('d M Y · H:i')))),
             'action_url' => route('dashboard', [], false).'#reminder-'.$event,
@@ -47,17 +47,5 @@ class ReminderDelivery
                 DeliverWorkspaceWebPush::dispatch($device, $recipient, $notice)->afterCommit();
             }
         }
-    }
-
-    // Asks again, once an hour, until the person presses Done.
-    private static function overdueBody(string $name, string $client, string $note, Carbon $scheduled): string
-    {
-        $hours = max(1, (int) floor(abs($scheduled->diffInHours(now()))));
-        $count = strtr((string) ($hours < 24 ? $hours : intdiv($hours, 24)), array_combine(range(0, 9), ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']));
-        $reminder = DailyStaffNotifications::isolate('Reminder');
-        return "\u{200F}".'سڵاو '.DailyStaffNotifications::isolate(DailyStaffNotifications::firstName($name)).'، '
-            .$count.($hours < 24 ? ' کاتژمێر' : ' ڕۆژ').' بەسەر کاتی '.$reminder.'ەکەتدا تێپەڕیوە و هێشتا تەواو نەکراوە.'
-            .PHP_EOL.DailyStaffNotifications::isolate($client.' · '.\Illuminate\Support\Str::limit($note, 80))
-            .PHP_EOL.'ئەگەر تەواوت کردووە، تکایە '.DailyStaffNotifications::isolate('Done').' دابگرە ✅';
     }
 }
