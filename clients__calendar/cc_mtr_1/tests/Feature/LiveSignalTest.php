@@ -36,6 +36,7 @@ class LiveSignalTest extends TestCase
     {
         DB::table('tasks')->count();
         DB::table('workspace_section_reads')->where('user_id', 0)->delete();
+        DB::table('settings')->insertOrIgnore(['key' => 'some_lock', 'value' => '1', 'type' => 'text']);
         $this->assertDirectoryDoesNotExist(LiveSignal::$directory);
     }
 

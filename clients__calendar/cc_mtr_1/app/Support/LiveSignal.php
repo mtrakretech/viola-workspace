@@ -32,6 +32,8 @@ class LiveSignal
     public static function query(string $sql): void
     {
         if (!preg_match('/^\s*(?:insert\s+(?:ignore\s+|or\s+ignore\s+)?into|update|delete\s+from|replace\s+into)\s+[`"]?(\w+)/i', $sql, $match)) return;
+        // The scheduler makes sure its lock rows exist every minute; that changes nothing on screen.
+        if (strtolower($match[1]) === 'settings' && preg_match('/^\s*insert\s+(?:or\s+)?ignore/i', $sql)) return;
         if ($area = self::AREAS[strtolower($match[1])] ?? null) self::mark($area);
     }
 
