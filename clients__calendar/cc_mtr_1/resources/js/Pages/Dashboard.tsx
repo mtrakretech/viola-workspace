@@ -81,7 +81,7 @@ export default function Dashboard() {
     useEffect(() => {
         const refresh = () => {
             if (document.hidden || document.documentElement.dataset.workspaceActive === 'false' || actionTask) return;
-            router.reload({ only: ['stats', 'todayTasks', 'yesterdayTasks', 'tomorrowTasks', 'calendarReminders', 'reminderDates', 'dashboardDate'] });
+            router.reload({ only: ['stats', 'todayTasks', 'yesterdayTasks', 'tomorrowTasks', 'calendarReminders', 'reminderDates', 'dashboardDate', 'stories'] });
         };
         const timer = window.setInterval(refresh, 60000);
         window.addEventListener('workspace:resume', refresh);

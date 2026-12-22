@@ -35,7 +35,6 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
     const [progress, setProgress] = useState<number | null>(null);
     const bar = useRef<HTMLElement>(null);
     useEffect(() => setFeed(initial), [initial]);
-    const on = feed !== null;
 
     const refresh = useCallback(async () => {
         try {
@@ -45,15 +44,12 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
     }, []);
 
     const preparing = feed?.people.some(person => person.stories.some(story => story.status === 'preparing')) ?? false;
+    // Home's own refresh (every minute and on return) brings new stories, so this adds no regular requests.
     useEffect(() => {
-        if (!on) return;
-        const visible = () => !document.hidden && document.documentElement.dataset.workspaceActive !== 'false';
-        const timer = window.setInterval(() => { if (visible()) void refresh(); }, preparing ? 6000 : 60000);
-        const resume = () => { if (visible()) void refresh(); };
-        window.addEventListener('workspace:resume', resume);
-        document.addEventListener('visibilitychange', resume);
-        return () => { window.clearInterval(timer); window.removeEventListener('workspace:resume', resume); document.removeEventListener('visibilitychange', resume); };
-    }, [on, preparing, refresh]);
+        if (!preparing) return;
+        const timer = window.setInterval(() => { if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false') void refresh(); }, 6000);
+        return () => window.clearInterval(timer);
+    }, [preparing, refresh]);
 
     useEffect(() => {
         const receive = (event: MessageEvent) => {
