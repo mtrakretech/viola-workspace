@@ -1,4 +1,4 @@
-export type TabType = 'notes' | 'feed' | 'viola' | 'logo-brief' | 'social-brief' | 'google-maps-review' | 'branding-presentation' | 'monthly-report' | 'bio-link' | 'font-studio' | 'ai' | 'assets' | 'profile' | 'inspiration' | 'calendar' | 'production' | 'activity-log' | 'telegram-settings' | 'users' | 'roles' | 'calendar-settings' | 'notifications-dashboard' | 'support' | 'screen-time';
+export type TabType = 'notes' | 'feed' | 'viola' | 'logo-brief' | 'social-brief' | 'google-maps-review' | 'branding-presentation' | 'monthly-report' | 'bio-link' | 'font-studio' | 'ai' | 'assets' | 'profile' | 'inspiration' | 'calendar' | 'production' | 'activity-log' | 'telegram-settings' | 'users' | 'roles' | 'calendar-settings' | 'notifications-dashboard' | 'support' | 'screen-time' | 'story-settings';
 
 export type ParticipantRole = 'Founder' | 'Creative Director' | 'Lead Designer' | 'Agency Partner' | 'Client Partner' | 'Brand Manager' | 'Strategist' | 'owner' | 'admin' | 'member';
 

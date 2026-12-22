@@ -1,0 +1,178 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ActivityLog;
+use App\Models\Role;
+use App\Models\Story;
+use App\Models\User;
+use App\Support\StoryAccess;
+use App\Support\StoryMedia;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class StoriesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin; private User $staff; private User $viewer;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        $this->admin = $this->person('super-admin'); $this->staff = $this->person('designer'); $this->viewer = $this->person('manager');
+        $this->actingAs($this->admin)->postJson('/workspace/stories/settings/preset', ['preset' => 'team'])->assertOk();
+    }
+
+    private function person(string $slug): User
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $user->roles()->attach(Role::firstOrCreate(['slug' => $slug], ['name' => ucfirst($slug)]));
+        return $user->fresh();
+    }
+
+    private function text(User $user, array $extra = [])
+    {
+        return $this->actingAs($user)->postJson('/workspace/stories', $extra + ['kind' => 'text', 'caption' => 'Hello', 'hours' => 6, 'audience' => ['team' => true]]);
+    }
+
+    private function photo(User $user): int
+    {
+        $id = (string) Str::uuid();
+        $fake = UploadedFile::fake()->image('a.jpg', 2400, 1200);
+        $bytes = file_get_contents($fake->getPathname());
+        $half = intdiv(strlen($bytes), 2);
+        $send = fn ($part, $offset) => $this->actingAs($user)->post('/workspace/stories/upload', ['upload' => $id, 'kind' => 'photo', 'offset' => $offset, 'size' => strlen($bytes), 'file' => UploadedFile::fake()->createWithContent('p', $part)], ['Accept' => 'application/json']);
+        $send(substr($bytes, 0, $half), 0)->assertOk();
+        $send(substr($bytes, 0, $half), 0)->assertOk(); // repeated after a lost answer
+        $send('x', strlen($bytes) - 1)->assertStatus(409);
+        $send(substr($bytes, $half), $half)->assertOk()->assertJsonPath('received', strlen($bytes));
+        return $this->postJson('/workspace/stories', ['kind' => 'photo', 'upload' => $id, 'hours' => 24, 'audience' => ['team' => true]])->assertCreated()->json('id');
+    }
+
+    public function test_photo_is_resized_served_privately_and_removed_after_expiry(): void
+    {
+        $id = $this->photo($this->staff);
+        $story = Story::find($id);
+        $this->assertSame([1920, 960], array_slice(getimagesize(Storage::disk('local')->path($story->media)), 0, 2));
+        $this->assertSame([], Storage::disk('local')->files('stories/uploads'));
+        $this->actingAs($this->viewer)->get("/workspace/stories/$id/media")->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get("/workspace/stories/$id/media", ['Range' => 'bytes=0-9'])->assertStatus(206);
+        $this->travel(25)->hours();
+        $this->get("/workspace/stories/$id/media")->assertNotFound();
+        $this->assertSame([], StoryAccess::feed($this->viewer)['people']);
+        $this->artisan('stories:prune')->assertSuccessful();
+        $this->assertDatabaseCount('stories', 0);
+        $this->assertFalse(Storage::disk('local')->exists("stories/$id"));
+    }
+
+    public function test_story_files_watching_and_replies_stay_out_of_the_activity_log(): void
+    {
+        $id = $this->photo($this->staff);
+        $this->actingAs($this->viewer)->postJson("/workspace/stories/$id/reply", ['body' => 'very private words'])->assertCreated();
+        $this->postJson("/workspace/stories/$id/reply", ['body' => str_repeat('very private words', 100)])->assertUnprocessable();
+        $this->postJson("/workspace/stories/$id/view", ['watched_ms' => 900, 'finished' => true])->assertOk();
+        $this->actingAs($this->staff)->postJson("/workspace/stories/$id/delete")->assertOk();
+        $this->assertFalse(Storage::disk('local')->exists('activity-archive'));
+        $this->assertSame(0, ActivityLog::where('metadata', 'like', '%very private%')->count());
+        $this->assertTrue(ActivityLog::where('category', 'stories')->exists());
+        $this->assertFalse(Storage::disk('local')->exists("stories/$id"));
+        $this->assertDatabaseCount('story_replies', 0);
+    }
+
+    public function test_watching_on_after_the_app_was_in_the_background_is_one_viewing(): void
+    {
+        $id = $this->text($this->staff)->assertCreated()->json('id');
+        $this->actingAs($this->viewer)->postJson("/workspace/stories/$id/view", ['watched_ms' => 900, 'finished' => false])->assertOk();
+        $this->postJson("/workspace/stories/$id/view", ['watched_ms' => 600, 'finished' => true, 'again' => true])->assertOk();
+        $this->assertDatabaseHas('story_views', ['story_id' => $id, 'watched_ms' => 1500, 'plays' => 1, 'finished' => true]);
+    }
+
+    public function test_seen_list_watch_time_emoji_and_replies(): void
+    {
+        $id = $this->text($this->staff)->assertCreated()->json('id');
+        $this->actingAs($this->viewer)->postJson("/workspace/stories/$id/view", ['watched_ms' => 2000, 'finished' => false])->assertOk();
+        $this->postJson("/workspace/stories/$id/view", ['watched_ms' => 4000, 'finished' => true])->assertOk();
+        $this->postJson("/workspace/stories/$id/react", ['emoji' => '🔥'])->assertOk();
+        $this->postJson("/workspace/stories/$id/react", ['emoji' => 'nope'])->assertUnprocessable();
+        $this->postJson("/workspace/stories/$id/reply", ['body' => 'Nice'])->assertCreated();
+        $this->getJson("/workspace/stories/$id/seen")->assertForbidden();
+        $this->assertTrue(StoryAccess::feed($this->viewer)['people'][0]['stories'][0]['seen']);
+        $this->assertArrayNotHasKey('views', StoryAccess::feed($this->viewer)['people'][0]['stories'][0]);
+        $this->assertSame(1, StoryAccess::feed($this->staff)['people'][0]['stories'][0]['unread']);
+
+        $this->actingAs($this->admin)->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonPath('viewers.0.watched_ms', 6000)->assertJsonCount(0, 'replies');
+        $this->assertSame(1, StoryAccess::feed($this->staff)['people'][0]['stories'][0]['unread']);
+        $this->actingAs($this->staff)->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonPath('viewers.0.plays', 2)
+            ->assertJsonPath('viewers.0.finished', true)->assertJsonPath('viewers.0.emoji', '🔥')->assertJsonPath('replies.0.body', 'Nice');
+        $this->assertSame(0, StoryAccess::feed($this->staff)['people'][0]['stories'][0]['unread']);
+        $this->postJson("/workspace/stories/$id/reply", ['body' => 'me'])->assertForbidden();
+    }
+
+    public function test_time_daily_limit_and_audience_follow_the_rules(): void
+    {
+        $this->text($this->staff, ['hours' => 7])->assertUnprocessable();
+        $this->text($this->staff, ['audience' => ['clients' => true]])->assertUnprocessable();
+        $this->text($this->admin, ['hours' => 7])->assertCreated();
+        $this->text($this->admin, ['hours' => 169])->assertUnprocessable();
+        $this->text($this->person('client'))->assertForbidden();
+        $this->actingAs($this->admin)->postJson('/workspace/stories/settings/rule', ['scope' => 'user', 'subject_id' => $this->staff->id, 'permissions' => ['per_day' => 1, 'custom_hours' => true, 'photo' => false]])->assertOk();
+        $id = $this->text($this->staff, ['hours' => 7])->assertCreated()->json('id');
+        $this->text($this->staff)->assertUnprocessable();
+        $this->postJson('/workspace/stories/upload', ['upload' => (string) Str::uuid(), 'kind' => 'photo', 'offset' => 0, 'size' => 1, 'file' => UploadedFile::fake()->createWithContent('p', 'x')])->assertForbidden();
+        $this->postJson("/workspace/stories/$id", ['caption' => 'Edited', 'hours' => 10])->assertOk();
+        $this->assertEqualsWithDelta(10 * 3600, now()->diffInSeconds(Story::find($id)->expires_at), 5);
+    }
+
+    public function test_only_owner_admin_or_a_granted_person_can_manage(): void
+    {
+        $id = $this->text($this->staff)->json('id');
+        $this->actingAs($this->viewer)->postJson("/workspace/stories/$id", ['hidden' => true])->assertForbidden();
+        $this->postJson("/workspace/stories/$id/delete")->assertForbidden();
+        $this->actingAs($this->admin)->postJson('/workspace/stories/settings/rule', ['scope' => 'user', 'subject_id' => $this->viewer->id, 'permissions' => ['manage' => true]])->assertOk();
+        $this->postJson("/workspace/stories/$id", ['hidden' => true])->assertOk();
+        $this->assertSame([], StoryAccess::feed($this->person('designer'))['people']);
+        $this->assertCount(1, StoryAccess::feed($this->staff)['people']);
+        $this->actingAs($this->admin)->postJson("/workspace/stories/$id", ['hidden' => false])->assertOk();
+        $this->actingAs($this->viewer)->postJson("/workspace/stories/$id/delete")->assertOk();
+    }
+
+    public function test_iphone_video_is_converted_and_loses_its_location(): void
+    {
+        $tools = base_path('../../.local-runtime/video-tools');
+        if (!is_executable($tools.'/ffmpeg')) $this->markTestSkipped('No video converter here.');
+        config(['services.client_assets.video_tools' => realpath($tools)]);
+        $make = function (string $codec, int $seconds) use ($tools) {
+            $file = tempnam(sys_get_temp_dir(), 'story').'.mov';
+            (new \Symfony\Component\Process\Process([$tools.'/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', "testsrc=size=320x568:rate=10:duration=$seconds", '-c:v', $codec, '-pix_fmt', 'yuv420p', '-metadata', 'location=+36.19+44.01/', '-movflags', 'use_metadata_tags', '-y', $file]))->mustRun();
+            return $file;
+        };
+        $post = function (string $file) {
+            $id = (string) Str::uuid(); $bytes = file_get_contents($file); unlink($file);
+            $this->actingAs($this->staff)->postJson('/workspace/stories/upload', ['upload' => $id, 'kind' => 'video', 'offset' => 0, 'size' => strlen($bytes), 'file' => UploadedFile::fake()->createWithContent('p', $bytes)])->assertOk();
+            return $this->postJson('/workspace/stories', ['kind' => 'video', 'upload' => $id, 'hours' => 6, 'audience' => ['team' => true]]);
+        };
+        foreach (['libx265', 'libx264'] as $codec) {
+            $id = $post($make($codec, 2))->assertCreated()->json('id');
+            $this->app->terminate();
+            $story = Story::find($id);
+            $this->assertSame('ready', $story->status);
+            $full = Storage::disk('local')->path($story->media);
+            $this->assertStringNotContainsString('+36.19', file_get_contents($full));
+            $this->assertTrue(StoryMedia::probe($full)['copy']); // H.264 now, plays everywhere
+            $this->assertCount(2, Storage::disk('local')->files("stories/$id"));
+        }
+        $post($make('libx264', 63))->assertUnprocessable();
+    }
+
+    public function test_home_page_carries_the_stories(): void
+    {
+        $this->text($this->staff);
+        $this->actingAs($this->viewer)->get('/dashboard')->assertInertia(fn ($page) => $page->has('stories.people', 1)->where('stories.people.0.id', $this->staff->id));
+    }
+}

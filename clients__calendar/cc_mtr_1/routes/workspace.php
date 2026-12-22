@@ -112,6 +112,33 @@ Route::get('/workspace/avatars/{file}', function (string $file) {
     return response()->file($small ?? $full, ['Cache-Control' => 'public, max-age=2592000, immutable']);
 })->middleware('throttle:600,1');
 
+Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
+    Route::controller(\App\Http\Controllers\StorySettingsController::class)->prefix('/settings')->middleware('throttle:120,1,story-settings:')->group(function () {
+        Route::get('/', 'show');
+        Route::post('/', 'general');
+        Route::post('/rule', 'rule');
+        Route::post('/order', 'order');
+        Route::post('/preset', 'preset');
+        Route::get('/check/{user}', 'check');
+    });
+    Route::controller(\App\Http\Controllers\StoryController::class)->group(function () {
+        Route::get('/', 'index')->middleware('throttle:120,1,story-feed:');
+        Route::get('/options', 'options')->middleware('throttle:60,1,story-options:');
+        Route::post('/upload', 'upload')->middleware('throttle:240,1,story-upload:');
+        Route::post('/', 'store')->middleware('throttle:20,1,story-post:');
+        Route::middleware('throttle:240,1,story-action:')->whereNumber('id')->group(function () {
+            Route::post('/{id}', 'update');
+            Route::post('/{id}/delete', 'destroy');
+            Route::post('/{id}/view', 'view');
+            Route::post('/{id}/react', 'react');
+            Route::post('/{id}/reply', 'reply');
+            Route::get('/{id}/seen', 'seen');
+        });
+        Route::get('/{id}/media', 'media')->whereNumber('id')->middleware('throttle:900,1,story-media:');
+        Route::get('/{id}/poster', 'poster')->whereNumber('id')->middleware('throttle:900,1,story-media:');
+    });
+});
+
 Route::middleware('auth')->group(function () {
     Route::post('/workspace/password', [\App\Http\Controllers\Auth\PasswordController::class, 'update'])->middleware('throttle:10,1');
     Route::get('/workspace/profile/username-availability', function (Request $request) {

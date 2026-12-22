@@ -15,6 +15,7 @@ import '../css/workspace-controls.css';
 import '../css/workspace-refinements.css';
 import '../css/workspace-motion.css';
 import '../css/reminders-v2.css';
+import '../css/stories.css';
 import './bootstrap';
 
 import { createInertiaApp } from '@inertiajs/react';

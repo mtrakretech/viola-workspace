@@ -17,7 +17,9 @@ class LogActivity
     public function handle(Request $request, Closure $next): Response
     {
         $actorBefore = $request->user();
-        $recording = in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+        // Watching, reactions, private replies and upload parts stay out of the log: it keeps files and text for two months.
+        $privateStory = $request->is('*workspace/stories/upload', '*workspace/stories/*/view', '*workspace/stories/*/react', '*workspace/stories/*/reply');
+        $recording = !$privateStory && in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
             && !$request->is('*/activity/heartbeat', '*/notifications/push/status');
         $request->attributes->set('audit_recording', $recording);
         $bound = [];
@@ -63,7 +65,7 @@ class LogActivity
                     'metadata' => ['method' => 'POST', 'parameters' => [], 'fields' => ['email']], 'created_at' => now(),
                 ]);
             }
-            if ($actorBefore && !$request->isMethod('get')) {
+            if ($actorBefore && !$privateStory && !$request->isMethod('get')) {
                 $status = $exception instanceof \Illuminate\Validation\ValidationException ? 422
                     : ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface ? $exception->getStatusCode() : 500);
                 ActivityLog::create([
@@ -197,6 +199,7 @@ class LogActivity
     {
         if (preg_match('~/(clients|assets)(/|$)~', '/'.$request->path())) return 'clients';
         if (str_contains($request->path(), 'notifications')) return 'notifications';
+        if (preg_match('~/stories(/|$)~', '/'.$request->path())) return 'stories';
         if (str_contains($request->path(), 'space')) return 'spaces';
         if (str_contains($request->path(), 'brief')) return 'briefs';
         if (str_starts_with((string) $routeName, 'production-team')) return 'production';

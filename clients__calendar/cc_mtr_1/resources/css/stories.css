@@ -1,0 +1,20 @@
+/* Story circles on Home. No blur and no endless animation: they must stay light without graphics acceleration. */
+.workspace-dashboard .stories-bar { display:flex; gap:6px; margin:0 0 var(--dashboard-card-gap); padding:2px 0 4px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+.workspace-dashboard .stories-bar::-webkit-scrollbar { display:none; }
+.stories-bar .story-item { position:relative; flex:0 0 84px; }
+.stories-bar .story-open { display:flex; flex-direction:column; align-items:center; gap:6px; width:84px; margin:0; padding:2px 0; border:0; border-radius:16px; background:none; color:#d4d4d8; cursor:pointer; font:inherit; }
+.stories-bar .story-circle { position:relative; display:grid; place-items:center; width:76px; height:76px; transition:transform .15s; }
+.stories-bar .story-open:active .story-circle { transform:scale(.95); }
+.stories-bar .story-ring, .stories-bar .story-empty-ring { position:absolute; inset:0; width:76px; height:76px; }
+.stories-bar .story-empty-ring { border:2px dashed #52525b; border-radius:50%; }
+.stories-bar .story-ring circle { animation:story-ring-draw .6s steps(18) backwards; }
+@keyframes story-ring-draw { from { stroke-dasharray:0 220; } }
+.stories-bar .story-face { display:grid; place-items:center; width:62px; height:62px; overflow:hidden; border-radius:50%; background:#2a2a2e; color:#f4e8be; font-size:22px; font-weight:700; }
+.stories-bar .story-face img { width:100%; height:100%; object-fit:cover; }
+.stories-bar .story-name { max-width:80px; overflow:hidden; font-size:12px; line-height:1.3; text-overflow:ellipsis; white-space:nowrap; }
+.workspace-dashboard .stories-bar .story-add { position:absolute; top:52px; right:4px; display:grid; place-items:center; width:26px !important; min-width:0 !important; height:26px !important; min-height:0 !important; margin:0; padding:0; border:3px solid #0c0c0c; border-radius:50%; background:#f4e8be; color:#111; cursor:pointer; }
+.stories-bar .story-add::after { content:''; position:absolute; inset:-4px -9px -9px -4px; }
+.stories-bar .story-unread { position:absolute; top:0; right:2px; min-width:20px; padding:0 5px; border:2px solid #0c0c0c; border-radius:20px; background:#ef4444; color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+.stories-bar button:focus-visible { outline:2px solid #f4e8be; outline-offset:2px; }
+@media (max-width:600px) { .workspace-dashboard .stories-bar { gap:0; margin-inline:-6px; } }
+@media (prefers-reduced-motion:reduce) { .stories-bar .story-ring circle { animation:none; } .stories-bar .story-circle { transition:none; } }

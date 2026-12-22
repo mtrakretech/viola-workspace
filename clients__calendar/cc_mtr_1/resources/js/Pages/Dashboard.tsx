@@ -18,12 +18,14 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { AlarmClock, Palette, Video, Layers } from 'lucide-react';
 import DashboardAttendance from '@/Components/DashboardAttendance';
+import StoriesBar, { type StoriesFeed } from '@/Components/StoriesBar';
 import DashboardWeather from '@/Components/DashboardWeather';
 import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
 
 interface DashboardProps extends PageProps {
     dashboardDate: string;
     calendarReminders: CalendarReminder[];
+    stories: StoriesFeed | null;
     reminderDates: { yesterday: string; today: string; tomorrow: string };
     todayTasks: Task[];
     yesterdayTasks: Task[];
@@ -41,7 +43,7 @@ interface DashboardProps extends PageProps {
 }
 
 export default function Dashboard() {
-    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings, calendarReminders = [], reminderDates, dashboardDate } = usePage<DashboardProps>().props;
+    const { todayTasks, yesterdayTasks, tomorrowTasks, stats, auth, appSettings, calendarReminders = [], reminderDates, dashboardDate, stories = null } = usePage<DashboardProps>().props;
     useEffect(() => {
         if (window.parent !== window) window.parent.postMessage({ type: 'viola:dashboard-ready' }, window.location.origin);
     }, []);
@@ -163,6 +165,8 @@ export default function Dashboard() {
                     section?.focus({ preventScroll: true });
                 }}><AlarmClock size={21} aria-hidden="true" /><span>{calendarReminders.length}</span></button></div>}
             </div>
+
+            <StoriesBar initial={stories} />
 
             {!!auth.user.attendance_employee_id && (
                 <DashboardAttendance key={auth.user.id} />

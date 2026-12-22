@@ -26,7 +26,7 @@ export function workspaceAccess(account: WorkspaceAccount | null) {
     if (permission) return can(permission);
     if (tab === 'activity-log') return Boolean(account);
     if (tab === 'production') return !client && can('view-production-team');
-    if (['activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard', 'bio-link'].includes(tab)) return false;
+    if (['activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard', 'bio-link', 'story-settings'].includes(tab)) return false;
     if (tab === 'logo-brief' || tab === 'social-brief') return Boolean(account);
     return Boolean(account);
   };

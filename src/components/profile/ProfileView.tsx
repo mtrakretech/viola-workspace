@@ -23,13 +23,13 @@ import { BannerCrop } from './BannerCrop';
 import React, { useState, useRef, useEffect } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
-import { Activity, Mail, ImageUp, Palette, Pencil, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRound, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
+import { Activity, CircleDashed, Mail, ImageUp, Palette, Pencil, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRound, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
 
 interface ProfileViewProps {
   deviceAlerts: ReturnType<typeof useDeviceAlerts>;
   onOpenAIAdmin: () => void;
   onOpenScreenTime: () => void;
-  onOpenWorkspaceAdmin: (section: 'users' | 'roles' | 'telegram-settings' | 'calendar-settings' | 'activity-log' | 'notifications-dashboard') => void;
+  onOpenWorkspaceAdmin: (section: 'users' | 'roles' | 'telegram-settings' | 'calendar-settings' | 'activity-log' | 'notifications-dashboard' | 'story-settings') => void;
   onLogout?: () => void;
 }
 
@@ -471,6 +471,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <ProfileAction icon={Clock} title="Activity log" description="Review sign-ins and workspace activity" badge={activityUpdates.count} badgeLabel="unread activities" onClick={() => { void workspaceRequest('section-updates', {section:'activity-log', through:activityUpdates.through}).catch(() => {}); onOpenWorkspaceAdmin('activity-log'); }} />
               </div>
 
+              <ProfileAction icon={CircleDashed} title="Stories" description="Who can watch, post and manage stories" onClick={() => onOpenWorkspaceAdmin('story-settings')} />
               <ProfileAction icon={Globe} title="SEO Viola" description="Browser tab and link previews" onClick={() => setActiveSubScreen('seo')} />
 
             </section>}

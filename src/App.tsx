@@ -36,6 +36,8 @@ import { ToolBackButton } from './components/common/ToolHeader';
 const ScopedMonthlyReports = lazyNamed<React.ComponentProps<typeof import('./components/viola/ScopedMonthlyReports')['ScopedMonthlyReports']>>(() => import('./components/viola/ScopedMonthlyReports'), 'ScopedMonthlyReports');
 const ActivityTracker = lazyNamed<React.ComponentProps<typeof import('./components/viola/ActivityTracker')['ActivityTracker']>>(() => import('./components/viola/ActivityTracker'), 'ActivityTracker');
 const ContactTeamPanel = lazyNamed<React.ComponentProps<typeof import('./components/overlays/ContactTeamPanel')['ContactTeamPanel']>>(() => import('./components/overlays/ContactTeamPanel'), 'ContactTeamPanel');
+const StoryLayer = lazyNamed<React.ComponentProps<typeof import('./components/stories/StoryLayer')['StoryLayer']>>(() => import('./components/stories/StoryLayer'), 'StoryLayer');
+const StorySettings = lazyNamed<React.ComponentProps<typeof import('./components/stories/StorySettings')['StorySettings']>>(() => import('./components/stories/StorySettings'), 'StorySettings');
 const NotificationsDashboard = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationsDashboard')['NotificationsDashboard']>>(() => import('./components/overlays/NotificationsDashboard'), 'NotificationsDashboard');
 const ClientBriefModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientBriefModal')['ClientBriefModal']>>(() => import('./components/tools/ClientBriefModal'), 'ClientBriefModal');
 const ClientAssetsModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientAssetsModal')['ClientAssetsModal']>>(() => import('./components/tools/ClientAssetsModal'), 'ClientAssetsModal');
@@ -86,6 +88,7 @@ export default function App() {
   const [daySheetOpen, setDaySheetOpen] = useState(false);
   const [extraTaskOpen, setExtraTaskOpen] = useState(false);
   const [extraTaskDate, setExtraTaskDate] = useState<string>();
+  const [storyRequest, setStoryRequest] = useState<React.ComponentProps<typeof StoryLayer>['request'] | null>(null);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
@@ -93,12 +96,15 @@ export default function App() {
       if (!frame || frame.closest('[inert]') || !frame.getClientRects().length) return;
       if (event.data?.type === 'viola:task-editor') setTaskEditorOpen(Boolean(event.data.open));
       if (event.data?.type === 'viola:day-sheet') setDaySheetOpen(Boolean(event.data.open));
+      if ((event.data?.type === 'viola:story-open' || event.data?.type === 'viola:story-add') && event.data.feed) {
+        setStoryRequest({ mode: event.data.type === 'viola:story-add' ? 'add' : 'view', feed: event.data.feed, person: event.data.person, box: event.data.box, frame: event.source as Window, key: Date.now() });
+      }
       if (event.data?.type === 'viola:extra-task') { setExtraTaskDate(event.data.date); setExtraTaskOpen(true); }
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
   }, []);
-  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['notes', 'feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard']);
+  const [activeTab, setActiveTab] = useSessionNavigation<TabType>('viola_active_tab', 'feed', ['notes', 'feed', 'viola', 'logo-brief', 'social-brief', 'google-maps-review', 'branding-presentation', 'monthly-report', 'bio-link', 'font-studio', 'ai', 'assets', 'profile', 'inspiration', 'calendar', 'production', 'activity-log', 'telegram-settings', 'users', 'roles', 'calendar-settings', 'notifications-dashboard', 'story-settings']);
   const [visitedCalendarTabs, setVisitedCalendarTabs] = useState<string[]>([]);
   useEffect(() => {
     if (activeTab === 'feed' || activeTab === 'calendar') {
@@ -428,7 +434,7 @@ export default function App() {
     const back = main && buttons(main);
     if (back) { back.click(); return; }
     if (activeTab === 'calendar' && calendarView !== 'calendar') setCalendarSection('calendar');
-    else if (['users', 'roles', 'telegram-settings', 'calendar-settings', 'activity-log'].includes(activeTab)) setActiveTab('profile');
+    else if (['users', 'roles', 'telegram-settings', 'calendar-settings', 'activity-log', 'story-settings'].includes(activeTab)) setActiveTab('profile');
     else if (activeTab === 'notifications-dashboard') setActiveTab(announcementsReturn);
     else if (['font-studio', 'notes', 'logo-brief', 'social-brief', 'branding-presentation', 'monthly-report', 'google-maps-review', 'bio-link', 'assets', 'inspiration', 'notifications-dashboard'].includes(activeTab)) setActiveTab('viola');
     else if (activeTab !== 'feed') setActiveTab('feed');
@@ -616,6 +622,7 @@ export default function App() {
     </div>;
     if (activeTab === 'calendar') return null;
     if (activeTab === 'notifications-dashboard') return <NotificationsDashboard onExit={() => setActiveTab(announcementsReturn)} />;
+    if (activeTab === 'story-settings') return <StorySettings onExit={() => setActiveTab('profile')} />;
     if (activeTab === 'production') return <ClientsCalendarIntegration section="production" />;
     if (activeTab === 'social-brief') return <div className="flex flex-col flex-1 min-h-0">
       <SocialBriefWorkspace superAdmin={access.admin} clientAccount={access.client} />
@@ -785,6 +792,7 @@ export default function App() {
       />}
 
       {/* Global Modals & Overlays */}
+      {account && storyRequest && <StoryLayer key={account.id} request={storyRequest} onIdle={() => setStoryRequest(null)} />}
       {showBriefModal && access.canOpenTab('social-brief') && (
         <ClientBriefModal
           initialData={clientBrief}

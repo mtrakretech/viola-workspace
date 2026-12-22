@@ -99,6 +99,11 @@ Artisan::command('activity:prune', function () {
 })->purpose('Remove activity records and archived attachments after two months');
 Schedule::command('activity:prune')->hourly()->withoutOverlapping();
 
+Artisan::command('stories:prune', function () {
+    $this->info('Removed expired stories: '.\App\Support\StoryMedia::prune());
+})->purpose('Delete expired stories with their files, views and replies');
+Schedule::command('stories:prune')->hourly()->withoutOverlapping();
+
 Artisan::command('workspace:section-updates', function () {
     $this->info('New logo briefs: '.\App\Support\LogoBriefUpdates::scan());
 });
