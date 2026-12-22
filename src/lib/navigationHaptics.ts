@@ -27,3 +27,19 @@ export function navigationHaptic(): void {
     // Unsupported hardware, browser settings, or a disconnected native bridge.
   }
 }
+
+/** Feedback for something that happened: "light" for a touch, "success" for posted, liked, commented or a new comment. */
+export function haptic(kind: 'light' | 'success' = 'light'): void {
+  const host = window as HapticWindow;
+  try {
+    const native = host.Capacitor?.isNativePlatform?.() ? host.Capacitor.Plugins?.Haptics : undefined;
+    const tap = (style: string) => {
+      if (native) void native.impact({ style }).catch(() => {});
+      else if (host.violaTabHaptic) void Promise.resolve(host.violaTabHaptic()).catch(() => {});
+    };
+    if (native || host.violaTabHaptic) {
+      tap(kind === 'success' ? 'MEDIUM' : 'LIGHT');
+      if (kind === 'success') window.setTimeout(() => tap('HEAVY'), 110);
+    } else if (window.matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(kind === 'success' ? [18, 70, 28] : 10);
+  } catch { /* Not supported here. */ }
+}

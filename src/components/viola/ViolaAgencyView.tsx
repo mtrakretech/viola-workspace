@@ -59,8 +59,7 @@ import {
   LayoutGrid,
   CalendarPlus,
   Plus,
-  GripVertical, Palette, Video,
-} from 'lucide-react';
+  GripVertical, Palette, Video, Headset } from 'lucide-react';
 import { ViolaHeader } from '../ViolaHeader';
 import { CreativeWorkspacePanelProps } from '../workspace/CreativeWorkspacePanel';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
@@ -90,6 +89,7 @@ interface ViolaAgencyViewProps {
   onOpenBrandingPresentation: () => void;
   onOpenMonthlyReport: () => void;
   onOpenFontStudio: () => void;
+  onOpenSupport: () => void;
   onOpenNotes: () => void;
   onOpenNotificationsDashboard: () => void;
 }
@@ -280,6 +280,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenBrandingPresentation,
   onOpenMonthlyReport,
   onOpenFontStudio,
+  onOpenSupport,
   onOpenNotes,
   onOpenNotificationsDashboard,
 }) => {
@@ -431,6 +432,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { id: 'shortcut:services', title: 'Viola Services', description: 'Services for your brand', icon: PanelsTopLeft, onClick: () => setActiveModal('services') },
     { id: 'shortcut:packages', title: 'Viola Packages', description: 'Choose your package', icon: Crown, onClick: () => setActiveModal('packages') },
     { id: 'shortcut:jobs', title: 'Jobs', description: 'Career opportunities', icon: Briefcase, comingSoon: true },
+    { id: 'shortcut:support', title: 'Support', description: 'Contact the Viola team', icon: Headset, onClick: onOpenSupport },
     { id: 'shortcut:feedback', title: 'Feedback', description: 'Browse community feedback and share your own', icon: Star, onClick: () => { setFeedbackFeed(true); setFeedbackSent(false); setFeedbackError(''); setActiveModal('feedback'); void openFeedbackFeed(); } },
     { id: 'shortcut:team', title: 'Meet the Team', description: 'Meet the people behind Viola', icon: Users, comingSoon: true },
     { id: 'shortcut:sponsor', title: 'Live Sponsor', description: 'Sponsorship information', icon: Radio, onClick: () => setNewSection('Live Sponsor') },

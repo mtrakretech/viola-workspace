@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
 import { StoryComposer } from './StoryComposer';
 import { StoryViewer } from './StoryViewer';
@@ -49,6 +50,7 @@ export function StoryLayer({ request, onIdle }: { request: StoryRequest; onIdle:
     tell({ type: 'viola:story-progress', value: 0 });
     try {
       await publish(draft, value => tell({ type: 'viola:story-progress', value }));
+      haptic('success');
       if (draft.url) URL.revokeObjectURL(draft.url);
       busy.current = false;
       onIdle();
@@ -64,6 +66,6 @@ export function StoryLayer({ request, onIdle }: { request: StoryRequest; onIdle:
 
   if (!mode) return null;
   return createPortal(mode === 'view'
-    ? <StoryViewer key={request.key} request={request} tell={tell} onClose={done} />
+    ? <StoryViewer key={request.key} request={request} tell={tell} onClose={done} onAdd={() => setMode('add')} />
     : <StoryComposer key={`${request.key}-${failed ? 'retry' : 'new'}`} feed={request.feed} draft={failed?.draft} error={failed?.error} onPost={post} onClose={done} />, document.body);
 }

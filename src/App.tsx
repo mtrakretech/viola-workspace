@@ -31,6 +31,7 @@ import {
   INITIAL_CLIENT_BRIEF,
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
+import { haptic } from './lib/navigationHaptics';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
 import { ToolBackButton } from './components/common/ToolHeader';
 const ScopedMonthlyReports = lazyNamed<React.ComponentProps<typeof import('./components/viola/ScopedMonthlyReports')['ScopedMonthlyReports']>>(() => import('./components/viola/ScopedMonthlyReports'), 'ScopedMonthlyReports');
@@ -89,16 +90,31 @@ export default function App() {
   const [extraTaskOpen, setExtraTaskOpen] = useState(false);
   const [extraTaskDate, setExtraTaskDate] = useState<string>();
   const [storyRequest, setStoryRequest] = useState<React.ComponentProps<typeof StoryLayer>['request'] | null>(null);
+  const [reminderCount, setReminderCount] = useState(0);
+  const homeFrame = useRef<Window | null>(null);
+  const remindersWanted = useRef(false);
+  const showReminders = () => {
+    haptic();
+    setActiveTab('feed');
+    if (homeFrame.current) window.setTimeout(() => homeFrame.current?.postMessage({ type: 'viola:show-reminders' }, window.location.origin), activeTab === 'feed' ? 0 : 400);
+    else remindersWanted.current = true;
+  };
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       const frame = Array.from(document.querySelectorAll('iframe')).find(frame => frame.contentWindow === event.source);
+      // Home can answer while the welcome screen still covers it.
+      if (frame && event.data?.type === 'viola:reminders') {
+        homeFrame.current = event.source as Window; setReminderCount(Number(event.data.count) || 0);
+        if (remindersWanted.current) { remindersWanted.current = false; window.setTimeout(() => homeFrame.current?.postMessage({ type: 'viola:show-reminders' }, window.location.origin), 600); }
+      }
       if (!frame || frame.closest('[inert]') || !frame.getClientRects().length) return;
       if (event.data?.type === 'viola:task-editor') setTaskEditorOpen(Boolean(event.data.open));
       if (event.data?.type === 'viola:day-sheet') setDaySheetOpen(Boolean(event.data.open));
       if ((event.data?.type === 'viola:story-open' || event.data?.type === 'viola:story-add') && event.data.feed) {
         setStoryRequest({ mode: event.data.type === 'viola:story-add' ? 'add' : 'view', feed: event.data.feed, person: event.data.person, box: event.data.box, frame: event.source as Window, key: Date.now() });
       }
+      if (event.data?.type === 'viola:haptic') haptic(event.data.kind === 'success' ? 'success' : 'light');
       if (event.data?.type === 'viola:extra-task') { setExtraTaskDate(event.data.date); setExtraTaskOpen(true); }
     };
     window.addEventListener('message', receive);
@@ -724,7 +740,8 @@ export default function App() {
         onCloseSearch={closeSearch}
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
-        onOpenContact={() => { setContactReturn(activeTab); setSupportThread(null); setActiveTab('support'); }}
+        reminderCount={reminderCount}
+        onOpenReminders={showReminders}
       />}
 
       {(activeTab === 'feed' || activeTab === 'viola' || activeTab === 'profile' || activeTab === 'ai') && !notificationDestination && <ChristmasSnowOverlay density={56} />}
@@ -766,6 +783,7 @@ export default function App() {
             onOpenMonthlyReport={() => setActiveTab('monthly-report')}
             onOpenFontStudio={() => setActiveTab('font-studio')}
             onOpenNotes={() => setActiveTab('notes')}
+            onOpenSupport={() => { setContactReturn('viola'); setSupportThread(null); setActiveTab('support'); }}
             onOpenNotificationsDashboard={() => { setAnnouncementsReturn('viola'); setActiveTab('notifications-dashboard'); }}
           />
         </Suspense></div>}

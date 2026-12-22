@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Type, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CircleStop, Image as ImageIcon, RefreshCw, Type, X, Zap, ZapOff } from 'lucide-react';
+import { haptic } from '../../lib/navigationHaptics';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
-import { ShareFields } from './StoryShare';
-import { gradient, message, type Audience, type Draft, type Feed } from './stories';
+import { Face } from './StoryShare';
+import { fitMedia, gradient, hoursLabel, message, type Draft, type Feed } from './stories';
 
 const COLORS = ['#7c3aed,#db2777', '#0ea5e9,#4f46e5', '#059669,#0f766e', '#ea580c,#e11d48', '#ca8a04,#9a3412', '#334155,#0f172a', '#be185d,#4c1d95', '#111827,#111827'];
+// Other recordings carry no length, so the server could not check them.
+const RECORD = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('video/mp4');
+
+async function toJpeg(canvas: HTMLCanvasElement) {
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', .9));
+  if (!blob) throw new Error('The photo could not be saved. Please try again.');
+  return blob;
+}
 
 /** Smaller upload, upright, and without the phone's hidden photo data. */
 async function shrinkPhoto(file: File): Promise<Blob> {
@@ -19,9 +28,7 @@ async function shrinkPhoto(file: File): Promise<Blob> {
     const context = canvas.getContext('2d')!;
     context.fillStyle = '#111'; context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', .9));
-    if (!blob) throw new Error();
-    return blob;
+    return await toJpeg(canvas);
   } catch { throw new Error('This photo cannot be opened here. Try a JPG or PNG.'); } finally { URL.revokeObjectURL(url); }
 }
 
@@ -36,24 +43,31 @@ function videoSeconds(url: string): Promise<number | null> {
   });
 }
 
+type Media = { file: Blob; url: string; plays: boolean };
+
 export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: { feed: Feed; draft?: Draft; error?: string; onPost: (draft: Draft) => void; onClose: () => void }) {
   const { can } = feed;
   const panel = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const onlyText = can.text && !can.photo && !can.video;
+  const onlyText = !can.photo && !can.video;
   const [kind, setKind] = useState<Draft['kind'] | null>(draft?.kind ?? (onlyText ? 'text' : null));
-  const [media, setMedia] = useState<{ file: Blob; url: string; plays: boolean } | null>(draft?.file ? { file: draft.file, url: draft.url!, plays: true } : null);
+  const [media, setMedia] = useState<Media | null>(draft?.file ? { file: draft.file, url: draft.url!, plays: true } : null);
   const [caption, setCaption] = useState(draft?.caption ?? '');
   const [background, setBackground] = useState(draft?.background ?? COLORS[0]);
-  const [hours, setHours] = useState<number | null>(draft?.hours ?? (can.hours.includes(24) ? 24 : can.hours[0] ?? 24));
-  const [audience, setAudience] = useState<Audience>(draft?.audience ?? { team: can.share.includes('team') && can.share_default.includes('team'), clients: can.share.includes('clients') && can.share_default.includes('clients'), roles: [], users: [] });
   const [error, setError] = useState(failure ?? '');
   const [reading, setReading] = useState(false);
-  useWorkspaceDialog(panel, true, onClose);
+  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); if (kind && !onlyText) setKind(null); else onClose(); };
+  useWorkspaceDialog(panel, true, back);
   const posted = useRef(false);
   const latest = useRef(media); latest.current = media;
   useEffect(() => () => { if (!posted.current && latest.current) URL.revokeObjectURL(latest.current.url); }, []);
 
+  // Who sees it and for how long come from the Stories settings; both can be changed later under More.
+  const audience = draft?.audience ?? { team: can.share.includes('team') && can.share_default.includes('team'), clients: can.share.includes('clients') && can.share_default.includes('clients'), roles: [], users: [] };
+  const hours = draft?.hours ?? (can.hours.includes(24) ? 24 : can.hours[0] ?? 24);
+  const reach = [audience.team && 'Team', audience.clients && 'Clients'].filter(Boolean).join(' and ');
+
+  const take = useCallback((file: Blob, type: 'photo' | 'video', plays = true) => { setMedia({ file, url: URL.createObjectURL(file), plays }); setKind(type); setError(''); }, []);
   const choose = async (file?: File) => {
     if (!file) return;
     setError(''); setReading(true);
@@ -61,45 +75,136 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
       const video = file.type.startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(file.name);
       if (video ? !can.video : !can.photo) throw new Error(video ? 'You cannot post videos.' : 'You cannot post photos.');
       if (video && file.size > can.video_mb * 1048576) throw new Error(`This video is larger than ${can.video_mb} MB.`);
-      const blob = video ? file : await shrinkPhoto(file);
-      const url = URL.createObjectURL(blob);
-      const seconds = video ? await videoSeconds(url) : null;
-      if (seconds !== null && seconds > can.video_seconds + .9) { URL.revokeObjectURL(url); throw new Error(`This video is ${Math.round(seconds)} seconds. The limit is ${can.video_seconds}.`); }
-      if (media) URL.revokeObjectURL(media.url);
-      setMedia({ file: blob, url, plays: !video || seconds !== null }); setKind(video ? 'video' : 'photo');
+      if (!video) { take(await shrinkPhoto(file), 'photo'); return; }
+      const url = URL.createObjectURL(file);
+      const seconds = await videoSeconds(url);
+      URL.revokeObjectURL(url);
+      if (seconds !== null && seconds > can.video_seconds + .9) throw new Error(`This video is ${Math.round(seconds)} seconds. The limit is ${can.video_seconds}.`);
+      take(file, 'video', seconds !== null);
     } catch (reason) { setError(message(reason)); } finally { setReading(false); if (picker.current) picker.current.value = ''; }
   };
+  const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background, hours, audience }); };
 
-  const reach = audience.team || audience.clients || audience.roles.length > 0 || audience.users.length > 0;
-  const ready = Boolean(kind && hours && reach && (kind === 'text' ? caption.trim() : media) && !reading);
-  const accept = [can.photo && 'image/*', can.video && 'video/*'].filter(Boolean).join(',');
-
-  return <div className="st-overlay" data-no-swipe-back>
-    <div ref={panel} className="st-composer" role="dialog" aria-modal="true" aria-label="Add a story">
-      <header className="st-head"><h2>Add a story</h2><button type="button" className="st-icon" aria-label="Close" onClick={onClose}><X size={20} /></button></header>
-      <input ref={picker} type="file" accept={accept} hidden onChange={event => void choose(event.target.files?.[0])} />
-      <div className="st-compose-body">
-        {!kind && <div className="st-start">
-          {(can.photo || can.video) && <button type="button" disabled={reading} onClick={() => picker.current?.click()}><ImagePlus size={28} aria-hidden="true" /><strong>{can.photo && can.video ? 'Photo or video' : can.photo ? 'Photo' : 'Video'}</strong><small>{reading ? 'Opening…' : can.video ? `Videos up to ${can.video_seconds} seconds, ${can.video_mb} MB` : 'From your device'}</small></button>}
-          {can.text && <button type="button" onClick={() => { setKind('text'); setError(''); }}><Type size={28} aria-hidden="true" /><strong>Text</strong><small>Words on a colour</small></button>}
-        </div>}
-        {kind && <>
-          <div className="st-preview" style={kind === 'text' ? { background: gradient(background) } : undefined}>
-            {kind === 'text' && <p dir="auto" className="st-text">{caption || 'Your words appear here'}</p>}
-            {kind === 'photo' && media && <img src={media.url} alt="Preview" />}
-            {kind === 'video' && media && (media.plays ? <video src={media.url} controls playsInline muted /> : <p className="st-hint">This device cannot preview the video. It will be converted after you post it.</p>)}
-            {kind !== 'text' && caption.trim() && <p dir="auto" className="st-caption">{caption}</p>}
-          </div>
-          <div className="st-form">
-            <div className="st-field"><h3>{kind === 'text' ? 'Your words' : 'Caption'}</h3><textarea dir="auto" rows={3} maxLength={700} value={caption} onChange={event => setCaption(event.target.value)} placeholder={kind === 'text' ? 'Write something' : 'Optional'} aria-label={kind === 'text' ? 'Story text' : 'Caption'} /></div>
-            {kind === 'text' && <div className="st-swatches" role="group" aria-label="Background">{COLORS.map((color, index) => <button key={color} type="button" aria-label={`Colour ${index + 1}`} aria-pressed={color === background} style={{ background: gradient(color) }} onClick={() => setBackground(color)} />)}</div>}
-            <ShareFields feed={feed} audience={audience} onAudience={setAudience} hours={hours} onHours={setHours} />
-            {!onlyText && <button type="button" className="st-link" onClick={() => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setKind(null); setError(''); }}>Start again with something else</button>}
-          </div>
-        </>}
-      </div>
-      {error && <p className="st-error" role="alert">{error}</p>}
-      {kind && <footer className="st-foot"><button type="button" className="st-primary" disabled={!ready} onClick={() => { posted.current = true; onPost({ kind, file: media?.file, url: media?.url, caption: caption.trim(), background, hours: hours!, audience }); }}>{reach ? 'Post story' : 'Choose who can see it'}</button></footer>}
+  return <div className="st-viewer" data-no-swipe-back>
+    <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
+      <input ref={picker} type="file" accept={[can.photo && 'image/*', can.video && 'video/*'].filter(Boolean).join(',')} hidden onChange={event => void choose(event.target.files?.[0])} />
+      {!kind && <Camera feed={feed} busy={reading} onTake={take} onError={setError} onText={() => { setKind('text'); setError(''); }} onGallery={() => picker.current?.click()} onClose={onClose} />}
+      {kind && <>
+        <div className="st-frame" style={kind === 'text' ? { background: gradient(background) } : undefined}>
+          {kind === 'text' && <textarea className="st-write" dir="auto" autoFocus maxLength={700} rows={Math.min(12, caption.split('\n').length + Math.floor(caption.length / 22))} value={caption} placeholder="Tap to type" aria-label="Story text" onChange={event => setCaption(event.target.value)} />}
+          {kind === 'photo' && media && <img src={media.url} alt="Your photo" onLoad={fitMedia} />}
+          {kind === 'video' && media && (media.plays ? <video src={media.url} autoPlay loop playsInline onLoadedMetadata={fitMedia} /> : <p className="st-status">This phone cannot preview the video. It will be converted after you post it.</p>)}
+          <div className="st-tools"><button type="button" className="st-icon" aria-label="Back" onClick={back}><X size={28} /></button>
+            {kind === 'text' && <button type="button" className="st-colour" aria-label="Change colour" style={{ background: gradient(background) }} onClick={() => { haptic(); setBackground(COLORS[(COLORS.indexOf(background) + 1) % COLORS.length]); }} />}</div>
+          {error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
+        </div>
+        <footer className="st-bar"><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>
+      </>}
     </div>
   </div>;
+}
+
+function Camera({ feed, busy, onTake, onError, onText, onGallery, onClose }: { feed: Feed; busy: boolean; onTake: (file: Blob, kind: 'photo' | 'video') => void; onError: (text: string) => void; onText: () => void; onGallery: () => void; onClose: () => void }) {
+  const { can } = feed;
+  const view = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const hold = useRef(0);
+  const limit = useRef(0);
+  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [flash, setFlash] = useState(false);
+  const [lit, setLit] = useState(false);
+  const [handsFree, setHandsFree] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [problem, setProblem] = useState('');
+  const canRecord = can.video && RECORD;
+
+  useEffect(() => {
+    let active = true;
+    const open = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error();
+      const video = { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } };
+      if (canRecord) try { return await navigator.mediaDevices.getUserMedia({ video, audio: true }); } catch { /* Without the microphone, then. */ }
+      return navigator.mediaDevices.getUserMedia({ video });
+    };
+    setProblem('');
+    open().then(result => {
+      if (!active) { result.getTracks().forEach(track => track.stop()); return; }
+      stream.current = result;
+      if (view.current) { view.current.srcObject = result; void view.current.play().catch(() => {}); }
+    }).catch(() => { if (active) setProblem('The camera is not available. Allow it in your settings, or choose from your photos.'); });
+    return () => {
+      active = false; window.clearTimeout(hold.current); window.clearTimeout(limit.current);
+      if (recorder.current) { recorder.current.onstop = null; if (recorder.current.state !== 'inactive') recorder.current.stop(); recorder.current = null; }
+      stream.current?.getTracks().forEach(track => track.stop()); stream.current = null;
+    };
+  }, [facing, canRecord]);
+
+  const photo = async () => {
+    const video = view.current;
+    if (!can.photo || !video?.videoWidth) return;
+    haptic();
+    const torch = stream.current?.getVideoTracks()[0];
+    try {
+      if (flash) {
+        if (facing === 'user') setLit(true); else await torch?.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] }).catch(() => {});
+        await new Promise(resolve => setTimeout(resolve, 350));
+      }
+      // Exactly what the 9:16 frame shows, mirrored for the front camera like the preview.
+      const width = Math.min(video.videoWidth, video.videoHeight * 9 / 16); const height = width * 16 / 9;
+      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
+      const context = canvas.getContext('2d')!;
+      if (facing === 'user') { context.translate(1080, 0); context.scale(-1, 1); }
+      context.drawImage(video, (video.videoWidth - width) / 2, (video.videoHeight - height) / 2, width, height, 0, 0, 1080, 1920);
+      onTake(await toJpeg(canvas), 'photo');
+    } catch (reason) { setLit(false); onError(message(reason)); }
+  };
+  const start = () => {
+    if (!stream.current || recorder.current) return;
+    try {
+      const parts: Blob[] = [];
+      const next = new MediaRecorder(stream.current, { mimeType: 'video/mp4', videoBitsPerSecond: 5_000_000 });
+      const began = Date.now();
+      next.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
+      next.onstop = () => { recorder.current = null; setRecording(false); if (Date.now() - began > 600 && parts.length) onTake(new Blob(parts, { type: 'video/mp4' }), 'video'); };
+      recorder.current = next; next.start(); haptic(); setRecording(true);
+      limit.current = window.setTimeout(stop, can.video_seconds * 1000);
+    } catch { recorder.current = null; setProblem('Recording is not available here. Choose a video from your photos.'); }
+  };
+  const stop = () => { window.clearTimeout(limit.current); if (recorder.current?.state === 'recording') { haptic(); recorder.current.stop(); } };
+  const toggles = canRecord && (handsFree || !can.photo);
+  const down = (event: React.PointerEvent) => {
+    if (toggles || !canRecord) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    hold.current = window.setTimeout(() => { hold.current = 0; start(); }, 300);
+  };
+  const up = () => {
+    if (toggles || !canRecord) return;
+    if (hold.current) { window.clearTimeout(hold.current); hold.current = 0; void photo(); } else stop();
+  };
+  const click = (event: React.MouseEvent) => {
+    if (toggles) { if (recording) stop(); else start(); } else if (!canRecord || event.detail === 0) void photo();
+  };
+
+  return <>
+    <div className="st-frame">
+      <video ref={view} className={facing === 'user' ? 'st-mirror' : undefined} autoPlay playsInline muted />
+      {lit && <span className="st-lit" />}
+      {problem && <p className="st-status" role="alert">{problem}</p>}
+      <div className="st-tools"><button type="button" className="st-icon" aria-label="Close" onClick={onClose}><X size={28} /></button>
+        <button type="button" className="st-icon" aria-label={flash ? 'Flash off' : 'Flash on'} aria-pressed={flash} onClick={() => setFlash(!flash)}>{flash ? <Zap size={24} /> : <ZapOff size={24} />}</button><span className="st-icon" /></div>
+      {!recording && <div className="st-modes">
+        {can.text && <button type="button" onClick={onText}><Type size={25} /><span>Create</span></button>}
+        {canRecord && can.photo && <button type="button" aria-pressed={handsFree} onClick={() => { haptic(); setHandsFree(!handsFree); }}><CircleStop size={25} /><span>Hands-free</span></button>}
+      </div>}
+      <button type="button" className={`st-shutter${recording ? ' is-recording' : ''}${toggles ? ' is-video' : ''}`} disabled={Boolean(problem) || busy} aria-label={recording ? 'Stop recording' : toggles ? 'Start recording' : canRecord ? 'Take a photo, hold for video' : 'Take a photo'}
+        onPointerDown={down} onPointerUp={up} onPointerCancel={up} onClick={click} onContextMenu={event => event.preventDefault()}>
+        {recording && <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="1" style={{ animationDuration: `${can.video_seconds}s` }} /></svg>}<i /></button>
+    </div>
+    <footer className="st-bar st-camera-bar">
+      <button type="button" className="st-gallery" aria-label="Choose from your photos" disabled={busy} onClick={onGallery}><ImageIcon size={22} /></button>
+      <strong>{busy ? 'OPENING…' : 'STORY'}</strong>
+      <button type="button" className="st-flip" aria-label="Switch camera" disabled={recording} onClick={() => { haptic(); setFacing(facing === 'user' ? 'environment' : 'user'); }}><RefreshCw size={22} /></button>
+    </footer>
+  </>;
 }

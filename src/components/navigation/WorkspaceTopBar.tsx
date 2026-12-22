@@ -1,6 +1,6 @@
 import '../ui/liquid-glass-material.css';
 import React, { useEffect, useState } from 'react';
-import { Search, Bell, Headset, X } from 'lucide-react';
+import { Search, AlarmClock, Bell, X } from 'lucide-react';
 
 interface WorkspaceTopBarProps {
   unreadNotifCount: number;
@@ -9,7 +9,8 @@ interface WorkspaceTopBarProps {
   onSearchChange: (value: string) => void;
   onCloseSearch: () => void;
   onOpenNotifications: () => void;
-  onOpenContact: () => void;
+  reminderCount: number;
+  onOpenReminders: () => void;
 }
 
 export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
@@ -19,7 +20,8 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
   onSearchChange,
   onCloseSearch,
   onOpenNotifications,
-  onOpenContact,
+  reminderCount,
+  onOpenReminders,
 }) => {
   const [accountEditorOpen, setAccountEditorOpen] = useState(false);
   useEffect(() => {
@@ -46,8 +48,9 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
         <Bell size={23} aria-hidden="true" />
         {unreadNotifCount > 0 && <span aria-hidden="true" className="workspace-header-badge">{unreadNotifCount > 99 ? '99+' : unreadNotifCount}</span>}
       </button>
-      <button type="button" onClick={onOpenContact} aria-label="Contact Viola team" title="Contact Viola team" className="workspace-header-action liquid-glass-material">
-        <Headset size={24} aria-hidden="true" />
+      <button type="button" onClick={onOpenReminders} title="Reminders" aria-label={reminderCount > 0 ? reminderCount + ' active reminders. Show reminders' : 'Show reminders'} className="workspace-header-action liquid-glass-material">
+        <AlarmClock size={23} aria-hidden="true" color={reminderCount > 0 ? '#ff8790' : undefined} />
+        {reminderCount > 0 && <span aria-hidden="true" className="workspace-header-badge">{reminderCount > 99 ? '99+' : reminderCount}</span>}
       </button>
     </header>
   );

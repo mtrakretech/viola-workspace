@@ -13,20 +13,14 @@ export type StoriesFeed = {
 const R = 35;
 const LENGTH = 2 * Math.PI * R;
 
-/** One piece per story: bright when new, grey when seen. It draws itself once and then stays still. */
+/** One ring per person: coloured while something is new, thin and grey when all is seen. */
 function Ring({ person, settings }: { person: Person; settings: StoriesFeed['settings'] }) {
-    const count = person.stories.length;
-    const gap = count > 1 ? Math.min(6, LENGTH / count / 3) : 0;
-    const piece = LENGTH / count - gap;
-    const gradient = (name: string, colors: [string, string]) => <linearGradient id={`story-${name}-${person.id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={colors[0]} /><stop offset="1" stopColor={colors[1]} /></linearGradient>;
+    const failed = person.stories.some(story => story.status === 'failed');
+    const fresh = person.mine ? person.stories.some(story => story.status === 'ready') : person.stories.some(story => !story.seen);
+    const [from, to] = person.ring ?? (person.stories.every(story => story.clients) ? settings.ring_clients : settings.ring_new);
     return <svg className="story-ring" viewBox="0 0 76 76" aria-hidden="true">
-        <defs>{gradient('new', person.ring ?? settings.ring_new)}{gradient('clients', person.ring ?? settings.ring_clients)}</defs>
-        <g transform="rotate(-90 38 38)">{person.stories.map((story, index) => {
-            const fresh = person.mine ? story.status === 'ready' : !story.seen;
-            return <circle key={story.id} cx="38" cy="38" r={R} fill="none" strokeWidth={fresh ? 3 : 2} strokeLinecap={count > 1 ? 'round' : 'butt'}
-                stroke={story.status === 'failed' ? '#ef4444' : fresh ? `url(#story-${story.clients ? 'clients' : 'new'}-${person.id})` : settings.ring_seen}
-                strokeDasharray={`${piece} ${LENGTH - piece}`} strokeDashoffset={-index * (piece + gap)} />;
-        })}</g>
+        <defs><linearGradient id={`story-ring-${person.id}`} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor={from} /><stop offset="1" stopColor={to} /></linearGradient></defs>
+        <circle cx="38" cy="38" r={36} fill="none" transform="rotate(-90 38 38)" strokeWidth={fresh || failed ? 2.5 : 1.25} stroke={failed ? '#ef4444' : fresh ? `url(#story-ring-${person.id})` : settings.ring_seen} />
     </svg>;
 }
 
@@ -65,6 +59,15 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
         return () => window.removeEventListener('message', receive);
     }, [refresh]);
 
+    const unreadTotal = feed?.people.find(person => person.mine)?.stories.reduce((sum, story) => sum + (story.unread ?? 0), 0) ?? 0;
+    useEffect(() => {
+        const key = 'viola.story-unread';
+        const before = Number(localStorage.getItem(key) ?? 0);
+        // Felt once when a comment arrives, not on every visit.
+        if (unreadTotal > before) window.parent.postMessage({ type: 'viola:haptic', kind: 'success' }, window.location.origin);
+        if (unreadTotal !== before) localStorage.setItem(key, String(unreadTotal));
+    }, [unreadTotal]);
+
     if (!feed) return null;
     const mine = feed.people.find(person => person.mine);
     const others = feed.people.filter(person => !person.mine);
@@ -75,7 +78,7 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
         window.parent.postMessage({ type, feed, person: person?.id, box: box && { x: box.x, y: box.y, width: box.width, height: box.height } }, window.location.origin);
     };
     const face = (name: string, avatar: string | null) => <span className="story-face">{avatar ? <img src={avatar} alt="" loading="lazy" decoding="async" /> : name.slice(0, 1).toUpperCase()}</span>;
-    const unread = mine?.stories.reduce((sum, story) => sum + (story.unread ?? 0), 0) ?? 0;
+    const unread = unreadTotal;
 
     return <section ref={bar} className="stories-bar" aria-label="Stories">
         {(feed.can.post || mine) && <div className="story-item">
@@ -83,7 +86,7 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
                 <span className="story-circle">
                     {progress !== null
                         ? <svg className="story-ring" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r={R} fill="none" stroke="#3f3f46" strokeWidth="3" /><circle cx="38" cy="38" r={R} fill="none" stroke={feed.settings.ring_new[0]} strokeWidth="3" transform="rotate(-90 38 38)" strokeDasharray={`${Math.max(.03, progress) * LENGTH} ${LENGTH}`} /></svg>
-                        : mine ? <Ring person={mine} settings={feed.settings} /> : <span className="story-empty-ring" />}
+                        : mine ? <Ring person={mine} settings={feed.settings} /> : null}
                     {face(feed.me.name, feed.me.avatar)}
                     {unread > 0 && <span className="story-unread" aria-label={`${unread} new replies`}>{unread}</span>}
                 </span>

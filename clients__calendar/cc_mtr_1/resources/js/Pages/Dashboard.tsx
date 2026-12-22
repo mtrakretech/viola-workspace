@@ -47,37 +47,35 @@ export default function Dashboard() {
     useEffect(() => {
         if (window.parent !== window) window.parent.postMessage({ type: 'viola:dashboard-ready' }, window.location.origin);
     }, []);
-    const [welcome, setWelcome] = useState({ dashboard_title: '{greeting}, {name}!', dashboard_subtitle: 'The latest updates across Viola Workspace.', dashboard_title_color: '#f4e8be', dashboard_subtitle_color: '#a6a6a6', dashboard_use_primary: '1', primary_color: '#f4e8be', ...Object.fromEntries(Object.entries(appSettings || {}).filter(([key]) => key.startsWith('workspace_')).map(([key,value]) => [key.slice(10),value])) });
-    useEffect(() => {
-        let active = true;
-        const update = (event: Event) => setWelcome(current => ({...current, ...(event as CustomEvent).detail}));
-        fetch('/clients-calendar/workspace/branding', {headers:{Accept:'application/json'}}).then(response => { if (!response.ok) throw new Error('Branding unavailable'); return response.json(); }).then(data => { if (active) setWelcome(current => ({...current,...data})); }).catch(() => {});
-        window.addEventListener('workspace-theme', update);
-        return () => { active = false; window.removeEventListener('workspace-theme', update); };
-    }, []);
-    const [greeting, setGreeting] = useState(() => iraqGreeting());
-    useEffect(() => {
-        const update = () => setGreeting(iraqGreeting());
-        const timer = window.setInterval(update, 60000);
-        document.addEventListener('visibilitychange', update);
-        window.addEventListener('workspace:resume', update);
-        return () => {
-            window.clearInterval(timer);
-            document.removeEventListener('visibilitychange', update);
-            window.removeEventListener('workspace:resume', update);
-        };
-    }, []);
-    const firstName = auth.user.name.split(' ')[0];
     const canManageTaskPhases = !auth.isClient;
     const canShowPrivateTaskDetails = !auth.isClient;
 
     const [showNotesModal, setShowNotesModal] = useState(false);
-    const [avatarReady, setAvatarReady] = useState(!auth.user.avatar_url);
     const [actionTask, setActionTask] = useState<Task | null>(null);
     const [actionType, setActionType] = useState<TaskActionType | null>(null);
     const [actionNotes, setActionNotes] = useState('');
 
     const playReminderSound = async () => { try { await unlockNotificationAudio(); playNotificationSound('bell'); } catch { /* Audio unavailable; keep reminders accessible. */ } };
+    useEffect(() => { window.parent.postMessage({ type: 'viola:reminders', count: calendarReminders.length }, window.location.origin); }, [calendarReminders.length]);
+    useEffect(() => {
+        const section = () => document.querySelector<HTMLElement>('.workspace-dashboard .calendar-reminders');
+        const show = (event: MessageEvent) => {
+            if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== 'viola:show-reminders') return;
+            if (calendarReminders.length) void playReminderSound();
+            section()?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+            section()?.focus({ preventScroll: true });
+        };
+        window.addEventListener('message', show);
+        // A small tap in the hand when scrolling reaches the reminders.
+        let first = true;
+        const observer = new IntersectionObserver(([entry]) => {
+            if (!first && entry.isIntersecting && document.documentElement.dataset.workspaceActive !== 'false') window.parent.postMessage({ type: 'viola:haptic', kind: 'light' }, window.location.origin);
+            first = false;
+        }, { threshold: 0, rootMargin: '0px 0px -25% 0px' });
+        const target = section();
+        if (target) observer.observe(target);
+        return () => { window.removeEventListener('message', show); observer.disconnect(); };
+    }, [calendarReminders.length]);
     useEffect(() => {
         const refresh = () => {
             if (document.hidden || document.documentElement.dataset.workspaceActive === 'false' || actionTask) return;
@@ -144,28 +142,6 @@ export default function Dashboard() {
             <Head title="Dashboard" data-ui-title="copy-69ef05c5a5cc" />
 
             <div className="workspace-dashboard">
-            <div className="dashboard-welcome">
-                <div className="dashboard-profile-avatar" data-image-ready={avatarReady}>
-                    {auth.user.avatar_url ? <img src={auth.user.avatar_url} loading="eager" fetchPriority="high" onLoad={event => { void event.currentTarget.decode().catch(() => {}).then(() => setAvatarReady(true)); }} onError={() => setAvatarReady(true)} alt={`${auth.user.name} profile`} /> : auth.user.name.split(' ').map(part => part[0]).join('').toUpperCase().slice(0, 2)}
-                </div>
-                <div>
-                    <h1 className="dashboard-greeting" style={{color:welcome.dashboard_use_primary === '1' ? welcome.primary_color : welcome.dashboard_title_color}}>{welcome.dashboard_title.replaceAll('{greeting}', greeting).replaceAll('{name}', firstName)}</h1>
-                    <p className="dashboard-subtitle dashboard-subtitle-rotating" style={{color:welcome.dashboard_subtitle_color}}>
-                        <span className="sr-only">Your workspace at a glance.</span>
-                        {['Your workspace at a glance.', 'See what’s happening today.', 'Keep your ideas moving.'].map(message => (
-                            <span key={message} aria-hidden="true">{message}</span>
-                        ))}
-                    </p>
-                </div>
-                {calendarReminders.length > 0 && <div className="dashboard-reminder-tools">
-                <button type="button" className="dashboard-reminder-jump is-active" aria-label={`${calendarReminders.length} active reminders. Show reminders`} title="Show reminders" onClick={() => {
-                    void playReminderSound();
-                    const section = document.querySelector<HTMLElement>('.workspace-dashboard .calendar-reminders');
-                    section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-                    section?.focus({ preventScroll: true });
-                }}><AlarmClock size={21} aria-hidden="true" /><span>{calendarReminders.length}</span></button></div>}
-            </div>
-
             <StoriesBar initial={stories} />
 
             {!!auth.user.attendance_employee_id && (

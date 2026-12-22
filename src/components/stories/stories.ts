@@ -30,6 +30,22 @@ export function clock(ms: number) {
   const seconds = Math.round(ms / 1000);
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
+/** Tall pictures fill the 9:16 frame; wide ones are shown whole. */
+export function fitMedia(event: { currentTarget: HTMLImageElement | HTMLVideoElement }) {
+  const item = event.currentTarget;
+  const [width, height] = item instanceof HTMLVideoElement ? [item.videoWidth, item.videoHeight] : [item.naturalWidth, item.naturalHeight];
+  item.style.objectFit = width / height < .8 ? 'cover' : 'contain';
+}
+export function burst(from: HTMLElement | null, emoji: string) {
+  if (!from || calm()) return;
+  for (let index = 0; index < 7; index++) {
+    const heart = document.createElement('span');
+    heart.textContent = emoji; heart.className = 'st-heart'; heart.style.fontSize = `${20 + Math.random() * 18}px`;
+    from.append(heart);
+    const x = (Math.random() - .5) * 90;
+    heart.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 0 }, { transform: `translate(${x * .5}px,-60px) scale(1.15)`, opacity: 1, offset: .3 }, { transform: `translate(${x}px,${-170 - Math.random() * 120}px) scale(.8) rotate(${x / 3}deg)`, opacity: 0 }], { duration: 1000 + Math.random() * 500, delay: index * 60, easing: 'ease-out', fill: 'backwards' }).onfinish = () => heart.remove();
+  }
+}
 export function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
