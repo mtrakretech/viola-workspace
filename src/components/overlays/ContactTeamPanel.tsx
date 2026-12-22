@@ -1,3 +1,4 @@
+import { onLive } from '../../lib/live';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ChevronRight, Headphones, Mail, MessageCircle, Phone, Send } from 'lucide-react';
 import { ToolBackButton } from '../common/ToolHeader';
@@ -58,7 +59,8 @@ export function ContactTeamPanel({ onClose, client, threadId }: { onClose: () =>
     void refresh();
     if (selected) void workspaceRequest('support').then(data => { if (active) setInbox(data); }).catch(() => {});
     const timer = chat ? window.setInterval(() => { if (!document.hidden) void refresh(); }, 8000) : undefined;
-    return () => { active = false; window.clearInterval(timer); };
+    const stopLive = onLive(['support'], () => { void refresh(); });
+    return () => { active = false; stopLive(); window.clearInterval(timer); };
   }, [selected, chat, revision]);
 
   useEffect(() => {

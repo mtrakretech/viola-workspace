@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Camera, ChevronLeft, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { confirmDelete } from '../../lib/confirmDelete';
+import { StoryWords } from './StoryWords';
+import { readWords } from './words';
 import { Face, ShareFields } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
-import { ago, burst, calm, clock, fitMedia, gradient, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
+import { ago, burst, calm, clock, fitMedia, gradient, mediaSize, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
 
 type Seen = {
   viewers: { id: number; name: string; avatar: string | null; first: string; last: string; watched_ms: number; plays: number; finished: boolean; emoji: string | null }[];
@@ -39,14 +42,18 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const wantsActivity = Boolean(story && story.can_see_viewers && story.status === 'ready' && (person.mine || sheet === 'seen'));
   useEffect(() => {
     if (!wantsActivity || !story) return;
-    let active = true; const id = story.id;
-    workspaceRequest(`stories/${id}/seen`).then(data => {
+    let active = true; const id = story.id; let count = -1;
+    const load = () => workspaceRequest(`stories/${id}/seen`).then(data => {
       if (!active) return;
       setActivity({ id, data });
+      const arrived = count >= 0 && data.replies.length > count; count = data.replies.length;
+      if (arrived) haptic('success');
       // The first look at a new comment is felt, as on Instagram.
       if (person.mine && story.unread) { haptic('success'); patch(id, { unread: 0 }); }
-    }).catch(reason => { if (active) setActivity({ id, error: message(reason) }); });
-    return () => { active = false; };
+    }).catch(reason => { if (active) setActivity(current => (current?.id === id && current.data ? current : { id, error: message(reason) })); });
+    void load();
+    const stopLive = onLive(['stories', 'story-activity'], load);
+    return () => { active = false; stopLive(); };
   }, [story?.id, wantsActivity]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = activity && activity.id === story?.id ? activity : null;
   const paused = held || stopped || typing || sheet !== null;
@@ -76,7 +83,16 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     const area = current.getBoundingClientRect();
     const copy = current.cloneNode(true) as HTMLElement;
     copy.setAttribute('aria-hidden', 'true'); copy.inert = true;
-    copy.querySelectorAll('video').forEach(item => { item.removeAttribute('autoplay'); item.removeAttribute('src'); });
+    // A copied picture is decoded again and a copied video starts at its first frame, so both would flash. Draw what is on screen.
+    const media = 'img,video'; const originals = current.querySelectorAll<HTMLImageElement | HTMLVideoElement>(media);
+    copy.querySelectorAll(media).forEach((item, index) => {
+      const original = originals[index]; const [width, height] = mediaSize(original);
+      const still = document.createElement('canvas'); still.width = width || 1; still.height = height || 1;
+      try { if (width) still.getContext('2d')!.drawImage(original, 0, 0, width, height); } catch { /* Leaves it empty. */ }
+      const look = getComputedStyle(original);
+      Object.assign(still.style, { opacity: look.opacity, position: look.position, inset: look.position === 'absolute' ? '0' : 'auto', width: look.width, height: look.height, objectFit: look.objectFit, borderRadius: look.borderRadius });
+      item.replaceWith(still);
+    });
     Object.assign(copy.style, { position: 'fixed', left: `${area.x}px`, top: `${area.y}px`, width: `${area.width}px`, height: `${area.height}px`, margin: '0' });
     current.parentElement!.append(copy);
     turn.current = { copy, step };
@@ -91,23 +107,55 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     stage.current.animate([{ transformOrigin: origin, transform: `translateX(${100 * step}%) rotateY(${90 * step}deg)` }, { transformOrigin: origin, transform: 'none' }], timing);
   }, [at.person]);
 
+  // The next picture is ready before the story changes, so the old one never leaves an empty frame behind.
+  const prepare = (target?: Story) => {
+    const source = target?.status === 'ready' ? (target.kind === 'photo' ? target.media : target.kind === 'video' ? target.poster : null) : null;
+    if (!target || !source) return Promise.resolve();
+    const known = ready.current.get(target.id);
+    if (known) return known.done;
+    const entry: { done: Promise<void>; url?: string; fit?: 'cover' | 'contain' } = { done: Promise.resolve() };
+    // Kept as a local copy: private media is never cached by the browser and would be downloaded again.
+    entry.done = fetch(mediaUrl(source)).then(response => (response.ok ? response.blob() : Promise.reject(new Error()))).then(async blob => {
+      const url = URL.createObjectURL(blob);
+      const image = new Image(); image.src = url;
+      await image.decode();
+      if (!alive.current) { URL.revokeObjectURL(url); return; }
+      entry.fit = image.naturalWidth / image.naturalHeight < .8 ? 'cover' : 'contain'; entry.url = url; setPrepared(count => count + 1);
+    }).catch(() => { ready.current.delete(target.id); });
+    ready.current.set(target.id, entry);
+    return entry.done;
+  };
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; ready.current.forEach(entry => { if (entry.url) URL.revokeObjectURL(entry.url); }); ready.current.clear(); }; }, []);
+  const turnId = useRef(0);
+  const show = (target: { person: number; story: number }, change: () => void) => {
+    const id = ++turnId.current; const wanted = people[target.person]?.stories[target.story];
+    if (!wanted || wanted.kind === 'text' || ready.current.get(wanted.id)?.url) { change(); return; }
+    void Promise.race([prepare(wanted), new Promise(resolve => setTimeout(resolve, 700))]).then(() => { if (alive.current && id === turnId.current && !closing.current) change(); });
+  };
+
   const move = useCallback((step: 1 | -1, whole = false) => {
     setSheet(null); setNotice(''); setHeld(false); setStopped(false);
     const current = people[at.person];
     if (!current) { close(); return; }
     const next = at.story + step;
-    if (!whole && next >= 0 && next < current.stories.length) { setAt({ person: at.person, story: next }); return; }
+    if (!whole && next >= 0 && next < current.stories.length) { const target = { person: at.person, story: next }; show(target, () => setAt(target)); return; }
     const other = at.person + step;
     if (other >= people.length) { close(); return; }
     if (other < 0) { setAt({ person: 0, story: 0 }); return; }
-    leave(step);
-    setAt({ person: other, story: firstUnseen(people[other]) });
+    const target = { person: other, story: firstUnseen(people[other]) };
+    show(target, () => { leave(step); setAt(target); });
   }, [at, people, close]);
   const advance = useRef(move); advance.current = move;
 
   const seenIds = useRef(new Set<number>());
   const state = useRef({ paused, muted }); state.current = { paused, muted };
-  const isLoaded = story ? story.kind === 'text' || loaded === story.id : false;
+  const [, setPrepared] = useState(0);
+  const ready = useRef(new Map<number, { done: Promise<void>; url?: string; fit?: 'cover' | 'contain' }>());
+  // Decided once per story, so a late local copy does not swap the picture on screen.
+  const local = useMemo(() => (story ? ready.current.get(story.id) : undefined), [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => ({ url: local?.url, fit: local?.fit }), [local]);
+  const isLoaded = story ? story.kind === 'text' || loaded === story.id || (story.kind === 'photo' && Boolean(shown.url)) : false;
 
   // One clock per story: it moves the line, measures watch time and goes on when the time is up.
   useEffect(() => {
@@ -153,9 +201,10 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     return () => document.removeEventListener('visibilitychange', change);
   }, []);
 
-  // Only the next story is fetched early.
+  // Only the next story is fetched early, and the next person's first one for a swipe.
   const next = person?.stories[at.story + 1] ?? people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
-  useEffect(() => { if (isLoaded && next?.status === 'ready' && next.kind === 'photo' && next.media) new Image().src = mediaUrl(next.media); }, [isLoaded, next?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nextPerson = people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
+  useEffect(() => { if (isLoaded) void prepare(next).then(() => { if (alive.current) void prepare(nextPerson); }); }, [isLoaded, next?.id, nextPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
@@ -211,20 +260,27 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     setSheet(null);
   };
 
+  const words = readWords(story?.background);
   if (!person || !story) return null;
   return <div ref={panel} tabIndex={-1} className="st-viewer" role="dialog" aria-modal="true" aria-label={`Story by ${person.name}`} data-no-swipe-back onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <button type="button" className="st-side st-side-prev" aria-label="Previous story" onClick={() => move(-1)}><ChevronLeft size={26} /></button>
     <div ref={stage} className="st-stage">
       <div className="st-frame">
         <div className="st-media" onPointerDown={down} onPointerUp={up} onPointerCancel={up} onContextMenu={event => event.preventDefault()} style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
-          {story.kind === 'text' && <p dir="auto" className="st-text">{story.caption}</p>}
-          {story.kind === 'photo' && story.media && <img key={story.id} src={mediaUrl(story.media)} alt={story.caption || `Photo by ${person.name}`} draggable={false} onLoad={event => { fitMedia(event); setLoaded(story.id); }} onError={() => setBroken(story.id)} />}
-          {story.kind === 'video' && story.media && <video key={story.id} ref={video} src={mediaUrl(story.media)} poster={story.poster ? mediaUrl(story.poster) : undefined} playsInline autoPlay muted={muted} preload="auto" onLoadedMetadata={fitMedia} onLoadedData={() => setLoaded(story.id)} onError={() => setBroken(story.id)} />}
+          {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} />}
+          {story.kind === 'text' && !words && <p dir="auto" className="st-text">{story.caption}</p>}
+          {/* Neighbours wait here unseen and already drawn, so a change needs no loading. */}
+          {[story, person.stories[at.story - 1], next, nextPerson].filter((item, index, all): item is Story => Boolean(item && item.kind === 'photo' && item.media && all.indexOf(item) === index && (item === story || ready.current.get(item.id)?.url))).sort((a, b) => a.id - b.id).map(item => {
+            const current = item === story; const copy = current ? shown : ready.current.get(item.id)!;
+            return <img key={item.id} decoding="sync" style={{ objectFit: copy.fit, opacity: current ? 1 : 0 }} src={copy.url ?? mediaUrl(item.media!)} alt={current ? item.caption || `Photo by ${person.name}` : ''} aria-hidden={!current} draggable={false}
+              onLoad={event => { fitMedia(event); if (current) setLoaded(item.id); }} onError={() => { if (current) setBroken(item.id); }} />;
+          })}
+          {story.kind === 'video' && story.media && <video key={story.id} ref={video} style={{ objectFit: shown.fit }} src={mediaUrl(story.media)} poster={shown.url ?? (story.poster ? mediaUrl(story.poster) : undefined)} playsInline autoPlay muted={muted} preload="auto" onLoadedMetadata={fitMedia} onLoadedData={() => setLoaded(story.id)} onError={() => setBroken(story.id)} />}
           {story.status === 'preparing' && <p className="st-status">Preparing your video. It appears for others when it is ready.</p>}
           {story.status === 'failed' && <p className="st-status">This video could not be converted. Delete it and try another file.</p>}
           {broken === story.id && <p className="st-status">This story could not be loaded.</p>}
           {story.status === 'ready' && !isLoaded && broken !== story.id && story.kind !== 'video' && <p className="st-status">Loading…</p>}
-          {story.kind !== 'text' && story.caption && <p dir="auto" className="st-caption">{story.caption}</p>}
+          {story.kind !== 'text' && !words && story.caption && <p dir="auto" className="st-caption">{story.caption}</p>}
         </div>
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
           <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id}><i key={index === at.story ? `on-${item.id}` : 'off'} ref={index === at.story ? line : undefined} style={{ transform: `scaleX(${index < at.story ? 1 : 0})` }} /></span>)}</div>

@@ -17,6 +17,7 @@ import '../css/workspace-motion.css';
 import '../css/reminders-v2.css';
 import '../css/stories.css';
 import './bootstrap';
+import { startLiveUpdates } from './liveUpdates';
 
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
@@ -36,6 +37,7 @@ createInertiaApp({
         const root = createRoot(el);
 
         root.render(<App {...props} />);
+        if (window.parent !== window) startLiveUpdates(props.initialPage.component);
         if (props.initialPage.component !== 'ProductionTeam/Index') {
             const preloadProduction = () => { void pages['./Pages/ProductionTeam/Index.tsx']?.().catch(() => {}); };
             if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(preloadProduction, { timeout: 5000 });

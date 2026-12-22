@@ -6,7 +6,7 @@ const upstreamAgent = new Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets
 const mediaAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
 const authenticationAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
 const { createReadStream } = require('node:fs');
-const { stat, readFile } = require('node:fs/promises');
+const { stat, readFile, readdir } = require('node:fs/promises');
 const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
 
@@ -90,6 +90,23 @@ async function staticFile(req, res, root, pathname, cacheControl) {
   return true;
 }
 
+// When each area last changed (clients__calendar: app/Support/LiveSignal.php). Read from disk at most twice a
+// second for everyone together, so open apps can ask often without PHP or a database connection.
+function liveSignal(directory) {
+  let read = 0; let areas = {};
+  return async (req, res) => {
+    if (!/(?:^|;\s*)viola_workspace_session=/.test(req.headers.cookie || '')) { res.writeHead(401, { 'cache-control':'no-store' }).end(); return; }
+    if (Date.now() - read > 500) {
+      read = Date.now();
+      const names = await readdir(directory).catch(() => []);
+      const times = await Promise.all(names.map(name => stat(path.join(directory, name)).then(file => file.mtimeMs, () => 0)));
+      areas = Object.fromEntries(names.map((name, index) => [name, times[index]]));
+    }
+    res.writeHead(200, { 'content-type':'application/json', 'cache-control':'private, no-store' });
+    res.end(JSON.stringify({ areas }));
+  };
+}
+
 function workspaceGateway({ env = process.env, root = path.join(__dirname, 'workspace-ui') } = {}) {
   if (!env.VIOLA_WORKSPACE_ORIGIN) return null;
   const publicOrigin = origin(env.VIOLA_WORKSPACE_ORIGIN, 'VIOLA_WORKSPACE_ORIGIN');
@@ -109,6 +126,8 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
     }
   }
 
+  const live = env.VIOLA_PHP_CODE_ROOT ? liveSignal(path.resolve(env.VIOLA_PHP_CODE_ROOT, 'clients__calendar/cc_mtr_1/storage/app/live')) : null;
+
   return async (req, res) => {
     const raw = req.url || '/';
     if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
@@ -125,6 +144,7 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
     const route = url.pathname + url.search;
     // Only known public asset directories may bypass their PHP front controllers.
     // Private uploads and application routes continue through authorization.
+    if (live && pathname === '/workspace-live' && req.method === 'GET') { await live(req, res); return true; }
     const codeRoot = env.VIOLA_PHP_CODE_ROOT;
     if (codeRoot) {
       const assets = [
@@ -229,4 +249,4 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
   };
 }
 
-module.exports = { workspaceGateway };
+module.exports = { workspaceGateway, liveSignal };

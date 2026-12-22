@@ -61,9 +61,22 @@ export default function Dashboard() {
         const section = () => document.querySelector<HTMLElement>('.workspace-dashboard .calendar-reminders');
         const show = (event: MessageEvent) => {
             if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== 'viola:show-reminders') return;
+            const target = section();
+            // Hidden or still loading: the shell asks again until this answers.
+            if (!target?.getClientRects().length) return;
+            window.parent.postMessage({ type: 'viola:reminders-shown' }, window.location.origin);
             if (calendarReminders.length) void playReminderSound();
-            section()?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-            section()?.focus({ preventScroll: true });
+            const block = target.offsetHeight > window.innerHeight * .7 ? 'start' : 'center';
+            target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block });
+            target.focus({ preventScroll: true });
+            // Cards that load meanwhile move the list or stop the scroll: land on it anyway, unless the person scrolls.
+            let touched = false;
+            const stop = () => { touched = true; };
+            window.addEventListener('wheel', stop, { once: true, passive: true }); window.addEventListener('touchmove', stop, { once: true, passive: true });
+            window.setTimeout(() => {
+                window.removeEventListener('wheel', stop); window.removeEventListener('touchmove', stop);
+                if (!touched) section()?.scrollIntoView({ block });
+            }, 1300);
         };
         window.addEventListener('message', show);
         // A small tap in the hand when scrolling reaches the reminders.

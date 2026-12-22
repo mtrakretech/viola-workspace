@@ -1,3 +1,4 @@
+import { onLive } from '../lib/live';
 import { navigationStretch } from '../lib/navigationStretch';
 import { navigationHaptic } from '../lib/navigationHaptics';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -153,9 +154,10 @@ export const BottomTabBar: React.FC<{
       void workspaceRequest('section-updates').then(result => { if (active) setProductionUpdates({count:result.counts?.production || 0, through:result.through?.production || 0}); }).catch(() => {});
     };
     refresh();
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(refresh, 60000);
+    const stopLive = onLive(['updates'], () => { void refresh(); });
     window.addEventListener('focus', refresh);
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
+    return () => { active = false; stopLive(); window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [canViewProduction, activeTab, calendarSection]);
   useEffect(() => {
     if (activeTab !== 'calendar' || calendarSection !== 'production' || !productionUpdates.count) return;

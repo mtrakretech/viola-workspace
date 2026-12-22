@@ -1,3 +1,4 @@
+import { onLive } from '../../lib/live';
 import { GlassButton } from '../ui/glass-button';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
@@ -72,7 +73,8 @@ function AttendanceChat({ accountId, onBack, onRequest, requests, renderRequest,
     };
     void refresh();
     const timer = window.setInterval(refresh, 12000);
-    return () => { active = false; window.clearInterval(timer); };
+    const stopLive = onLive(['attendance'], () => { void refresh(); });
+    return () => { active = false; stopLive(); window.clearInterval(timer); };
   }, []);
   useEffect(() => { if (scroll.current && follow.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [messages, requests]);
 
@@ -229,7 +231,8 @@ export function AttendanceRequests({ accountId, onClose }: { accountId: number |
     };
     void refresh();
     const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 15000);
-    return () => { active = false; clearInterval(timer); };
+    const stopLive = onLive(['attendance'], () => { void refresh(); });
+    return () => { active = false; stopLive(); clearInterval(timer); };
   }, [page, selected, newRequest, reviewRevision]);
 
   async function submit(path: string, body: object, done: (data: any) => void) {

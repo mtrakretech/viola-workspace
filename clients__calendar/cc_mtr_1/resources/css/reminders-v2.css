@@ -196,3 +196,6 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   .reminders-v2 .rmd-text > strong, .reminders-v2 .rmd-client { display:block; -webkit-line-clamp:unset; overflow:visible; text-overflow:clip; white-space:normal; overflow-wrap:anywhere; }
   .reminders-v2 .rmd-text > small { overflow:visible; white-space:normal; }
 }
+
+/* The header floats over Home, so the title must stop below it. */
+.workspace-dashboard .calendar-reminders.reminders-v2 { scroll-margin-top:96px; }

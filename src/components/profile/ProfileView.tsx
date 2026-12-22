@@ -1,3 +1,4 @@
+import { onLive } from '../../lib/live';
 import { ToolBackButton } from '../common/ToolHeader';
 import { useWorkspaceDialog } from "../../lib/useWorkspaceDialog";
 import { WorkspaceStorage } from './WorkspaceStorage';
@@ -90,9 +91,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       void workspaceRequest('section-updates').then(result => { if (active) setActivityUpdates({count:result.counts?.['activity-log'] || 0, through:result.through?.['activity-log'] || 0}); }).catch(() => {});
     };
     refresh();
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(refresh, 60000);
+    const stopLive = onLive(['people', 'updates'], () => { void refresh(); });
     window.addEventListener('focus', refresh);
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
+    return () => { active = false; stopLive(); window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [account?.accountType]);
   const canEditAccount = Boolean(account);
   useEffect(() => {

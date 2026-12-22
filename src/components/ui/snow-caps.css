@@ -19,8 +19,9 @@
   /* The bell keeps ringing; its glow stands still, because a moving shadow is repainted every refresh. */
   .workspace-dashboard :is(.dashboard-reminder-jump, .task-reminder-button).is-active { animation: none !important; box-shadow: 0 0 0 4px #df707726; }
   .workspace-dashboard :is(.dashboard-reminder-jump, .task-reminder-button).is-active svg { animation-timing-function: steps(4) !important; }
-  /* Sticky day headings match the winter card instead of showing a black bar. */
-  html body .workspace-dashboard .reminders-v2 .rmd-day { background: #10161d !important; }
+  /* The winter card is see-through, so any bar colour shows as a stripe: day headings have none and scroll with the list. */
+  html body .workspace-dashboard .reminders-v2 .rmd-day { position: static; background: none !important; color: #b9cbdc; }
+  html body .workspace-dashboard .reminders-v2 .rmd-day span { background: #bcd9f01f; color: #d5e4f1; }
   .workspace-dashboard { padding-bottom: 260px !important; }
   #app .workspace-dashboard .dashboard-welcome h1.dashboard-greeting {
     color: #fff !important;

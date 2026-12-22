@@ -1,3 +1,4 @@
+import { onLive } from '../../lib/live';
 import { ChevronDown, Sparkles } from 'lucide-react';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
@@ -28,8 +29,8 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
   const [branding, refresh] = useState(defaults);
   useEffect(() => {
     const load = () => { if (document.hidden) return; workspaceRequest('branding').then(value => refresh(previous => JSON.stringify(previous) === JSON.stringify(value) ? previous : value)).catch(e => console.error('Branding unavailable', e)); };
-    load(); const timer = setInterval(load, 60000); window.addEventListener('focus', load);
-    return () => { clearInterval(timer); window.removeEventListener('focus', load); };
+    load(); const timer = setInterval(load, 60000); window.addEventListener('focus', load); const stopLive = onLive(['settings'], load);
+    return () => { stopLive(); clearInterval(timer); window.removeEventListener('focus', load); };
   }, []);
   useEffect(() => {
     applyTheme(document, branding);

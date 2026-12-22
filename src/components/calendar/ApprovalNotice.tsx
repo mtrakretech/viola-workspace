@@ -1,3 +1,4 @@
+import { onLive } from '../../lib/live';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, UserRound } from 'lucide-react';
 import { workspaceRequest } from './WorkspaceAuth';
@@ -8,8 +9,9 @@ export default function ApprovalNotice({ onReview }: { onReview: () => void }) {
     let live = true;
     const check = () => workspaceRequest('approval-requests').then(result => { if (live) setUsers(result.users); }).catch(() => {});
     void check();
-    const timer = window.setInterval(check, 30000);
-    return () => { live = false; window.clearInterval(timer); };
+    const timer = window.setInterval(check, 60000);
+    const stopLive = onLive(['people'], check);
+    return () => { live = false; stopLive(); window.clearInterval(timer); };
   }, []);
   return <>{users.map(user => <button key={user.id} type="button" onClick={onReview}
     className="notification-row notification-approval-row">

@@ -32,6 +32,7 @@ import {
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
 import { haptic } from './lib/navigationHaptics';
+import { onLive, startLive } from './lib/live';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
 import { ToolBackButton } from './components/common/ToolHeader';
 const ScopedMonthlyReports = lazyNamed<React.ComponentProps<typeof import('./components/viola/ScopedMonthlyReports')['ScopedMonthlyReports']>>(() => import('./components/viola/ScopedMonthlyReports'), 'ScopedMonthlyReports');
@@ -91,23 +92,29 @@ export default function App() {
   const [extraTaskDate, setExtraTaskDate] = useState<string>();
   const [storyRequest, setStoryRequest] = useState<React.ComponentProps<typeof StoryLayer>['request'] | null>(null);
   const [reminderCount, setReminderCount] = useState(0);
-  const homeFrame = useRef<Window | null>(null);
-  const remindersWanted = useRef(false);
+  const remindersWanted = useRef(0);
   const showReminders = () => {
     haptic();
     setActiveTab('feed');
-    if (homeFrame.current) window.setTimeout(() => homeFrame.current?.postMessage({ type: 'viola:show-reminders' }, window.location.origin), activeTab === 'feed' ? 0 : 400);
-    else remindersWanted.current = true;
+    window.clearInterval(remindersWanted.current);
+    // Home may still be hidden or loading: ask until it answers.
+    let tries = 0;
+    const ask = () => {
+      if (++tries > 60) window.clearInterval(remindersWanted.current);
+      document.querySelectorAll('iframe').forEach(frame => {
+        try { if (frame.contentWindow?.location.pathname === '/clients-calendar/dashboard') frame.contentWindow.postMessage({ type: 'viola:show-reminders' }, window.location.origin); } catch { /* Another origin. */ }
+      });
+    };
+    remindersWanted.current = window.setInterval(ask, 250);
+    if (activeTab === 'feed') ask();
   };
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       const frame = Array.from(document.querySelectorAll('iframe')).find(frame => frame.contentWindow === event.source);
       // Home can answer while the welcome screen still covers it.
-      if (frame && event.data?.type === 'viola:reminders') {
-        homeFrame.current = event.source as Window; setReminderCount(Number(event.data.count) || 0);
-        if (remindersWanted.current) { remindersWanted.current = false; window.setTimeout(() => homeFrame.current?.postMessage({ type: 'viola:show-reminders' }, window.location.origin), 600); }
-      }
+      if (frame && event.data?.type === 'viola:reminders') setReminderCount(Number(event.data.count) || 0);
+      if (frame && event.data?.type === 'viola:reminders-shown') window.clearInterval(remindersWanted.current);
       if (!frame || frame.closest('[inert]') || !frame.getClientRects().length) return;
       if (event.data?.type === 'viola:task-editor') setTaskEditorOpen(Boolean(event.data.open));
       if (event.data?.type === 'viola:day-sheet') setDaySheetOpen(Boolean(event.data.open));
@@ -212,10 +219,13 @@ export default function App() {
   useEffect(() => {
     if (!account?.id) return;
     let cancelled = false;
-    workspaceRequest('clients').then(data => {
+    const load = () => workspaceRequest('clients').then(data => {
       if (!cancelled && Array.isArray(data?.clients)) setClients(data.clients);
     }).catch(() => {});
-    return () => { cancelled = true; };
+    void load();
+    const stopLive = startLive();
+    const stopClients = onLive(['clients'], load);
+    return () => { cancelled = true; stopLive(); stopClients(); };
   }, [account?.id]);
   useEffect(() => {
     if (!account) return;
@@ -357,7 +367,8 @@ export default function App() {
       window.history.replaceState(window.history.state, '', url);
     }
     void refresh();
-    const timer = window.setInterval(refresh, 15000);
+    const timer = window.setInterval(refresh, 45000);
+    const stopLive = onLive(['inbox'], refresh);
     const enableAudio = () => { void unlockNotificationAudio().catch(() => {}); };
     window.addEventListener('click', enableAudio);
     window.addEventListener('keydown', enableAudio);
@@ -367,6 +378,7 @@ export default function App() {
     navigator.serviceWorker?.addEventListener('message', worker);
     return () => {
       active = false;
+      stopLive();
       window.clearInterval(timer);
       window.removeEventListener('click', enableAudio);
       window.removeEventListener('keydown', enableAudio);
@@ -403,7 +415,15 @@ export default function App() {
       setInspirationBoard(savedInspiration.current);
       setInspirationReady(true);
     }).catch(() => { if (mounted) setInspirationError('Could not load the inspiration board.'); });
-    return () => { mounted = false; };
+    // A teammate's change: taken over only while nothing of mine is being saved.
+    const stopLive = onLive(['inspiration'], () => {
+      const queue = inspirationQueue.current; const saved = savedInspiration.current;
+      void queue.then(() => workspaceRequest(teamInspiration ? 'inspiration?team=1' : 'inspiration')).then(({ board }) => {
+        if (!mounted || generation !== inspirationGeneration.current || queue !== inspirationQueue.current || saved !== savedInspiration.current || !board) return;
+        savedInspiration.current = board; setInspirationBoard(board);
+      }).catch(() => {});
+    });
+    return () => { mounted = false; stopLive(); };
   }, [account?.id, teamInspiration, activeTab === 'inspiration']);
 
   // Overlay states

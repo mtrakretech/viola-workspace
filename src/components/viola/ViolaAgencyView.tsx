@@ -1,3 +1,4 @@
+import { onLive } from '../../lib/live';
 import { GlassButton } from '../ui/glass-button';
 import { PackagesPage } from './PackagesPage';
 import { ServicesPage } from './ServicesPage';
@@ -392,9 +393,10 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   useEffect(() => {
     let active=true;
     const refresh=async()=>{if(document.hidden)return;try{const data=await workspaceRequest('section-updates');if(active){setSectionUpdates(data);setUpdateError('');}}catch{if(active)setUpdateError('نیشانەی نوێکارییەکان نوێ نەکرایەوە.');}};
-    void refresh(); const timer=window.setInterval(refresh,30000);
+    void refresh(); const timer=window.setInterval(refresh,60000);
+    const stopLive = onLive(['updates'], () => { void refresh(); });
     window.addEventListener('focus',refresh);
-    return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);};
+    return()=>{active=false;stopLive(); window.clearInterval(timer);window.removeEventListener('focus',refresh);};
   },[account?.id]);
   const withUpdates=(card:WorkspaceCard):WorkspaceCard=>({...card,unread:sectionUpdates.counts[card.id],onClick:card.onClick?()=>{
     card.onClick?.();

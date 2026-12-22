@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MovableWords, WordsEditor } from './StoryWords';
+import { BACKS, packWords, readWords, START } from './words';
 import { CircleStop, Image as ImageIcon, RefreshCw, Type, X, Zap, ZapOff } from 'lucide-react';
 import { haptic } from '../../lib/navigationHaptics';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { Face } from './StoryShare';
 import { fitMedia, gradient, hoursLabel, message, type Draft, type Feed } from './stories';
 
-const COLORS = ['#7c3aed,#db2777', '#0ea5e9,#4f46e5', '#059669,#0f766e', '#ea580c,#e11d48', '#ca8a04,#9a3412', '#334155,#0f172a', '#be185d,#4c1d95', '#111827,#111827'];
 // Other recordings carry no length, so the server could not check them.
 const RECORD = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('video/mp4');
 
@@ -53,10 +54,11 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const [kind, setKind] = useState<Draft['kind'] | null>(draft?.kind ?? (onlyText ? 'text' : null));
   const [media, setMedia] = useState<Media | null>(draft?.file ? { file: draft.file, url: draft.url!, plays: true } : null);
   const [caption, setCaption] = useState(draft?.caption ?? '');
-  const [background, setBackground] = useState(draft?.background ?? COLORS[0]);
+  const [words, setWords] = useState(readWords(draft?.background) ?? START);
+  const [typing, setTyping] = useState(onlyText && !draft);
   const [error, setError] = useState(failure ?? '');
   const [reading, setReading] = useState(false);
-  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); if (kind && !onlyText) setKind(null); else onClose(); };
+  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); if (kind && !onlyText) setKind(null); else onClose(); };
   useWorkspaceDialog(panel, true, back);
   const posted = useRef(false);
   const latest = useRef(media); latest.current = media;
@@ -83,19 +85,22 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
       take(file, 'video', seconds !== null);
     } catch (reason) { setError(message(reason)); } finally { setReading(false); if (picker.current) picker.current.value = ''; }
   };
-  const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background, hours, audience }); };
+  const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience }); };
 
   return <div className="st-viewer" data-no-swipe-back>
     <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
       <input ref={picker} type="file" accept={[can.photo && 'image/*', can.video && 'video/*'].filter(Boolean).join(',')} hidden onChange={event => void choose(event.target.files?.[0])} />
-      {!kind && <Camera feed={feed} busy={reading} onTake={take} onError={setError} onText={() => { setKind('text'); setError(''); }} onGallery={() => picker.current?.click()} onClose={onClose} />}
+      {!kind && <Camera feed={feed} busy={reading} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onGallery={() => picker.current?.click()} onClose={onClose} />}
       {kind && <>
-        <div className="st-frame" style={kind === 'text' ? { background: gradient(background) } : undefined}>
-          {kind === 'text' && <textarea className="st-write" dir="auto" autoFocus maxLength={700} rows={Math.min(12, caption.split('\n').length + Math.floor(caption.length / 22))} value={caption} placeholder="Tap to type" aria-label="Story text" onChange={event => setCaption(event.target.value)} />}
+        <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined} onClick={() => setTyping(true)}>
           {kind === 'photo' && media && <img src={media.url} alt="Your photo" onLoad={fitMedia} />}
           {kind === 'video' && media && (media.plays ? <video src={media.url} autoPlay loop playsInline onLoadedMetadata={fitMedia} /> : <p className="st-status">This phone cannot preview the video. It will be converted after you post it.</p>)}
-          <div className="st-tools"><button type="button" className="st-icon" aria-label="Back" onClick={back}><X size={28} /></button>
-            {kind === 'text' && <button type="button" className="st-colour" aria-label="Change colour" style={{ background: gradient(background) }} onClick={() => { haptic(); setBackground(COLORS[(COLORS.indexOf(background) + 1) % COLORS.length]); }} />}</div>
+          {typing ? <WordsEditor text={caption} words={words} onText={setCaption} onWords={setWords} onDone={() => { if (!caption.trim()) setCaption(''); setTyping(false); }}
+            colours={kind === 'text' && <button type="button" className="st-colour" aria-label="Change background" style={{ background: gradient(BACKS[words.back]) }} onClick={() => { haptic(); setWords({ ...words, back: (words.back + 1) % BACKS.length }); }} />} />
+            : caption.trim() ? <MovableWords text={caption.trim()} words={words} onChange={setWords} onEdit={() => setTyping(true)} onRemove={() => { setCaption(''); setWords({ ...START, back: words.back }); }} />
+            : <p className="st-tap">Tap to type</p>}
+          {!typing && <div className="st-tools" onClick={event => event.stopPropagation()}><button type="button" className="st-icon" aria-label="Back" onClick={back}><X size={28} /></button>
+            <button type="button" className="st-icon st-aa" aria-label="Add text" onClick={() => setTyping(true)}>Aa</button></div>}
           {error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
         </div>
         <footer className="st-bar"><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>

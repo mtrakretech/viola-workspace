@@ -61,6 +61,13 @@ fi
 if has shell; then
   rsync -az --exclude index.html dist/ "viola:$UI/"
   rsync -az dist/index.html "viola:$UI/"
+  # The gateway runs inside the workspace Node app; restart it only when it changed.
+  if [ "$(md5sum < viola-ai/workspace-gateway.cjs)" != "$(ssh viola "md5sum < ~/${UI%/workspace-ui}/workspace-gateway.cjs")" ]; then
+    ssh viola "cp ~/${UI%/workspace-ui}/workspace-gateway.cjs ~/$BACKUP/"
+    rsync -az viola-ai/workspace-gateway.cjs "viola:${UI%/workspace-ui}/"
+    ssh viola 'for p in $(ps -eo pid,args | grep "lsnode:.*violakrd.com/workspace/hbuilds" | grep -v grep | awk "{print \$1}"); do kill -TERM $p; done'
+    echo "sent gateway (workspace restarted)"
+  fi
   echo "sent shell"
 fi
 if has bio; then

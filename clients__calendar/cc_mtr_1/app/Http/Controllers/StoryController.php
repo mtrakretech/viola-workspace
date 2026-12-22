@@ -77,7 +77,8 @@ class StoryController extends Controller
             'kind' => ['required', Rule::in(['photo', 'video', 'text'])],
             'upload' => 'required_unless:kind,text|nullable|uuid',
             'caption' => 'required_if:kind,text|nullable|string|max:700',
-            'background' => ['nullable', 'regex:/^#[0-9a-f]{6},#[0-9a-f]{6}$/i'],
+            // Two colours, or how the words look and where they stand (src/components/stories/words.ts).
+            'background' => ['nullable', 'regex:/^(#[0-9a-f]{6},#[0-9a-f]{6}|T[0-5][0-2][0-2][0-9a-f]{6}\d{9}[0-7])$/i'],
         ] + $this->shareRules());
         abort_unless($can[$data['kind']], 403, 'You cannot post this kind of story.');
         $audience = $this->audience($can, $data['audience']);
@@ -96,7 +97,7 @@ class StoryController extends Controller
         }
         $story = Story::create([
             'user_id' => $user->id, 'kind' => $data['kind'], 'status' => $data['kind'] === 'text' ? 'ready' : 'preparing',
-            'caption' => trim($data['caption'] ?? '') ?: null, 'background' => $data['kind'] === 'text' ? ($data['background'] ?? '#7c3aed,#db2777') : null,
+            'caption' => trim($data['caption'] ?? '') ?: null, 'background' => $data['kind'] === 'text' ? ($data['background'] ?? '#7c3aed,#db2777') : (str_starts_with($data['background'] ?? '', 'T') && trim($data['caption'] ?? '') !== '' ? $data['background'] : null),
             'duration_ms' => $probe['duration_ms'] ?? null, 'audience' => $audience, 'expires_at' => now()->addHours($hours),
         ]);
         try {

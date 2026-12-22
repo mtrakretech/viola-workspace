@@ -149,7 +149,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
     useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(timer); }, []);
     useEffect(() => {
         const refresh = () => { if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false') router.reload({ only: ['calendarReminders', 'reminderTaskIds', 'taskReminderTimes'] }); };
-        const timer = window.setInterval(refresh, 15000);
+        const timer = window.setInterval(refresh, 60000);
         window.addEventListener('focus', refresh);
         return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };
     }, [reminders.length]);

@@ -4880,7 +4880,16 @@ html body .notification-overlay .notification-center-panel.glass-surface { backg
 .notification-center-panel { contain:layout paint; }
 .notification-center-panel .notification-list { contain:content; }
 
-/* Header buttons: keep the glass look (shine + border) but no backdrop blur. Android Chrome
-   spread even this 1px blur into a frosted strip across the whole header. */
-#root .workspace-utility-header > .liquid-glass-material,
-#root .workspace-utility-header .workspace-header-search.liquid-glass-material { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+/* Header glass, with and without snow: see-through fill, bright edge and shine. The blur is only for
+   computers and iPhones; Android Chrome spread it into a frosted strip across the whole header. */
+html body #root .workspace-app-canvas.workspace-app-canvas > .workspace-utility-header.workspace-utility-header .liquid-glass-material.liquid-glass-material {
+  background:linear-gradient(160deg,#ffffff2e,#ffffff0a 45%,#ffffff14),rgba(28,34,42,.74) !important;
+  border:1px solid #ffffff38; box-shadow:0 8px 28px #00000040,inset 0 1px 1px #ffffff59,inset 0 -1px 2px #ffffff1f;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+@media (hover:hover) and (pointer:fine) {
+  html body #root .workspace-app-canvas.workspace-app-canvas > .workspace-utility-header.workspace-utility-header .liquid-glass-material.liquid-glass-material { background:linear-gradient(160deg,#ffffff2e,#ffffff08 45%,#ffffff12),rgba(28,34,42,.28) !important; -webkit-backdrop-filter:blur(8px) saturate(180%) !important; backdrop-filter:blur(8px) saturate(180%) !important; }
+}
+@supports (-webkit-touch-callout:none) {
+  html body #root .workspace-app-canvas.workspace-app-canvas > .workspace-utility-header.workspace-utility-header .liquid-glass-material.liquid-glass-material { background:linear-gradient(160deg,#ffffff2e,#ffffff08 45%,#ffffff12),rgba(28,34,42,.28) !important; -webkit-backdrop-filter:blur(8px) saturate(180%) !important; backdrop-filter:blur(8px) saturate(180%) !important; }
+}

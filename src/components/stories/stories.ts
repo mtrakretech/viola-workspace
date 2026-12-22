@@ -1,3 +1,4 @@
+import { BACKS, readWords } from './words';
 export type Audience = { team: boolean; clients: boolean; roles: number[]; users: number[] };
 export type Kind = 'photo' | 'video' | 'text';
 export type Story = {
@@ -15,7 +16,7 @@ export type Feed = {
 export type Draft = { kind: Kind; file?: Blob; url?: string; caption: string; background: string; hours: number; audience: Audience };
 
 export const mediaUrl = (path: string) => `/clients-calendar/workspace/${path}`;
-export const gradient = (value: string | null) => `linear-gradient(145deg, ${value || '#7c3aed,#db2777'})`;
+export const gradient = (value: string | null) => `linear-gradient(145deg, ${(value?.startsWith('T') ? BACKS[readWords(value)?.back ?? 0] : value) || BACKS[0]})`;
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const message = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong. Please try again.');
 
@@ -30,10 +31,11 @@ export function clock(ms: number) {
   const seconds = Math.round(ms / 1000);
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
+export const mediaSize = (item: HTMLImageElement | HTMLVideoElement) => (item instanceof HTMLVideoElement ? [item.videoWidth, item.videoHeight] : [item.naturalWidth, item.naturalHeight]);
 /** Tall pictures fill the 9:16 frame; wide ones are shown whole. */
 export function fitMedia(event: { currentTarget: HTMLImageElement | HTMLVideoElement }) {
   const item = event.currentTarget;
-  const [width, height] = item instanceof HTMLVideoElement ? [item.videoWidth, item.videoHeight] : [item.naturalWidth, item.naturalHeight];
+  const [width, height] = mediaSize(item);
   item.style.objectFit = width / height < .8 ? 'cover' : 'contain';
 }
 export function burst(from: HTMLElement | null, emoji: string) {

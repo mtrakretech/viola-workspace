@@ -193,6 +193,7 @@ class WorkspaceInspirationController extends Controller
                 ->sortBy(fn ($category) => $order->get($category['id'], PHP_INT_MAX))
                 ->values()->all();
             abort_unless($disk->put($path, json_encode($data, JSON_THROW_ON_ERROR)), 500);
+            \App\Support\LiveSignal::mark('inspiration');
             if ($scope === 'viola-staff-team') {
                 $categories = collect($data['categories'])->keyBy('id');
                 foreach ($data['items'] as $item) {
@@ -309,6 +310,7 @@ class WorkspaceInspirationController extends Controller
                 ->prepend(['id' => $category['id'], 'name' => $category['name']])->values()->all();
             if ($scope === 'viola-staff-team') $board['revision'] = ($board['revision'] ?? 0) + 1;
             abort_unless($disk->put($path, json_encode($board, JSON_THROW_ON_ERROR)), 500);
+            \App\Support\LiveSignal::mark('inspiration');
             if ($scope === 'viola-staff-team') $this->notifyCategory($user, $category['name'], $created);
             return response()->json([
                 'ok' => true,
