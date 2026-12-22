@@ -70,6 +70,21 @@ Artisan::command('workspace:task-reminders', function () {
             \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->update(['delivered_at' => $now, 'updated_at' => $now]);
         });
     });
+    // Still not done two hours after its time: ask again every hour. delivered_at holds the last time we asked.
+    $late = fn () => \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('remind_at', '<=', now()->subHours(2))->where('delivered_at', '<=', now()->subHour());
+    $late()->orderBy('id')->pluck('id')->each(function ($id) use ($late) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($id, $late) {
+            // Checked again under the lock, so a reminder finished meanwhile is not sent.
+            $reminder = $late()->where('id', $id)->lockForUpdate()->first();
+            if (!$reminder) return;
+            $recipient = \App\Models\User::find($reminder->user_id);
+            $client = \App\Models\Client::find($reminder->client_id);
+            if ($recipient?->is_active && (($client && $client->is_active) || (!$reminder->client_id && $reminder->subject_name))) {
+                \App\Support\ReminderDelivery::send($reminder->created_by, $recipient->id, $client?->name ?? $reminder->subject_name, $reminder->note, $recipient->name, $reminder->remind_at, $client?->main_logo_url, 'overdue');
+            }
+            \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->update(['delivered_at' => now(), 'updated_at' => now()]);
+        });
+    });
 });
 // Each run is a new process and database connection, and the host caps new connections per second.
 Schedule::command('workspace:task-reminders')->everyTenSeconds()->withoutOverlapping();
