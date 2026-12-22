@@ -68,7 +68,7 @@
 .weather-animated-icon { display: inline-block; animation: weather-float 4s ease-in-out infinite; }
 .weather-rain-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: middle; overflow: visible; }
 .weather-cloud { animation: none; }
-.weather-sun { transform-origin: 53px 51px; animation: weather-sun-spin 18s linear infinite; }
+.weather-sun { transform-origin: 53px 51px; animation: weather-sun-spin 18s steps(180) infinite; /* 2° ten times a second looks the same as a redraw on every screen refresh. */ }
 .weather-sun-full { transform-origin: 75px 75px; }
 .weather-moon { animation: weather-float 5s ease-in-out infinite; }
 .weather-mist { animation: weather-cloud-drift 4s ease-in-out infinite; }

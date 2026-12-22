@@ -96,6 +96,13 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
     </>;
 }
 
+/** Says exactly whose reminder is closed: your own part, or (super admin) everyone's. */
+function doneEffect(reminder: CalendarReminder, me: number) {
+    const people = reminder.employees?.length ? reminder.employees : [{ id: reminder.user_id, name: reminder.employee }];
+    if (reminder.user_id !== me) return <>You are finishing this for <bdi>{people.map(person => person.name).join(', ')}</bdi>. It can't be undone.</>;
+    return people.length > 1 ? "Only your part is marked done; it stays for the others. It can't be undone." : "It leaves the list and can't be undone.";
+}
+
 export function CalendarReminders({ reminders, showEmpty = false, canDelete = false, withClock = false }: { reminders: CalendarReminder[]; showEmpty?: boolean; canDelete?: boolean; withClock?: boolean }) {
     void canDelete;
     const { auth } = usePage<any>().props;
@@ -168,7 +175,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
             isOpen={confirming !== null}
             type="primary"
             title="Mark this reminder done?"
-            message={confirming ? <span><strong dir="auto">{confirming.client}</strong> · <span dir="auto">{confirming.note}</span><br />It leaves the list for everyone and can't be undone.</span> : ''}
+            message={confirming ? <span><strong dir="auto">{confirming.client}</strong> · <span dir="auto">{confirming.note}</span><br />{doneEffect(confirming, auth.user.id)}</span> : ''}
             confirmText="Mark done"
             isProcessing={saving !== null}
             onCancel={() => setConfirming(null)}

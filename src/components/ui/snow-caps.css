@@ -1,17 +1,26 @@
-/* Dashboard's visible page surface, beneath the shared blue snow overlay. */
-:root { --winter-night: #0c0c0c; }
+/* The blue winter night, painted into the page itself: as a tint layer above the
+   page it had to be blended over the whole screen on every snow frame. */
+:root { --winter-night: radial-gradient(ellipse at 50% 0%, #121a23, #0d1218 65%, #0f1821); }
 /* Shared seasonal treatment for the dashboard frame and Tools directory. */
 @media screen {
-  html:root:has(.workspace-dashboard),
-  html:root body:has(.workspace-dashboard),
-  #root [data-winter-tools] {
-    background: var(--winter-night) !important;
-    background-attachment: fixed !important;
-    color: #f0f5fa;
-  }
-  html:root body:has(.workspace-dashboard) :is(#app, .app-layout, .workspace-embedded-layout, .main-content, main.page-content, .workspace-dashboard) {
+  /* A page's root can hold a fixed background cheaply; inner scrollers keep theirs still anyway. */
+  html:root:has(.workspace-dashboard) { background: var(--winter-night) fixed !important; color: #f0f5fa; }
+  #root [data-winter-tools] { background: var(--winter-night) !important; color: #f0f5fa; }
+  html:root body:has(.workspace-dashboard) { background: transparent !important; color: #f0f5fa; }
+  html:root body:has(.workspace-dashboard) :is(#app, .app-layout, .workspace-embedded-layout, .main-content, main.page-content, .workspace-dashboard),
+  html:root body:has(.workspace-dashboard) #app .app-layout.workspace-embedded-layout .main-content main.page-content {
     background: transparent !important;
   }
+  /* While it snows, the snow is the motion. The small weather icons would add a second,
+     unsynchronised redraw on every screen refresh. */
+  .workspace-dashboard [class*="weather-"],
+  .workspace-dashboard .weather-wind-icon path { animation: none !important; }
+  .workspace-dashboard .weather-lightning { opacity: 1; }
+  /* The bell keeps ringing; its glow stands still, because a moving shadow is repainted every refresh. */
+  .workspace-dashboard :is(.dashboard-reminder-jump, .task-reminder-button).is-active { animation: none !important; box-shadow: 0 0 0 4px #df707726; }
+  .workspace-dashboard :is(.dashboard-reminder-jump, .task-reminder-button).is-active svg { animation-timing-function: steps(4) !important; }
+  /* Sticky day headings match the winter card instead of showing a black bar. */
+  html body .workspace-dashboard .reminders-v2 .rmd-day { background: #10161d !important; }
   .workspace-dashboard { padding-bottom: 260px !important; }
   #app .workspace-dashboard .dashboard-welcome h1.dashboard-greeting {
     color: #fff !important;
@@ -27,13 +36,14 @@
   #root [data-winter-tools] .tool-directory .tool-directory-open {
     background: linear-gradient(125deg, rgba(176, 207, 235, .075), rgba(20, 35, 50, .26)) !important;
     border: 1px solid rgba(188, 217, 240, .21) !important;
-    /* The page behind these cards is one flat colour, so a blur is invisible but
+    /* The page behind these cards is one smooth gradient, so a blur is invisible but
        is redrawn on every snow frame. Isolation keeps the same stacking order. */
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     isolation: isolate;
     box-shadow: inset 0 1px 2px #e7f6ff38, inset 1px 0 1px #bddef819, inset 0 -1px 1px #79b1dc19, 0 0 22px #7bb6e00a, 0 8px 24px #00050c29 !important;
   }
+  html body #root main [data-winter-tools][data-winter-tools] .tool-directory.tool-directory { background: transparent !important; }
   #root [data-winter-tools] .tool-directory-card { background: transparent !important; }
   #root [data-winter-tools] .tool-directory-open:is(:hover, :focus-visible) {
     border-color: #f5e6b780 !important;

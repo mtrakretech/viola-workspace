@@ -5,9 +5,6 @@
   overflow: hidden;
   pointer-events: none;
   contain: strict;
-  /* Same blue tint as screen-blending #070f18/#02070d/#040d16, as plain alpha:
-     a full-screen blend mode recomposites the whole page on every snow frame. */
-  background: radial-gradient(ellipse at 50% 0%, rgb(74 159 255 / .094), rgb(39 137 255 / .051) 65%, rgb(46 151 255 / .086));
 }
 .christmas-snow-overlay > span {
   position: absolute;
@@ -19,7 +16,8 @@
   font-size: var(--size);
   line-height: 1;
   text-shadow: 0 0 7px #c3e6ff99;
-  animation: christmas-snowfall var(--duration) linear infinite;
+  /* Two keyframe halves of --steps ticks each; see ChristmasSnowOverlay. */
+  animation: christmas-snowfall var(--duration) steps(var(--steps)) infinite;
   animation-delay: var(--delay);
 }
 .christmas-particle {
@@ -83,7 +81,7 @@
 @media screen {
   html body #root .workspace-app-canvas:has(> .christmas-snow-overlay),
   html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) > main.workspace-page-canvas {
-    background: var(--winter-night) fixed !important;
+    background: var(--winter-night) !important;
   }
   html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) main[data-appearance-section="ai"] :is(.ai-studio-shell,.ai-section-content,.ai-chat-content) { background: transparent !important; }
   html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) nav[data-appearance-shell="navigation"] .liquid-navigation-glass .navigation-selection { background: linear-gradient(145deg,#ee5363,#b71e39) !important; }
@@ -95,6 +93,14 @@
   html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) main[data-appearance-section="workspace"] :is(
     .packages-page, .services-page, .attendance-chat-room, .workspace-password-manager,
     .feedback-page-content, .meta-ads-section
-  ) { background: var(--winter-night) fixed !important; }
+  ) { background: var(--winter-night) !important; }
   .workspace-app-canvas:has(main[data-appearance-section="ai"]) > .winter-landscape { z-index: 0; }
+  /* Glass blur over moving snow is recalculated on every snow frame; a slightly
+     deeper fill keeps the controls readable without it. */
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) .liquid-glass-material.liquid-glass-material,
+  html body #root .workspace-app-canvas:has(> .christmas-snow-overlay) nav[data-appearance-shell="navigation"] :is(.liquid-navigation-glass.glass-surface, .liquid-glass-material) {
+    background: linear-gradient(135deg, rgba(255,255,255,.05), transparent 50%), rgba(17,25,35,.8) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }

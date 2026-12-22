@@ -103,4 +103,17 @@ class ActivityAuditDetailsTest extends TestCase
             Storage::disk('local')->assertMissing($path);
         } finally { Carbon::setTestNow(); }
     }
+
+    public function test_an_update_before_the_account_is_loaded_is_recorded_without_recursion(): void
+    {
+        $user = \App\Models\User::factory()->create(['is_active' => true, 'name' => 'Before']);
+        $guard = auth()->guard('web');
+        $guard->login($user);
+        $guard->forgetUser();
+        request()->setUserResolver(fn () => $guard->user());
+        request()->attributes->set('audit_recording', true);
+        \Illuminate\Support\Facades\DB::table('users')->where('id', $user->id)->update(['name' => 'After']);
+        request()->attributes->set('audit_recording', false);
+        $this->assertSame('users', request()->attributes->get('audit_bulk')['users:'.$user->id]['table']);
+    }
 }

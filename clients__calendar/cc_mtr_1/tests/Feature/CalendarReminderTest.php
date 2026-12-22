@@ -54,8 +54,11 @@ class CalendarReminderTest extends TestCase
         $this->artisan('workspace:task-reminders')->assertSuccessful();
         $this->assertDatabaseCount('workspace_announcements', 2);
         $this->assertCount(1, \App\Http\Controllers\CalendarReminderController::visible($admin, now(), now(), true));
-        // An admin can see the reminder but cannot close someone else's.
-        $this->actingAs($admin)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertForbidden();
+        // A manager can see the reminder but cannot close someone else's.
+        $manager = User::factory()->create(['is_active' => true]);
+        $manager->roles()->attach(Role::firstOrCreate(['slug' => 'manager'], ['name' => 'Manager']));
+        $this->assertFalse(\App\Http\Controllers\CalendarReminderController::visible($manager, now(), now(), true)->first()->can_complete);
+        $this->actingAs($manager)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertForbidden();
         $this->assertDatabaseCount('calendar_reminders', 1);
         $this->actingAs($employee)->postJson("/calendar/reminders/{$reminder->id}/complete")->assertRedirect();
         $this->assertDatabaseCount('calendar_reminders', 0);
@@ -90,5 +93,33 @@ class CalendarReminderTest extends TestCase
         $this->travelTo(\Carbon\Carbon::parse('2026-12-02 15:01:00', 'Asia/Baghdad'));
         $this->actingAs($a)->postJson('/calendar/reminders/'.$id.'/complete')->assertRedirect();
         $this->assertDatabaseCount('calendar_reminders', 1);
+    }
+
+    public function test_super_admin_finishes_a_reminder_for_everyone_assigned(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-01 12:00:00', 'Asia/Baghdad'));
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->roles()->attach(Role::firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin']));
+        $a = User::factory()->create(['is_active' => true]);
+        $b = User::factory()->create(['is_active' => true]);
+        $payload = ['subject_name' => 'Shoot', 'note' => 'Bring lights', 'date' => '2026-12-02', 'time' => '15:00'];
+        $this->actingAs($admin)->postJson('/calendar/reminders', [...$payload, 'user_ids' => [$a->id, $b->id]])->assertRedirect();
+        $this->actingAs($admin)->postJson('/calendar/reminders', [...$payload, 'user_ids' => [$admin->id, $b->id]])->assertRedirect();
+        [$first, $second] = DB::table('calendar_reminders')->orderBy('id')->pluck('group_id')->unique()->values()->all();
+        $id = DB::table('calendar_reminders')->where('group_id', $first)->value('id');
+
+        // Not before its time, not even for a super admin.
+        $this->actingAs($admin)->postJson("/calendar/reminders/{$id}/complete")->assertUnprocessable();
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-02 15:01:00', 'Asia/Baghdad'));
+        $this->assertTrue(\App\Http\Controllers\CalendarReminderController::visible($admin, now(), now(), true)->every('can_complete'));
+        $notices = DB::table('workspace_announcement_recipients')->count();
+        $this->actingAs($admin)->postJson("/calendar/reminders/{$id}/complete")->assertRedirect();
+        $this->assertSame(0, DB::table('calendar_reminders')->where('group_id', $first)->count());
+        $this->assertSame($notices + 2, DB::table('workspace_announcement_recipients')->count());
+
+        // Assigned themselves: only their own part is finished first.
+        $own = DB::table('calendar_reminders')->where('group_id', $second)->where('user_id', $admin->id)->value('id');
+        $this->actingAs($admin)->postJson("/calendar/reminders/{$own}/complete")->assertRedirect();
+        $this->assertSame([$b->id], DB::table('calendar_reminders')->pluck('user_id')->all());
     }
 }

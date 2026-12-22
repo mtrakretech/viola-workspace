@@ -87,8 +87,11 @@ class ActivityRecorder
     /** Also cover query-builder bulk updates/deletes, which bypass model events. */
     public static function beforeQuery(string $sql, array $bindings, $connection): void
     {
-        if (!app()->bound('request') || !request()->attributes->get('audit_recording') || !request()->user()) return;
+        if (!app()->bound('request') || !request()->attributes->get('audit_recording')) return;
+        // Look at the query before the account: reading the account runs a select itself, which
+        // comes back here and never ends when the account is not loaded yet.
         if (!preg_match('/^\s*(update|delete from)\s+[`"]?([a-zA-Z_][a-zA-Z0-9_]*)[`"]?\s/i', $sql, $match)) return;
+        if (!request()->user()) return;
         $table = $match[2];
         if (preg_match('/^(activity_logs|sessions|cache|jobs|failed_jobs|job_batches|workspace_activity_|workspace_push_|workspace_passwords|password_reset)/', $table)) return;
         $whereAt = stripos($sql, ' where ');
@@ -109,8 +112,10 @@ class ActivityRecorder
 
     public static function inserted(\Illuminate\Database\Events\QueryExecuted $query): void
     {
-        if (!app()->bound('request') || !request()->attributes->get('audit_recording') || !request()->user()) return;
+        // Query first, account second, for the same reason as in beforeQuery().
+        if (!app()->bound('request') || !request()->attributes->get('audit_recording')) return;
         if (!preg_match('/^insert into [`"]?([a-zA-Z_][a-zA-Z0-9_]*)[`"]?\s*\(/i', $query->sql, $match)) return;
+        if (!request()->user()) return;
         $table = $match[1];
         if (preg_match('/^(activity_logs|sessions|cache|jobs|failed_jobs|job_batches|workspace_activity_|workspace_push_|workspace_passwords|password_reset)/', $table)) return;
         $id = $query->connection->getPdo()->lastInsertId();

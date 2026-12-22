@@ -72,14 +72,20 @@ class CalendarReminderController extends Controller
             $row = DB::table('calendar_reminders')->where('id', $reminder)->lockForUpdate()->first();
             abort_unless($row, 404);
             $user = $request->user();
-            // Only the person the reminder is for can finish it: admins and managers can see
-            // everyone's reminders, and one tap must not close someone else's.
-            abort_unless($user->is_active && !$user->isClient() && $row->user_id == $user->id, 403);
+            // The person the reminder is for finishes their own part. A super admin who is not
+            // assigned can finish it for the others; managers and other staff cannot.
+            $own = $row->user_id == $user->id;
+            abort_unless($user->is_active && !$user->isClient() && ($own || $user->isSuperAdmin()), 403);
             if (!Carbon::parse($row->remind_at, 'Asia/Baghdad')->isPast()) throw \Illuminate\Validation\ValidationException::withMessages(['reminder' => 'This reminder can only be completed after its scheduled time.']);
             $client = Client::find($row->client_id);
-            $recipient = User::find($row->user_id);
-            \App\Support\ReminderDelivery::send($user->id, $row->user_id, $client?->name ?? $row->subject_name ?? 'Reminder', $row->note, $recipient?->name ?? '', $row->remind_at, $client?->main_logo_url, 'completed');
-            DB::table('calendar_reminders')->where('id', $reminder)->delete();
+            // Finishing for others closes the whole group, so it does not come back once per person.
+            $rows = !$own && $row->group_id
+                ? DB::table('calendar_reminders')->where('group_id', $row->group_id)->lockForUpdate()->get()
+                : collect([$row]);
+            foreach ($rows as $item) {
+                \App\Support\ReminderDelivery::send($user->id, $item->user_id, $client?->name ?? $item->subject_name ?? 'Reminder', $item->note, User::find($item->user_id)?->name ?? '', $item->remind_at, $client?->main_logo_url, 'completed');
+            }
+            DB::table('calendar_reminders')->whereIn('id', $rows->pluck('id'))->delete();
         });
         return back();
     }
@@ -113,7 +119,7 @@ class CalendarReminderController extends Controller
             $row = $rows->firstWhere('user_id', $user->id) ?? $rows->first();
             $assigned = $row->group_id ? $members->where('group_id', $row->group_id) : collect([$row]);
             $row->employees = $assigned->map(fn ($item) => ['id' => $item->user_id, 'name' => $employees->get($item->user_id)?->name ?? 'Employee', 'avatar' => $employees->get($item->user_id)?->avatar_url])->values();
-            $row->can_complete = !$user->isClient() && $row->user_id == $user->id;
+            $row->can_complete = !$user->isClient() && ($row->user_id == $user->id || $user->isSuperAdmin());
             $row->employee = $row->employees->pluck('name')->implode(', ');
             $row->client = $row->client ?: $row->subject_name;
             $client = $clients->get($row->client_id) ?? ($row->client_id ? null : $named->get(self::nameKey((string) $row->subject_name)));
