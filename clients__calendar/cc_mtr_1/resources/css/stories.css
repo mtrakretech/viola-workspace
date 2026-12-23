@@ -2,7 +2,7 @@
 .workspace-dashboard .stories-bar { display:flex; gap:6px; margin:0 0 var(--dashboard-card-gap); padding:2px 0 4px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
 .workspace-dashboard .stories-bar::-webkit-scrollbar { display:none; }
 .stories-bar .story-item { position:relative; flex:0 0 84px; }
-.stories-bar .story-open { display:flex; flex-direction:column; align-items:center; gap:6px; width:84px; margin:0; padding:2px 0; border:0; border-radius:16px; background:none; color:#d4d4d8; cursor:pointer; font:inherit; }
+.stories-bar .story-open { -webkit-tap-highlight-color:transparent; display:flex; flex-direction:column; align-items:center; gap:6px; width:84px; margin:0; padding:2px 0; border:0; border-radius:16px; background:none; color:#d4d4d8; cursor:pointer; font:inherit; }
 .stories-bar .story-circle { position:relative; display:grid; place-items:center; width:76px; height:76px; transition:transform .15s; }
 .stories-bar .story-open:active .story-circle { transform:scale(.95); }
 .stories-bar .story-ring { position:absolute; inset:0; width:76px; height:76px; }

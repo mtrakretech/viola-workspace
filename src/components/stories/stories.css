@@ -1,7 +1,7 @@
 /* Stories. Solid colours only: blur and endless animation are slow without graphics acceleration. */
 .st-viewer, .st-overlay { position:fixed; inset:0; z-index:1350; display:flex; align-items:center; justify-content:center; gap:20px; background:#09090b; color:#fafafa; font-family:inherit; }
 .st-viewer:focus { outline:none; }
-.st-viewer { touch-action:manipulation; }
+.st-viewer { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 :is(.st-viewer,.st-overlay,.st-settings) button { cursor:pointer; font:inherit; color:inherit; }
 :is(.st-viewer,.st-overlay,.st-settings) button:disabled { cursor:default; opacity:.5; }
 :is(.st-viewer,.st-overlay,.st-settings) :is(button,input,select,textarea):focus-visible { outline:2px solid #f4e8be; outline-offset:2px; }
