@@ -527,7 +527,6 @@ button.st-tune::after { content:''; position:absolute; inset:-4px 0 -18px; }
 .st-menu { transform-origin:100% 0; animation:st-menu .16s cubic-bezier(.2,.8,.2,1); }
 .st-pick, .st-frame > .st-tools { animation:st-fade .2s; }
 .st-viewer.st-archive { animation:st-page .26s cubic-bezier(.2,.8,.2,1); }
-.st-media > img { transition:opacity .16s; }
 .st-media > :is(.st-text,.st-caption) { animation:st-fade .2s; }
 .is-leaving > :is(.st-sheet,.st-activity), .st-viewer.st-archive.is-leaving { animation:st-go .18s cubic-bezier(.4,0,.9,.6) forwards; }
 .is-leaving > .st-shade { animation:st-off .18s forwards; }
