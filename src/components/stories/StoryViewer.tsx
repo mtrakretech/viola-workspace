@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ChevronLeft, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, CameraOff, ChevronLeft, RotateCcw, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -14,7 +14,7 @@ import type { StoryRequest } from './StoryLayer';
 import { ago, burst, calm, cheer, clock, fitMedia, gradient, mediaSize, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
 
 type Seen = {
-  viewers: { id: number; name: string; avatar: string | null; first: string; last: string; watched_ms: number; plays: number; finished: boolean; emoji: string | null }[];
+  viewers: { id: number; name: string; avatar: string | null; first: string; last: string; watched_ms: number; plays: number; finished: boolean; emoji: string | null; screenshots: string[] }[];
   answers: { key: number; id: number; name: string; avatar: string | null; sticker: string; choice: number | null; body: string | null; at: string }[];
   replies: { key: number; id: number; name: string; avatar: string | null; body: string; at: string }[];
 };
@@ -231,6 +231,16 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     return () => window.removeEventListener('keydown', keys);
   }, [move, sheet]);
 
+  // Browsers report only the Print Screen key; the iPhone app sends "viola-screenshot". Phone browsers report nothing.
+  useEffect(() => {
+    if (!story || person.mine || story.status !== 'ready') return;
+    let last = 0;
+    const taken = () => { if (Date.now() - last < 2000) return; last = Date.now(); void workspaceRequest(`stories/${story.id}/screenshot`, {}).catch(() => {}); };
+    const key = (event: KeyboardEvent) => { if (event.key === 'PrintScreen' || (event.metaKey && event.shiftKey && ['Digit3', 'Digit4', 'Digit5', 'KeyS'].includes(event.code))) taken(); };
+    window.addEventListener('keyup', key); window.addEventListener('viola-screenshot', taken);
+    return () => { window.removeEventListener('keyup', key); window.removeEventListener('viola-screenshot', taken); };
+  }, [story?.id, story?.status, person?.mine]);
+
   const touch = useRef<{ x: number; y: number; time: number; timer: number } | null>(null);
   const tapped = useRef<{ x: number; y: number; time: number; timer: number } | null>(null);
   const current = useRef(0); current.current = story?.id ?? 0;
@@ -412,6 +422,8 @@ function Comments({ replies }: { replies: Seen['replies'] }) {
     <span key={`text-${now.key}`} className="st-bubble" dir="auto">{now.body}</span></button>;
 }
 
+const moment = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
 function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
   const data = seen?.data;
   return <div className="st-activity">
@@ -425,7 +437,9 @@ function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete
       {!data && !seen?.error && <p className="st-hint">Loading…</p>}
       {data && story.extras?.stickers?.filter(sticker => sticker.id).map(sticker => <Results key={sticker.id} sticker={sticker} answers={data.answers.filter(item => item.sticker === sticker.id)} />)}
       {data && data.replies.length > 0 && <section><h3>Comments</h3><ul className="st-list">{data.replies.map(reply => <li key={reply.key}><Face person={reply} size={44} /><div><strong dir="auto">{reply.name} <small>{ago(reply.at)}</small></strong><p dir="auto">{reply.body}</p></div></li>)}</ul></section>}
-      {data && <section><h3>Who viewed this story</h3>{data.viewers.length ? <ul className="st-list">{[...data.viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><span className="st-liked"><Face person={viewer} size={44} />{viewer.emoji && <b>{viewer.emoji}</b>}</span><div><strong dir="auto">{viewer.name}</strong><small>{ago(viewer.last)} · watched {clock(viewer.watched_ms)}{viewer.finished && ' · finished'}</small></div></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
+      {data && <section><h3>Who viewed this story</h3>{data.viewers.length ? <ul className="st-list">{[...data.viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><span className="st-liked"><Face person={viewer} size={44} />{viewer.emoji && <b>{viewer.emoji}</b>}</span><div><strong dir="auto">{viewer.name}</strong><small>{ago(viewer.last)} · watched {clock(viewer.watched_ms)}{viewer.finished && ' · finished'}</small>
+        {viewer.plays > 1 && <small className="st-fact"><RotateCcw size={13} /> Replayed {viewer.plays - 1} {viewer.plays === 2 ? 'time' : 'times'}</small>}
+        {viewer.screenshots.length > 0 && <small className="st-fact is-shot"><CameraOff size={13} /> Screenshot {viewer.screenshots.slice(0, 5).map(moment).join(', ')}{viewer.screenshots.length > 5 && ` and ${viewer.screenshots.length - 5} more`}</small>}</div></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
     </div>
   </div>;
 }

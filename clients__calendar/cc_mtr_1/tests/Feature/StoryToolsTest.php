@@ -132,6 +132,24 @@ class StoryToolsTest extends TestCase
         $this->assertSame(0, ActivityLog::where('metadata', 'like', '%secret answer%')->count());
     }
 
+    public function test_the_poster_sees_replays_and_screenshots_with_their_time(): void
+    {
+        $id = $this->text()->assertCreated()->json('id');
+        $this->postJson("/workspace/stories/$id/screenshot")->assertForbidden();
+        $this->actingAs($this->client)->postJson("/workspace/stories/$id/screenshot")->assertNotFound();
+        $this->actingAs($this->viewer);
+        foreach ([false, false, true, false] as $again) $this->postJson("/workspace/stories/$id/view", ['watched_ms' => 900, 'finished' => true, 'again' => $again])->assertOk();
+        $this->postJson("/workspace/stories/$id/screenshot")->assertCreated();
+        $this->postJson("/workspace/stories/$id/screenshot")->assertCreated();
+        $this->travel(5)->minutes();
+        $this->postJson("/workspace/stories/$id/screenshot")->assertCreated();
+        $this->getJson("/workspace/stories/$id/seen")->assertForbidden();
+        $row = $this->actingAs($this->staff)->getJson("/workspace/stories/$id/seen")->assertOk()->json('viewers.0');
+        $this->assertSame(3, $row['plays']);
+        $this->assertCount(2, $row['screenshots']);
+        $this->assertEqualsWithDelta(now()->timestamp, strtotime($row['screenshots'][0]), 2);
+    }
+
     public function test_notices_are_grouped_private_and_carry_no_words(): void
     {
         $id = $this->text()->assertCreated()->json('id');

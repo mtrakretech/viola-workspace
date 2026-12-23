@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MovableWords, WordsEditor } from './StoryWords';
 import { BACKS, packWords, readWords, START } from './words';
 import { Music, PenLine, Sticker as StickerIcon, X } from 'lucide-react';
-import { Camera, toJpeg } from './StoryCamera';
+import { Camera, START_WITH, toJpeg } from './StoryCamera';
+import { isVideo, remember, StoryPicker, type Item } from './StoryPicker';
+import { collage, layoutFor } from './collage';
 import { Drawing, MovableSticker, StickerTray } from './StoryStickers';
 import { SOUND_SECONDS, SoundSheet, useSoundPreview, type Sound } from './StorySound';
 import { DrawingPad } from './StoryDrawing';
@@ -43,7 +45,7 @@ function videoSeconds(url: string): Promise<number | null> {
 
 type Media = { file: Blob; url: string; plays: boolean; still?: string };
 
-export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: { feed: Feed; draft?: Draft; error?: string; onPost: (draft: Draft) => void; onClose: () => void }) {
+export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: { feed: Feed; draft?: Draft; error?: string; onPost: (draft: Draft, more?: Draft[]) => void; onClose: () => void }) {
   const { can } = feed;
   const panel = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -74,9 +76,12 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const change = (sticker: Sticker) => setStickers(all => all.map(item => (item.key === sticker.key ? sticker : item)));
   const [error, setError] = useState(failure ?? '');
   const [reading, setReading] = useState(false);
+  const [page, setPage] = useState<'camera' | 'picker'>('camera');
+  const [arrived, setArrived] = useState(0);
+  const [options, setOptions] = useState(false);
   const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); setSound(null); if (kind && !onlyText) setKind(null); else onClose(); };
   // Back closes the open tool first, so nothing made so far is lost by accident.
-  const escape = () => { if (tray) setTray(null); else if (tuning) setTuning(false); else if (drawing) setDrawing(false); else back(); };
+  const escape = () => { if (options) setOptions(false); else if (tray) setTray(null); else if (tuning) setTuning(false); else if (drawing) setDrawing(false); else if (!kind && page === 'picker') setPage('camera'); else back(); };
   useWorkspaceDialog(panel, true, escape);
   const posted = useRef(false);
   const latest = useRef(media); latest.current = media;
@@ -96,29 +101,49 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
     if (!alive.current) { URL.revokeObjectURL(url); return; }
     setMedia({ file, url, plays, still: type === 'video' ? still?.toDataURL('image/jpeg', .7) : undefined }); setKind(type); setError('');
   }, []);
-  const choose = async (file?: File) => {
-    if (!file) return;
-    setError(''); setReading(true);
-    try {
-      const video = file.type.startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(file.name);
-      if (video ? !can.video : !can.photo) throw new Error(video ? 'You cannot post videos.' : 'You cannot post photos.');
-      if (video && file.size > can.video_mb * 1048576) throw new Error(`This video is larger than ${can.video_mb} MB.`);
-      if (!video) { await take(await shrinkPhoto(file), 'photo'); return; }
-      const url = URL.createObjectURL(file);
-      const seconds = await videoSeconds(url);
-      URL.revokeObjectURL(url);
-      if (seconds !== null && seconds > can.video_seconds + .9) throw new Error(`This video is ${Math.round(seconds)} seconds. The limit is ${can.video_seconds}.`);
-      await take(file, 'video', seconds !== null);
-    } catch (reason) { setError(message(reason)); } finally { setReading(false); if (picker.current) picker.current.value = ''; }
+  /** Checked and made small enough to post. */
+  const prepare = async (file: File): Promise<{ file: Blob; kind: 'photo' | 'video'; plays: boolean }> => {
+    const video = isVideo(file);
+    if (video ? !can.video : !can.photo) throw new Error(video ? 'You cannot post videos.' : 'You cannot post photos.');
+    if (!video) return { file: await shrinkPhoto(file), kind: 'photo', plays: true };
+    if (file.size > can.video_mb * 1048576) throw new Error(`This video is larger than ${can.video_mb} MB.`);
+    const url = URL.createObjectURL(file);
+    const seconds = await videoSeconds(url);
+    URL.revokeObjectURL(url);
+    if (seconds !== null && seconds > can.video_seconds + .9) throw new Error(`This video is ${Math.round(seconds)} seconds. The limit is ${can.video_seconds}.`);
+    return { file, kind: 'video', plays: seconds !== null };
   };
+  const reads = async (work: () => Promise<void>) => { setError(''); setReading(true); try { await work(); } catch (reason) { setError(message(reason)); } finally { setReading(false); } };
+  const pick = (item: Item) => reads(async () => { const ready = await prepare(item.file); await take(ready.file, ready.kind, ready.plays); });
+  const choose = (files: File[]) => {
+    if (picker.current) picker.current.value = '';
+    if (!files.length) return;
+    const items = remember(files.slice(0, 30)); setPage('picker');
+    if (items.length === 1) void pick(items[0]); else setArrived(value => value + 1);
+  };
+  const join = (items: Item[]) => reads(async () => {
+    const pictures = await Promise.all(items.map(async item => { const image = new Image(); const url = URL.createObjectURL(await shrinkPhoto(item.file)); image.src = url; await image.decode(); URL.revokeObjectURL(url); return image; }));
+    await take(await toJpeg(collage(pictures, layoutFor(items.length))), 'photo');
+  });
+  const shareAll = (items: Item[]) => reads(async () => {
+    if (!reach) throw new Error('No default audience is set in Stories settings.');
+    const drafts: Draft[] = [];
+    for (const item of items) { const ready = await prepare(item.file); drafts.push({ kind: ready.kind, file: ready.file, url: URL.createObjectURL(ready.file), caption: '', background: packWords(START), hours, audience }); }
+    haptic(); onPost(drafts[0], drafts.slice(1));
+  });
+  const write = () => { setKind('text'); setError(''); };
   const made: Extras = { ...(stickers.length ? { stickers: stickers.map(({ key: _, ...sticker }) => sticker) } : {}), ...(lines.length ? { lines } : {}), ...(tags.length ? { tags } : {}) };
   const extras = Object.keys(made).length ? made : undefined;
   const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras, sound: sound ?? undefined }); };
 
   return <div className="st-viewer" data-no-swipe-back>
     <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
-      <input ref={picker} type="file" accept={[can.photo && 'image/*', can.video && 'video/*'].filter(Boolean).join(',')} hidden onChange={event => void choose(event.target.files?.[0])} />
-      {!kind && <Camera feed={feed} busy={reading} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onGallery={() => picker.current?.click()} onClose={onClose} />}
+      <input ref={picker} type="file" accept={[can.photo && 'image/*', can.video && 'video/*'].filter(Boolean).join(',')} multiple hidden onChange={event => choose([...event.target.files ?? []])} />
+      {!kind && page === 'picker' && <StoryPicker busy={reading} error={error} version={arrived} canText={can.text} canPhoto={can.photo} onBrowse={() => picker.current?.click()} onCamera={() => { setError(''); setPage('camera'); }} onPick={item => void pick(item)} onCollage={items => void join(items)} onShare={items => void shareAll(items)}
+        onMusic={() => { write(); setTuning(true); }} onAsk={() => { write(); setTray({}); }} onSettings={() => setOptions(true)} onClose={onClose} />}
+      {!kind && page === 'camera' && <Camera feed={feed} busy={reading} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onSettings={() => setOptions(true)} onGallery={() => { setError(''); setPage('picker'); picker.current?.click(); }} onClose={onClose} />}
+      {!kind && page === 'camera' && error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
+      {options && <Options summary={reach ? `${reach} · ${hoursLabel(hours)}` : 'Nobody yet'} onClose={() => setOptions(false)} />}
       {kind && <>
         <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined} onClick={() => { if (!drawing) setTyping(true); }}>
           {kind === 'photo' && media && <img src={media.url} alt="Your photo" onLoad={fitMedia} />}
@@ -144,4 +169,11 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
       </>}
     </div>
   </div>;
+}
+
+function Options({ summary, onClose }: { summary: string; onClose: () => void }) {
+  const [start, setStart] = useState(() => localStorage.getItem(START_WITH) ?? '');
+  return <><button type="button" className="st-shade" aria-label="Close settings" onClick={onClose} /><div className="st-sheet"><header className="st-head"><h2>Story settings</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header><div className="st-sheet-body">
+    <div className="st-field"><h3>Open the camera with</h3><div className="st-chips">{[['', 'Last used'], ['user', 'Front'], ['environment', 'Back']].map(([value, name]) => <button key={value} type="button" className="st-chip" aria-pressed={start === value} onClick={() => { haptic(); setStart(value); if (value) localStorage.setItem(START_WITH, value); else localStorage.removeItem(START_WITH); }}>{name}</button>)}</div></div>
+    <div className="st-field"><h3>Who sees your stories</h3><p className="st-hint">{summary}. You can change it for one story under More, after posting.</p></div></div></div></>;
 }

@@ -2,6 +2,7 @@
  * The camera behind the story screen. The picture on screen is the camera itself; a recording is drawn on a hidden
  * canvas with one microphone track, so the camera can change in the middle without cutting the video.
  */
+import type { Filter } from './filters';
 export type Facing = 'user' | 'environment';
 type ZoomRange = { min: number; max: number };
 
@@ -14,6 +15,8 @@ const WIDTH = 720; const HEIGHT = 1280; const FRAME = 1000 / 30;
 export class CameraFeed {
   facing: Facing = 'user';
   zoom = 1;
+  filter?: Filter;
+  private light = false;
   private picture?: MediaStreamTrack;
   private sound?: MediaStreamTrack;
   private range?: ZoomRange;
@@ -38,7 +41,7 @@ export class CameraFeed {
     if (this.closed || turn !== this.asked) { stream.getTracks().forEach(track => track.stop()); return false; }
     this.picture = stream.getVideoTracks()[0];
     this.sound = stream.getAudioTracks()[0] ?? this.sound;
-    this.facing = facing; this.zoom = 1;
+    this.facing = facing; this.zoom = 1; this.light = false;
     const range = (this.picture.getCapabilities?.() as { zoom?: ZoomRange } | undefined)?.zoom;
     this.range = range && range.max > 1 ? range : undefined;
     this.view.srcObject = new MediaStream([this.picture]);
@@ -60,22 +63,40 @@ export class CameraFeed {
     if (!track || !range) return;
     const wanted = Math.min(range.max, Math.max(range.min, this.zoom));
     this.zooming = true;
-    await track.applyConstraints({ advanced: [{ zoom: wanted } as MediaTrackConstraintSet] }).catch(() => { if (track === this.picture) this.range = undefined; });
+    await track.applyConstraints({ advanced: [({ zoom: wanted, ...(this.light ? { torch: true } : {}) }) as MediaTrackConstraintSet] }).catch(() => { if (track === this.picture) this.range = undefined; });
     this.zooming = false;
     // The finger may have moved on while the phone was working.
     if (this.range === range && Math.min(range.max, Math.max(range.min, this.zoom)) !== wanted) void this.applyZoom();
   }
-  async torch(on: boolean) { await this.picture?.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] }).catch(() => {}); }
+  get hasTorch() { return Boolean((this.picture?.getCapabilities?.() as { torch?: boolean } | undefined)?.torch); }
+  /** New settings replace the old ones, so light and zoom are always sent together. */
+  async torch(on: boolean) {
+    if (!this.picture || on === this.light) return;
+    this.light = on;
+    const zoom = this.range ? { zoom: Math.min(this.range.max, Math.max(this.range.min, this.zoom)) } : {};
+    await this.picture.applyConstraints({ advanced: [{ ...zoom, torch: on } as object as MediaTrackConstraintSet] }).catch(() => { this.light = false; });
+  }
+  /** For automatic flash: is the picture dark? */
+  isDark() {
+    if (!this.view.videoWidth) return false;
+    const tiny = document.createElement('canvas'); tiny.width = tiny.height = 16;
+    const context = tiny.getContext('2d', { willReadFrequently: true })!; context.drawImage(this.view, 0, 0, 16, 16);
+    const { data } = context.getImageData(0, 0, 16, 16); let light = 0;
+    for (let at = 0; at < data.length; at += 4) light += data[at] * .299 + data[at + 1] * .587 + data[at + 2] * .114;
+    return light / 256 < 75;
+  }
 
-  /** Exactly what the 9:16 frame shows, mirrored for the front camera like the preview. */
+  /** Exactly what is on screen for a canvas of this shape, mirrored for the front camera like the preview. */
   draw(canvas: HTMLCanvasElement) {
     const { videoWidth, videoHeight } = this.view;
     if (!videoWidth) return false;
-    const width = Math.min(videoWidth, videoHeight * 9 / 16) / this.crop; const height = width * 16 / 9;
+    const width = Math.min(videoWidth, videoHeight * canvas.width / canvas.height) / this.crop; const height = width * canvas.height / canvas.width;
     const context = canvas.getContext('2d', { alpha: false })!;
     const mirror = this.facing === 'user';
     context.setTransform(mirror ? -1 : 1, 0, 0, 1, mirror ? canvas.width : 0, 0);
     context.drawImage(this.view, (videoWidth - width) / 2, (videoHeight - height) / 2, width, height, 0, 0, canvas.width, canvas.height);
+    for (const [blend, color] of this.filter?.layers ?? []) { context.globalCompositeOperation = blend; context.fillStyle = color; context.fillRect(0, 0, canvas.width, canvas.height); }
+    context.globalCompositeOperation = 'source-over';
     return true;
   }
 
@@ -108,6 +129,37 @@ export class CameraFeed {
     recorder.start();
     this.recorder = recorder;
     return true;
+  }
+  /** Boomerang: a second and a half, then played forward and backward three times on the screen canvas while it is recorded. */
+  async boomerang(screen: HTMLCanvasElement, taken: () => void): Promise<Blob | null> {
+    if (!RECORD_TYPE || !CAN_MIX || this.recorder) return null;
+    const frames: HTMLCanvasElement[] = [];
+    const tick = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
+    let last = 0; const end = performance.now() + 1500;
+    for (let now = await tick(); now < end && !this.closed; now = await tick()) {
+      if (now - last < 1000 / 15 - 4) continue;
+      last = now;
+      const frame = document.createElement('canvas'); frame.width = 540; frame.height = 960;
+      if (this.draw(frame)) frames.push(frame);
+    }
+    if (this.closed || frames.length < 5) return null;
+    taken();
+    screen.width = WIDTH; screen.height = HEIGHT;
+    const context = screen.getContext('2d', { alpha: false })!;
+    const order = [...frames, ...frames.slice(1, -1).reverse()]; const all = [...order, ...order, ...order, frames[0]];
+    context.drawImage(frames[0], 0, 0, WIDTH, HEIGHT);
+    const stream = screen.captureStream(30); const parts: Blob[] = [];
+    const recorder = new MediaRecorder(stream, { mimeType: RECORD_TYPE, videoBitsPerSecond: 5_000_000 }); this.recorder = recorder;
+    recorder.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
+    const saved = new Promise<void>(resolve => { recorder.onstop = () => resolve(); });
+    recorder.start(); const began = performance.now(); let shown = 0;
+    for (let now = await tick(); shown < all.length - 1 && !this.closed && recorder.state === 'recording'; now = await tick()) {
+      const at = Math.min(all.length - 1, Math.floor((now - began) / (1000 / 28)));
+      if (at !== shown) { shown = at; context.drawImage(all[at], 0, 0, WIDTH, HEIGHT); }
+    }
+    if (recorder.state !== 'inactive') recorder.stop();
+    await saved; this.recorder = undefined; stream.getTracks().forEach(track => track.stop());
+    return this.closed || !parts.length ? null : new Blob(parts, { type: 'video/mp4' });
   }
   stop() { if (this.recorder?.state === 'recording') this.recorder.stop(); }
 

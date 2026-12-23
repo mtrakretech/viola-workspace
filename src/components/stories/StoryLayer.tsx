@@ -39,27 +39,32 @@ async function publish(draft: Draft, progress: (value: number) => void) {
 /** Lives in the shell, above the menu. Home sends the feed and hears back what changed. */
 export function StoryLayer({ request, onIdle }: { request: StoryRequest; onIdle: () => void }) {
   const [mode, setMode] = useState<'view' | 'add' | null>(request.mode);
-  const [failed, setFailed] = useState<{ draft: Draft; error: string } | null>(null);
+  const [failed, setFailed] = useState<{ draft: Draft; rest: Draft[]; error: string } | null>(null);
   const busy = useRef(false);
   const tell = useCallback((data: object) => { try { request.frame.postMessage(data, window.location.origin); } catch { /* Home was reloaded. */ } }, [request.frame]);
   useEffect(() => { setMode(request.mode); if (request.mode === 'view') setFailed(null); }, [request.key, request.mode]);
 
   const done = () => { setMode(null); if (!busy.current) onIdle(); };
-  const post = async (draft: Draft) => {
+  const post = async (first: Draft, more: Draft[] = failed?.rest ?? []) => {
     if (busy.current) return;
     busy.current = true;
+    const queue = [first, ...more]; let at = 0;
     setMode(null); setFailed(null);
     tell({ type: 'viola:story-progress', value: 0 });
     try {
-      await publish(draft, value => tell({ type: 'viola:story-progress', value }));
+      for (; at < queue.length; at++) {
+        const draft = queue[at];
+        await publish(draft, value => tell({ type: 'viola:story-progress', value: (at + value) / queue.length }));
+        if (draft.url) URL.revokeObjectURL(draft.url);
+        if (draft.sound) URL.revokeObjectURL(draft.sound.url);
+      }
       haptic('success');
-      if (draft.url) URL.revokeObjectURL(draft.url);
-      if (draft.sound) URL.revokeObjectURL(draft.sound.url);
       busy.current = false;
       onIdle();
     } catch (error) {
       busy.current = false;
-      setFailed({ draft, error: message(error) });
+      // The one that failed opens again; the ones after it follow when it is posted.
+      setFailed({ draft: queue[at], rest: queue.slice(at + 1), error: message(error) });
       setMode('add');
     } finally {
       tell({ type: 'viola:story-progress', value: null });

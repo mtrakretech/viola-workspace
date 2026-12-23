@@ -134,6 +134,7 @@ Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
             Route::post('/{id}/react', 'react');
             Route::post('/{id}/reply', 'reply');
             Route::post('/{id}/answer', 'answer');
+            Route::post('/{id}/screenshot', 'screenshot');
             Route::post('/{id}/share', 'share');
             Route::get('/{id}/seen', 'seen');
         });
