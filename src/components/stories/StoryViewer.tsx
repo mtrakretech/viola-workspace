@@ -159,6 +159,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const advance = useRef(move); advance.current = move;
 
   const seenIds = useRef(new Set<number>());
+  const deleted = useRef(0);
   const state = useRef({ paused, muted }); state.current = { paused, muted };
   const [, setPrepared] = useState(0);
   const ready = useRef(new Map<number, { done: Promise<void>; url?: string; fit?: 'cover' | 'contain' }>());
@@ -175,7 +176,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     let elapsed = 0; let watched = 0; let last = performance.now(); let drawn = 0; let frame = 0; let finished = false; let reported = false;
     if (!seenIds.current.has(story.id)) { seenIds.current.add(story.id); tell({ type: 'viola:story-seen', ids: [story.id] }); }
     const report = () => {
-      if (reported && (person.mine || watched < 250)) return;
+      if (deleted.current === story.id || reported && (person.mine || watched < 250)) return;
       pending.current.push(workspaceRequest(`stories/${story.id}/view`, { watched_ms: Math.round(watched), finished, again: reported }).catch(() => {}));
       reported = true; watched = 0;
     };
@@ -295,6 +296,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     if (!await confirmDelete('Delete this story for everyone? This cannot be undone.')) return;
     try {
       await workspaceRequest(`stories/${target.id}/delete`, {});
+      deleted.current = target.id;
       tell({ type: 'viola:stories-changed' }); setSheet(null);
       const left = people[position.person].stories.length - 1;
       if (!left) { close(); return; }
