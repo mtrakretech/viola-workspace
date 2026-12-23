@@ -191,6 +191,7 @@ export default function App() {
       const tool=url.searchParams.get('tool')!;
       if (tool==='logo-branding-brief') setActiveTab('logo-brief');
       else if(tool==='inspiration') setActiveTab('inspiration');
+      else if (tool === 'stories') setActiveTab('feed');
       else if (['feedback', 'attendance-requests', 'password-manager'].includes(tool)) {
         setActiveTab('viola');
         setNotificationTool({ id: tool });

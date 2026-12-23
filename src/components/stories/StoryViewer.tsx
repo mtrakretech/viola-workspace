@@ -391,11 +391,11 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
             <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} onSong={() => { haptic(); open('song'); }} />
             <button type="button" className="st-icon st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={20} /> : <Pause size={20} />}</button>
             {(story.kind === 'video' || story.audio) && <button type="button" className="st-icon" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
-            {!person.mine && story.can_manage && <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={22} /></button>}
+            {!person.mine && (story.can_manage || story.status === 'ready') && <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={22} /></button>}
             <button type="button" className="st-icon" aria-label="Close" onClick={close}><X size={28} strokeWidth={1.75} /></button></div>
           {notice && <p className="st-notice" role="status">{notice}</p>}
         </div>
-        {file && <div className="st-ready"><strong>Your {story.kind === 'video' ? 'video' : 'picture'} is ready</strong><button type="button" className="st-primary" onClick={() => { haptic(); void give(file); }}>Save to device</button><button type="button" className="st-link" onClick={() => setFile(null)}>Not now</button></div>}
+        {file && <div className="st-ready"><strong>The {story.kind === 'video' ? 'video' : 'picture'} is ready</strong><button type="button" className="st-primary" onClick={() => { haptic(); void give(file); }}>Save to device</button><button type="button" className="st-link" onClick={() => setFile(null)}>Not now</button></div>}
         {story.mentions_me && !held && !typing && story.status === 'ready' && <button type="button" className="st-reshare" onClick={() => void share()}><Plus size={18} strokeWidth={2.5} /> Add to your story</button>}
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
@@ -407,10 +407,10 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
       </footer>
       <Leaving on={leaving}>
       {page === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu">
-        {!archive && <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>}
-        {!person.mine && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
-        {person.mine && story.status === 'ready' && <button type="button" disabled={saving} onClick={() => { setSheet(null); void save(); }}><Download size={17} /> Save to device</button>}
-        <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button></div></>}
+        {!archive && story.can_manage && <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>}
+        {!person.mine && story.can_manage && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
+        {story.status === 'ready' && <button type="button" disabled={saving} onClick={() => { setSheet(null); void save(); }}><Download size={17} /> Save to device</button>}
+        {story.can_manage && <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button>}</div></>}
       {page === 'seen' && person.mine && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={archive ? undefined : () => setSheet('edit')} onDelete={remove} onSave={story.status === 'ready' && !saving ? () => { setSheet(null); void save(); } : undefined} onClose={() => setSheet(null)} />}
       {page === 'song' && story.extras?.song && <SongSheet song={story.extras.song} onClose={() => setSheet(null)} />}
       {page === 'place' && asked && <PlaceSheet place={asked} onClose={() => setSheet(null)} />}
