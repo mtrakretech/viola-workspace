@@ -38,7 +38,7 @@ class StorySettingsController extends Controller
         $data = $request->validate([
             'enabled' => 'required|boolean', 'photo_seconds' => 'required|integer|between:2,30', 'max_hours' => 'required|integer|between:1,720',
             'hours' => 'required|array|min:1|max:8', 'hours.*' => 'integer|between:1,720|distinct',
-            'ring_new' => 'required|array|size:2', 'ring_new.*' => $color, 'ring_clients' => 'required|array|size:2', 'ring_clients.*' => $color, 'ring_seen' => ['required', $color],
+            'ring_new' => 'required|array|size:2', 'ring_new.*' => $color, 'ring_clients' => 'required|array|size:2', 'ring_clients.*' => $color,
             'emojis' => 'required|array|min:1|max:8', 'emojis.*' => 'string|max:16|distinct', 'clients_see_clients' => 'required|boolean',
         ]);
         foreach (['enabled', 'clients_see_clients'] as $key) $data[$key] = (bool) $data[$key];

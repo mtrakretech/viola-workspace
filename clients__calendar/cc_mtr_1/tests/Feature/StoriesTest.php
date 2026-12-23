@@ -106,12 +106,27 @@ class StoriesTest extends TestCase
         $this->assertArrayNotHasKey('views', StoryAccess::feed($this->viewer)['people'][0]['stories'][0]);
         $this->assertSame(1, StoryAccess::feed($this->staff)['people'][0]['stories'][0]['unread']);
 
-        $this->actingAs($this->admin)->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonPath('viewers.0.watched_ms', 6000)->assertJsonCount(0, 'replies');
+        // Who watched is private to the poster, super admins included.
+        $this->actingAs($this->admin)->getJson("/workspace/stories/$id/seen")->assertForbidden();
+        $forAdmin = StoryAccess::feed($this->admin)['people'][0]['stories'][0];
+        $this->assertFalse($forAdmin['can_see_viewers']);
+        $this->assertArrayNotHasKey('views', $forAdmin);
         $this->assertSame(1, StoryAccess::feed($this->staff)['people'][0]['stories'][0]['unread']);
-        $this->actingAs($this->staff)->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonPath('viewers.0.plays', 2)
+        $this->actingAs($this->staff)->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonPath('viewers.0.plays', 2)->assertJsonPath('viewers.0.watched_ms', 6000)
             ->assertJsonPath('viewers.0.finished', true)->assertJsonPath('viewers.0.emoji', '🔥')->assertJsonPath('replies.0.body', 'Nice');
         $this->assertSame(0, StoryAccess::feed($this->staff)['people'][0]['stories'][0]['unread']);
         $this->postJson("/workspace/stories/$id/reply", ['body' => 'me'])->assertForbidden();
+    }
+
+    public function test_own_viewing_takes_the_colour_off_but_is_never_counted(): void
+    {
+        $id = $this->text($this->staff)->assertCreated()->json('id');
+        $mine = fn () => StoryAccess::feed($this->staff)['people'][0]['stories'][0];
+        $this->assertFalse($mine()['seen']);
+        $this->postJson("/workspace/stories/$id/view", ['watched_ms' => 900, 'finished' => true])->assertOk();
+        $this->assertTrue($mine()['seen']);
+        $this->assertSame(0, $mine()['views']);
+        $this->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonCount(0, 'viewers');
     }
 
     public function test_time_daily_limit_and_audience_follow_the_rules(): void

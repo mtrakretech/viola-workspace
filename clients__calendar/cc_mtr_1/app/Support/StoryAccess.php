@@ -27,7 +27,7 @@ final class StoryAccess
 
     public const GENERAL = [
         'enabled' => true, 'photo_seconds' => 6, 'hours' => [6, 24], 'max_hours' => 168,
-        'ring_new' => ['#f6d365', '#fb4b55'], 'ring_seen' => '#52525b', 'ring_clients' => ['#34d399', '#38bdf8'],
+        'ring_new' => ['#f6d365', '#fb4b55'], 'ring_clients' => ['#34d399', '#38bdf8'],
         'emojis' => ['❤️', '🔥', '👏', '😂', '😮'], 'clients_see_clients' => false,
     ];
 
@@ -146,9 +146,9 @@ final class StoryAccess
             ->filter(fn (Story $story) => self::canSee($user, $can, $general, $story));
         $ids = $stories->pluck('id');
         $views = $ids->isEmpty() ? collect() : DB::table('story_views')->where('user_id', $user->id)->whereIn('story_id', $ids)->get()->keyBy('story_id');
-        $own = $stories->filter(fn ($story) => $story->user_id === $user->id || $user->isSuperAdmin())->pluck('id');
-        $seen = $own->isEmpty() ? collect() : DB::table('story_views')->whereIn('story_id', $own)->groupBy('story_id')->selectRaw('story_id, count(*) as total')->pluck('total', 'story_id');
+        // Who watched is private to the person who posted, as on Instagram: not even super admins see it.
         $mine = $stories->where('user_id', $user->id)->pluck('id');
+        $seen = $mine->isEmpty() || !$can['seen'] ? collect() : DB::table('story_views')->whereIn('story_id', $mine)->where('user_id', '!=', $user->id)->groupBy('story_id')->selectRaw('story_id, count(*) as total')->pluck('total', 'story_id');
         $replies = $mine->isEmpty() ? collect() : DB::table('story_replies')->whereIn('story_id', $mine)->groupBy('story_id')
             ->selectRaw('story_id, count(*) as total, sum(case when read_at is null then 1 else 0 end) as unread')->get()->keyBy('story_id');
         $rings = self::rings($stories->pluck('user')->unique('id'));
@@ -168,10 +168,10 @@ final class StoryAccess
                         'media' => $story->media && $story->status === 'ready' ? "stories/{$story->id}/media" : null,
                         'poster' => $story->poster ? "stories/{$story->id}/poster?v={$version}" : null,
                         'duration_ms' => $story->duration_ms, 'created_at' => $story->created_at->toIso8601String(), 'expires_at' => $story->expires_at->toIso8601String(),
-                        'seen' => $isMine || $view !== null, 'emoji' => $view->emoji ?? null, 'clients' => self::reachesClients($story),
-                        'can_manage' => $manage, 'can_see_viewers' => ($isMine && $can['seen']) || $user->isSuperAdmin(),
+                        'seen' => $view !== null, 'emoji' => $view->emoji ?? null, 'clients' => self::reachesClients($story),
+                        'can_manage' => $manage, 'can_see_viewers' => $isMine && $can['seen'],
                     ] + ($manage ? ['audience' => $story->audience, 'hidden' => $story->hidden] : [])
-                      + ($isMine || $user->isSuperAdmin() ? ['views' => (int) ($seen[$story->id] ?? 0)] : [])
+                      + ($isMine && $can['seen'] ? ['views' => (int) ($seen[$story->id] ?? 0)] : [])
                       + ($isMine ? ['replies' => (int) ($replies[$story->id]->total ?? 0), 'unread' => (int) ($replies[$story->id]->unread ?? 0)] : []);
                 })->values()->all(),
             ];
@@ -189,7 +189,7 @@ final class StoryAccess
                 'video_seconds' => $can['video_seconds'], 'video_mb' => $can['video_mb'], 'share' => $can['share'], 'share_default' => $can['share_default'],
                 'hours' => $hours, 'custom_hours' => $can['custom_hours']],
             'settings' => ['photo_seconds' => $general['photo_seconds'], 'max_hours' => $general['max_hours'], 'emojis' => $general['emojis'],
-                'ring_new' => $general['ring_new'], 'ring_seen' => $general['ring_seen'], 'ring_clients' => $general['ring_clients']],
+                'ring_new' => $general['ring_new'], 'ring_clients' => $general['ring_clients']],
         ];
     }
 

@@ -7,20 +7,21 @@ export type StoriesFeed = {
     me: { id: number; name: string; avatar: string | null };
     people: Person[];
     can: { post: boolean };
-    settings: { ring_new: [string, string]; ring_seen: string; ring_clients: [string, string] };
+    settings: { ring_new: [string, string]; ring_clients: [string, string] };
 };
 
 const R = 35;
 const LENGTH = 2 * Math.PI * R;
 
-/** One ring per person: coloured while something is new, thin and grey when all is seen. */
+/** Coloured while something is new; nothing at all once everything is watched, your own stories included. */
 function Ring({ person, settings }: { person: Person; settings: StoriesFeed['settings'] }) {
     const failed = person.stories.some(story => story.status === 'failed');
-    const fresh = person.mine ? person.stories.some(story => story.status === 'ready') : person.stories.some(story => !story.seen);
+    const fresh = person.stories.some(story => story.status === 'ready' && !story.seen);
+    if (!fresh && !failed) return null;
     const [from, to] = person.ring ?? (person.stories.every(story => story.clients) ? settings.ring_clients : settings.ring_new);
     return <svg className="story-ring" viewBox="0 0 76 76" aria-hidden="true">
         <defs><linearGradient id={`story-ring-${person.id}`} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor={from} /><stop offset="1" stopColor={to} /></linearGradient></defs>
-        <circle cx="38" cy="38" r={36} fill="none" transform="rotate(-90 38 38)" strokeWidth={fresh || failed ? 2.5 : 1.25} stroke={failed ? '#ef4444' : fresh ? `url(#story-ring-${person.id})` : settings.ring_seen} />
+        <circle cx="38" cy="38" r={36} fill="none" transform="rotate(-90 38 38)" strokeWidth={2.5} stroke={failed ? '#ef4444' : `url(#story-ring-${person.id})`} />
     </svg>;
 }
 

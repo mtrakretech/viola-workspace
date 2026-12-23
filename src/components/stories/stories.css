@@ -32,10 +32,6 @@
 .st-bottom .st-caption { position:static; max-height:30dvh; padding:0 6px; overflow:hidden; background:none; }
 .st-seen-button { display:flex; align-items:center; gap:7px; min-height:40px; padding:0 16px; border:0; border-radius:20px; background:#27272a; font-size:13px !important; }
 .st-seen-button b { padding:1px 7px; border-radius:10px; background:#ef4444; font-size:11px; }
-.st-emojis { display:flex; justify-content:center; gap:4px; }
-.st-emojis button { width:46px; height:46px; padding:0; border:0; border-radius:50%; background:none; font-size:25px; line-height:1; transition:transform .12s; }
-.st-emojis button:active { transform:scale(1.25); }
-.st-emojis button[aria-pressed=true] { background:#f4e8be; }
 .st-reply { display:flex; width:100%; height:46px; border:1px solid #ffffff59; border-radius:24px; background:#18181b; }
 .st-reply input { flex:1; min-width:0; padding:0 16px; border:0; border-radius:24px; background:none; color:#fff; font-size:16px; outline-offset:-2px; }
 .st-reply button { width:46px; border:0; background:none; }
@@ -134,9 +130,6 @@
 .st-reply { flex:1; min-width:0; height:46px; background:none; }
 .st-like[aria-pressed=true] svg { fill:#ff3040; color:#ff3040; }
 .st-like span { font-size:26px; line-height:1; }
-.st-emojis { position:absolute; inset:auto 0 100%; justify-content:space-evenly; padding:26px 10px; background:linear-gradient(transparent,#000b 50%); }
-.st-emojis button { width:54px; height:54px; font-size:34px; }
-.st-emojis button[aria-pressed=true] { background:#ffffff2e; }
 .st-heart { position:absolute; right:26px; bottom:50px; z-index:5; pointer-events:none; line-height:1; }
 .st-comments { position:absolute; bottom:12px; left:10px; z-index:2; display:flex; align-items:center; gap:8px; max-width:80%; min-height:52px; padding:4px; border:0; background:none; text-align:start; }
 .st-comments .st-heart { right:auto; left:60px; bottom:30px; }
@@ -221,8 +214,12 @@ html body .st-viewer.st-viewer.st-viewer :is(.st-words, .st-words *, .st-type, .
 .st-fonts button[aria-pressed=true] { background:#fff; color:#000; }
 .st-inks button { flex:none; width:28px; height:28px; min-width:28px !important; min-height:28px !important; padding:0; border:2px solid #fff; border-radius:50%; transition:transform .15s; }
 .st-inks button[aria-pressed=true] { transform:scale(1.22); }
-/* Reactions stand in the middle over a dimmed story, clear of any words. */
-.st-emojis { inset:auto 0 100%; aspect-ratio:9/16; max-height:calc(var(--st-h,100dvh) - 72px); flex-wrap:wrap; align-content:center; justify-content:center; gap:22px; padding:0 14%; background:#0009; animation:st-fade .18s; }
+/* One row right above the message box, whatever height the keyboard leaves. */
+.st-emojis { position:absolute; inset:auto 0 100%; z-index:3; display:flex; justify-content:space-evenly; padding:0 8px 10px; pointer-events:none; }
+.st-emojis button { flex:0 1 56px; min-width:0; height:56px; padding:0; border:0; background:none; font-size:36px; line-height:1; pointer-events:auto; transition:transform .15s cubic-bezier(.3,1.6,.5,1); animation:st-pop .34s cubic-bezier(.3,1.5,.5,1) backwards; }
+.st-emojis button[aria-pressed=true] { transform:translateY(-6px) scale(1.2); }
+.st-emojis button:active { transform:scale(1.35); }
+.st-cheer { position:absolute; z-index:5; line-height:1; pointer-events:none; user-select:none; -webkit-user-select:none; }
 @keyframes st-fade { from { opacity:0; } }
 
 @media (max-width:640px) {
@@ -230,4 +227,4 @@ html body .st-viewer.st-viewer.st-viewer :is(.st-words, .st-words *, .st-type, .
   .st-viewer { align-items:flex-start; padding-top:env(safe-area-inset-top); }
   .st-stage { width:100vw; height:calc(100dvh - env(safe-area-inset-top)); border-radius:0; }
 }
-@media (prefers-reduced-motion:reduce) { .st-sheet, .st-activity, .st-camera-in, .st-pop, .st-bubble, .st-typing, .st-tap, .st-emojis { animation:none; } .st-emojis button { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .st-sheet, .st-activity, .st-camera-in, .st-pop, .st-bubble, .st-typing, .st-tap, .st-emojis button { animation:none; } .st-emojis button { transition:none; } }

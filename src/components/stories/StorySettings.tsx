@@ -13,7 +13,7 @@ import './stories.css';
 type Scope = 'team' | 'clients' | 'role' | 'user';
 type Permissions = Record<string, any>;
 type Rule = { scope: Scope; subject_id: number; permissions: Permissions };
-type General = { enabled: boolean; photo_seconds: number; hours: number[]; max_hours: number; ring_new: string[]; ring_seen: string; ring_clients: string[]; emojis: string[]; clients_see_clients: boolean };
+type General = { enabled: boolean; photo_seconds: number; hours: number[]; max_hours: number; ring_new: string[]; ring_clients: string[]; emojis: string[]; clients_see_clients: boolean };
 type Data = { general: General; base: Permissions; rules: Rule[]; roles: (Choice & { slug: string })[]; users: Choice[] };
 
 const PRESETS = [
@@ -199,7 +199,6 @@ function GeneralCard({ value, busy, onSave }: { value: General; busy: boolean; o
       <label><span>Emoji, separated by spaces</span><input value={emojis} onChange={event => setEmojis(event.target.value)} /></label>
       <div><span>Ring: new story</span><Colors label="New story colour" value={draft.ring_new} onChange={ring_new => set({ ring_new })} /></div>
       <div><span>Ring: shared with clients</span><Colors label="Client story colour" value={draft.ring_clients} onChange={ring_clients => set({ ring_clients })} /></div>
-      <div><span>Ring: seen</span><Colors label="Seen colour" value={[draft.ring_seen]} onChange={([ring_seen]) => set({ ring_seen })} /></div>
     </div>
     <div className="st-actions"><button type="button" className="st-primary" disabled={busy || !parseHours(hours).length || !list.length} onClick={() => onSave({ ...draft, hours: parseHours(hours), emojis: list })}>{busy ? 'Saving…' : 'Save settings'}</button></div>
   </section>;

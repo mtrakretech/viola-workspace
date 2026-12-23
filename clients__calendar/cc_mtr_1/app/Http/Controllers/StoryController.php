@@ -148,7 +148,7 @@ class StoryController extends Controller
     {
         $story = $this->visible($request, $id);
         $data = $request->validate(['watched_ms' => 'required|integer|min:0', 'finished' => 'required|boolean', 'again' => 'sometimes|boolean']);
-        if ($story->user_id === $request->user()->id) return response()->json(['ok' => true]);
+        // Your own view is kept too: it only takes the colour off your circle and is never counted or listed.
         $row = $this->viewRow($story, $request->user());
         $row->update([
             'watched_ms' => DB::raw('watched_ms + '.min((int) $data['watched_ms'], 600_000)),
@@ -177,20 +177,19 @@ class StoryController extends Controller
         return response()->json(['ok' => true], 201);
     }
 
-    /** Who watched. Replies are included only for the story's owner, not even for super admins. */
+    /** Who watched, and the replies. Only for the person who posted, not even for super admins. */
     public function seen(Request $request, int $id)
     {
         $user = $request->user();
         $story = $this->visible($request, $id);
-        $mine = $story->user_id === $user->id;
-        abort_unless($user->isSuperAdmin() || $mine, 403);
-        $showViewers = $user->isSuperAdmin() || StoryAccess::for($user)['seen'];
+        abort_unless($story->user_id === $user->id, 403);
+        $showViewers = StoryAccess::for($user)['seen'];
         $time = fn ($value) => \Carbon\Carbon::parse($value)->toIso8601String();
-        $viewers = $showViewers ? DB::table('story_views')->where('story_id', $id)->orderByDesc('last_seen_at')->get() : collect();
-        $replies = $mine ? DB::table('story_replies')->where('story_id', $id)->orderBy('id')->get() : collect();
+        $viewers = $showViewers ? DB::table('story_views')->where('story_id', $id)->where('user_id', '!=', $user->id)->orderByDesc('last_seen_at')->get() : collect();
+        $replies = DB::table('story_replies')->where('story_id', $id)->orderBy('id')->get();
         $people = User::whereIn('id', $viewers->pluck('user_id')->merge($replies->pluck('user_id'))->unique())->get(['id', 'name', 'avatar'])->keyBy('id');
         $person = fn ($row) => ['id' => $row->user_id, 'name' => $people[$row->user_id]->name ?? '', 'avatar' => $people[$row->user_id]->avatar_url ?? null];
-        if ($mine) DB::table('story_replies')->where('story_id', $id)->whereNull('read_at')->update(['read_at' => now()]);
+        DB::table('story_replies')->where('story_id', $id)->whereNull('read_at')->update(['read_at' => now()]);
         return response()->json([
             'viewers' => $viewers->map(fn ($row) => $person($row) + ['first' => $time($row->first_seen_at), 'last' => $time($row->last_seen_at),
                 'watched_ms' => (int) $row->watched_ms, 'plays' => (int) $row->plays, 'finished' => (bool) $row->finished, 'emoji' => $row->emoji]),

@@ -9,7 +9,7 @@ import { StoryWords } from './StoryWords';
 import { readWords } from './words';
 import { Face, ShareFields } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
-import { ago, burst, calm, clock, fitMedia, gradient, mediaSize, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
+import { ago, burst, calm, cheer, clock, fitMedia, gradient, mediaSize, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
 
 type Seen = {
   viewers: { id: number; name: string; avatar: string | null; first: string; last: string; watched_ms: number; plays: number; finished: boolean; emoji: string | null }[];
@@ -19,7 +19,7 @@ type Seen = {
 export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryRequest; tell: (data: object) => void; onClose: () => void; onAdd: () => void }) {
   const { feed, box } = request;
   const [people, setPeople] = useState<Person[]>(feed.people);
-  const firstUnseen = (person?: Person) => Math.max(0, person?.mine ? 0 : person?.stories.findIndex(story => !story.seen) ?? 0);
+  const firstUnseen = (person?: Person) => Math.max(0, person?.stories.findIndex(story => !story.seen) ?? 0);
   const [at, setAt] = useState(() => { const person = Math.max(0, feed.people.findIndex(item => item.id === request.person)); return { person, story: firstUnseen(feed.people[person]) }; });
   const person = people[at.person];
   const story = person?.stories[at.story];
@@ -39,7 +39,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const [notice, setNotice] = useState('');
   const bar = useRef<HTMLElement>(null);
   const [activity, setActivity] = useState<{ id: number; data?: Seen; error?: string } | null>(null);
-  const wantsActivity = Boolean(story && story.can_see_viewers && story.status === 'ready' && (person.mine || sheet === 'seen'));
+  const wantsActivity = Boolean(story && story.can_see_viewers && story.status === 'ready' && person.mine);
   useEffect(() => {
     if (!wantsActivity || !story) return;
     let active = true; const id = story.id; let count = -1;
@@ -165,9 +165,9 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     if (story.status !== 'ready' || !isLoaded) return;
     const total = story.kind === 'video' ? 0 : feed.settings.photo_seconds * 1000;
     let elapsed = 0; let watched = 0; let last = performance.now(); let drawn = 0; let frame = 0; let finished = false; let reported = false;
-    if (!seenIds.current.has(story.id) && !person.mine) { seenIds.current.add(story.id); tell({ type: 'viola:story-seen', ids: [story.id] }); }
+    if (!seenIds.current.has(story.id)) { seenIds.current.add(story.id); tell({ type: 'viola:story-seen', ids: [story.id] }); }
     const report = () => {
-      if (person.mine || (reported && watched < 250)) return;
+      if (reported && (person.mine || watched < 250)) return;
       pending.current.push(workspaceRequest(`stories/${story.id}/view`, { watched_ms: Math.round(watched), finished, again: reported }).catch(() => {}));
       reported = true; watched = 0;
     };
@@ -220,6 +220,9 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   }, [move, sheet]);
 
   const touch = useRef<{ x: number; y: number; time: number; timer: number } | null>(null);
+  const tapped = useRef<{ x: number; y: number; time: number; timer: number } | null>(null);
+  const current = useRef(0); current.current = story?.id ?? 0;
+  useEffect(() => () => window.clearTimeout(tapped.current?.timer), []);
   const down = (event: React.PointerEvent) => {
     if (event.button || typing) { (document.activeElement as HTMLElement | null)?.blur(); return; }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -235,16 +238,32 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     if (dy < -70 && -dy > Math.abs(dx)) { if (story.can_see_viewers) { haptic(); setSheet('seen'); } return; }
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { move(dx < 0 ? 1 : -1, true); return; }
     if (Date.now() - start.time > 250 || Math.hypot(dx, dy) > 12) return;
-    const area = event.currentTarget.getBoundingClientRect();
-    move(event.clientX - area.left < area.width / 3 ? -1 : 1);
+    const area = event.currentTarget.getBoundingClientRect(); const now = Date.now(); const before = tapped.current;
+    if (before && now - before.time < 300 && Math.hypot(event.clientX - before.x, event.clientY - before.y) < 60) {
+      window.clearTimeout(before.timer); tapped.current = null; like({ x: event.clientX, y: event.clientY }); return;
+    }
+    if (event.clientX - area.left < area.width / 3) { move(-1); return; }
+    if (person.mine || !feed.can.react || story.status !== 'ready') { move(1); return; }
+    // A second tap likes the story, so "next" waits a moment for it.
+    const id = story.id;
+    tapped.current = { x: event.clientX, y: event.clientY, time: now, timer: window.setTimeout(() => { tapped.current = null; if (current.current === id) advance.current(1); }, 220) };
   };
 
   const patch = (id: number, change: Partial<Story> | null) => setPeople(current => current.map(item => ({ ...item, stories: change ? item.stories.map(entry => (entry.id === id ? { ...entry, ...change } : entry)) : item.stories.filter(entry => entry.id !== id) })));
   const react = async (emoji: string) => {
     const value = story!.emoji === emoji ? null : emoji; const before = story!.emoji;
     patch(story!.id, { emoji: value });
-    if (value) { haptic('success'); burst(bar.current, value); }
+    if (value) { haptic('success'); cheer(stage.current, value); }
     try { await workspaceRequest(`stories/${story!.id}/react`, { emoji: value }); } catch (error) { patch(story!.id, { emoji: before }); setNotice(message(error)); }
+  };
+  /** Double tap only ever adds a like, as on Instagram. */
+  const like = (point: { x: number; y: number }) => {
+    const target = story!; const emoji = target.emoji ?? feed.settings.emojis.find(item => item.startsWith('❤')) ?? feed.settings.emojis[0];
+    if (!emoji) return;
+    haptic('success'); cheer(stage.current, emoji, point);
+    if (target.emoji) return;
+    patch(target.id, { emoji });
+    workspaceRequest(`stories/${target.id}/react`, { emoji }).catch(error => { patch(target.id, { emoji: null }); setNotice(message(error)); });
   };
   const remove = async () => {
     const target = story!; const position = at;
@@ -301,7 +320,6 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
           <span className="st-space" />{feed.can.post && <button type="button" className="st-action" onClick={onAdd}><Camera size={24} />Add</button>}
           <button type="button" className="st-action" aria-label="Story options" onClick={() => setSheet('menu')}><MoreHorizontal size={24} />More</button></>}
         {!person.mine && story.status === 'ready' && <Respond key={story.id} feed={feed} story={story} onReact={react} onTyping={setTyping} onNotice={setNotice} />}
-        {!person.mine && story.can_see_viewers && <button type="button" className="st-icon" aria-label={`${story.views ?? 0} seen`} onClick={() => setSheet('seen')}><Eye size={24} /></button>}
       </footer>
       {sheet === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu">
         <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>
@@ -338,7 +356,7 @@ function Respond({ feed, story, onReact, onTyping, onNotice }: { feed: Feed; sto
     try { await workspaceRequest(`stories/${story.id}/reply`, { body: text.trim() }); haptic('success'); setText(''); onNotice('Sent'); (document.activeElement as HTMLElement | null)?.blur(); } catch (error) { onNotice(message(error)); } finally { setSending(false); }
   };
   return <>
-    {open && feed.can.react && <div className="st-emojis" role="group" aria-label="React">{feed.settings.emojis.map(emoji => <button key={emoji} type="button" aria-pressed={story.emoji === emoji} aria-label={`React ${emoji}`} onPointerDown={event => event.preventDefault()} onClick={() => { onReact(emoji); (document.activeElement as HTMLElement | null)?.blur(); focus(false); }}>{emoji}</button>)}</div>}
+    {open && feed.can.react && <div className="st-emojis" role="group" aria-label="React">{feed.settings.emojis.map((emoji, index) => <button key={emoji} type="button" style={{ animationDelay: `${index * 35}ms` }} aria-pressed={story.emoji === emoji} aria-label={`React ${emoji}`} onPointerDown={event => event.preventDefault()} onClick={() => { onReact(emoji); (document.activeElement as HTMLElement | null)?.blur(); focus(false); }}>{emoji}</button>)}</div>}
     {feed.can.reply ? <form className="st-reply" onSubmit={send}><input dir="auto" value={text} maxLength={1000} placeholder="Send message…" aria-label="Reply" enterKeyHint="send" onFocus={() => focus(true)} onBlur={() => focus(false)} onChange={event => setText(event.target.value)} />
       {text.trim() && <button type="submit" aria-label="Send reply" disabled={sending} onPointerDown={event => event.preventDefault()}><Send size={20} /></button>}</form> : <span className="st-space" />}
     {feed.can.react && !open && heart && <button type="button" className="st-icon st-like" aria-label={story.emoji ? 'Remove like' : 'Like'} aria-pressed={Boolean(story.emoji)} onClick={() => onReact(story.emoji ?? heart)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={28} strokeWidth={1.75} />}</button>}

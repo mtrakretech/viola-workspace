@@ -11,7 +11,7 @@ export type Feed = {
   me: { id: number; name: string; avatar: string | null };
   people: Person[];
   can: { post: boolean; photo: boolean; video: boolean; text: boolean; react: boolean; reply: boolean; video_seconds: number; video_mb: number; share: string[]; share_default: string[]; hours: number[]; custom_hours: boolean };
-  settings: { photo_seconds: number; max_hours: number; emojis: string[]; ring_new: [string, string]; ring_seen: string; ring_clients: [string, string] };
+  settings: { photo_seconds: number; max_hours: number; emojis: string[]; ring_new: [string, string]; ring_clients: [string, string] };
 };
 export type Draft = { kind: Kind; file?: Blob; url?: string; caption: string; background: string; hours: number; audience: Audience };
 
@@ -46,6 +46,37 @@ export function burst(from: HTMLElement | null, emoji: string) {
     from.append(heart);
     const x = (Math.random() - .5) * 90;
     heart.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 0 }, { transform: `translate(${x * .5}px,-60px) scale(1.15)`, opacity: 1, offset: .3 }, { transform: `translate(${x}px,${-170 - Math.random() * 120}px) scale(.8) rotate(${x / 3}deg)`, opacity: 0 }], { duration: 1000 + Math.random() * 500, delay: index * 60, easing: 'ease-out', fill: 'backwards' }).onfinish = () => heart.remove();
+  }
+}
+/** One big emoji lands (where the finger was, or in the middle), bounces and rises, with small ones after it. */
+export function cheer(stage: HTMLElement | null, emoji: string, point?: { x: number; y: number }) {
+  const frame = stage?.querySelector<HTMLElement>('.st-frame');
+  if (!frame || calm()) return;
+  const area = frame.getBoundingClientRect();
+  const x = point ? point.x - area.x : area.width / 2; const y = point ? point.y - area.y : area.height / 2;
+  const add = (size: number, frames: Keyframe[], timing: KeyframeAnimationOptions) => {
+    const item = document.createElement('span');
+    item.textContent = emoji; item.className = 'st-cheer'; item.setAttribute('aria-hidden', 'true');
+    Object.assign(item.style, { left: `${x}px`, top: `${y}px`, fontSize: `${size}px` });
+    frame.append(item);
+    item.animate(frames.map(step => ({ ...step, transform: `translate(-50%,-50%) ${step.transform}` })), { fill: 'both', ...timing }).onfinish = () => item.remove();
+  };
+  const tilt = (Math.random() - .5) * 30;
+  add(104, [
+    { transform: `scale(0) rotate(${tilt * 2}deg)`, opacity: 0, easing: 'cubic-bezier(.2,.8,.3,1)' },
+    { transform: `scale(1.25) rotate(${tilt}deg)`, opacity: 1, offset: .16, easing: 'ease-in-out' },
+    { transform: `scale(.92) rotate(${tilt}deg)`, opacity: 1, offset: .26, easing: 'ease-in-out' },
+    { transform: `scale(1) rotate(${tilt}deg)`, opacity: 1, offset: .36 },
+    { transform: `scale(1) rotate(${tilt}deg)`, opacity: 1, offset: .58, easing: 'cubic-bezier(.5,0,.9,.5)' },
+    { transform: `translateY(${-Math.min(y, 340)}px) scale(.7) rotate(${tilt / 2}deg)`, opacity: 0 },
+  ], { duration: 1150 });
+  for (let index = 0; index < 8; index++) {
+    const side = (Math.random() - .5) * 210; const rise = 130 + Math.random() * 190;
+    add(18 + Math.random() * 18, [
+      { transform: 'scale(.2)', opacity: 0 },
+      { transform: `translate(${side * .55}px,${-rise * .35}px) scale(1.1) rotate(${side / 8}deg)`, opacity: 1, offset: .3 },
+      { transform: `translate(${side}px,${-rise}px) scale(.7) rotate(${side / 4}deg)`, opacity: 0 },
+    ], { duration: 900 + Math.random() * 500, delay: 170 + index * 35, easing: 'ease-out' });
   }
 }
 export function uuid() {
