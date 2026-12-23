@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MovableWords, WordsEditor } from './StoryWords';
 import { BACKS, packWords, readWords, START } from './words';
-import { PenLine, Sticker as StickerIcon, X } from 'lucide-react';
+import { Music, PenLine, Sticker as StickerIcon, X } from 'lucide-react';
 import { Camera, toJpeg } from './StoryCamera';
 import { Drawing, MovableSticker, StickerTray } from './StoryStickers';
+import { SOUND_SECONDS, SoundSheet, useSoundPreview, type Sound } from './StorySound';
 import { DrawingPad } from './StoryDrawing';
 import { findTags, MAX_STICKERS, type Extras, type Line, type Member, type Sticker } from './extras';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -56,6 +57,15 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const [lines, setLines] = useState<Line[]>(draft?.extras?.lines ?? []);
   const [tray, setTray] = useState<{ edit?: Sticker } | null>(null);
   const [drawing, setDrawing] = useState(false);
+  const [sound, setSoundNow] = useState<Sound | null>(draft?.sound ?? null);
+  const [tuning, setTuning] = useState(false);
+  const [silent, setSilent] = useState(false);
+  const [clip, setClip] = useState(0);
+  const player = useRef<HTMLVideoElement>(null);
+  const setSound = (next: Sound | null) => { if (sound && sound.url !== next?.url) URL.revokeObjectURL(sound.url); setSoundNow(next); };
+  const soundLength = kind === 'video' ? Math.min(can.video_seconds, clip || can.video_seconds) : SOUND_SECONDS;
+  useSoundPreview(kind ? sound : null, player, soundLength, silent);
+  const heard = useRef(sound); heard.current = sound;
   const count = useRef(0);
   const [people, setPeople] = useState<Member[] | null>(null);
   const needsPeople = kind !== null && people === null;
@@ -64,15 +74,15 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const change = (sticker: Sticker) => setStickers(all => all.map(item => (item.key === sticker.key ? sticker : item)));
   const [error, setError] = useState(failure ?? '');
   const [reading, setReading] = useState(false);
-  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); if (kind && !onlyText) setKind(null); else onClose(); };
+  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); setSound(null); if (kind && !onlyText) setKind(null); else onClose(); };
   // Back closes the open tool first, so nothing made so far is lost by accident.
-  const escape = () => { if (tray) setTray(null); else if (drawing) setDrawing(false); else back(); };
+  const escape = () => { if (tray) setTray(null); else if (tuning) setTuning(false); else if (drawing) setDrawing(false); else back(); };
   useWorkspaceDialog(panel, true, escape);
   const posted = useRef(false);
   const latest = useRef(media); latest.current = media;
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(() => () => { if (!posted.current && latest.current) URL.revokeObjectURL(latest.current.url); }, []);
+  useEffect(() => () => { if (posted.current) return; if (latest.current) URL.revokeObjectURL(latest.current.url); if (heard.current) URL.revokeObjectURL(heard.current.url); }, []);
 
   // Who sees it and for how long come from the Stories settings; both can be changed later under More.
   const audience = draft?.audience ?? { team: can.share.includes('team') && can.share_default.includes('team'), clients: can.share.includes('clients') && can.share_default.includes('clients'), roles: [], users: [] };
@@ -103,7 +113,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   };
   const made: Extras = { ...(stickers.length ? { stickers: stickers.map(({ key: _, ...sticker }) => sticker) } : {}), ...(lines.length ? { lines } : {}), ...(tags.length ? { tags } : {}) };
   const extras = Object.keys(made).length ? made : undefined;
-  const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras }); };
+  const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras, sound: sound ?? undefined }); };
 
   return <div className="st-viewer" data-no-swipe-back>
     <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
@@ -112,7 +122,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
       {kind && <>
         <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined} onClick={() => { if (!drawing) setTyping(true); }}>
           {kind === 'photo' && media && <img src={media.url} alt="Your photo" onLoad={fitMedia} />}
-          {kind === 'video' && media && (media.plays ? <video src={media.url} poster={media.still} autoPlay loop playsInline onLoadedMetadata={fitMedia} /> : <p className="st-status">This phone cannot preview the video. It will be converted after you post it.</p>)}
+          {kind === 'video' && media && (media.plays ? <video ref={player} src={media.url} poster={media.still} autoPlay loop playsInline onLoadedMetadata={fitMedia} onDurationChange={event => { const { duration } = event.currentTarget; if (Number.isFinite(duration)) setClip(duration); }} /> : <p className="st-status">This phone cannot preview the video. It will be converted after you post it.</p>)}
           {!drawing && <Drawing lines={lines} />}
           {stickers.map(sticker => <MovableSticker key={sticker.key} sticker={sticker} onChange={change} onEdit={sticker.type === 'poll' || sticker.type === 'question' ? () => setTray({ edit: sticker }) : undefined}
             onFront={() => setStickers(all => [...all.filter(item => item.key !== sticker.key), ...all.filter(item => item.key === sticker.key)])} onRemove={() => setStickers(all => all.filter(item => item.key !== sticker.key))} />)}
@@ -124,10 +134,12 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
           {!typing && !drawing && <div className="st-tools" onClick={event => event.stopPropagation()}><button type="button" className="st-icon" aria-label="Back" onClick={back}><X size={28} /></button>
             <span className="st-space" /><button type="button" className="st-icon st-aa" aria-label="Add text" onClick={() => setTyping(true)}>Aa</button>
             <button type="button" className="st-icon" aria-label="Add a sticker" onClick={() => setTray({})}><StickerIcon size={25} /></button>
-            <button type="button" className="st-icon" aria-label="Draw" onClick={() => setDrawing(true)}><PenLine size={24} /></button></div>}
+            <button type="button" className="st-icon" aria-label="Draw" onClick={() => setDrawing(true)}><PenLine size={24} /></button>
+            <button type="button" className={`st-icon${sound ? ' is-on' : ''}`} aria-label={sound ? 'Change sound' : 'Add sound'} onClick={() => setTuning(true)}><Music size={24} /></button></div>}
           {error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
         </div>
         <footer className="st-bar"><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>
+        {tuning && <SoundSheet sound={sound} length={soundLength} hasVideo={kind === 'video'} onSound={setSound} onSilent={setSilent} onRestart={() => { if (player.current) { player.current.currentTime = 0; void player.current.play().catch(() => {}); } }} onClose={() => setTuning(false)} />}
         {tray && <StickerTray people={people} edit={tray.edit} full={stickers.length >= MAX_STICKERS} onClose={() => setTray(null)} onAdd={sticker => { if (tray.edit) change({ ...sticker, key: tray.edit.key }); else setStickers(all => [...all, { ...sticker, y: sticker.y + all.length % 5 * 7, key: ++count.current }]); setTray(null); }} />}
       </>}
     </div>

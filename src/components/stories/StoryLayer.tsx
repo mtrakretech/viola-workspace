@@ -7,19 +7,18 @@ import { StoryViewer } from './StoryViewer';
 import { message, uuid, type Draft, type Feed } from './stories';
 import './stories.css';
 
-export type StoryRequest = { mode: 'view' | 'add'; feed: Feed; person?: number; box?: { x: number; y: number; width: number; height: number }; frame: Window; key: number };
+export type StoryRequest = { mode: 'view' | 'add'; feed: Feed; person?: number; story?: number; box?: { x: number; y: number; width: number; height: number }; frame: Window; key: number };
 
 const PART = 6 * 1024 * 1024;
 
 async function publish(draft: Draft, progress: (value: number) => void) {
-  let upload: string | undefined;
-  if (draft.file) {
-    upload = uuid();
-    const size = draft.file.size;
-    for (let offset = 0; offset < size; offset += PART) {
+  const total = (draft.file?.size ?? 0) + (draft.sound?.file.size ?? 0); let sent = 0;
+  const send = async (file: Blob, kind: string) => {
+    const upload = uuid();
+    for (let offset = 0; offset < file.size; offset += PART) {
       const form = new FormData();
-      const part = draft.file.slice(offset, offset + PART);
-      form.set('upload', upload); form.set('kind', draft.kind); form.set('offset', String(offset)); form.set('size', String(size)); form.set('file', part, 'part');
+      const part = file.slice(offset, offset + PART);
+      form.set('upload', upload); form.set('kind', kind); form.set('offset', String(offset)); form.set('size', String(file.size)); form.set('file', part, 'part');
       // A part can be sent again safely, so one lost connection does not lose the whole upload.
       for (let attempt = 0; ; attempt++) {
         try { await workspaceRequest('stories/upload', form); break; } catch (error) {
@@ -28,10 +27,13 @@ async function publish(draft: Draft, progress: (value: number) => void) {
           await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
         }
       }
-      progress(Math.min(.95, (offset + part.size) / size));
+      progress(Math.min(.95, (sent += part.size) / total));
     }
-  }
-  await workspaceRequest('stories', { kind: draft.kind, upload, caption: draft.caption, background: draft.kind === 'text' || draft.caption ? draft.background : undefined, extras: draft.extras, hours: draft.hours, audience: draft.audience });
+    return upload;
+  };
+  const upload = draft.file && await send(draft.file, draft.kind);
+  const sound = draft.sound && { upload: await send(draft.sound.file, 'audio'), start: draft.sound.start, volume: draft.sound.volume, original: draft.sound.original };
+  await workspaceRequest('stories', { kind: draft.kind, upload, caption: draft.caption, background: draft.kind === 'text' || draft.caption ? draft.background : undefined, extras: draft.extras, sound, hours: draft.hours, audience: draft.audience });
 }
 
 /** Lives in the shell, above the menu. Home sends the feed and hears back what changed. */
@@ -52,6 +54,7 @@ export function StoryLayer({ request, onIdle }: { request: StoryRequest; onIdle:
       await publish(draft, value => tell({ type: 'viola:story-progress', value }));
       haptic('success');
       if (draft.url) URL.revokeObjectURL(draft.url);
+      if (draft.sound) URL.revokeObjectURL(draft.sound.url);
       busy.current = false;
       onIdle();
     } catch (error) {

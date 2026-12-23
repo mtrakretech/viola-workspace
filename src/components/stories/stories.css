@@ -271,6 +271,22 @@ html body .st-viewer.st-viewer.st-viewer :is(.st-words, .st-words *, .st-type, .
 .st-results > div > :not(i) { position:relative; }
 .st-results > div > span:first-of-type { flex:1; min-width:0; overflow-wrap:anywhere; }
 
+/* The button a mentioned person sees */
+.st-reshare { position:absolute; bottom:14px; left:50%; z-index:2; display:flex; align-items:center; gap:7px; min-height:44px; padding:0 18px; border:0; border-radius:22px; background:#fff; color:#111 !important; font-size:14px !important; font-weight:700 !important; white-space:nowrap; transform:translateX(-50%); }
+
+/* Sound */
+.st-tools .is-on { background:#fff; color:#000; }
+.st-clear { background:none; }
+.st-sound { display:flex; align-items:center; gap:12px; min-height:56px; padding:0 6px 0 14px; border-radius:14px; background:#27272a; }
+.st-sound > span { color:#f4e8be; }
+.st-sound strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
+.st-slider { display:grid; gap:8px; font-size:14px; }
+.st-slider > span { display:flex; justify-content:space-between; }
+.st-slider input { width:100%; height:28px; accent-color:#f4e8be; }
+.st-record { position:relative; display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; overflow:hidden; border:0; border-radius:16px; background:#ed4956; font-size:16px !important; font-weight:700 !important; }
+.st-record i { position:absolute; inset:auto 0 0; height:5px; background:#fff; transform-origin:left; animation:st-fill linear both; }
+@keyframes st-fill { from { transform:scaleX(0); } }
+
 @media (max-width:640px) {
   .st-side, .st-desktop { display:none; }
   .st-viewer { align-items:flex-start; padding-top:env(safe-area-inset-top); }

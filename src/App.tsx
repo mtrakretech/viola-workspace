@@ -147,6 +147,19 @@ export default function App() {
     setDaySheetOpen(false);
     setExtraTaskOpen(false);
   }, [activeTab, notificationDestination?.url]);
+  const [storyNote, setStoryNote] = useState('');
+  useEffect(() => { if (!storyNote) return; const timer = window.setTimeout(() => setStoryNote(''), 4500); return () => window.clearTimeout(timer); }, [storyNote]);
+  const openStory = async (id: number) => {
+    // Behind the welcome screen a story would play unseen.
+    while (document.querySelector('.viola-intro')) await new Promise(resolve => setTimeout(resolve, 200));
+    try {
+      const { stories: feed } = await workspaceRequest('stories');
+      const person = feed?.people.find((item: { stories: { id: number }[] }) => item.stories.some(story => story.id === id));
+      if (!person) { setStoryNote('This story is no longer available.'); return; }
+      const home = Array.from(document.querySelectorAll('iframe')).find(frame => { try { return frame.contentWindow?.location.pathname === '/clients-calendar/dashboard'; } catch { return false; } });
+      setStoryRequest({ mode: 'view', feed, person: person.id, story: id, frame: home?.contentWindow ?? window, key: Date.now() });
+    } catch { setStoryNote('The story could not be opened. Check your connection and try again.'); }
+  };
   const openNotificationDestination = (value?: string) => {
     if (typeof value !== 'string' || !value) return false;
     let url: URL;
@@ -158,6 +171,11 @@ export default function App() {
     }
     if (url.pathname === '/' && url.searchParams.get('approvals') === '1') {
       url = new URL('/clients-calendar/users?approvals=1', window.location.origin);
+    }
+    if (url.pathname === '/' && url.searchParams.has('story')) {
+      setActiveTab('feed'); setShowNotificationCenter(false);
+      void openStory(Number(url.searchParams.get('story')));
+      return true;
     }
     if (url.pathname === '/' && url.searchParams.has('support')) {
       setSupportThread(url.searchParams.get('support'));
@@ -230,7 +248,7 @@ export default function App() {
   useEffect(() => {
     if (!account) return;
     const url = new URL(window.location.href);
-    let destination = url.searchParams.get('destination') || (url.searchParams.has('support') ? '/?support=' + encodeURIComponent(url.searchParams.get('support')!) : url.searchParams.get('approvals') === '1' ? '/?approvals=1' : url.searchParams.has('tool') ? '/?tool='+encodeURIComponent(url.searchParams.get('tool')!) : undefined);
+    let destination = url.searchParams.get('destination') || (url.searchParams.has('support') ? '/?support=' + encodeURIComponent(url.searchParams.get('support')!) : url.searchParams.get('approvals') === '1' ? '/?approvals=1' : url.searchParams.has('story') ? '/?story=' + encodeURIComponent(url.searchParams.get('story')!) : url.searchParams.has('tool') ? '/?tool='+encodeURIComponent(url.searchParams.get('tool')!) : undefined);
     if (destination && url.hash && !destination.includes('#')) destination += url.hash;
     if (destination) {
       openedLaunchDestination.current = openNotificationDestination(destination);
@@ -239,6 +257,7 @@ export default function App() {
       url.searchParams.delete('destination');
       url.searchParams.delete('approvals');
       url.searchParams.delete('support');
+      url.searchParams.delete('story');
       url.searchParams.delete('tool');
       window.history.replaceState(window.history.state, '', url);
     }
@@ -830,6 +849,7 @@ export default function App() {
       />}
 
       {/* Global Modals & Overlays */}
+      {storyNote && <p role="status" className="fixed left-1/2 top-[max(16px,env(safe-area-inset-top))] z-[1400] w-max max-w-[90vw] -translate-x-1/2 rounded-full bg-[#27272a] px-5 py-3 text-sm text-white">{storyNote}</p>}
       {account && storyRequest && <StoryLayer key={account.id} request={storyRequest} onIdle={() => setStoryRequest(null)} />}
       {showBriefModal && access.canOpenTab('social-brief') && (
         <ClientBriefModal

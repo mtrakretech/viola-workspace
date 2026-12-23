@@ -23,7 +23,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const { feed, box } = request;
   const [people, setPeople] = useState<Person[]>(feed.people);
   const firstUnseen = (person?: Person) => Math.max(0, person?.stories.findIndex(story => !story.seen) ?? 0);
-  const [at, setAt] = useState(() => { const person = Math.max(0, feed.people.findIndex(item => item.id === request.person)); return { person, story: firstUnseen(feed.people[person]) }; });
+  const [at, setAt] = useState(() => { const person = Math.max(0, feed.people.findIndex(item => item.id === request.person)); const wanted = feed.people[person]?.stories.findIndex(item => item.id === request.story) ?? -1; return { person, story: wanted >= 0 ? wanted : firstUnseen(feed.people[person]) }; });
   const person = people[at.person];
   const story = person?.stories[at.story];
 
@@ -31,6 +31,10 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const stage = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const soundless = useRef(0); // the story whose sound could not be loaded
+  /** What sets the pace: the video, or the sound beside a photo or text. */
+  const player = () => (story?.kind === 'video' ? video.current : story?.audio && soundless.current !== story.id ? audio.current : null);
   const pending = useRef<Promise<unknown>[]>([]);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -86,7 +90,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     turn.current?.copy.remove();
     const area = current.getBoundingClientRect();
     const copy = current.cloneNode(true) as HTMLElement;
-    copy.setAttribute('aria-hidden', 'true'); copy.inert = true;
+    copy.setAttribute('aria-hidden', 'true'); copy.inert = true; copy.querySelector('audio')?.remove();
     // A copied picture is decoded again and a copied video starts at its first frame, so both would flash. Draw what is on screen.
     const media = 'img,video'; const originals = current.querySelectorAll<HTMLImageElement | HTMLVideoElement>(media);
     copy.querySelectorAll(media).forEach((item, index) => {
@@ -167,7 +171,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   useEffect(() => {
     if (!story) { close(); return; }
     if (story.status !== 'ready' || !isLoaded) return;
-    const total = story.kind === 'video' ? 0 : feed.settings.photo_seconds * 1000;
+    const total = story.audio && story.duration_ms ? story.duration_ms : feed.settings.photo_seconds * 1000;
     let elapsed = 0; let watched = 0; let last = performance.now(); let drawn = 0; let frame = 0; let finished = false; let reported = false;
     if (!seenIds.current.has(story.id)) { seenIds.current.add(story.id); tell({ type: 'viola:story-seen', ids: [story.id] }); }
     const report = () => {
@@ -178,13 +182,13 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const delta = Math.min(now - last, 500); last = now;
-      const player = video.current;
-      const running = !document.hidden && !state.current.paused && (story.kind !== 'video' || Boolean(player && !player.paused && player.readyState > 2));
+      const media = player(); const film = story.kind === 'video';
+      const running = !document.hidden && !state.current.paused && (media ? !media.paused && media.readyState > 2 : !film);
       if (running) { elapsed += delta; watched += delta; }
-      const share = story.kind === 'video' ? (player?.duration ? player.currentTime / player.duration : 0) : elapsed / total;
+      const share = media?.ended ? 1 : film ? (media?.duration ? media.currentTime / media.duration : 0) : elapsed / total;
       // About 30 updates a second is smooth for a thin line and light without graphics acceleration.
       if (line.current && now - drawn > 32) { drawn = now; line.current.style.transform = `scaleX(${Math.min(1, share)})`; }
-      if ((story.kind === 'video' ? player?.ended : share >= 1) && !finished) { finished = true; if (line.current) line.current.style.transform = 'none'; advance.current(1); }
+      if ((film ? media?.ended : share >= 1) && !finished) { finished = true; if (line.current) line.current.style.transform = 'none'; advance.current(1); }
     };
     frame = requestAnimationFrame(tick);
     const hide = () => { if (document.hidden) report(); };
@@ -196,16 +200,19 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   useEffect(() => () => { void Promise.allSettled(pending.current).then(() => tell({ type: 'viola:stories-changed' })); }, [tell]);
 
   useEffect(() => {
-    const player = video.current;
-    if (!player || story?.kind !== 'video') return;
-    if (paused || document.hidden) { player.pause(); return; }
-    void player.play().catch(error => { if (error?.name === 'NotAllowedError') { setMuted(true); player.muted = true; void player.play().catch(() => setStopped(true)); } });
+    if (story?.kind === 'video' || !story?.audio) audio.current?.pause();
+    const media = player();
+    if (!media) return;
+    if (paused || document.hidden || (story?.kind !== 'video' && !isLoaded)) { media.pause(); return; }
+    void media.play().catch(error => { if (error?.name === 'NotAllowedError') { setMuted(true); media.muted = true; void media.play().catch(() => setStopped(true)); } });
   }, [paused, story?.id, story?.kind, isLoaded]);
   useEffect(() => {
-    const change = () => { if (document.hidden) video.current?.pause(); else if (!state.current.paused) void video.current?.play().catch(() => {}); };
+    const change = () => { if (document.hidden) { video.current?.pause(); audio.current?.pause(); } else if (!state.current.paused) void playing.current()?.play().catch(() => {}); };
     document.addEventListener('visibilitychange', change);
     return () => document.removeEventListener('visibilitychange', change);
   }, []);
+
+  const playing = useRef(player); playing.current = player;
 
   // Only the next story is fetched early, and the next person's first one for a swipe.
   const next = person?.stories[at.story + 1] ?? people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
@@ -277,6 +284,12 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
       setNotice(message(error)); return false;
     }
   };
+  /** Someone who was mentioned puts a copy in their own story. */
+  const share = async () => {
+    const { id } = story!;
+    haptic(); patch(id, { mentions_me: false });
+    try { await workspaceRequest(`stories/${id}/share`, {}); haptic('success'); setNotice('Added to your story.'); tell({ type: 'viola:stories-changed' }); } catch (error) { setNotice(message(error)); if ((error as { status?: number }).status !== 422) patch(id, { mentions_me: true }); }
+  };
   const remove = async () => {
     const target = story!; const position = at;
     if (!await confirmDelete('Delete this story for everyone? This cannot be undone.')) return;
@@ -298,6 +311,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   return <div ref={panel} tabIndex={-1} className="st-viewer" role="dialog" aria-modal="true" aria-label={`Story by ${person.name}`} data-no-swipe-back onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <button type="button" className="st-side st-side-prev" aria-label="Previous story" onClick={() => move(-1)}><ChevronLeft size={26} /></button>
     <div ref={stage} className="st-stage">
+      {/* One player for all stories: phones let it go on by itself once it was started by a touch. */}
+      <audio ref={audio} src={story.audio ? mediaUrl(story.audio) : undefined} muted={muted} preload="auto" onError={() => { if (story.audio) soundless.current = story.id; }} />
       <div className="st-frame">
         <div className="st-media" onPointerDown={down} onPointerUp={up} onPointerCancel={up} onContextMenu={event => event.preventDefault()} style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
           {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} tags={story.extras?.tags} />}
@@ -320,13 +335,14 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
           <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id}><i key={index === at.story ? `on-${item.id}` : 'off'} ref={index === at.story ? line : undefined} style={{ transform: `scaleX(${index < at.story ? 1 : 0})` }} /></span>)}</div>
           <div className="st-person">{person.mine && feed.can.post ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={12} strokeWidth={4} /></button> : <Face person={person} size={36} />}
-            <div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{ago(story.created_at)}{story.clients && ' · Clients'}{story.hidden && ' · Hidden'}</small></div>
+            <div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{ago(story.created_at)}{story.extras?.from && <> · from <bdi>{story.extras.from.name}</bdi></>}{story.clients && ' · Clients'}{story.hidden && ' · Hidden'}</small></div>
             <button type="button" className="st-icon st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={20} /> : <Pause size={20} />}</button>
-            {story.kind === 'video' && <button type="button" className="st-icon" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
+            {(story.kind === 'video' || story.audio) && <button type="button" className="st-icon" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
             {!person.mine && story.can_manage && <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => setSheet('menu')}><MoreHorizontal size={22} /></button>}
             <button type="button" className="st-icon" aria-label="Close" onClick={close}><X size={28} strokeWidth={1.75} /></button></div>
           {notice && <p className="st-notice" role="status">{notice}</p>}
         </div>
+        {story.mentions_me && !held && !typing && story.status === 'ready' && <button type="button" className="st-reshare" onClick={() => void share()}><Plus size={18} strokeWidth={2.5} /> Add to your story</button>}
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}`}>
