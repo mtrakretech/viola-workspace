@@ -1,5 +1,5 @@
 import { Listbox } from '@headlessui/react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, MapPin, Check, CloudOff, Wind } from 'lucide-react';
 import { readWeatherCache, weatherCacheKey, WEATHER_TTL } from './weatherCache';
 
@@ -101,35 +101,37 @@ function fromAppleWeather(data: {
 
 const dateFormat = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', ...options }).format(date);
 
-function WeatherIcon({ icon, rain = false }: { icon: string; rain?: boolean }) {
+const CLOUD = 'M14 37a9 9 0 0 1-1.2-17.9A12 12 0 0 1 36 17.5 9.8 9.8 0 0 1 35 37Z';
+const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
+
+/** Drawn on a 48-unit grid. The CSS sizes are whole pixels, so edges stay sharp in the small week row too. */
+function WeatherIcon({ icon }: { icon: string }) {
     const id = useId().replace(/:/g, '');
-    if (icon === 'wind') return <Wind className="weather-rain-icon weather-wind-icon" aria-hidden="true" />;
-    if (icon === 'unavailable') return <CloudOff className="weather-rain-icon" aria-hidden="true" />;
-    const storm = icon === '⛈️' || icon === '⚡' || icon === '🌩️';
-    if (['☀️', '🌙', '☁️', '🌫️', '🌨️'].includes(icon)) return <svg className="weather-rain-icon" viewBox="0 0 150 150" aria-hidden="true">
-        <defs><linearGradient id={`${id}-weather-soft-cloud`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#dee9f0" /><stop offset="1" stopColor="#8298ab" /></linearGradient><radialGradient id={`${id}-weather-sun-glow`}><stop stopColor="#ffe89b" /><stop offset="1" stopColor="#ffb63f" /></radialGradient></defs>
-        {icon === '☀️' && <g className="weather-sun weather-sun-full"><circle cx="75" cy="75" r="28" fill={`url(#${id}-weather-sun-glow)`} /><g stroke="#ffc65b" strokeWidth="5" strokeLinecap="round"><path d="M75 20v12M75 118v12M20 75h12M118 75h12M36 36l9 9M105 105l9 9M114 36l-9 9M45 105l-9 9" /></g></g>}
-        {icon === '🌙' && <path fill="#e5edf7" d="M75 27a48 48 0 1 0 48 72A42 42 0 0 1 75 27Z" />}
-        {['☁️', '🌫️', '🌨️'].includes(icon) && <path className="weather-cloud" fill={`url(#${id}-weather-soft-cloud)`} d="M36 89C16 89 6 76 6 61c0-17 14-30 31-30 3 0 6 0 9 1C52 16 65 8 80 8c18 0 32 12 36 29 14 2 24 13 24 27 0 14-11 25-25 25Z" />}
-        {icon === '🌫️' && <g className="weather-mist" stroke="#b8cbd6" strokeWidth="4" strokeLinecap="round"><path d="M25 105h85M40 119h85M25 133h65" /></g>}
-        {icon === '🌨️' && <g className="weather-snowflakes" stroke="#d8f0ff" strokeWidth="2.5" strokeLinecap="round">{[[28, 103], [52, 115], [76, 103], [100, 115], [123, 103]].map(([x, y], index) => <path key={x} className={`weather-snow weather-snow-${index}`} d={`M${x} ${y - 5}v10m-5-5h10m-8.5-3.5 7 7m0-7-7 7`} />)}</g>}
-    </svg>;
-    if (icon === '🌤️') return <svg className="weather-rain-icon" viewBox="0 0 150 150" aria-hidden="true">
-        <defs><linearGradient id={`${id}-partly-cloud-gradient`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#eef6fa" /><stop offset="1" stopColor="#a5b6c5" /></linearGradient></defs>
-        <g className="weather-sun"><circle cx="53" cy="51" r="20" fill="#ffc350" stroke="#e9a82b" strokeWidth="3" /><g stroke="#ffc350" strokeWidth="5" strokeLinecap="round"><path d="M53 12v9M53 81v9M14 51h9M83 51h9M25 23l7 7M74 72l7 7M81 23l-7 7M32 72l-7 7" /></g></g>
-        <path className="weather-cloud" fill={`url(#${id}-partly-cloud-gradient)`} d="M48 115c-17 0-28-11-28-25s11-25 25-25c3 0 6 0 9 1 5-14 17-22 31-22 16 0 29 11 32 26 13 2 22 11 22 23 0 13-10 22-23 22Z" />
-    </svg>;
-    if (!rain && !storm) return <span className="weather-animated-icon">{icon}</span>;
-    return <svg className="weather-rain-icon" viewBox="0 0 150 150" aria-hidden="true">
-        <defs><linearGradient id={`${id}-rain-cloud-gradient`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#94a4b5" /><stop offset="1" stopColor="#526174" /></linearGradient><linearGradient id={`${id}-rain-drop-gradient`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#91d5ff" /><stop offset="1" stopColor="#2588e9" /></linearGradient></defs>
-        {storm && <path className="weather-lightning" d="M82 78 69 105h11l-7 29 25-40H85l8-16Z" fill="#ffd978" />}
-        <path className="weather-cloud" fill={`url(#${id}-rain-cloud-gradient)`} d="M36 89C16 89 6 76 6 61c0-17 14-30 31-30 3 0 6 0 9 1C52 16 65 8 80 8c18 0 32 12 36 29 14 2 24 13 24 27 0 14-11 25-25 25Z" />
-        {icon !== '⚡' && <>
-            <path className="weather-drop weather-drop-one" fill={`url(#${id}-rain-drop-gradient)`} d="M36 104C33 109 28 115 28 120a8 8 0 0 0 16 0c0-5-5-11-8-16Z" />
-            <path className="weather-drop weather-drop-two" fill={`url(#${id}-rain-drop-gradient)`} d="M62 104c-3 5-8 11-8 16a8 8 0 0 0 16 0c0-5-5-11-8-16Z" />
-            <path className="weather-drop weather-drop-three" fill={`url(#${id}-rain-drop-gradient)`} d="M112 104c-3 5-8 11-8 16a8 8 0 0 0 16 0c0-5-5-11-8-16Z" />
+    if (icon === 'wind') return <Wind className="weather-icon weather-wind-icon" aria-hidden="true" />;
+    if (icon === 'unavailable') return <CloudOff className="weather-icon" aria-hidden="true" />;
+    const storm = icon === '⛈️';
+    const dark = storm || icon === '🌧️';
+    const falling = dark || icon === '🌨️' || icon === '🌫️';
+    const sun = (x: number, y: number, radius: number) => <g transform={`translate(${x} ${y})`}>
+        <g className="weather-sun" stroke="#ffc53d" strokeWidth="2.6" strokeLinecap="round">{RAYS.map(turn => <path key={turn} d={`M0 ${-radius - 4}v-3.6`} transform={`rotate(${turn})`} />)}</g>
+        <circle r={radius} fill={`url(#${id}-sun)`} />
+    </g>;
+    return <svg className="weather-icon" viewBox="0 0 48 48" shapeRendering="geometricPrecision" aria-hidden="true">
+        <defs>
+            <linearGradient id={`${id}-sun`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffdf70" /><stop offset="1" stopColor="#ffad1f" /></linearGradient>
+            <linearGradient id={`${id}-cloud`} x1="0" y1="0" x2="0" y2="1"><stop stopColor={dark ? '#b3c0ce' : '#f5f9fc'} /><stop offset="1" stopColor={dark ? '#65778b' : '#a9bbca'} /></linearGradient>
+        </defs>
+        {icon === '☀️' && sun(24, 24, 10)}
+        {icon === '🌙' && <path className="weather-moon" fill="#e5edf7" d="M22 8a16.5 16.5 0 1 0 18 22A14 14 0 0 1 22 8Z" />}
+        {icon === '🌤️' && <>{sun(18, 17, 7.5)}<g className="weather-cloud"><path transform="translate(8.5 10) scale(.86)" fill={`url(#${id}-cloud)`} d={CLOUD} /></g></>}
+        {icon === '☁️' && <g className="weather-cloud"><path fill={`url(#${id}-cloud)`} d={CLOUD} /></g>}
+        {falling && <>
+            {dark && <g stroke="#58b4ff" strokeWidth="2.6" strokeLinecap="round">{(storm ? [14, 35] : [15, 24.5, 34]).map((x, index) => <path key={x} className={`weather-drop weather-fall-${index}`} d={`M${x} 34l-1.5 5`} />)}</g>}
+            {icon === '🌨️' && <g stroke="#d8f0ff" strokeWidth="1.7" strokeLinecap="round">{[15, 24.5, 34].map((x, index) => <path key={x} className={`weather-snow weather-fall-${index}`} d={`M${x} 34v5.2m-2.25-3.9l4.5 2.6m0-2.6l-4.5 2.6`} />)}</g>}
+            {icon === '🌫️' && <g className="weather-mist" stroke="#b8cbd6" strokeWidth="2.4" strokeLinecap="round"><path d="M10 37h24M16 42.5h22" /></g>}
+            <path transform="translate(0 -5)" fill={`url(#${id}-cloud)`} d={CLOUD} />
+            {storm && <path className="weather-lightning" fill="#ffd34d" d="m26 25-7 10.5h5L21.5 45l9-12.5H25l3.5-7.5Z" />}
         </>}
-        {icon === '🌩️' && <g className="weather-hail" fill="#e1f2ff"><circle cx="46" cy="104" r="4" /><circle cx="105" cy="113" r="4" /></g>}
     </svg>;
 }
 
@@ -191,6 +193,14 @@ export default function DashboardWeather() {
     }, []);
 
 
+    // Nothing moves while the card is out of sight.
+    const card = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const watcher = new IntersectionObserver(([entry]) => card.current?.classList.toggle('is-away', !entry.isIntersecting));
+        watcher.observe(card.current!);
+        return () => watcher.disconnect();
+    }, []);
+
     const current = weather && weatherInfo(weather.current.weather_code, !!weather.current.is_day);
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
     const todayIndex = weather?.daily.time.indexOf(today) ?? -1;
@@ -202,12 +212,12 @@ export default function DashboardWeather() {
         return date.toISOString().slice(0, 10);
     });
 
-    return <section className="dashboard-weather" aria-label={`${city} weather`}>
+    return <section ref={card} className="dashboard-weather" aria-label={`${city} weather`}>
         <div className="weather-current">
             {current ? <>
-                <div className="weather-hero-icon" aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></div>
+                <div className="weather-hero-icon" aria-hidden="true"><WeatherIcon icon={current.icon} /></div>
                 <div className="weather-temperature">{weather ? Math.round(weather.current.temperature_2m) : '—'}<sup>°C</sup></div>
-                <div className="weather-condition"><span aria-hidden="true"><WeatherIcon icon={current.icon} rain={current.icon === '🌧️'} /></span> {current.label}{todayIndex >= 0 && weather?.daily.precipitation_probability_max[todayIndex] != null && ` · ${weather.daily.precipitation_probability_max[todayIndex]}% chance of ${weather.attribution ? 'precipitation' : 'rain'} today`}</div>
+                <div className="weather-condition"><span aria-hidden="true"><WeatherIcon icon={current.icon} /></span> {current.label}{todayIndex >= 0 && weather?.daily.precipitation_probability_max[todayIndex] != null && ` · ${weather.daily.precipitation_probability_max[todayIndex]}% chance of ${weather.attribution ? 'precipitation' : 'rain'} today`}</div>
             </> : <div className="weather-placeholder" role="status">{error ? 'Weather unavailable. Retrying automatically.' : 'Loading weather…'}</div>}
             <div className="weather-details"><div><MapPin size={20} /><Listbox value={city} onChange={(next: City) => {
                 try { setWeather(readWeatherCache(sessionStorage, Date.now(), weatherCacheKey(next))?.data ?? null); } catch { setWeather(null); }
@@ -233,7 +243,7 @@ export default function DashboardWeather() {
                         <span className="weather-day-temp">—</span>
                     </div>;
                     const info = date === today && current ? current : weatherInfo(weather.daily.weather_code[index]);
-                    return <div className="weather-day" key={date} title={`${date}: ${info.label}; ${weather.daily.precipitation_probability_max[index]}% chance of precipitation; high ${Math.round(weather.daily.temperature_2m_max[index])}°C, low ${Math.round(weather.daily.temperature_2m_min[index])}°C`}><span className={`weather-day-name${date === today ? ' is-today' : ''}`}>{dayLabel}</span><span className="weather-day-icon" aria-label={info.label} role="img"><WeatherIcon icon={info.icon} rain={info.icon === '🌧️'} /></span><span className="weather-day-temp">{Math.round(weather.daily.temperature_2m_max[index])}° <small>{Math.round(weather.daily.temperature_2m_min[index])}°</small></span></div>;
+                    return <div className="weather-day" key={date} title={`${date}: ${info.label}; ${weather.daily.precipitation_probability_max[index]}% chance of precipitation; high ${Math.round(weather.daily.temperature_2m_max[index])}°C, low ${Math.round(weather.daily.temperature_2m_min[index])}°C`}><span className={`weather-day-name${date === today ? ' is-today' : ''}`}>{dayLabel}</span><span className="weather-day-icon" aria-label={info.label} role="img"><WeatherIcon icon={info.icon} /></span><span className="weather-day-temp">{Math.round(weather.daily.temperature_2m_max[index])}° <small>{Math.round(weather.daily.temperature_2m_min[index])}°</small></span></div>;
                 })}</div>
             </> : <p className="weather-forecast-empty">{error ? 'Forecast unavailable.' : 'Loading forecast…'}</p>}
         </div>
