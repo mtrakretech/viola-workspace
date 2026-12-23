@@ -15,6 +15,7 @@ import './profile-winter.css';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { calendarPanel } from '../ai/calendarMotion';
 import { ToolMotionLayer } from '../viola/ToolMotionLayer';
+import { ProfileReminders } from './ProfileReminders';
 import { AIInstructions } from './AIInstructions';
 import { observeArrival } from '../../lib/observeArrival';
 import { lazy, Suspense } from 'react';
@@ -24,7 +25,7 @@ import { BannerCrop } from './BannerCrop';
 import React, { useState, useRef, useEffect } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
-import { Activity, CircleDashed, Mail, ImageUp, Palette, Pencil, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRound, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
+import { Activity, AlarmClock, CircleDashed, Mail, ImageUp, Palette, Pencil, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRound, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
 
 interface ProfileViewProps {
   deviceAlerts: ReturnType<typeof useDeviceAlerts>;
@@ -44,7 +45,7 @@ function ProfileAction({ icon: Icon, title, description, onClick, iconTone, clas
   </button>;
 }
 
-type SubScreenType = 'security' | 'change-password' | 'personal' | 'seo' | null;
+type SubScreenType = 'security' | 'change-password' | 'personal' | 'reminders' | 'seo' | null;
 const defaultBanner = 'var(--workspace-canvas, #0c0c0c)';
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -57,7 +58,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const winter = useSnowMode();
   const reduced = useReducedMotion();
   // Navigation
-  const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['security', 'change-password', 'personal', 'seo']);
+  const [storedSubScreen, setStoredSubScreen] = useOptionalSessionNavigation('viola_profile_section', null, ['security', 'change-password', 'personal', 'reminders', 'seo']);
   const activeSubScreen = storedSubScreen as SubScreenType;
   const setActiveSubScreen = (section: SubScreenType) => setStoredSubScreen(section);
   const [showProvider, setShowProvider] = useState(false);
@@ -408,12 +409,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {activeSubScreen === 'security' && <span data-ui-copy="copy-4d1d907eee17">{"Security"}</span>}
               {activeSubScreen === 'change-password' && <span data-ui-copy="copy-1c5db35f4097">{"Change Password"}</span>}
               {activeSubScreen === 'personal' && 'Profile Information'}
+              {activeSubScreen === 'reminders' && 'Reminders'}
               {activeSubScreen === 'seo' && 'SEO Viola'}
               {!activeSubScreen && <span data-ui-copy="copy-0506e7f4a8eb">{"Profile & Settings"}</span>}
             </h1>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
               {activeSubScreen === 'security' && <span data-ui-copy="copy-825677c39afd">{"Manage your password and email security"}</span>}
               {activeSubScreen === 'change-password' && <span data-ui-copy="copy-5e782f20337a">{"Update your account access credentials"}</span>}
+              {activeSubScreen === 'reminders' && 'What you were asked, and what happened'}
               {!activeSubScreen && <span data-ui-copy="copy-8b505a901691">{"Manage your account and preferences"}</span>}
             </p>
           </div>
@@ -446,6 +449,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>}
             {isSnowSeason() && <WinterMusicSwitch />}
             <ProfileAction className="profile-personal-card" icon={UserRound} title="Personal Information" description="Your name and contact details" onClick={handleStartEdit} />
+            <ProfileAction icon={AlarmClock} title="Reminders" description="History, status and who set them" onClick={() => setActiveSubScreen('reminders')} />
 
             <section aria-labelledby="profile-account-title" className="space-y-3">
               <h3 id="profile-account-title" className="profile-group-title">Account preferences</h3>
@@ -489,6 +493,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {/* =========================================================================
             NESTED SCREEN 4: SECURITY
         ========================================================================== */}
+        {activeSubScreen === 'reminders' && <ProfileReminders />}
+
         {activeSubScreen === 'security' && (
           <div className="space-y-4 security-settings">
             <button type="button" className="profile-action profile-action-card security-action-card" aria-expanded={changingPassword} disabled={!canEditAccount || isSaving} onClick={() => {setChangingPassword(open => !open);setChangingEmail(false);}}>

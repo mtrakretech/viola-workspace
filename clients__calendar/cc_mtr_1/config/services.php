@@ -15,6 +15,8 @@ return [
         'key' => env('WEATHERKIT_KEY_ID'),
         'private_key_path' => env('WEATHERKIT_PRIVATE_KEY_PATH'),
     ],
+    // Free key from api.openverse.org: without it only about ten song searches a day.
+    'openverse' => ['id' => env('OPENVERSE_CLIENT_ID'), 'secret' => env('OPENVERSE_CLIENT_SECRET')],
     'client_assets' => ['video_tools' => env('CLIENT_ASSETS_VIDEO_TOOLS')],
 
     'attendance' => [

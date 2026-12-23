@@ -53,6 +53,7 @@ Artisan::command('workspace:task-reminders', function () {
             $task = $user?->scopeWorkspaceTasks(\App\Models\Task::query(), includeProductionOverview: true)->with('client')->find($reminder->task_id);
             if ($user && $user->is_active && $task) {
                 \App\Support\ReminderDelivery::send($user->id, $user->id, $task->client?->name ?? $task->external_name ?? 'Your task', $task->notes ?? '', $user->name, $reminder->remind_at, $task->client?->main_logo_url);
+                \App\Support\ReminderHistory::close((object) ['user_id' => $user->id, 'created_by' => $user->id, 'client_id' => $task->client_id, 'subject_name' => $task->external_name ?? 'Your task', 'note' => $task->notes, 'remind_at' => $reminder->remind_at, 'created_at' => $reminder->created_at], 'sent', null);
             }
             \Illuminate\Support\Facades\DB::table('task_reminders')->where('id', $id)->delete();
         });
@@ -71,6 +72,8 @@ Artisan::command('workspace:task-reminders', function () {
         });
     });
     // Still not done two hours after its time: ask again every hour. delivered_at holds the last time we asked.
+    // Nobody is asked again between midnight and 8 in the morning.
+    if (now('Asia/Baghdad')->hour < 8) return;
     $late = fn () => \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('remind_at', '<=', now()->subHours(2))->where('delivered_at', '<=', now()->subHour());
     $late()->orderBy('id')->pluck('id')->each(function ($id) use ($late) {
         \Illuminate\Support\Facades\DB::transaction(function () use ($id, $late) {
@@ -115,6 +118,7 @@ Artisan::command('activity:prune', function () {
 Schedule::command('activity:prune')->hourly()->withoutOverlapping();
 
 Artisan::command('stories:prune', function () {
+    \App\Support\StoryMusic::prune();
     $this->info('Removed expired stories: '.\App\Support\StoryMedia::prune());
 })->purpose('Delete expired stories with their files, views and replies');
 Schedule::command('stories:prune')->hourly()->withoutOverlapping();

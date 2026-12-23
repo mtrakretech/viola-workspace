@@ -81,7 +81,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const [options, setOptions] = useState(false);
   const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); setSound(null); if (kind && !onlyText) setKind(null); else onClose(); };
   // Back closes the open tool first, so nothing made so far is lost by accident.
-  const escape = () => { if (options) setOptions(false); else if (tray) setTray(null); else if (tuning) setTuning(false); else if (drawing) setDrawing(false); else if (!kind && page === 'picker') setPage('camera'); else back(); };
+  const escape = () => { if (options) setOptions(false); else if (tray) setTray(null); else if (tuning) { setSilent(false); setTuning(false); } else if (drawing) setDrawing(false); else if (!kind && page === 'picker') setPage('camera'); else back(); };
   useWorkspaceDialog(panel, true, escape);
   const posted = useRef(false);
   const latest = useRef(media); latest.current = media;
@@ -164,7 +164,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
           {error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
         </div>
         <footer className="st-bar"><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>
-        {tuning && <SoundSheet sound={sound} length={soundLength} hasVideo={kind === 'video'} onSound={setSound} onSilent={setSilent} onRestart={() => { if (player.current) { player.current.currentTime = 0; void player.current.play().catch(() => {}); } }} onClose={() => setTuning(false)} />}
+        {tuning && <SoundSheet silent={silent} sound={sound} length={soundLength} hasVideo={kind === 'video'} onSound={setSound} onSilent={setSilent} onRestart={() => { if (player.current) { player.current.currentTime = 0; void player.current.play().catch(() => {}); } }} onClose={() => { setSilent(false); setTuning(false); }} />}
         {tray && <StickerTray people={people} edit={tray.edit} full={stickers.length >= MAX_STICKERS} onClose={() => setTray(null)} onAdd={sticker => { if (tray.edit) change({ ...sticker, key: tray.edit.key }); else setStickers(all => [...all, { ...sticker, y: sticker.y + all.length % 5 * 7, key: ++count.current }]); setTray(null); }} />}
       </>}
     </div>

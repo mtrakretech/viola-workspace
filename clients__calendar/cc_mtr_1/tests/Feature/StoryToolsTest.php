@@ -150,6 +150,49 @@ class StoryToolsTest extends TestCase
         $this->assertEqualsWithDelta(now()->timestamp, strtotime($row['screenshots'][0]), 2);
     }
 
+    public function test_free_songs_are_found_saved_named_and_played(): void
+    {
+        $bytes = $this->tone();
+        $song = fn (string $title, array $more = []) => $more + ['id' => (string) Str::uuid(), 'title' => $title, 'creator' => 'Open Artist', 'duration' => 180000, 'license' => 'by', 'license_version' => '3.0', 'license_url' => 'https://creativecommons.org/licenses/by/3.0/',
+            'url' => 'https://prod-1.storage.jamendo.com/?trackid=1', 'thumbnail' => 'https://api.openverse.org/v1/audio/x/thumb/', 'foreign_landing_url' => 'https://www.jamendo.com/track/1', 'genres' => ['pop'], 'mature' => false];
+        \Illuminate\Support\Facades\Http::fake([
+            'api.openverse.org/v1/audio/x/thumb/' => \Illuminate\Support\Facades\Http::response('jpg', 200, ['Content-Type' => 'image/jpeg']),
+            'api.openverse.org/*' => \Illuminate\Support\Facades\Http::sequence()->push(['results' => [$song('Sunny day'), $song('No business', ['license' => 'by-nc']), $song('Elsewhere', ['url' => 'https://evil.test/a.mp3'])]])->push([], 429)->whenEmpty(\Illuminate\Support\Facades\Http::response([], 500)),
+            '*.jamendo.com/*' => \Illuminate\Support\Facades\Http::response($bytes, 200, ['Content-Type' => 'audio/mpeg']),
+        ]);
+        $this->actingAs($this->client)->getJson('/workspace/stories/music?q=pop')->assertForbidden();
+        $find = fn (string $query) => $this->actingAs($this->staff)->getJson('/workspace/stories/music?'.$query)->assertOk();
+        $tracks = $find('online=1&q=Sunny')->assertJsonPath('limited', false)->json('tracks');
+        $this->assertSame(['Sunny day'], array_column($tracks, 'title'));
+        $find('online=1&q=sunny');
+        \Illuminate\Support\Facades\Http::assertSentCount(1); // kept, not asked again
+        $find('online=1&q=artist')->assertJsonPath('limited', true)->assertJsonCount(1, 'tracks'); // over the limit: own library
+        $id = $tracks[0]['id'];
+
+        $this->postJson("/workspace/stories/music/$id/favorite", ['saved' => true])->assertOk();
+        $find('saved=1')->assertJsonCount(1, 'tracks')->assertJsonPath('tracks.0.saved', true);
+        $this->actingAs($this->viewer)->getJson('/workspace/stories/music?saved=1')->assertOk()->assertJsonCount(0, 'tracks');
+        $this->actingAs($this->staff)->get("/workspace/stories/music/$id/play")->assertRedirect('https://prod-1.storage.jamendo.com/?trackid=1');
+        $this->postJson("/workspace/stories/music/$id/prepare")->assertOk();
+        $this->get("/workspace/stories/music/$id/play")->assertOk()->assertHeader('Content-Type', 'audio/mpeg');
+        $this->get("/workspace/stories/music/$id/cover")->assertOk();
+
+        $story = $this->text([], ['sound' => ['track' => $id, 'start' => 1, 'seconds' => 5, 'volume' => 100, 'original' => 0]])->assertCreated()->json('id');
+        $this->assertEqualsWithDelta(5000, Story::find($story)->duration_ms, 200);
+        $this->assertSame('Open Artist', Story::find($story)->extras['song']['artist']);
+        $this->assertTrue(\App\Support\StoryMusic::saved(\App\Models\StoryTrack::find($id)));
+        $this->text([], ['sound' => ['track' => 999, 'start' => 0, 'volume' => 100, 'original' => 0]])->assertUnprocessable();
+        $this->text(['song' => ['title' => 'Made up']])->assertCreated();
+        $this->assertArrayNotHasKey('song', Story::latest('id')->first()->extras ?? []);
+    }
+
+    private function tone(): string
+    {
+        $file = tempnam(sys_get_temp_dir(), 'tone').'.mp3';
+        (new Process([config('services.client_assets.video_tools').'/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=12', $file]))->mustRun();
+        try { return file_get_contents($file); } finally { unlink($file); }
+    }
+
     public function test_notices_are_grouped_private_and_carry_no_words(): void
     {
         $id = $this->text()->assertCreated()->json('id');

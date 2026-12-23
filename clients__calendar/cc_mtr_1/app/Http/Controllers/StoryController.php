@@ -87,7 +87,7 @@ class StoryController extends Controller
             'kind' => ['required', Rule::in(['photo', 'video', 'text'])],
             'upload' => 'required_unless:kind,text|nullable|uuid',
             'caption' => 'nullable|string|max:700', 'extras' => 'nullable|array',
-            'sound' => 'nullable|array', 'sound.upload' => 'required_with:sound|uuid', 'sound.start' => 'required_with:sound|numeric|min:0|max:7200',
+            'sound' => 'nullable|array', 'sound.upload' => 'nullable|uuid', 'sound.track' => 'nullable|integer|exists:story_tracks,id', 'sound.seconds' => 'nullable|numeric|min:1|max:3600', 'sound.start' => 'required_with:sound|numeric|min:0|max:7200',
             'sound.volume' => 'required_with:sound|integer|min:0|max:100', 'sound.original' => 'required_with:sound|integer|min:0|max:100',
             // Two colours, or how the words look and where they stand (src/components/stories/words.ts).
             'background' => ['nullable', 'regex:/^(#[0-9a-f]{6},#[0-9a-f]{6}|T[0-5][0-2][0-2][0-9a-f]{6}\d{9}[0-7])$/i'],
@@ -106,7 +106,16 @@ class StoryController extends Controller
         };
         $probe = null;
         $source = $data['kind'] === 'text' ? null : $uploaded($data['upload']);
-        $sound = empty($data['sound']) ? null : $uploaded($data['sound']['upload']);
+        $sound = null; $length = (float) ($data['sound']['seconds'] ?? 3600);
+        if (!empty($data['sound']['track'])) {
+            // A copy: the song stays in the library when the story is done with it.
+            $track = \App\Models\StoryTrack::findOrFail($data['sound']['track']);
+            $song = \App\Support\StoryMusic::file($track);
+            Storage::disk('local')->makeDirectory('stories/uploads');
+            $sound = Storage::disk('local')->path('stories/uploads/'.$user->id.'-'.\Illuminate\Support\Str::uuid().'.part');
+            abort_unless(copy($song, $sound), 507, 'Could not save the sound.');
+            $extras = ($extras ?? []) + ['song' => $track->label()];
+        } elseif (!empty($data['sound'])) $sound = $uploaded((string) ($data['sound']['upload'] ?? ''));
         if ($sound) StoryMedia::checkSound($sound);
         if ($data['kind'] === 'video') {
             $probe = StoryMedia::probe($source);
@@ -120,7 +129,7 @@ class StoryController extends Controller
         try {
             foreach ($mentions as $id) DB::table('story_mentions')->insertOrIgnore(['story_id' => $story->id, 'user_id' => $id]);
             if ($sound && $data['kind'] !== 'video') {
-                StoryMedia::saveSound($story, $sound, (float) $data['sound']['start'], $data['sound']['volume'] / 100);
+                StoryMedia::saveSound($story, $sound, (float) $data['sound']['start'], $data['sound']['volume'] / 100, $length);
                 @unlink($sound);
             }
             if ($data['kind'] === 'photo') {
@@ -132,7 +141,7 @@ class StoryController extends Controller
                 $id = $story->id; $copy = $probe['copy']; $mix = null;
                 if ($sound) {
                     abort_unless(rename($sound, StoryMedia::directory($story).'/sound'), 507, 'Could not save the sound.');
-                    $mix = ['start' => (float) $data['sound']['start'], 'music' => $data['sound']['volume'] / 100, 'original' => $probe['sound'] ? $data['sound']['original'] / 100 : null, 'seconds' => $probe['duration_ms'] / 1000];
+                    $mix = ['start' => (float) $data['sound']['start'], 'music' => $data['sound']['volume'] / 100, 'original' => $probe['sound'] ? $data['sound']['original'] / 100 : null, 'seconds' => $probe['duration_ms'] / 1000, 'plays' => $length];
                 }
                 dispatch(fn () => StoryMedia::prepareVideo($id, $copy, $mix))->afterResponse();
             }

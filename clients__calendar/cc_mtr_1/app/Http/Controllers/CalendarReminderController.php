@@ -61,6 +61,7 @@ class CalendarReminderController extends Controller
             $query = DB::table('calendar_reminders');
             if ($row->group_id && ($user->isSuperAdmin() || $row->created_by == $user->id)) $query->where('group_id', $row->group_id);
             else $query->where('id', $reminder);
+            foreach ($query->lockForUpdate()->get() as $item) \App\Support\ReminderHistory::close($item, 'removed', $user->id);
             $query->delete();
         });
         return back();
@@ -84,6 +85,7 @@ class CalendarReminderController extends Controller
                 : collect([$row]);
             foreach ($rows as $item) {
                 \App\Support\ReminderDelivery::send($user->id, $item->user_id, $client?->name ?? $item->subject_name ?? 'Reminder', $item->note, User::find($item->user_id)?->name ?? '', $item->remind_at, $client?->main_logo_url, 'completed');
+                \App\Support\ReminderHistory::close($item, 'done', $user->id);
             }
             DB::table('calendar_reminders')->whereIn('id', $rows->pluck('id'))->delete();
         });

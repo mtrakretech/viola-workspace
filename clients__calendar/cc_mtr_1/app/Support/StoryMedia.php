@@ -91,10 +91,10 @@ final class StoryMedia
     }
 
     /** Sound beside a photo or text: the chosen part only, without the file's hidden data. */
-    public static function saveSound(Story $story, string $source, float $start, float $volume): void
+    public static function saveSound(Story $story, string $source, float $start, float $volume, float $seconds = self::SOUND_SECONDS): void
     {
         $target = self::directory($story).'/audio.m4a';
-        (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-ss', (string) $start, '-i', $source, '-t', (string) self::SOUND_SECONDS, '-map', '0:a:0', '-vn', '-map_metadata', '-1', '-map_chapters', '-1',
+        (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-ss', (string) $start, '-i', $source, '-t', (string) min(self::SOUND_SECONDS, $seconds), '-map', '0:a:0', '-vn', '-map_metadata', '-1', '-map_chapters', '-1',
             '-af', "aresample=48000,volume={$volume}", '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-y', $target]))->setTimeout(60)->run();
         $probe = new Process([self::tool('ffprobe'), '-v', 'error', '-show_entries', 'stream=codec_type:format=format_name,duration', '-of', 'json', $target]);
         $probe->run();
@@ -120,7 +120,7 @@ final class StoryMedia
             if ($sound) {
                 $inputs = [...$inputs, '-ss', (string) $sound['start'], '-i', $dir.'/sound'];
                 // Both are padded with silence and cut at the video's end. amix halves the loudness, so it is doubled again.
-                $music = "[1:a:0]aresample=48000,volume={$sound['music']},apad";
+                $music = "[1:a:0]aresample=48000,volume={$sound['music']},atrim=0:{$sound['plays']},apad";
                 $mix = $sound['original'] === null ? $music.'[a]' : "[0:a:0]aresample=48000,volume={$sound['original']},apad[o];{$music}[m];[o][m]amix=inputs=2,volume=2,alimiter=limit=0.95[a]";
                 $maps = ['-filter_complex', $mix, '-map', '0:v:0', '-map', '[a]', '-t', (string) $sound['seconds']];
                 $convert = $copy ? ['-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k'] : $convert;

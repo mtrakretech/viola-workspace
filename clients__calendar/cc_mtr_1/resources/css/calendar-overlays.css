@@ -115,3 +115,12 @@ html body form.calendar-reminder-form .reminder-employee-date-row .calendar-pers
 html body form.calendar-reminder-form .reminder-employee-date-row .calendar-person-trigger > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html body form.calendar-reminder-form .reminder-employee-date-row .calendar-person-trigger > svg { flex-shrink:0; width:16px; height:16px; }
 html body form.calendar-reminder-form .reminder-employee-date-row input[type=date]::-webkit-date-and-time-value { text-align:left; min-width:0; }
+
+/* Calendar windows stand on a plain dark page: a blurred page behind them had to be drawn again for every frame,
+   which was four times slower on computers without graphics acceleration. Keep blur out of here. */
+html body :is(.calendar-day-sheet-backdrop,.calendar-reminder-sheet-backdrop,.extra-task-sheet-backdrop,.modal-backdrop:has(.batch-task-modal,.task-completion-modal)) {
+  background:#07080bd1 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+html body :is(.calendar-day-sheet-backdrop,.calendar-reminder-sheet-backdrop,.extra-task-sheet-backdrop,.modal-backdrop) > :is(.calendar-day-sheet,.calendar-filter-sheet,.calendar-reminder-form,.batch-task-modal,.over-task-dialog,.task-completion-modal):is(div,form,section,dialog) {
+  background:linear-gradient(-75deg,#ffffff05,#ffffff12,#ffffff05),#1b1b1f !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}

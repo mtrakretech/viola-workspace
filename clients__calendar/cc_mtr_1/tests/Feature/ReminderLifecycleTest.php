@@ -54,4 +54,37 @@ class ReminderLifecycleTest extends TestCase {
   $at('13:30:00'); $this->actingAs($slow)->postJson('/calendar/reminders/'.$id($slow).'/complete')->assertRedirect();
   $at('15:00:00'); $run(); $this->assertCount(2,$late($slow));
  }
+ public function test_nobody_is_asked_again_between_midnight_and_eight(): void {
+  $at=fn(string $time)=>$this->travelTo(\Carbon\Carbon::parse($time,'Asia/Baghdad'));
+  $run=function(){ $this->artisan('workspace:task-reminders')->assertSuccessful(); return DB::table('workspace_announcements')->where('action_url','like','%#reminder-overdue')->count(); };
+  $at('2026-12-15 20:00:00'); $staff=User::factory()->create(['is_active'=>true]);
+  $this->actingAs($staff)->postJson('/calendar/reminders',['subject_name'=>'Night','user_id'=>$staff->id,'note'=>'Late work','date'=>'2026-12-15','time'=>'21:00'])->assertRedirect();
+  // A reminder set for the night itself still comes at its own time.
+  $this->postJson('/calendar/reminders',['subject_name'=>'Early','user_id'=>$staff->id,'note'=>'Flight','date'=>'2026-12-16','time'=>'03:00'])->assertRedirect();
+  $at('2026-12-15 20:45:00'); $this->assertSame(0,$run());
+  $at('2026-12-15 23:59:00'); $this->assertSame(1,$run());
+  $at('2026-12-16 02:35:00'); $this->assertSame(1,$run());
+  $this->assertSame(2,DB::table('workspace_announcements')->where('action_url','like','%#reminder-due')->count());
+  $at('2026-12-16 07:59:59'); $this->assertSame(1,$run());
+  $at('2026-12-16 08:00:00'); $this->assertSame(3,$run());
+ }
+ public function test_history_keeps_who_set_and_finished_a_reminder_and_stays_private(): void {
+  $this->travelTo(\Carbon\Carbon::parse('2026-12-15 09:00:00','Asia/Baghdad'));
+  $admin=User::factory()->create(['is_active'=>true]); $admin->roles()->attach(Role::firstOrCreate(['slug'=>'super-admin'],['name'=>'Super Admin']));
+  [$staff,$other]=User::factory()->count(2)->create(['is_active'=>true]);
+  foreach(['First','Second'] as $note) $this->actingAs($admin)->postJson('/calendar/reminders',['subject_name'=>'Zak','user_ids'=>[$staff->id],'note'=>$note,'date'=>'2026-12-15','time'=>'10:00'])->assertRedirect();
+  $list=fn(User $user,string $query='')=>$this->actingAs($user)->getJson('/workspace/reminders'.$query);
+  $this->assertSame(['upcoming','upcoming'],array_column($list($staff)->assertOk()->json('reminders'),'status'));
+  $this->travelTo(\Carbon\Carbon::parse('2026-12-15 11:00:00','Asia/Baghdad'));
+  $this->assertSame('waiting',$list($staff)->json('reminders.0.status'));
+  [$first,$second]=DB::table('calendar_reminders')->orderBy('id')->pluck('id')->all();
+  $this->actingAs($staff)->postJson("/calendar/reminders/$first/complete")->assertRedirect();
+  $this->actingAs($admin)->deleteJson("/calendar/reminders/$second")->assertRedirect();
+  $rows=collect($list($staff)->json('reminders'))->keyBy('note');
+  $this->assertSame(['done',$admin->id,$staff->id],[$rows['First']['status'],$rows['First']['set_by']['id'],$rows['First']['closed_by']['id']]);
+  $this->assertSame('2026-12-15T11:00:00+03:00',$rows['First']['closed_at']); $this->assertSame('2026-12-15T09:00:00+03:00',$rows['First']['set_at']);
+  $this->assertSame(['removed',$admin->id],[$rows['Second']['status'],$rows['Second']['closed_by']['id']]);
+  $list($admin)->assertJsonCount(2,'reminders'); $list($other)->assertJsonCount(0,'reminders');
+  $list($other,'?user='.$staff->id)->assertForbidden(); $list($admin,'?user='.$staff->id)->assertOk()->assertJsonCount(2,'reminders');
+ }
 }

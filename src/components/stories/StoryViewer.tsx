@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, CameraOff, ChevronLeft, RotateCcw, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, CameraOff, ChevronLeft, RotateCcw, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Music, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -12,6 +12,7 @@ import { readWords } from './words';
 import { Face, ShareFields } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
 import { ago, burst, calm, cheer, clock, fitMedia, gradient, mediaSize, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
+import { Cover, type Song } from './StoryMusic';
 
 type Seen = {
   viewers: { id: number; name: string; avatar: string | null; first: string; last: string; watched_ms: number; plays: number; finished: boolean; emoji: string | null; screenshots: string[] }[];
@@ -39,7 +40,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [sheet, setSheet] = useState<'menu' | 'seen' | 'edit' | 'answer' | null>(null);
+  const [sheet, setSheet] = useState<'menu' | 'seen' | 'edit' | 'answer' | 'song' | null>(null);
   const [asked, setAsked] = useState<Sticker | null>(null);
   const [loaded, setLoaded] = useState(0);
   const [broken, setBroken] = useState(0);
@@ -347,7 +348,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
           <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id}><i key={index === at.story ? `on-${item.id}` : 'off'} ref={index === at.story ? line : undefined} style={{ transform: `scaleX(${index < at.story ? 1 : 0})` }} /></span>)}</div>
           <div className="st-person">{person.mine && feed.can.post ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={12} strokeWidth={4} /></button> : <Face person={person} size={36} />}
-            <div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{ago(story.created_at)}{story.extras?.from && <> · from <bdi>{story.extras.from.name}</bdi></>}{story.clients && ' · Clients'}{story.hidden && ' · Hidden'}</small></div>
+            <div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{ago(story.created_at)}{story.extras?.from && <> · from <bdi>{story.extras.from.name}</bdi></>}{story.clients && ' · Clients'}{story.hidden && ' · Hidden'}</small>
+              {story.extras?.song && <button type="button" className="st-tune" aria-label={`Song: ${story.extras.song.title} by ${story.extras.song.artist}`} onClick={() => { haptic(); setSheet('song'); }}><Music size={12} /><bdi>{story.extras.song.title}</bdi><span>· <bdi>{story.extras.song.artist}</bdi></span></button>}</div>
             <button type="button" className="st-icon st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={20} /> : <Pause size={20} />}</button>
             {(story.kind === 'video' || story.audio) && <button type="button" className="st-icon" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
             {!person.mine && story.can_manage && <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => setSheet('menu')}><MoreHorizontal size={22} /></button>}
@@ -368,6 +370,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
         {!person.mine && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
         <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button></div></>}
       {sheet === 'seen' && <Activity person={person} story={story} seen={seen} canAdd={feed.can.post} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={() => setSheet('edit')} onDelete={remove} onClose={() => setSheet(null)} />}
+      {sheet === 'song' && story.extras?.song && <SongSheet song={story.extras.song} onClose={() => setSheet(null)} />}
       {sheet === 'answer' && asked && <AnswerSheet key={asked.id} question={asked.text} onClose={() => setSheet(null)} onSend={body => { setSheet(null); void answer(asked.id!, { body }).then(sent => { if (sent) setNotice('Sent'); }); }} />}
       {sheet === 'edit' && <EditSheet feed={feed} story={story} onClose={() => setSheet(null)} onSaved={change => { patch(story.id, change); setSheet(null); setNotice('Saved.'); tell({ type: 'viola:stories-changed' }); }} />}
     </div>
@@ -423,6 +426,12 @@ function Comments({ replies }: { replies: Seen['replies'] }) {
 }
 
 const moment = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function SongSheet({ song, onClose }: { song: Song; onClose: () => void }) {
+  return <><button type="button" className="st-shade" aria-label="Close song" onClick={onClose} /><div className="st-sheet"><header className="st-head"><h2>Song</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header><div className="st-sheet-body">
+    <div className="st-sound"><Cover src={song.cover ? mediaUrl(`stories/music/${song.id}/cover`) : null} size={56} /><strong dir="auto">{song.title}<small dir="auto">{song.artist}</small></strong></div>
+    <p className="st-hint">{song.page && <a href={song.page} target="_blank" rel="noopener noreferrer">Open the song's page</a>}{song.license_url && <> · Licence: <a href={song.license_url} target="_blank" rel="noopener noreferrer">{song.license}</a></>} · Shortened for this story.</p></div></div></>;
+}
 
 function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
   const data = seen?.data;

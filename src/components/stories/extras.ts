@@ -1,10 +1,11 @@
+import type { Song } from './StoryMusic';
 import type { Spot } from './useMovable';
 
 /** What lies on top of a story. The server keeps only these shapes (app/Support/StoryExtras.php). */
 export type Sticker = Spot & { type: 'emoji' | 'time' | 'mention' | 'poll' | 'question'; text: string; id?: string; user?: number; options?: string[]; key?: number };
 export type Line = { color: string; width: number; points: number[] };
 export type Tag = { user: number; text: string };
-export type Extras = { stickers?: Sticker[]; lines?: Line[]; tags?: Tag[]; from?: { id: number; name: string } };
+export type Extras = { stickers?: Sticker[]; lines?: Line[]; tags?: Tag[]; from?: { id: number; name: string }; song?: Song };
 export type Member = { id: number; name: string; avatar: string | null };
 
 export const MAX_STICKERS = 20;

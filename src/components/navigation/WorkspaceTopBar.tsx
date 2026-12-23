@@ -1,5 +1,5 @@
 import '../ui/liquid-glass-material.css';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Search, AlarmClock, Bell, X } from 'lucide-react';
 
 interface WorkspaceTopBarProps {
@@ -23,6 +23,16 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
   reminderCount,
   onOpenReminders,
 }) => {
+  // The alarm shakes for a moment every few seconds while reminders are open, and rests in between.
+  const alarm = useRef<HTMLSpanElement>(null);
+  const ringing = reminderCount > 0;
+  useEffect(() => {
+    if (!ringing) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const ring = () => { if (!document.hidden && !still.matches) alarm.current?.animate([0, -14, 13, -12, 11, -9, 7, -4, 0].map(turn => ({ transform: `rotate(${turn}deg)` })), { duration: 900, easing: 'ease-in-out' }); };
+    const first = window.setTimeout(ring, 600); const timer = window.setInterval(ring, 5000);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); };
+  }, [ringing, reminderCount]);
   const [accountEditorOpen, setAccountEditorOpen] = useState(false);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
@@ -49,7 +59,7 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
         {unreadNotifCount > 0 && <span aria-hidden="true" className="workspace-header-badge">{unreadNotifCount > 99 ? '99+' : unreadNotifCount}</span>}
       </button>
       <button type="button" onClick={onOpenReminders} title="Reminders" aria-label={reminderCount > 0 ? reminderCount + ' active reminders. Show reminders' : 'Show reminders'} className="workspace-header-action liquid-glass-material">
-        <AlarmClock size={23} aria-hidden="true" color={reminderCount > 0 ? '#ff8790' : undefined} />
+        <span ref={alarm} className="grid"><AlarmClock size={23} aria-hidden="true" color={reminderCount > 0 ? '#ff8790' : undefined} /></span>
         {reminderCount > 0 && <span aria-hidden="true" className="workspace-header-badge">{reminderCount > 99 ? '99+' : reminderCount}</span>}
       </button>
     </header>

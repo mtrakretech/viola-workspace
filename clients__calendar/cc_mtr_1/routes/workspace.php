@@ -112,7 +112,16 @@ Route::get('/workspace/avatars/{file}', function (string $file) {
     return response()->file($small ?? $full, ['Cache-Control' => 'public, max-age=2592000, immutable']);
 })->middleware('throttle:600,1');
 
+Route::get('/workspace/reminders', \App\Http\Controllers\ReminderHistoryController::class)->middleware(['auth', 'throttle:60,1,reminder-history:']);
+
 Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
+    Route::controller(\App\Http\Controllers\StoryMusicController::class)->prefix('/music')->middleware('throttle:240,1,story-music:')->whereNumber('track')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/{track}/favorite', 'favorite');
+        Route::post('/{track}/prepare', 'prepare');
+        Route::get('/{track}/play', 'play');
+        Route::get('/{track}/cover', 'cover');
+    });
     Route::controller(\App\Http\Controllers\StorySettingsController::class)->prefix('/settings')->middleware('throttle:120,1,story-settings:')->group(function () {
         Route::get('/', 'show');
         Route::post('/', 'general');

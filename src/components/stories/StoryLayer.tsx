@@ -12,7 +12,7 @@ export type StoryRequest = { mode: 'view' | 'add'; feed: Feed; person?: number; 
 const PART = 6 * 1024 * 1024;
 
 async function publish(draft: Draft, progress: (value: number) => void) {
-  const total = (draft.file?.size ?? 0) + (draft.sound?.file.size ?? 0); let sent = 0;
+  const total = (draft.file?.size ?? 0) + (draft.sound?.file?.size ?? 0); let sent = 0;
   const send = async (file: Blob, kind: string) => {
     const upload = uuid();
     for (let offset = 0; offset < file.size; offset += PART) {
@@ -32,7 +32,7 @@ async function publish(draft: Draft, progress: (value: number) => void) {
     return upload;
   };
   const upload = draft.file && await send(draft.file, draft.kind);
-  const sound = draft.sound && { upload: await send(draft.sound.file, 'audio'), start: draft.sound.start, volume: draft.sound.volume, original: draft.sound.original };
+  const sound = draft.sound && { ...(draft.sound.track ? { track: draft.sound.track.id } : { upload: await send(draft.sound.file!, 'audio') }), ...(draft.sound.plays ? { seconds: draft.sound.plays } : {}), start: draft.sound.start, volume: draft.sound.volume, original: draft.sound.original };
   await workspaceRequest('stories', { kind: draft.kind, upload, caption: draft.caption, background: draft.kind === 'text' || draft.caption ? draft.background : undefined, extras: draft.extras, sound, hours: draft.hours, audience: draft.audience });
 }
 

@@ -4893,3 +4893,12 @@ html body #root .workspace-app-canvas.workspace-app-canvas > .workspace-utility-
 @supports (-webkit-touch-callout:none) {
   html body #root .workspace-app-canvas.workspace-app-canvas > .workspace-utility-header.workspace-utility-header .liquid-glass-material.liquid-glass-material { background:linear-gradient(160deg,#ffffff2e,#ffffff08 45%,#ffffff12),rgba(28,34,42,.28) !important; -webkit-backdrop-filter:blur(8px) saturate(180%) !important; backdrop-filter:blur(8px) saturate(180%) !important; }
 }
+
+/* Calendar windows stand on a plain dark page: a blurred page behind them had to be drawn again for every frame,
+   which was four times slower on computers without graphics acceleration. Keep blur out of here. */
+html body :is(.calendar-day-sheet-backdrop,.calendar-reminder-sheet-backdrop,.extra-task-sheet-backdrop,.modal-backdrop:has(.batch-task-modal,.task-completion-modal)) {
+  background:#07080bd1 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+html body :is(.calendar-day-sheet-backdrop,.calendar-reminder-sheet-backdrop,.extra-task-sheet-backdrop,.modal-backdrop) > :is(.calendar-day-sheet,.calendar-filter-sheet,.calendar-reminder-form,.batch-task-modal,.over-task-dialog,.task-completion-modal):is(div,form,section,dialog) {
+  background:linear-gradient(-75deg,#ffffff05,#ffffff12,#ffffff05),#1b1b1f !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
