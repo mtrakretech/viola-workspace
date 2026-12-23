@@ -11,6 +11,7 @@ import { DrawingPad } from './StoryDrawing';
 import { findTags, MAX_STICKERS, MOVES, type Extras, type Line, type Member, type Sticker } from './extras';
 import { workspaceRequest } from '../../lib/workspace-request';
 import { haptic } from '../../lib/navigationHaptics';
+import { nativePicker } from '../../lib/nativeMedia';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { useStillStage } from './useStillStage';
 import { StoryArchive } from './StoryArchive';
@@ -78,6 +79,8 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const change = (sticker: Sticker) => setStickers(all => all.map(item => (item.key === sticker.key ? sticker : item)));
   const [error, setError] = useState(failure ?? '');
   const [reading, setReading] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const kindNow = useRef(kind); kindNow.current = kind;
   const [page, setPage] = useState<'camera' | 'picker'>('camera');
   const [arrived, setArrived] = useState(0);
   const [options, setOptions] = useState(false);
@@ -125,6 +128,20 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
     const items = remember(files.slice(0, 30)); setPage('picker');
     if (items.length === 1) void pick(items[0]); else setArrived(value => value + 1);
   };
+  /** The iPhone app opens the photo library itself; everywhere else the file input does. */
+  const browse = async () => {
+    const pickMedia = nativePicker();
+    if (!pickMedia) { picker.current?.click(); return; }
+    if (fetching || reading) return;
+    setError(''); setFetching(true);
+    try {
+      const { files, problem } = await pickMedia({ photos: can.photo, videos: can.video, limit: 30, maxVideoMB: can.video_mb });
+      if (!alive.current) return;
+      // A story was started, or something could not be read: the files wait under Recents instead of opening.
+      if (kindNow.current || problem) { if (files.length) { remember(files); setPage('picker'); } } else choose(files);
+      if (problem) setError(problem);
+    } catch (reason) { if (alive.current) setError(message(reason)); } finally { if (alive.current) setFetching(false); }
+  };
   const join = (items: Item[]) => reads(async () => {
     const pictures = await Promise.all(items.map(async item => { const image = new Image(); const url = URL.createObjectURL(await shrinkPhoto(item.file)); image.src = url; await image.decode(); URL.revokeObjectURL(url); return image; }));
     await take(await toJpeg(collage(pictures, layoutFor(items.length))), 'photo');
@@ -143,9 +160,9 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   return <div className="st-viewer" data-no-swipe-back>
     <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
       <input ref={picker} type="file" accept={[can.photo && 'image/*', can.video && 'video/*'].filter(Boolean).join(',')} multiple hidden onChange={event => choose([...event.target.files ?? []])} />
-      {!kind && page === 'picker' && <StoryPicker busy={reading} error={error} version={arrived} canText={can.text} canPhoto={can.photo} onBrowse={() => picker.current?.click()} onCamera={() => { setError(''); setPage('camera'); }} onPick={item => void pick(item)} onCollage={items => void join(items)} onShare={items => void shareAll(items)}
+      {!kind && page === 'picker' && <StoryPicker busy={reading || fetching} fetching={fetching} error={error} version={arrived} canText={can.text} canPhoto={can.photo} onBrowse={() => void browse()} onCamera={() => { setError(''); setPage('camera'); }} onPick={item => void pick(item)} onCollage={items => void join(items)} onShare={items => void shareAll(items)}
         onMusic={() => { write(); setTuning(true); }} onAsk={() => { write(); setTray({}); }} onSettings={() => setOptions(true)} onClose={onClose} />}
-      {!kind && page === 'camera' && <Camera feed={feed} busy={reading} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onSettings={() => setOptions(true)} onGallery={() => { setError(''); setPage('picker'); picker.current?.click(); }} onClose={onClose} />}
+      {!kind && page === 'camera' && <Camera feed={feed} busy={reading || fetching} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onSettings={() => setOptions(true)} onGallery={() => { setError(''); setPage('picker'); void browse(); }} onClose={onClose} />}
       {!kind && page === 'camera' && error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
       {options && <Options onArchive={() => { setOptions(false); setArchive(true); }} summary={reach ? `${reach} · ${hoursLabel(hours)}` : 'Nobody yet'} onClose={() => setOptions(false)} />}
       {archive && <StoryArchive onClose={() => setArchive(false)} />}

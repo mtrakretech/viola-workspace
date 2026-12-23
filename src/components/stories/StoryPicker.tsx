@@ -14,8 +14,8 @@ export function remember(files: File[]) {
   return items;
 }
 
-export function StoryPicker({ busy, error, version, canText, canPhoto, onBrowse, onCamera, onPick, onMusic, onAsk, onCollage, onShare, onSettings, onClose }: {
-  busy: boolean; error: string; version: number; canText: boolean; canPhoto: boolean; onBrowse: () => void; onCamera: () => void; onPick: (item: Item) => void; onMusic: () => void; onAsk: () => void; onCollage: (items: Item[]) => void; onShare: (items: Item[]) => void; onSettings: () => void; onClose: () => void;
+export function StoryPicker({ busy, fetching, error, version, canText, canPhoto, onBrowse, onCamera, onPick, onMusic, onAsk, onCollage, onShare, onSettings, onClose }: {
+  busy: boolean; fetching: boolean; error: string; version: number; canText: boolean; canPhoto: boolean; onBrowse: () => void; onCamera: () => void; onPick: (item: Item) => void; onMusic: () => void; onAsk: () => void; onCollage: (items: Item[]) => void; onShare: (items: Item[]) => void; onSettings: () => void; onClose: () => void;
 }) {
   const [selecting, setSelecting] = useState(false);
   const [chosen, setChosen] = useState<number[]>([]);
@@ -37,7 +37,7 @@ export function StoryPicker({ busy, error, version, canText, canPhoto, onBrowse,
       {error && <p className="st-error" role="alert">{error}</p>}
       <div className="st-pick-grid">
         <button type="button" aria-label="Open the camera" onClick={onCamera}><Camera size={32} fill="currentColor" stroke="#16191d" /></button>
-        <button type="button" onClick={onBrowse}><ImagePlus size={30} /><span>Phone photos</span></button>
+        <button type="button" onClick={onBrowse}><ImagePlus size={30} /><span>{fetching ? 'Opening…' : 'Phone photos'}</span></button>
         {items.map(item => { const at = chosen.indexOf(item.id); return <button key={item.id} type="button" aria-label={`${item.video ? 'Video' : 'Photo'} ${item.file.name}`} aria-pressed={selecting ? at >= 0 : undefined} disabled={busy || failed.includes(item.id)} onClick={() => tap(item)}>
           {failed.includes(item.id) ? <span>Cannot be opened</span> : item.video ? <video src={`${item.url}#t=0.1`} muted playsInline preload="metadata" /> : <img src={item.url} alt="" decoding="async" onError={() => setFailed(all => [...all, item.id])} />}
           {item.video && <small>Video</small>}{selecting && <b>{at >= 0 ? at + 1 : ''}</b>}</button>; })}
