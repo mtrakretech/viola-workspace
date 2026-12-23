@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MovableWords, WordsEditor } from './StoryWords';
 import { BACKS, packWords, readWords, START } from './words';
-import { X } from 'lucide-react';
+import { PenLine, Sticker as StickerIcon, X } from 'lucide-react';
 import { Camera, toJpeg } from './StoryCamera';
+import { Drawing, MovableSticker, StickerTray } from './StoryStickers';
+import { DrawingPad } from './StoryDrawing';
+import { findTags, MAX_STICKERS, type Extras, type Line, type Member, type Sticker } from './extras';
+import { workspaceRequest } from '../../lib/workspace-request';
 import { haptic } from '../../lib/navigationHaptics';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { Face } from './StoryShare';
@@ -48,10 +52,22 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const [caption, setCaption] = useState(draft?.caption ?? '');
   const [words, setWords] = useState(readWords(draft?.background) ?? START);
   const [typing, setTyping] = useState(onlyText && !draft);
+  const [stickers, setStickers] = useState<Sticker[]>(() => (draft?.extras?.stickers ?? []).map((sticker, index) => ({ ...sticker, key: -1 - index })));
+  const [lines, setLines] = useState<Line[]>(draft?.extras?.lines ?? []);
+  const [tray, setTray] = useState<{ edit?: Sticker } | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const count = useRef(0);
+  const [people, setPeople] = useState<Member[] | null>(null);
+  const needsPeople = kind !== null && people === null;
+  useEffect(() => { if (needsPeople) workspaceRequest('stories/people').then(data => { if (alive.current) setPeople(data.users); }).catch(() => {}); }, [needsPeople, typing, tray]);
+  const tags = people ? findTags(caption, people) : draft?.extras?.tags ?? [];
+  const change = (sticker: Sticker) => setStickers(all => all.map(item => (item.key === sticker.key ? sticker : item)));
   const [error, setError] = useState(failure ?? '');
   const [reading, setReading] = useState(false);
-  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); if (kind && !onlyText) setKind(null); else onClose(); };
-  useWorkspaceDialog(panel, true, back);
+  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); if (kind && !onlyText) setKind(null); else onClose(); };
+  // Back closes the open tool first, so nothing made so far is lost by accident.
+  const escape = () => { if (tray) setTray(null); else if (drawing) setDrawing(false); else back(); };
+  useWorkspaceDialog(panel, true, escape);
   const posted = useRef(false);
   const latest = useRef(media); latest.current = media;
   const alive = useRef(true);
@@ -85,25 +101,34 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
       await take(file, 'video', seconds !== null);
     } catch (reason) { setError(message(reason)); } finally { setReading(false); if (picker.current) picker.current.value = ''; }
   };
-  const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience }); };
+  const made: Extras = { ...(stickers.length ? { stickers: stickers.map(({ key: _, ...sticker }) => sticker) } : {}), ...(lines.length ? { lines } : {}), ...(tags.length ? { tags } : {}) };
+  const extras = Object.keys(made).length ? made : undefined;
+  const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras }); };
 
   return <div className="st-viewer" data-no-swipe-back>
     <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
       <input ref={picker} type="file" accept={[can.photo && 'image/*', can.video && 'video/*'].filter(Boolean).join(',')} hidden onChange={event => void choose(event.target.files?.[0])} />
       {!kind && <Camera feed={feed} busy={reading} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onGallery={() => picker.current?.click()} onClose={onClose} />}
       {kind && <>
-        <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined} onClick={() => setTyping(true)}>
+        <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined} onClick={() => { if (!drawing) setTyping(true); }}>
           {kind === 'photo' && media && <img src={media.url} alt="Your photo" onLoad={fitMedia} />}
           {kind === 'video' && media && (media.plays ? <video src={media.url} poster={media.still} autoPlay loop playsInline onLoadedMetadata={fitMedia} /> : <p className="st-status">This phone cannot preview the video. It will be converted after you post it.</p>)}
-          {typing ? <WordsEditor text={caption} words={words} onText={setCaption} onWords={setWords} onDone={() => { if (!caption.trim()) setCaption(''); setTyping(false); }}
+          {!drawing && <Drawing lines={lines} />}
+          {stickers.map(sticker => <MovableSticker key={sticker.key} sticker={sticker} onChange={change} onEdit={sticker.type === 'poll' || sticker.type === 'question' ? () => setTray({ edit: sticker }) : undefined}
+            onFront={() => setStickers(all => [...all.filter(item => item.key !== sticker.key), ...all.filter(item => item.key === sticker.key)])} onRemove={() => setStickers(all => all.filter(item => item.key !== sticker.key))} />)}
+          {typing ? <WordsEditor text={caption} words={words} people={people ?? []} tags={tags} onText={setCaption} onWords={setWords} onDone={() => { if (!caption.trim()) setCaption(''); setTyping(false); }}
             colours={kind === 'text' && <button type="button" className="st-colour" aria-label="Change background" style={{ background: gradient(BACKS[words.back]) }} onClick={() => { haptic(); setWords({ ...words, back: (words.back + 1) % BACKS.length }); }} />} />
-            : caption.trim() ? <MovableWords text={caption.trim()} words={words} onChange={setWords} onEdit={() => setTyping(true)} onRemove={() => { setCaption(''); setWords({ ...START, back: words.back }); }} />
-            : <p className="st-tap">Tap to type</p>}
-          {!typing && <div className="st-tools" onClick={event => event.stopPropagation()}><button type="button" className="st-icon" aria-label="Back" onClick={back}><X size={28} /></button>
-            <button type="button" className="st-icon st-aa" aria-label="Add text" onClick={() => setTyping(true)}>Aa</button></div>}
+            : caption.trim() ? <MovableWords text={caption.trim()} words={words} tags={tags} onChange={setWords} onEdit={() => setTyping(true)} onRemove={() => { setCaption(''); setWords({ ...START, back: words.back }); }} />
+            : !drawing && !stickers.length && !lines.length && <p className="st-tap">Tap to type</p>}
+          {drawing && <DrawingPad lines={lines} onLines={setLines} onDone={() => setDrawing(false)} />}
+          {!typing && !drawing && <div className="st-tools" onClick={event => event.stopPropagation()}><button type="button" className="st-icon" aria-label="Back" onClick={back}><X size={28} /></button>
+            <span className="st-space" /><button type="button" className="st-icon st-aa" aria-label="Add text" onClick={() => setTyping(true)}>Aa</button>
+            <button type="button" className="st-icon" aria-label="Add a sticker" onClick={() => setTray({})}><StickerIcon size={25} /></button>
+            <button type="button" className="st-icon" aria-label="Draw" onClick={() => setDrawing(true)}><PenLine size={24} /></button></div>}
           {error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
         </div>
-        <footer className="st-bar"><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>
+        <footer className="st-bar"><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>
+        {tray && <StickerTray people={people} edit={tray.edit} full={stickers.length >= MAX_STICKERS} onClose={() => setTray(null)} onAdd={sticker => { if (tray.edit) change({ ...sticker, key: tray.edit.key }); else setStickers(all => [...all, { ...sticker, y: sticker.y + all.length % 5 * 7, key: ++count.current }]); setTray(null); }} />}
       </>}
     </div>
   </div>;

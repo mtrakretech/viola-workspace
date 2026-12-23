@@ -6,6 +6,8 @@ import { workspaceRequest } from '../../lib/workspace-request';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { confirmDelete } from '../../lib/confirmDelete';
 import { StoryWords } from './StoryWords';
+import { Drawing, Stickers } from './StoryStickers';
+import type { Sticker } from './extras';
 import { readWords } from './words';
 import { Face, ShareFields } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
@@ -13,6 +15,7 @@ import { ago, burst, calm, cheer, clock, fitMedia, gradient, mediaSize, mediaUrl
 
 type Seen = {
   viewers: { id: number; name: string; avatar: string | null; first: string; last: string; watched_ms: number; plays: number; finished: boolean; emoji: string | null }[];
+  answers: { key: number; id: number; name: string; avatar: string | null; sticker: string; choice: number | null; body: string | null; at: string }[];
   replies: { key: number; id: number; name: string; avatar: string | null; body: string; at: string }[];
 };
 
@@ -32,7 +35,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [sheet, setSheet] = useState<'menu' | 'seen' | 'edit' | null>(null);
+  const [sheet, setSheet] = useState<'menu' | 'seen' | 'edit' | 'answer' | null>(null);
+  const [asked, setAsked] = useState<Sticker | null>(null);
   const [loaded, setLoaded] = useState(0);
   const [broken, setBroken] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -265,6 +269,14 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     patch(target.id, { emoji });
     workspaceRequest(`stories/${target.id}/react`, { emoji }).catch(error => { patch(target.id, { emoji: null }); setNotice(message(error)); });
   };
+  const answer = async (sticker: string, value: { choice?: number; body?: string }) => {
+    const target = story!; const before = target.answers;
+    patch(target.id, { answers: { ...before, [sticker]: value.choice ?? true } });
+    try { await workspaceRequest(`stories/${target.id}/answer`, { sticker, ...value }); haptic('success'); return true; } catch (error) {
+      if ((error as { status?: number }).status !== 409) patch(target.id, { answers: before });
+      setNotice(message(error)); return false;
+    }
+  };
   const remove = async () => {
     const target = story!; const position = at;
     if (!await confirmDelete('Delete this story for everyone? This cannot be undone.')) return;
@@ -288,7 +300,9 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     <div ref={stage} className="st-stage">
       <div className="st-frame">
         <div className="st-media" onPointerDown={down} onPointerUp={up} onPointerCancel={up} onContextMenu={event => event.preventDefault()} style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
-          {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} />}
+          {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} tags={story.extras?.tags} />}
+          <Drawing key={`lines-${story.id}`} lines={story.extras?.lines} />
+          <Stickers key={`stickers-${story.id}`} stickers={story.extras?.stickers} answering={person.mine ? undefined : { given: story.answers, onVote: (id, choice) => void answer(id, { choice }), onAsk: sticker => { setAsked(sticker); setSheet('answer'); } }} />
           {story.kind === 'text' && !words && <p dir="auto" className="st-text">{story.caption}</p>}
           {/* Neighbours wait here unseen and already drawn, so a change needs no loading. */}
           {[story, person.stories[at.story - 1], next, nextPerson].filter((item, index, all): item is Story => Boolean(item && item.kind === 'photo' && item.media && all.indexOf(item) === index && (item === story || ready.current.get(item.id)?.url))).sort((a, b) => a.id - b.id).map(item => {
@@ -326,6 +340,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
         {!person.mine && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
         <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button></div></>}
       {sheet === 'seen' && <Activity person={person} story={story} seen={seen} canAdd={feed.can.post} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={() => setSheet('edit')} onDelete={remove} onClose={() => setSheet(null)} />}
+      {sheet === 'answer' && asked && <AnswerSheet key={asked.id} question={asked.text} onClose={() => setSheet(null)} onSend={body => { setSheet(null); void answer(asked.id!, { body }).then(sent => { if (sent) setNotice('Sent'); }); }} />}
       {sheet === 'edit' && <EditSheet feed={feed} story={story} onClose={() => setSheet(null)} onSaved={change => { patch(story.id, change); setSheet(null); setNotice('Saved.'); tell({ type: 'viola:stories-changed' }); }} />}
     </div>
     <button type="button" className="st-side st-side-next" aria-label="Next story" onClick={() => move(1)}><ChevronRight size={26} /></button>
@@ -390,10 +405,25 @@ function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete
     <div className="st-sheet-body">
       {seen?.error && <p className="st-error" role="alert">{seen.error}</p>}
       {!data && !seen?.error && <p className="st-hint">Loading…</p>}
+      {data && story.extras?.stickers?.filter(sticker => sticker.id).map(sticker => <Results key={sticker.id} sticker={sticker} answers={data.answers.filter(item => item.sticker === sticker.id)} />)}
       {data && data.replies.length > 0 && <section><h3>Comments</h3><ul className="st-list">{data.replies.map(reply => <li key={reply.key}><Face person={reply} size={44} /><div><strong dir="auto">{reply.name} <small>{ago(reply.at)}</small></strong><p dir="auto">{reply.body}</p></div></li>)}</ul></section>}
       {data && <section><h3>Who viewed this story</h3>{data.viewers.length ? <ul className="st-list">{[...data.viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><span className="st-liked"><Face person={viewer} size={44} />{viewer.emoji && <b>{viewer.emoji}</b>}</span><div><strong dir="auto">{viewer.name}</strong><small>{ago(viewer.last)} · watched {clock(viewer.watched_ms)}{viewer.finished && ' · finished'}</small></div></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
     </div>
   </div>;
+}
+
+/** Votes and answers. The server sends them only to the person who posted. */
+function Results({ sticker, answers }: { sticker: Sticker; answers: Seen['answers'] }) {
+  return <section><h3 dir="auto">{sticker.text || 'Poll'}</h3>{sticker.type === 'poll' ? <div className="st-results">{sticker.options!.map((option, index) => {
+    const voters = answers.filter(item => item.choice === index); const share = answers.length ? Math.round(voters.length / answers.length * 100) : 0;
+    return <div key={index}><i style={{ width: `${share}%` }} /><span dir="auto">{option}</span><span className="st-faces" title={voters.map(voter => voter.name).join(', ')}>{voters.slice(0, 5).map(voter => <Face key={voter.key} person={voter} size={22} />)}</span><b>{share}%</b></div>;
+  })}</div> : answers.length ? <ul className="st-list">{answers.map(item => <li key={item.key}><Face person={item} size={44} /><div><strong dir="auto">{item.name} <small>{ago(item.at)}</small></strong><p dir="auto">{item.body}</p></div></li>)}</ul> : <p className="st-hint">No answers yet.</p>}</section>;
+}
+
+function AnswerSheet({ question, onSend, onClose }: { question: string; onSend: (body: string) => void; onClose: () => void }) {
+  const [body, setBody] = useState('');
+  return <Sheet title={question} onClose={onClose}><form className="st-form" onSubmit={event => { event.preventDefault(); if (body.trim()) onSend(body.trim()); }}>
+    <input dir="auto" autoFocus value={body} maxLength={300} placeholder="Type something…" aria-label="Your answer" enterKeyHint="send" onChange={event => setBody(event.target.value)} /><button type="submit" className="st-primary" disabled={!body.trim()}>Send</button></form></Sheet>;
 }
 
 function EditSheet({ feed, story, onClose, onSaved }: { feed: Feed; story: Story; onClose: () => void; onSaved: (change: Partial<Story>) => void }) {

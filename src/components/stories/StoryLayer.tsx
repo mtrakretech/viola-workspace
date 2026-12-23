@@ -31,7 +31,7 @@ async function publish(draft: Draft, progress: (value: number) => void) {
       progress(Math.min(.95, (offset + part.size) / size));
     }
   }
-  await workspaceRequest('stories', { kind: draft.kind, upload, caption: draft.caption, background: draft.kind === 'text' || draft.caption ? draft.background : undefined, hours: draft.hours, audience: draft.audience });
+  await workspaceRequest('stories', { kind: draft.kind, upload, caption: draft.caption, background: draft.kind === 'text' || draft.caption ? draft.background : undefined, extras: draft.extras, hours: draft.hours, audience: draft.audience });
 }
 
 /** Lives in the shell, above the menu. Home sends the feed and hears back what changed. */

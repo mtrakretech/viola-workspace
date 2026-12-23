@@ -1,9 +1,11 @@
+import type { Extras } from './extras';
 import { BACKS, readWords } from './words';
 export type Audience = { team: boolean; clients: boolean; roles: number[]; users: number[] };
 export type Kind = 'photo' | 'video' | 'text';
 export type Story = {
   id: number; kind: Kind; status: 'ready' | 'preparing' | 'failed'; caption: string | null; background: string | null; media: string | null; poster: string | null;
   duration_ms: number | null; created_at: string; expires_at: string; seen: boolean; emoji: string | null; clients: boolean; can_manage: boolean; can_see_viewers: boolean;
+  audio: string | null; extras: Extras | null; mentions_me: boolean; answers: Record<string, number | true>;
   audience?: Audience; hidden?: boolean; views?: number; replies?: number; unread?: number;
 };
 export type Person = { id: number; name: string; avatar: string | null; mine: boolean; ring: [string, string] | null; stories: Story[] };
@@ -13,7 +15,7 @@ export type Feed = {
   can: { post: boolean; photo: boolean; video: boolean; text: boolean; react: boolean; reply: boolean; video_seconds: number; video_mb: number; share: string[]; share_default: string[]; hours: number[]; custom_hours: boolean };
   settings: { photo_seconds: number; max_hours: number; emojis: string[]; ring_new: [string, string]; ring_clients: [string, string] };
 };
-export type Draft = { kind: Kind; file?: Blob; url?: string; caption: string; background: string; hours: number; audience: Audience };
+export type Draft = { kind: Kind; file?: Blob; url?: string; caption: string; background: string; hours: number; audience: Audience; extras?: Extras };
 
 export const mediaUrl = (path: string) => `/clients-calendar/workspace/${path}`;
 export const gradient = (value: string | null) => `linear-gradient(145deg, ${(value?.startsWith('T') ? BACKS[readWords(value)?.back ?? 0] : value) || BACKS[0]})`;
