@@ -25,6 +25,9 @@ final class StoryAccess
         'ring' => null,
     ];
 
+    /** How long a story stays in its owner's archive after it left Home. */
+    public const ARCHIVE_DAYS = 7;
+
     public const GENERAL = [
         'enabled' => true, 'photo_seconds' => 6, 'hours' => [6, 24], 'max_hours' => 168,
         'ring_new' => ['#f6d365', '#fb4b55'], 'ring_clients' => ['#34d399', '#38bdf8'],
@@ -95,7 +98,8 @@ final class StoryAccess
     public static function canSee(User $viewer, array $can, array $general, Story $story): bool
     {
         if (!$general['enabled'] || !$viewer->is_active ) return false;
-        if ($story->user_id === $viewer->id) return $can['watch'] || $can['post']; // expired too: it is in their archive
+        // The owner keeps an expired story in the archive for a week.
+        if ($story->user_id === $viewer->id) return ($can['watch'] || $can['post']) && $story->expires_at->gt(now()->subDays(self::ARCHIVE_DAYS));
         if ($story->expires_at->isPast()) return false;
         $author = $story->user;
         if (!$author || !$author->is_active || $story->status !== 'ready') return false;
@@ -217,13 +221,13 @@ final class StoryAccess
           + ($isMine ? ['replies' => (int) ($replies[$story->id]->total ?? 0), 'unread' => (int) ($replies[$story->id]->unread ?? 0)] : []);
     }
 
-    /** This person's own expired stories, newest first: one page before a story, or one month (2026-12). */
+    /** This person's own stories that expired in the last week, newest first: one page before a story, or one month (2026-12). */
     public static function archive(User $user, ?int $before, ?string $month): array
     {
         $can = self::for($user);
         abort_unless($can['watch'] || $can['post'], 403, 'Stories are not open for you.');
         $size = $month ? 500 : 60;
-        $query = Story::where('user_id', $user->id)->where('status', 'ready')->where('expires_at', '<=', now())->with('mentioned:id')->orderByDesc('created_at')->orderByDesc('id');
+        $query = Story::where('user_id', $user->id)->where('status', 'ready')->where('expires_at', '<=', now())->where('expires_at', '>', now()->subDays(self::ARCHIVE_DAYS))->with('mentioned:id')->orderByDesc('created_at')->orderByDesc('id');
         if ($month) {
             $first = \Carbon\Carbon::createFromFormat('!Y-m', $month);
             $query->where('created_at', '>=', $first)->where('created_at', '<', $first->copy()->addMonth());

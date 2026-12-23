@@ -13,7 +13,7 @@ class LiveSignal
 {
     // Tables left out change constantly or matter to one person only (presence, read marks, logs, queues).
     private const AREAS = [
-        'stories' => 'stories', 'story_rules' => 'stories', 'story_views' => 'story-activity', 'story_replies' => 'stories', 'story_answers' => 'story-activity', 'story_screenshots' => 'story-activity', 'story_mentions' => 'stories',
+        'stories' => 'stories', 'story_rules' => 'stories', 'story_views' => 'story-activity', 'story_replies' => 'stories', 'story_answers' => 'story-activity', 'story_mentions' => 'stories',
         'tasks' => 'tasks', 'task_assignees' => 'tasks', 'task_references' => 'tasks', 'task_reminders' => 'tasks', 'calendar_reminders' => 'tasks', 'reminder_history' => 'tasks',
         'client_monthly_targets' => 'tasks', 'work_types' => 'tasks',
         'production_entries' => 'production', 'production_plans' => 'production',

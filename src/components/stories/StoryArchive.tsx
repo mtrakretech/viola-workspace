@@ -25,7 +25,7 @@ const byTime = (a: Story, b: Story) => a.created_at.localeCompare(b.created_at) 
 /** The story as it was, small. Sizes inside follow the width of the picture. */
 function Small({ story }: { story: Story }) {
   const words = readWords(story.background);
-  return <span className="st-small" data-text={story.kind === 'text' || undefined} style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
+  return <span className="st-mini" data-text={story.kind === 'text' || undefined} style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
     {story.poster && <img src={mediaUrl(story.poster)} alt="" loading="lazy" decoding="async" />}
     <Drawing lines={story.extras?.lines} /><Stickers stickers={story.extras?.stickers} />
     {story.caption && (words ? <StoryWords text={story.caption} words={words} tags={story.extras?.tags} /> : <i dir="auto">{story.caption}</i>)}
@@ -105,13 +105,13 @@ export function StoryArchive({ onClose }: { onClose: () => void }) {
         {error && <p className="st-hint" role="alert">{error}</p>}
         {tab === 'grid' && <>
           {!stories && !error && <p className="st-hint">Loading…</p>}
-          {stories?.length === 0 && <div className="st-archive-empty"><CircleDashed size={46} strokeWidth={1.4} /><strong>No stories here yet</strong><p>Your stories are kept here after they leave Home.</p></div>}
+          {stories?.length === 0 && <div className="st-archive-empty"><CircleDashed size={46} strokeWidth={1.4} /><strong>No stories here yet</strong><p>Your stories stay here for 7 days after they leave Home. Save the ones you want to keep.</p></div>}
           <div className="st-archive-grid">{stories?.map((story, index) => { const day = dayOf(story); const first = index === 0 || dayOf(stories[index - 1]) !== day; const old = day.slice(0, 4) !== thisMonth().slice(0, 4);
             return <button key={story.id} type="button" aria-label={`Story from ${Number(day.slice(8))} ${monthName(day.slice(0, 7), 'long')}`} onClick={event => open(stories, story, event.currentTarget)}>
               <Small story={story} />{first && <time dateTime={day}><b>{Number(day.slice(8))}</b>{monthName(day.slice(0, 7), 'short')}{old && <small>{day.slice(0, 4)}</small>}</time>}
               {Boolean(story.duration_ms) && <span className="st-archive-time">{length(story)}</span>}</button>; })}</div>
           <div ref={end} />
-          {stories && stories.length > 0 && !more && <p className="st-hint">Only you can see your archived stories, unless you share them again.</p>}
+          {stories && stories.length > 0 && !more && <p className="st-hint">Only you can see these. Each story is deleted 7 days after it leaves Home, so save the ones you want to keep.</p>}
         </>}
         {tab === 'calendar' && <div className="st-month">
           <div className="st-month-head"><button type="button" className="st-icon" aria-label="Previous month" onClick={() => { haptic(); setMonth(shift(month, -1)); }}><ChevronLeft size={24} /></button><h3>{monthName(month, 'long')}</h3><button type="button" className="st-icon" aria-label="Next month" disabled={month >= thisMonth()} onClick={() => { haptic(); setMonth(shift(month, 1)); }}><ChevronRight size={24} /></button></div>

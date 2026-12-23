@@ -91,7 +91,20 @@ class StoriesTest extends TestCase
         $this->assertFalse(Storage::disk('local')->exists("stories/$id"));
         $this->actingAs($this->viewer)->get("/workspace/stories/$new/media")->assertOk();
 
+        // After a week in the archive it is gone, files too.
+        $week = $this->photo($this->staff);
+        $this->travel(24 * 8 - 1)->hours();
+        $this->artisan('stories:prune')->assertSuccessful();
+        $this->actingAs($this->staff)->get("/workspace/stories/$week/media")->assertOk();
+        $this->travel(2)->hours();
+        $this->getJson('/workspace/stories/archive')->assertJsonCount(0, 'stories');
+        $this->getJson("/workspace/stories/$week/media")->assertNotFound();
+        $this->artisan('stories:prune')->assertSuccessful();
+        $this->assertDatabaseMissing('stories', ['id' => $week]);
+        $this->assertFalse(Storage::disk('local')->exists("stories/$week"));
+
         // One that never became ready is removed after its time.
+        $new = $this->photo($this->staff);
         Story::whereKey($new)->update(['status' => 'failed']);
         $this->travel(25)->hours();
         $this->artisan('stories:prune')->assertSuccessful();
@@ -139,8 +152,7 @@ class StoriesTest extends TestCase
         $this->assertFalse($forAdmin['can_see_viewers']);
         $this->assertArrayNotHasKey('views', $forAdmin);
         $this->assertSame(1, StoryAccess::feed($this->staff)['people'][0]['stories'][0]['unread']);
-        $this->actingAs($this->staff)->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonPath('viewers.0.plays', 2)->assertJsonPath('viewers.0.watched_ms', 6000)
-            ->assertJsonPath('viewers.0.finished', true)->assertJsonPath('viewers.0.emoji', '🔥')->assertJsonPath('replies.0.body', 'Nice');
+        $this->actingAs($this->staff)->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonPath('viewers.0.emoji', '🔥')->assertJsonPath('replies.0.body', 'Nice');
         $this->assertSame(0, StoryAccess::feed($this->staff)['people'][0]['stories'][0]['unread']);
         $this->postJson("/workspace/stories/$id/reply", ['body' => 'me'])->assertForbidden();
     }

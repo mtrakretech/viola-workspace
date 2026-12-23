@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, CameraOff, ChevronLeft, RotateCcw, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Music, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, ChevronLeft, Download, RotateCcw, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Music, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -7,15 +7,20 @@ import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { confirmDelete } from '../../lib/confirmDelete';
 import { StoryWords } from './StoryWords';
 import { Drawing, Stickers } from './StoryStickers';
+import { PlaceSheet } from './StoryPlace';
+import { StoryFace } from './StoryFace';
+import { useCube, type Turn } from './useCube';
+import { usePullDown } from './usePullDown';
+import { saveStory } from './saveStory';
 import type { Sticker } from './extras';
 import { readWords } from './words';
 import { Face, ShareFields } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
-import { ago, burst, calm, cheer, clock, fitMedia, gradient, mediaSize, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
+import { ago, burst, calm, cheer, fitMedia, gradient, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
 import { Cover, type Song } from './StoryMusic';
 
 type Seen = {
-  viewers: { id: number; name: string; avatar: string | null; first: string; last: string; watched_ms: number; plays: number; finished: boolean; emoji: string | null; screenshots: string[] }[];
+  viewers: { id: number; name: string; avatar: string | null; at: string; emoji: string | null }[];
   answers: { key: number; id: number; name: string; avatar: string | null; sticker: string; choice: number | null; body: string | null; at: string }[];
   replies: { key: number; id: number; name: string; avatar: string | null; body: string; at: string }[];
 };
@@ -41,7 +46,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [sheet, setSheet] = useState<'menu' | 'seen' | 'edit' | 'answer' | 'song' | null>(null);
+  const [sheet, setSheet] = useState<'menu' | 'seen' | 'edit' | 'answer' | 'song' | 'place' | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [asked, setAsked] = useState<Sticker | null>(null);
   const [loaded, setLoaded] = useState(0);
   const [broken, setBroken] = useState(0);
@@ -66,58 +72,33 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     return () => { active = false; stopLive(); };
   }, [story?.id, wantsActivity]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = activity && activity.id === story?.id ? activity : null;
-  const paused = held || stopped || typing || sheet !== null;
+  const cube = useCube(stage, turn => { setSheet(null); setAt({ person: turn.person, story: turn.story }); });
+  const paused = held || stopped || typing || sheet !== null || dragging || cube.turn !== null;
+  const turnId = useRef(0);
+  /** A story that is still on its way must not arrive under an open page. */
+  const open = (name: NonNullable<typeof sheet>) => { turnId.current++; setHeld(false); setNotice(''); setSheet(name); };
 
   const closing = useRef(false);
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
-    const finish = () => onClose();
-    const target = shrunk(stage.current, box, request.frame);
-    if (!target || calm()) { finish(); return; }
-    stage.current!.animate([{ transform: 'none', opacity: 1 }, { transform: target, opacity: .2 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = finish;
+    const item = stage.current;
+    // Closed by pulling down, it goes on from where the finger left it.
+    const from = item?.style.transform || 'none';
+    if (item) item.style.transform = '';
+    const target = shrunk(item, box, request.frame);
+    let left = false; const finish = () => { if (!left) { left = true; onClose(); } };
+    if (!item || !target || calm()) { finish(); return; }
+    item.animate([{ transform: from, opacity: 1 }, { transform: target, opacity: .2 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = finish;
+    window.setTimeout(finish, 500); // a hidden page never finishes the movement
   }, [box, onClose, request.frame, tell]);
-  useWorkspaceDialog(panel, true, close);
+  // Escape closes the open page first, then the player.
+  useWorkspaceDialog(panel, true, () => { if (sheet) setSheet(null); else close(); });
   useEffect(() => {
     panel.current?.focus({ preventScroll: true }); // not the first button, or Space would press it instead of pausing
     const from = shrunk(stage.current, box, request.frame);
     if (from && !calm()) stage.current!.animate([{ transform: from, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Between people the player turns like a cube: a still copy leaves while the next person comes in.
-  const turn = useRef<{ copy: HTMLElement; step: number } | null>(null);
-  const leave = (step: number) => {
-    const current = stage.current;
-    if (!current || calm()) return;
-    turn.current?.copy.remove();
-    const area = current.getBoundingClientRect();
-    const copy = current.cloneNode(true) as HTMLElement;
-    copy.setAttribute('aria-hidden', 'true'); copy.inert = true; copy.querySelector('audio')?.remove();
-    // A copied picture is decoded again and a copied video starts at its first frame, so both would flash. Draw what is on screen.
-    const media = 'img,video'; const originals = current.querySelectorAll<HTMLImageElement | HTMLVideoElement>(media);
-    copy.querySelectorAll(media).forEach((item, index) => {
-      const original = originals[index]; const [width, height] = mediaSize(original);
-      const still = document.createElement('canvas'); still.width = width || 1; still.height = height || 1;
-      try { if (width) still.getContext('2d')!.drawImage(original, 0, 0, width, height); } catch { /* Leaves it empty. */ }
-      const look = getComputedStyle(original);
-      Object.assign(still.style, { opacity: look.opacity, position: look.position, inset: look.position === 'absolute' ? '0' : 'auto', width: look.width, height: look.height, objectFit: look.objectFit, borderRadius: look.borderRadius });
-      item.replaceWith(still);
-    });
-    Object.assign(copy.style, { position: 'fixed', left: `${area.x}px`, top: `${area.y}px`, width: `${area.width}px`, height: `${area.height}px`, margin: '0' });
-    current.parentElement!.append(copy);
-    turn.current = { copy, step };
-  };
-  useLayoutEffect(() => {
-    const now = turn.current; turn.current = null;
-    if (!now || !stage.current) return;
-    const { copy, step } = now; const timing = { duration: 420, easing: 'cubic-bezier(.45,.05,.25,1)' };
-    // Both sides turn around the middle of the cube. The side facing the viewer must be on top, or the old
-    // story shows through the new one at the end of the turn.
-    const half = stage.current.offsetWidth / 2;
-    const side = (angle: number) => `translateZ(${-half}px) rotateY(${angle}deg) translateZ(${half}px)`;
-    copy.animate([{ transform: side(0), zIndex: 2 }, { transform: side(-90 * step), zIndex: 0 }], { ...timing, fill: 'forwards' }).onfinish = () => copy.remove();
-    stage.current.animate([{ transform: side(90 * step), zIndex: 0 }, { transform: side(0), zIndex: 2 }], timing);
-  }, [at.person]);
 
   // The next picture is ready before the story changes, so the old one never leaves an empty frame behind.
   const prepare = (target?: Story) => {
@@ -139,9 +120,9 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   };
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; ready.current.forEach(entry => { if (entry.url) URL.revokeObjectURL(entry.url); }); ready.current.clear(); }; }, []);
-  const turnId = useRef(0);
   const show = (target: { person: number; story: number }, change: () => void) => {
-    const id = ++turnId.current; const wanted = people[target.person]?.stories[target.story];
+    const id = ++turnId.current; if (cube.isMoving()) { cube.settle(); return; }
+    const wanted = people[target.person]?.stories[target.story];
     if (!wanted || wanted.kind === 'text' || ready.current.get(wanted.id)?.url) { change(); return; }
     void Promise.race([prepare(wanted), new Promise(resolve => setTimeout(resolve, 700))]).then(() => { if (alive.current && id === turnId.current && !closing.current) change(); });
   };
@@ -155,8 +136,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     const other = at.person + step;
     if (other >= people.length) { close(); return; }
     if (other < 0) { setAt({ person: 0, story: 0 }); return; }
-    const target = { person: other, story: firstUnseen(people[other]) };
-    show(target, () => { leave(step); setAt(target); });
+    const target: Turn = { person: other, story: firstUnseen(people[other]), step };
+    show(target, () => { if (calm()) setAt(target); else cube.play(target); });
   }, [at, people, close]);
   const advance = useRef(move); advance.current = move;
 
@@ -170,8 +151,10 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const shown = useMemo(() => ({ url: local?.url, fit: local?.fit }), [local]);
   const isLoaded = story ? story.kind === 'text' || loaded === story.id || (story.kind === 'photo' && Boolean(shown.url)) : false;
 
+  const ended = useRef(0);
   // One clock per story: it moves the line, measures watch time and goes on when the time is up.
   useEffect(() => {
+    ended.current = 0;
     if (!story) { close(); return; }
     if (story.status !== 'ready' || !isLoaded) return;
     const total = story.audio && story.duration_ms ? story.duration_ms : feed.settings.photo_seconds * 1000;
@@ -191,13 +174,16 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
       const share = media?.ended ? 1 : film ? (media?.duration ? media.currentTime / media.duration : 0) : elapsed / total;
       // About 30 updates a second is smooth for a thin line and light without graphics acceleration.
       if (line.current && now - drawn > 32) { drawn = now; line.current.style.transform = `scaleX(${Math.min(1, share)})`; }
-      if ((film ? media?.ended : share >= 1) && !finished) { finished = true; if (line.current) line.current.style.transform = 'none'; advance.current(1); }
+      if ((film ? media?.ended : share >= 1) && !finished) { finished = true; ended.current = story.id; if (line.current) line.current.style.transform = 'none'; advance.current(1); }
     };
     frame = requestAnimationFrame(tick);
     const hide = () => { if (document.hidden) report(); };
     document.addEventListener('visibilitychange', hide);
     return () => { cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', hide); report(); };
   }, [story?.id, story?.status, isLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A finished story whose change was stopped (a page was opened, or the side was turned back) goes on now.
+  useEffect(() => { if (!paused && story && ended.current === story.id) advance.current(1); }, [paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Must stay below the clock: on closing, its last view report is sent first and Home refreshes after it is saved.
   useEffect(() => () => { void Promise.allSettled(pending.current).then(() => tell({ type: 'viola:stories-changed' })); }, [tell]);
@@ -217,10 +203,11 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
 
   const playing = useRef(player); playing.current = player;
 
-  // Only the next story is fetched early, and the next person's first one for a swipe.
+  // Only the next story is fetched early, and the first one of each neighbour for a swipe.
   const next = person?.stories[at.story + 1] ?? people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
   const nextPerson = people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
-  useEffect(() => { if (isLoaded) void prepare(next).then(() => { if (alive.current) void prepare(nextPerson); }); }, [isLoaded, next?.id, nextPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastPerson = people[at.person - 1]?.stories[firstUnseen(people[at.person - 1])];
+  useEffect(() => { if (isLoaded) void prepare(next).then(() => { if (alive.current) void prepare(nextPerson).then(() => { if (alive.current) void prepare(lastPerson); }); }); }, [isLoaded, next?.id, nextPerson?.id, lastPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
@@ -233,35 +220,66 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     return () => window.removeEventListener('keydown', keys);
   }, [move, sheet]);
 
-  // Browsers report only the Print Screen key; the iPhone app sends "viola-screenshot". Phone browsers report nothing.
-  useEffect(() => {
-    if (!story || person.mine || story.status !== 'ready') return;
-    let last = 0;
-    const taken = () => { if (Date.now() - last < 2000) return; last = Date.now(); void workspaceRequest(`stories/${story.id}/screenshot`, {}).catch(() => {}); };
-    const key = (event: KeyboardEvent) => { if (event.key === 'PrintScreen' || (event.metaKey && event.shiftKey && ['Digit3', 'Digit4', 'Digit5', 'KeyS'].includes(event.code))) taken(); };
-    window.addEventListener('keyup', key); window.addEventListener('viola-screenshot', taken);
-    return () => { window.removeEventListener('keyup', key); window.removeEventListener('viola-screenshot', taken); };
-  }, [story?.id, story?.status, person?.mine]);
-
-  const touch = useRef<{ x: number; y: number; time: number; timer: number } | null>(null);
+  // One finger: a tap goes on, a hold pauses, sideways turns the cube, down closes, up opens Activity or the message box.
+  const touch = useRef<{ id: number; x: number; y: number; time: number; timer: number; way?: 'turn' | 'close' | 'up'; speed: number; last: number; lastTime: number } | null>(null);
   const tapped = useRef<{ x: number; y: number; time: number; timer: number } | null>(null);
   const current = useRef(0); current.current = story?.id ?? 0;
-  useEffect(() => () => window.clearTimeout(tapped.current?.timer), []);
+  useEffect(() => () => { window.clearTimeout(tapped.current?.timer); window.clearTimeout(touch.current?.timer); }, []);
   const down = (event: React.PointerEvent) => {
     if (event.button || typing) { (document.activeElement as HTMLElement | null)?.blur(); return; }
+    if (touch.current || closing.current) return; // a second finger changes nothing
+    cube.settle();
     event.currentTarget.setPointerCapture(event.pointerId);
-    touch.current = { x: event.clientX, y: event.clientY, time: Date.now(), timer: window.setTimeout(() => setHeld(true), 200) };
+    touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY, time: Date.now(), timer: window.setTimeout(() => setHeld(true), 200), speed: 0, last: event.clientX, lastTime: event.timeStamp };
+  };
+  const slide = (event: React.PointerEvent) => {
+    const start = touch.current; const item = stage.current;
+    if (!start || !item || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x; const dy = event.clientY - start.y;
+    if (!start.way) {
+      if (Math.hypot(dx, dy) < 10) return;
+      window.clearTimeout(start.timer); setHeld(false); turnId.current++;
+      if (tapped.current) { window.clearTimeout(tapped.current.timer); tapped.current = null; }
+      start.way = Math.abs(dx) > Math.abs(dy) ? 'turn' : dy > 0 ? 'close' : 'up';
+      if (start.way !== 'up') setDragging(true);
+    }
+    if (start.way === 'turn') {
+      const passed = event.timeStamp - start.lastTime;
+      if (passed > 0) { start.speed = start.speed * .4 + (start.last - event.clientX) / passed * .6; start.last = event.clientX; start.lastTime = event.timeStamp; }
+      if (calm()) return;
+      const share = Math.max(-1, Math.min(1, -(dx - Math.sign(dx) * 10) / item.offsetWidth)); const step = share < 0 ? -1 : 1; const other = people[at.person + step];
+      cube.drag(share, other ? { person: at.person + step, story: firstUnseen(other), step } : null);
+    } else if (start.way === 'close') item.style.transform = `translateY(${Math.max(0, dy)}px) scale(${1 - Math.min(.35, Math.max(0, dy) / 1600)})`;
+    else if (dy < -60) {
+      touch.current = null; haptic();
+      if (person.mine && story.can_see_viewers) open('seen'); else item.querySelector<HTMLElement>('.st-reply input')?.focus();
+    }
   };
   const up = (event: React.PointerEvent) => {
-    const start = touch.current; touch.current = null;
-    if (!start) return;
+    const start = touch.current;
+    if (!start || start.id !== event.pointerId) return;
+    touch.current = null;
     window.clearTimeout(start.timer); setHeld(false);
-    const dx = event.clientX - start.x; const dy = event.clientY - start.y;
-    if (event.type === 'pointercancel') return;
-    if (dy > 80 && dy > Math.abs(dx)) { close(); return; }
-    if (dy < -70 && -dy > Math.abs(dx)) { if (story.can_see_viewers) { haptic(); setSheet('seen'); } return; }
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { move(dx < 0 ? 1 : -1, true); return; }
-    if (Date.now() - start.time > 250 || Math.hypot(dx, dy) > 12) return;
+    const dx = event.clientX - start.x; const dy = event.clientY - start.y; const lost = event.type !== 'pointerup';
+    if (start.way === 'turn') {
+      const step = dx < 0 ? 1 : -1; const share = Math.abs(dx) / (stage.current?.offsetWidth || 1);
+      // A finger that stopped before leaving has no speed any more.
+      const speed = event.timeStamp - start.lastTime > 90 ? 0 : start.speed * step;
+      const onward = !lost && (share > .5 && speed > -.25 || share > .04 && speed > .3);
+      if (calm()) { setDragging(false); if (onward) move(step, true); return; }
+      if (onward && !people[at.person + step] && step > 0) { close(); return; }
+      setDragging(false);
+      cube.release(onward && Boolean(people[at.person + step]), Math.abs(speed), () => {});
+      return;
+    }
+    if (start.way === 'close') {
+      const item = stage.current!;
+      if (!lost && (dy > 110 || dy > 40 && dy / (Date.now() - start.time) > .6)) { close(); return; }
+      const from = item.style.transform; item.style.transform = ''; setDragging(false);
+      if (!calm()) item.animate([{ transform: from || 'none' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      return;
+    }
+    if (lost || start.way || Date.now() - start.time > 250) return;
     const area = event.currentTarget.getBoundingClientRect(); const now = Date.now(); const before = tapped.current;
     if (before && now - before.time < 300 && Math.hypot(event.clientX - before.x, event.clientY - before.y) < 60) {
       window.clearTimeout(before.timer); tapped.current = null; like({ x: event.clientX, y: event.clientY }); return;
@@ -270,7 +288,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     if (person.mine || !feed.can.react || story.status !== 'ready') { move(1); return; }
     // A second tap likes the story, so "next" waits a moment for it.
     const id = story.id;
-    tapped.current = { x: event.clientX, y: event.clientY, time: now, timer: window.setTimeout(() => { tapped.current = null; if (current.current === id) advance.current(1); }, 220) };
+    tapped.current = { x: event.clientX, y: event.clientY, time: now, timer: window.setTimeout(() => { tapped.current = null; if (current.current === id && !state.current.paused) advance.current(1); }, 220) };
   };
 
   const patch = (id: number, change: Partial<Story> | null) => setPeople(current => current.map(item => ({ ...item, stories: change ? item.stories.map(entry => (entry.id === id ? { ...entry, ...change } : entry)) : item.stories.filter(entry => entry.id !== id) })));
@@ -304,10 +322,18 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     try { await workspaceRequest(`stories/${id}/share`, {}); haptic('success'); setNotice('Added to your story.'); tell({ type: 'viola:stories-changed' }); } catch (error) { setNotice(message(error)); if ((error as { status?: number }).status !== 422) patch(id, { mentions_me: true }); }
   };
   const [sharing, setSharing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const background = useRef(false);
   /** From the archive back to Home, as a new story. */
   const shareAgain = async () => {
     haptic(); setSheet(null); setSharing(true);
     try { await workspaceRequest(`stories/${story!.id}/repost`, {}); haptic('success'); setNotice('Shared to your story again.'); } catch (error) { setNotice(message(error)); } finally { setSharing(false); }
+  };
+  const save = async () => {
+    if (saving) return;
+    haptic(); setSaving(true); setNotice('Saving…');
+    try { await saveStory(story!, stage.current); setNotice(story!.kind === 'video' ? 'Video saved.' : 'Saved.'); haptic('success'); } catch (error) { setNotice(message(error)); } finally { setSaving(false); }
+    window.setTimeout(() => { if (alive.current) setNotice(''); }, 2500);
   };
   const remove = async () => {
     const target = story!; const position = at;
@@ -328,19 +354,20 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
 
   const words = readWords(story?.background);
   if (!person || !story) return null;
-  return <div ref={panel} tabIndex={-1} className="st-viewer" role="dialog" aria-modal="true" aria-label={`Story by ${person.name}`} data-no-swipe-back onClick={event => { if (event.target === event.currentTarget) close(); }}>
+  return <div ref={panel} tabIndex={-1} className="st-viewer" role="dialog" aria-modal="true" aria-label={`Story by ${person.name}`} data-no-swipe-back
+    onPointerDown={event => { background.current = event.target === event.currentTarget && !cube.isMoving() && !dragging; }} onClick={event => { if (event.target === event.currentTarget && background.current) close(); }}>
     <button type="button" className="st-side st-side-prev" aria-label="Previous story" onClick={() => move(-1)}><ChevronLeft size={26} /></button>
     <div ref={stage} className="st-stage">
       {/* One player for all stories: phones let it go on by itself once it was started by a touch. */}
       <audio ref={audio} src={story.audio ? mediaUrl(story.audio) : undefined} muted={muted} preload="auto" onError={() => { if (story.audio) soundless.current = story.id; }} />
       <div className="st-frame">
-        <div className="st-media" onPointerDown={down} onPointerUp={up} onPointerCancel={up} onContextMenu={event => event.preventDefault()} style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
+        <div className="st-media" onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={event => event.preventDefault()} style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
           {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} tags={story.extras?.tags} />}
           <Drawing key={`lines-${story.id}`} lines={story.extras?.lines} />
-          <Stickers key={`stickers-${story.id}`} stickers={story.extras?.stickers} answering={person.mine ? undefined : { given: story.answers, onVote: (id, choice) => void answer(id, { choice }), onAsk: sticker => { setAsked(sticker); setSheet('answer'); } }} />
+          <Stickers key={`stickers-${story.id}`} stickers={story.extras?.stickers} answering={person.mine ? undefined : { given: story.answers, onVote: (id, choice) => void answer(id, { choice }), onAsk: sticker => { setAsked(sticker); open('answer'); } }} onPlace={sticker => { haptic(); setAsked(sticker); open('place'); }} />
           {story.kind === 'text' && !words && <p dir="auto" className="st-text">{story.caption}</p>}
           {/* Neighbours wait here unseen and already drawn, so a change needs no loading. */}
-          {[story, person.stories[at.story - 1], next, nextPerson].filter((item, index, all): item is Story => Boolean(item && item.kind === 'photo' && item.media && all.indexOf(item) === index && (item === story || ready.current.get(item.id)?.url))).sort((a, b) => a.id - b.id).map(item => {
+          {[story, person.stories[at.story - 1], next, nextPerson, lastPerson].filter((item, index, all): item is Story => Boolean(item && item.kind === 'photo' && item.media && all.indexOf(item) === index && (item === story || ready.current.get(item.id)?.url))).sort((a, b) => a.id - b.id).map(item => {
             const current = item === story; const copy = current ? shown : ready.current.get(item.id)!;
             return <img key={item.id} decoding="sync" style={{ objectFit: copy.fit, opacity: current ? 1 : 0 }} src={copy.url ?? mediaUrl(item.media!)} alt={current ? item.caption || `Photo by ${person.name}` : ''} aria-hidden={!current} draggable={false}
               onLoad={event => { fitMedia(event); if (current) setLoaded(item.id); }} onError={() => { if (current) setBroken(item.id); }} />;
@@ -356,10 +383,10 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
           <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id}><i key={index === at.story ? `on-${item.id}` : 'off'} ref={index === at.story ? line : undefined} style={{ transform: `scaleX(${index < at.story ? 1 : 0})` }} /></span>)}</div>
           <div className="st-person">{person.mine && canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={12} strokeWidth={4} /></button> : <Face person={person} size={36} />}
             <div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{archive ? whenPosted(story.created_at) : ago(story.created_at)}{story.extras?.from && <> · from <bdi>{story.extras.from.name}</bdi></>}{story.clients && ' · Clients'}{story.hidden && ' · Hidden'}</small>
-              {story.extras?.song && <button type="button" className="st-tune" aria-label={`Song: ${story.extras.song.title} by ${story.extras.song.artist}`} onClick={() => { haptic(); setSheet('song'); }}><Music size={12} /><bdi>{story.extras.song.title}</bdi><span>· <bdi>{story.extras.song.artist}</bdi></span></button>}</div>
+              {story.extras?.song && <button type="button" className="st-tune" aria-label={`Song: ${story.extras.song.title} by ${story.extras.song.artist}`} onClick={() => { haptic(); open('song'); }}><Music size={12} /><bdi>{story.extras.song.title}</bdi><span>· <bdi>{story.extras.song.artist}</bdi></span></button>}</div>
             <button type="button" className="st-icon st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={20} /> : <Pause size={20} />}</button>
             {(story.kind === 'video' || story.audio) && <button type="button" className="st-icon" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
-            {!person.mine && story.can_manage && <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => setSheet('menu')}><MoreHorizontal size={22} /></button>}
+            {!person.mine && story.can_manage && <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={22} /></button>}
             <button type="button" className="st-icon" aria-label="Close" onClick={close}><X size={28} strokeWidth={1.75} /></button></div>
           {notice && <p className="st-notice" role="status">{notice}</p>}
         </div>
@@ -367,20 +394,23 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}`}>
-        {person.mine && <><button type="button" className="st-action" onClick={() => { haptic(); setSheet('seen'); }}><span className="st-faces">{seen?.data?.viewers.length ? seen.data.viewers.slice(0, 3).map(viewer => <Face key={viewer.id} person={viewer} size={26} />) : <Eye size={24} />}</span>Activity{Boolean(story.views) && ` · ${story.views}`}</button>
+        {person.mine && <><button type="button" className="st-action" onClick={() => { haptic(); open('seen'); }}><span className="st-faces">{seen?.data?.viewers.length ? seen.data.viewers.slice(0, 3).map(viewer => <Face key={viewer.id} person={viewer} size={26} />) : <Eye size={24} />}</span>Activity{Boolean(story.views) && ` · ${story.views}`}</button>
           <span className="st-space" />{canAdd && <button type="button" className="st-action" onClick={onAdd}><Camera size={24} />Add</button>}{archive && feed.can.post && <button type="button" className="st-action" disabled={sharing} onClick={() => void shareAgain()}><RotateCcw size={24} />Share again</button>}
-          <button type="button" className="st-action" aria-label="Story options" onClick={() => setSheet('menu')}><MoreHorizontal size={24} />More</button></>}
+          <button type="button" className="st-action" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} />More</button></>}
         {!person.mine && story.status === 'ready' && <Respond key={story.id} feed={feed} story={story} onReact={react} onTyping={setTyping} onNotice={setNotice} />}
       </footer>
       {sheet === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu">
         {!archive && <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>}
         {!person.mine && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
+        {person.mine && story.status === 'ready' && <button type="button" disabled={saving} onClick={() => { setSheet(null); void save(); }}><Download size={17} /> Save to device</button>}
         <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button></div></>}
-      {sheet === 'seen' && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={archive ? undefined : () => setSheet('edit')} onDelete={remove} onClose={() => setSheet(null)} />}
+      {sheet === 'seen' && person.mine && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={archive ? undefined : () => setSheet('edit')} onDelete={remove} onSave={story.status === 'ready' && !saving ? () => { setSheet(null); void save(); } : undefined} onClose={() => setSheet(null)} />}
       {sheet === 'song' && story.extras?.song && <SongSheet song={story.extras.song} onClose={() => setSheet(null)} />}
+      {sheet === 'place' && asked && <PlaceSheet place={asked} onClose={() => setSheet(null)} />}
       {sheet === 'answer' && asked && <AnswerSheet key={asked.id} question={asked.text} onClose={() => setSheet(null)} onSend={body => { setSheet(null); void answer(asked.id!, { body }).then(sent => { if (sent) setNotice('Sent'); }); }} />}
       {sheet === 'edit' && <EditSheet feed={feed} story={story} onClose={() => setSheet(null)} onSaved={change => { patch(story.id, change); setSheet(null); setNotice('Saved.'); tell({ type: 'viola:stories-changed' }); }} />}
     </div>
+    {cube.turn && people[cube.turn.person]?.stories[cube.turn.story] && <StoryFace key={cube.turn.person} ref={cube.beside} person={people[cube.turn.person]} story={people[cube.turn.person].stories[cube.turn.story]} picture={ready.current.get(people[cube.turn.person].stories[cube.turn.story].id)} when={archive ? whenPosted(people[cube.turn.person].stories[cube.turn.story].created_at) : undefined} canReply={feed.can.reply} />}
     <button type="button" className="st-side st-side-next" aria-label="Next story" onClick={() => move(1)}><ChevronRight size={26} /></button>
   </div>;
 }
@@ -433,7 +463,6 @@ function Comments({ replies }: { replies: Seen['replies'] }) {
 }
 
 const whenPosted = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const moment = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 function SongSheet({ song, onClose }: { song: Song; onClose: () => void }) {
   return <><button type="button" className="st-shade" aria-label="Close song" onClick={onClose} /><div className="st-sheet"><header className="st-head"><h2>Song</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header><div className="st-sheet-body">
@@ -441,22 +470,25 @@ function SongSheet({ song, onClose }: { song: Song; onClose: () => void }) {
     <p className="st-hint">{song.page && <a href={song.page} target="_blank" rel="noopener noreferrer">Open the song's page</a>}{song.license_url && <> · Licence: <a href={song.license_url} target="_blank" rel="noopener noreferrer">{song.license}</a></>} · Shortened for this story.</p></div></div></>;
 }
 
-function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onEdit?: () => void; onDelete: () => void; onClose: () => void }) {
+function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete, onSave, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onEdit?: () => void; onDelete: () => void; onSave?: () => void; onClose: () => void }) {
   const data = seen?.data;
-  return <div className="st-activity">
+  const page = useRef<HTMLDivElement>(null);
+  usePullDown(page, onClose);
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => { const row = strip.current; const chosen = row?.querySelector<HTMLElement>('[aria-pressed=true]'); if (row && chosen) row.scrollTo({ left: chosen.offsetLeft + chosen.offsetWidth / 2 - row.clientWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); }, [story.id]);
+  return <div ref={page} className="st-activity">
+    <i className="st-handle" aria-hidden="true" />
     <header>{story.can_manage && onEdit ? <button type="button" className="st-icon" aria-label="Audience and time" onClick={onEdit}><Settings size={24} /></button> : <span />}<button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={28} strokeWidth={1.75} /></button></header>
-    <div className="st-thumbs">{person.stories.map((item, index) => <button key={item.id} type="button" aria-label={`Story ${index + 1}`} aria-pressed={item.id === story.id} style={item.kind === 'text' ? { background: gradient(item.background) } : undefined} onClick={() => { haptic(); onPick(index); }}>
+    <div ref={strip} className="st-thumbs">{person.stories.map((item, index) => <button key={item.id} type="button" aria-label={`Story ${index + 1}`} aria-pressed={item.id === story.id} style={item.kind === 'text' ? { background: gradient(item.background) } : undefined} onClick={() => { haptic(); onPick(index); }}>
       {item.poster ? <img src={mediaUrl(item.poster)} alt="" /> : <i dir="auto">{item.caption}</i>}<small><Users size={11} />{item.views ?? 0}</small></button>)}
       {person.mine && canAdd && <button type="button" className="st-thumb-add" aria-label="Add a story" onClick={onAdd}><Camera size={22} /></button>}</div>
-    <div className="st-tab"><strong><Users size={20} />{data?.viewers.length ?? story.views ?? 0}</strong>{story.can_manage && <button type="button" className="st-icon" aria-label="Delete story" onClick={onDelete}><Trash2 size={22} /></button>}</div>
+    <div className="st-tab"><strong><Users size={20} />{data?.viewers.length ?? story.views ?? 0}</strong><span className="st-space" />{onSave && <button type="button" className="st-icon" aria-label="Save to device" onClick={onSave}><Download size={22} /></button>}{story.can_manage && <button type="button" className="st-icon" aria-label="Delete story" onClick={onDelete}><Trash2 size={22} /></button>}</div>
     <div className="st-sheet-body">
       {seen?.error && <p className="st-error" role="alert">{seen.error}</p>}
       {!data && !seen?.error && <p className="st-hint">Loading…</p>}
       {data && story.extras?.stickers?.filter(sticker => sticker.id).map(sticker => <Results key={sticker.id} sticker={sticker} answers={data.answers.filter(item => item.sticker === sticker.id)} />)}
       {data && data.replies.length > 0 && <section><h3>Comments</h3><ul className="st-list">{data.replies.map(reply => <li key={reply.key}><Face person={reply} size={44} /><div><strong dir="auto">{reply.name} <small>{ago(reply.at)}</small></strong><p dir="auto">{reply.body}</p></div></li>)}</ul></section>}
-      {data && <section><h3>Who viewed this story</h3>{data.viewers.length ? <ul className="st-list">{[...data.viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><span className="st-liked"><Face person={viewer} size={44} />{viewer.emoji && <b>{viewer.emoji}</b>}</span><div><strong dir="auto">{viewer.name}</strong><small>{ago(viewer.last)} · watched {clock(viewer.watched_ms)}{viewer.finished && ' · finished'}</small>
-        {viewer.plays > 1 && <small className="st-fact"><RotateCcw size={13} /> Replayed {viewer.plays - 1} {viewer.plays === 2 ? 'time' : 'times'}</small>}
-        {viewer.screenshots.length > 0 && <small className="st-fact is-shot"><CameraOff size={13} /> Screenshot {viewer.screenshots.slice(0, 5).map(moment).join(', ')}{viewer.screenshots.length > 5 && ` and ${viewer.screenshots.length - 5} more`}</small>}</div></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
+      {data && <section><h3>Who viewed this story</h3>{data.viewers.length ? <ul className="st-list">{[...data.viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><span className="st-liked"><Face person={viewer} size={44} />{viewer.emoji && <b>{viewer.emoji}</b>}</span><div><strong dir="auto">{viewer.name}</strong><small>{ago(viewer.at)}</small></div></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
     </div>
   </div>;
 }

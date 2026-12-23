@@ -228,19 +228,6 @@ class StoryController extends Controller
         return response()->json(['ok' => true], 201);
     }
 
-    /** Sent by the player when the computer or the iPhone app reports a screenshot. Only the poster sees it. */
-    public function screenshot(Request $request, int $id)
-    {
-        $story = $this->visible($request, $id);
-        $user = $request->user();
-        abort_if($story->user_id === $user->id, 403);
-        $this->viewRow($story, $user);
-        $mine = DB::table('story_screenshots')->where('story_id', $id)->where('user_id', $user->id);
-        // One press can be reported twice.
-        if ((clone $mine)->where('taken_at', '>', now()->subSeconds(2))->doesntExist() && $mine->count() < 100) DB::table('story_screenshots')->insert(['story_id' => $id, 'user_id' => $user->id, 'taken_at' => now()]);
-        return response()->json(['ok' => true], 201);
-    }
-
     /** A vote or an answer, once per sticker. Only the person who posted sees them. */
     public function answer(Request $request, int $id)
     {
@@ -326,14 +313,12 @@ class StoryController extends Controller
         $viewers = $showViewers ? DB::table('story_views')->where('story_id', $id)->where('user_id', '!=', $user->id)->orderByDesc('last_seen_at')->get() : collect();
         $replies = DB::table('story_replies')->where('story_id', $id)->orderBy('id')->get();
         $answers = DB::table('story_answers')->where('story_id', $id)->orderBy('id')->get();
-        $shots = $showViewers ? DB::table('story_screenshots')->where('story_id', $id)->orderByDesc('id')->get()->groupBy('user_id') : collect();
         $people = User::whereIn('id', $viewers->pluck('user_id')->merge($replies->pluck('user_id'))->merge($answers->pluck('user_id'))->unique())->get(['id', 'name', 'avatar'])->keyBy('id');
         $person = fn ($row) => ['id' => $row->user_id, 'name' => $people[$row->user_id]->name ?? '', 'avatar' => $people[$row->user_id]->avatar_url ?? null];
-        DB::table('story_replies')->where('story_id', $id)->whereNull('read_at')->update(['read_at' => now()]);
+        // Only when something is new: every saved change makes all open apps load the stories again.
+        if ($replies->contains('read_at', null)) DB::table('story_replies')->where('story_id', $id)->whereNull('read_at')->update(['read_at' => now()]);
         return response()->json([
-            'viewers' => $viewers->map(fn ($row) => $person($row) + ['first' => $time($row->first_seen_at), 'last' => $time($row->last_seen_at),
-                'watched_ms' => (int) $row->watched_ms, 'plays' => (int) $row->plays, 'finished' => (bool) $row->finished, 'emoji' => $row->emoji,
-                'screenshots' => $shots->get($row->user_id, collect())->map(fn ($shot) => $time($shot->taken_at))->values()]),
+            'viewers' => $viewers->map(fn ($row) => $person($row) + ['at' => $time($row->last_seen_at), 'emoji' => $row->emoji]),
             'replies' => $replies->map(fn ($row) => $person($row) + ['key' => $row->id, 'body' => $row->body, 'at' => $time($row->created_at)]),
             'answers' => $answers->map(fn ($row) => $person($row) + ['key' => $row->id, 'sticker' => $row->sticker, 'choice' => $row->choice === null ? null : (int) $row->choice, 'body' => $row->body, 'at' => $time($row->created_at)]),
         ])->header('Cache-Control', 'no-store, private');

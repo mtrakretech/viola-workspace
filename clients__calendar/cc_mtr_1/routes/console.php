@@ -122,8 +122,8 @@ Schedule::command('activity:prune')->hourly()->withoutOverlapping(30);
 
 Artisan::command('stories:prune', function () {
     \App\Support\StoryMusic::prune();
-    $this->info('Removed unfinished stories: '.\App\Support\StoryMedia::prune());
-})->purpose('Remove unfinished stories, abandoned uploads and unused songs. Finished stories stay in the archive');
+    $this->info('Removed old and unfinished stories: '.\App\Support\StoryMedia::prune());
+})->purpose('Remove stories that left the archive after a week, unfinished stories, abandoned uploads and unused songs');
 Schedule::command('stories:prune')->hourly()->withoutOverlapping(30);
 
 Artisan::command('workspace:section-updates', function () {

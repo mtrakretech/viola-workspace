@@ -69,6 +69,12 @@ return [
         ],
     ],
 
+    // Place search for story locations. Another Nominatim server can be set here without changing code.
+    'places' => [
+        'url' => env('PLACES_URL', 'https://nominatim.openstreetmap.org'),
+        'agent' => env('PLACES_AGENT', 'StoryPlaces/1.0'),
+    ],
+
     'error_alerts' => [
         'chat_id' => env('ERROR_ALERT_TELEGRAM_CHAT_ID'),
     ],

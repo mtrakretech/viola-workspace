@@ -149,11 +149,11 @@ final class StoryMedia
         Storage::disk('local')->deleteDirectory("stories/{$storyId}");
     }
 
-    /** Expired stories stay in their owner's archive. Removed are failed ones, stuck conversions, abandoned uploads and folders without a story. */
+    /** Expired stories stay in their owner's archive for a week. Removed are older ones, failed ones, stuck conversions, abandoned uploads and folders without a story. */
     public static function prune(): int
     {
         $disk = Storage::disk('local');
-        $expired = Story::where('expires_at', '<=', now())->where('status', '!=', 'ready')->pluck('id');
+        $expired = Story::where('expires_at', '<=', now()->subDays(StoryAccess::ARCHIVE_DAYS))->orWhere(fn ($failed) => $failed->where('expires_at', '<=', now())->where('status', '!=', 'ready'))->pluck('id');
         foreach ($expired as $id) self::forget($id);
         Story::whereIn('id', $expired)->delete();
         Story::where('status', 'preparing')->where('created_at', '<', now()->subMinutes(20))->update(['status' => 'failed']);

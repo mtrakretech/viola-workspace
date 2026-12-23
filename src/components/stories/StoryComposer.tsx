@@ -8,7 +8,7 @@ import { collage, layoutFor } from './collage';
 import { Drawing, MovableSticker, StickerTray } from './StoryStickers';
 import { SOUND_SECONDS, SoundSheet, useSoundPreview, type Sound } from './StorySound';
 import { DrawingPad } from './StoryDrawing';
-import { findTags, MAX_STICKERS, type Extras, type Line, type Member, type Sticker } from './extras';
+import { findTags, MAX_STICKERS, MOVES, type Extras, type Line, type Member, type Sticker } from './extras';
 import { workspaceRequest } from '../../lib/workspace-request';
 import { haptic } from '../../lib/navigationHaptics';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
@@ -152,7 +152,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
           {kind === 'photo' && media && <img src={media.url} alt="Your photo" onLoad={fitMedia} />}
           {kind === 'video' && media && (media.plays ? <video ref={player} src={media.url} poster={media.still} autoPlay loop playsInline onLoadedMetadata={fitMedia} onDurationChange={event => { const { duration } = event.currentTarget; if (Number.isFinite(duration)) setClip(duration); }} /> : <p className="st-status">This phone cannot preview the video. It will be converted after you post it.</p>)}
           {!drawing && <Drawing lines={lines} />}
-          {stickers.map(sticker => <MovableSticker key={sticker.key} sticker={sticker} onChange={change} onEdit={sticker.type === 'poll' || sticker.type === 'question' ? () => setTray({ edit: sticker }) : undefined}
+          {stickers.map(sticker => <MovableSticker key={sticker.key} sticker={sticker} onChange={change} onEdit={['poll', 'question', 'countdown', 'place'].includes(sticker.type) ? () => setTray({ edit: sticker }) : sticker.type === 'emoji' || sticker.type === 'badge' ? () => { haptic(); change({ ...sticker, move: MOVES[(sticker.move ? MOVES.indexOf(sticker.move) : -1) + 1] }); } : undefined}
             onFront={() => setStickers(all => [...all.filter(item => item.key !== sticker.key), ...all.filter(item => item.key === sticker.key)])} onRemove={() => setStickers(all => all.filter(item => item.key !== sticker.key))} />)}
           {typing ? <WordsEditor text={caption} words={words} people={people ?? []} tags={tags} onText={setCaption} onWords={setWords} onDone={() => { if (!caption.trim()) setCaption(''); setTyping(false); }}
             colours={kind === 'text' && <button type="button" className="st-colour" aria-label="Change background" style={{ background: gradient(BACKS[words.back]) }} onClick={() => { haptic(); setWords({ ...words, back: (words.back + 1) % BACKS.length }); }} />} />

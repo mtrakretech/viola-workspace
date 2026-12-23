@@ -132,22 +132,56 @@ class StoryToolsTest extends TestCase
         $this->assertSame(0, ActivityLog::where('metadata', 'like', '%secret answer%')->count());
     }
 
-    public function test_the_poster_sees_replays_and_screenshots_with_their_time(): void
+    public function test_the_poster_sees_who_watched_but_not_how_long_or_how_often(): void
     {
         $id = $this->text()->assertCreated()->json('id');
-        $this->postJson("/workspace/stories/$id/screenshot")->assertForbidden();
-        $this->actingAs($this->client)->postJson("/workspace/stories/$id/screenshot")->assertNotFound();
         $this->actingAs($this->viewer);
-        foreach ([false, false, true, false] as $again) $this->postJson("/workspace/stories/$id/view", ['watched_ms' => 900, 'finished' => true, 'again' => $again])->assertOk();
-        $this->postJson("/workspace/stories/$id/screenshot")->assertCreated();
-        $this->postJson("/workspace/stories/$id/screenshot")->assertCreated();
-        $this->travel(5)->minutes();
-        $this->postJson("/workspace/stories/$id/screenshot")->assertCreated();
-        $this->getJson("/workspace/stories/$id/seen")->assertForbidden();
+        foreach ([false, false] as $again) $this->postJson("/workspace/stories/$id/view", ['watched_ms' => 900, 'finished' => true, 'again' => $again])->assertOk();
+        $this->postJson("/workspace/stories/$id/screenshot")->assertNotFound();
         $row = $this->actingAs($this->staff)->getJson("/workspace/stories/$id/seen")->assertOk()->json('viewers.0');
-        $this->assertSame(3, $row['plays']);
-        $this->assertCount(2, $row['screenshots']);
-        $this->assertEqualsWithDelta(now()->timestamp, strtotime($row['screenshots'][0]), 2);
+        $this->assertSame(['id', 'name', 'avatar', 'at', 'emoji'], array_keys($row));
+    }
+
+    public function test_opening_the_activity_marks_a_change_only_when_a_reply_is_new(): void
+    {
+        $id = $this->text()->assertCreated()->json('id');
+        $this->actingAs($this->viewer)->postJson("/workspace/stories/$id/reply", ['body' => 'Nice'])->assertCreated();
+        $this->actingAs($this->staff);
+        $written = fn () => tap(0, function (&$count) use ($id) {
+            \Illuminate\Support\Facades\DB::flushQueryLog(); \Illuminate\Support\Facades\DB::enableQueryLog();
+            $this->getJson("/workspace/stories/$id/seen")->assertOk();
+            $count = collect(\Illuminate\Support\Facades\DB::getQueryLog())->filter(fn ($query) => preg_match('/^update .story_replies/', $query['query']))->count();
+        });
+        $this->assertSame(1, $written());
+        $this->assertSame(0, $written());
+    }
+
+    public function test_widgets_are_saved_and_wrong_ones_refused(): void
+    {
+        $until = now()->addDays(3)->utc()->format('Y-m-d\TH:i:s\Z');
+        $id = $this->text(['stickers' => [
+            $this->at(['type' => 'emoji', 'text' => '❤️', 'move' => 'beat']), $this->at(['type' => 'badge', 'text' => 'ON SET', 'look' => 2, 'move' => 'swing']),
+            $this->at(['type' => 'place', 'text' => 'Erbil Citadel', 'lat' => 36.191234567, 'lng' => 44.0092]), $this->at(['type' => 'countdown', 'text' => 'Launch', 'until' => $until]),
+            $this->at(['type' => 'date', 'text' => '2026-12-23']), $this->at(['type' => 'weather', 'text' => 'Erbil', 'temp' => 12, 'icon' => '☀️'])]])->assertCreated()->json('id');
+        $saved = Story::find($id)->extras['stickers'];
+        $this->assertSame(['beat', 'swing'], [$saved[0]['move'], $saved[1]['move']]);
+        $this->assertSame([36.19123, 44.0092], [(float) $saved[2]['lat'], (float) $saved[2]['lng']]);
+        $this->assertSame($until, $saved[3]['until']);
+        foreach ([['type' => 'emoji', 'text' => '🔥', 'move' => 'explode'], ['type' => 'badge', 'text' => str_repeat('x', 25), 'look' => 0], ['type' => 'place', 'text' => 'No point'], ['type' => 'place', 'text' => 'x', 'lat' => '36', 'lng' => 44],
+            ['type' => 'countdown', 'text' => 'x', 'until' => 'tomorrow'], ['type' => 'countdown', 'text' => 'x', 'until' => '2020-01-01T00:00:00Z'], ['type' => 'date', 'text' => '2026-02-31'], ['type' => 'weather', 'text' => 'Erbil', 'temp' => 'hot', 'icon' => 'x']] as $wrong)
+            $this->text(['stickers' => [$this->at($wrong)]])->assertUnprocessable();
+    }
+
+    public function test_places_are_found_once_and_kept(): void
+    {
+        \Illuminate\Support\Facades\Http::fake(['nominatim.openstreetmap.org/search*' => \Illuminate\Support\Facades\Http::response([['lat' => '36.1912', 'lon' => '44.0092', 'name' => 'Erbil Citadel', 'display_name' => 'Erbil Citadel, Erbil, Iraq'], ['broken' => true]]),
+            'nominatim.openstreetmap.org/reverse*' => \Illuminate\Support\Facades\Http::response(['lat' => '36.2', 'lon' => '44.1', 'name' => '', 'display_name' => 'Gulan Street, Erbil'])]);
+        $this->actingAs($this->client)->getJson('/workspace/stories/places?q=citadel')->assertForbidden();
+        $this->actingAs($this->staff)->getJson('/workspace/stories/places')->assertUnprocessable();
+        foreach (['citadel', '  Citadel '] as $words) $this->getJson('/workspace/stories/places?q='.urlencode($words))->assertOk()->assertJsonCount(1, 'places')->assertJsonPath('places.0.name', 'Erbil Citadel');
+        $this->getJson('/workspace/stories/places?lat=36.2&lng=44.1')->assertOk()->assertJsonPath('places.0.name', 'Gulan Street');
+        \Illuminate\Support\Facades\Http::assertSentCount(2);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->hasHeader('User-Agent', 'StoryPlaces/1.0'));
     }
 
     public function test_free_songs_are_found_saved_named_and_played(): void

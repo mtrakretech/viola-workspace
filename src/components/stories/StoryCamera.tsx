@@ -102,19 +102,22 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     const feedNow = camera.current; const cover = still.current;
     if (!feedNow || !cover || switching.current || !canFlip) return;
     haptic();
-    // The last picture turns over while the other camera starts, so the screen never goes black.
-    cover.width = 540; cover.height = cell ? Math.round(540 * (cell.h * 16) / (cell.w * 9)) : 960;
+    // The last picture, soft and still filling the whole screen, stays until the other camera shows its first one.
+    // Drawn tiny and stretched it is soft by itself: a blur filter would be slow.
+    cover.width = 36; cover.height = cell ? Math.round(36 * (cell.h * 16) / (cell.w * 9)) : 64;
     const drawn = feedNow.draw(cover);
     cover.style.opacity = drawn ? '1' : '0';
-    const turned = drawn && !calm() ? cover.animate([{ transform: 'perspective(900px) rotateY(0)' }, { transform: 'perspective(900px) rotateY(180deg)' }], { duration: 420, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' }) : null;
-    await Promise.all([open(feedNow.facing === 'user' ? 'environment' : 'user'), turned?.finished.catch(() => {})]);
+    if (drawn && !calm()) cover.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110 });
+    await open(feedNow.facing === 'user' ? 'environment' : 'user');
     if (!still.current) return;
     // The light follows the camera during a recording.
     if (recording) { setLit(false); if (flash === 'on') void shine(true); }
     if (calm()) cover.style.opacity = '0';
-    else await cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(done => { cover.style.opacity = '0'; done.cancel(); }).catch(() => {});
-    turned?.cancel();
+    else { cover.style.opacity = '0'; cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' }); }
   };
+
+  /** Some phones keep the old camera's shape after a change; measuring again makes the picture fill the screen. */
+  const fill = (event: React.SyntheticEvent<HTMLVideoElement>) => { const item = event.currentTarget; item.style.objectFit = 'fill'; void item.offsetWidth; item.style.objectFit = ''; };
 
   const freeze = () => {
     const cover = document.createElement('canvas'); cover.width = 720; cover.height = 1280;
@@ -233,7 +236,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     {lit && <span className="st-lit" />}
     <div className={`st-frame st-camera${lit ? ' is-lit' : ''}${lit && recording ? ' is-ring' : ''}`} onPointerDown={touch} onPointerMove={spread} onPointerUp={lift} onPointerCancel={lift} onWheel={event => zoomTo((camera.current?.zoom ?? 1) * (event.deltaY < 0 ? 1.08 : .925))}>
       <div className="st-lens" style={cell ? box(cell) : undefined}>
-        <video ref={view} className={facing === 'user' ? 'st-mirror' : undefined} autoPlay playsInline muted />
+        <video ref={view} className={facing === 'user' ? 'st-mirror' : undefined} autoPlay playsInline muted onResize={fill} />
         {FILTERS[filter].layers.map(([blend, color]) => <i key={blend} style={{ mixBlendMode: blend, background: color }} />)}
         <canvas ref={still} className="st-still" aria-hidden="true" />
       </div>

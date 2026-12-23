@@ -46,7 +46,9 @@ export class CameraFeed {
     this.range = range && range.max > 1 ? range : undefined;
     this.view.srcObject = new MediaStream([this.picture]);
     await this.view.play().catch(() => {});
-    if (!this.view.videoWidth) await new Promise<void>(resolve => { this.view.addEventListener('loadeddata', () => resolve(), { once: true }); setTimeout(resolve, 3000); });
+    // The first real picture of this camera: until then the old size is still reported, and the picture would sit wrong.
+    await new Promise<void>(resolve => { const timer = setTimeout(resolve, 3000); const done = () => { clearTimeout(timer); resolve(); };
+      if (this.view.requestVideoFrameCallback) this.view.requestVideoFrameCallback(done); else if (this.view.readyState > 1) done(); else this.view.addEventListener('loadeddata', done, { once: true }); });
     return !this.closed && turn === this.asked;
   }
 

@@ -48,6 +48,8 @@ export function useMovable<T extends Spot>({ item, spot, sizes, onChange, onTap,
       if (points.size) { from = { spot: latest.current.spot, ...measure() }; return; }
       release.current?.(); setDragging(false); setBin(false);
       if (event.type === 'pointercancel') return;
+      // Dropped on something else, the browser still sends a click to the picture below, which would open the text.
+      if (moved) { const stop = (click: MouseEvent) => click.stopPropagation(); window.addEventListener('click', stop, { capture: true, once: true }); window.setTimeout(() => window.removeEventListener('click', stop, true), 60); }
       if (over) latest.current.onRemove(); else if (moved) latest.current.onDrop?.(); else latest.current.onTap?.();
     };
     window.addEventListener('pointerdown', add, true); window.addEventListener('pointermove', drag); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);

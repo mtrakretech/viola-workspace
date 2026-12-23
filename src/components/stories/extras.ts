@@ -2,7 +2,10 @@ import type { Song } from './StoryMusic';
 import type { Spot } from './useMovable';
 
 /** What lies on top of a story. The server keeps only these shapes (app/Support/StoryExtras.php). */
-export type Sticker = Spot & { type: 'emoji' | 'time' | 'mention' | 'poll' | 'question'; text: string; id?: string; user?: number; options?: string[]; key?: number };
+export const MOVES = ['beat', 'bounce', 'spin', 'shake', 'float', 'swing'] as const;
+export type Move = typeof MOVES[number];
+export type Sticker = Spot & { type: 'emoji' | 'time' | 'mention' | 'poll' | 'question' | 'badge' | 'date' | 'weather' | 'countdown' | 'place'; text: string; id?: string; user?: number; options?: string[]; key?: number;
+  move?: Move; look?: number; temp?: number; icon?: string; until?: string; lat?: number; lng?: number };
 export type Line = { color: string; width: number; points: number[] };
 export type Tag = { user: number; text: string };
 export type Extras = { stickers?: Sticker[]; lines?: Line[]; tags?: Tag[]; from?: { id: number; name: string }; song?: Song };
@@ -11,8 +14,8 @@ export type Member = { id: number; name: string; avatar: string | null };
 export const MAX_STICKERS = 20;
 /** The server refuses more than 60,000 characters for everything together. */
 export const MAX_DRAWING = 45_000;
-export const SIZES: Record<Sticker['type'], [number, number]> = { emoji: [16, 200], time: [14, 120], mention: [12, 80], poll: [12, 32], question: [12, 32] };
-export const FIRST_SIZE: Record<Sticker['type'], number> = { emoji: 72, time: 48, mention: 26, poll: 20, question: 20 };
+export const SIZES: Record<Sticker['type'], [number, number]> = { emoji: [16, 200], time: [14, 120], mention: [12, 80], poll: [12, 32], question: [12, 32], badge: [14, 90], date: [12, 60], weather: [12, 60], countdown: [12, 32], place: [12, 60] };
+export const FIRST_SIZE: Record<Sticker['type'], number> = { emoji: 72, time: 48, mention: 26, poll: 20, question: 20, badge: 36, date: 28, weather: 30, countdown: 20, place: 26 };
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const names = (people: string[]) => people.length ? new RegExp(`@(?:${[...people].sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'gu') : null;
