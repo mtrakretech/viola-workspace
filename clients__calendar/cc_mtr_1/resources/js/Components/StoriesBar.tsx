@@ -63,6 +63,13 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
         return () => window.removeEventListener('message', receive);
     }, [refresh]);
 
+    // The shell fetches what the circles will open with, so a story is there at once.
+    useEffect(() => {
+        if (!feed?.people.length || window.parent === window) return;
+        const timer = window.setTimeout(() => window.parent.postMessage({ type: 'viola:story-feed', feed }, window.location.origin), 1200);
+        return () => window.clearTimeout(timer);
+    }, [feed]);
+
     const unreadTotal = feed?.people.find(person => person.mine)?.stories.reduce((sum, story) => sum + (story.unread ?? 0), 0) ?? 0;
     useEffect(() => {
         const key = 'viola.story-unread';

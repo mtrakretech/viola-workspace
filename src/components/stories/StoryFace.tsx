@@ -32,6 +32,6 @@ export function StoryFace({ person, story, picture, when, canReply, ref }: { per
       <div className="st-top"><div className="st-lines">{person.stories.map((item, index) => <span key={item.id}><i style={{ transform: `scaleX(${index < at ? 1 : 0})` }} /></span>)}</div>
         <div className="st-person"><Face person={person} size={36} /><StoryTitle person={person} story={story} when={when} /><span className="st-icon"><X size={28} strokeWidth={1.75} /></span></div></div></div>
     <footer className="st-bar">{person.mine ? <><span className="st-action"><Eye size={24} />Activity</span><span className="st-space" />{!when && <span className="st-action"><Camera size={24} />Add</span>}<span className="st-action"><MoreHorizontal size={24} />More</span></>
-      : canReply && <><span className="st-reply"><span>Send message…</span></span><span className="st-icon"><Heart size={28} strokeWidth={1.75} /></span></>}</footer>
+      : canReply && <><span className="st-reply"><span>Comment on story…</span></span><span className="st-icon"><Heart size={28} strokeWidth={1.75} /></span></>}</footer>
   </div>;
 }

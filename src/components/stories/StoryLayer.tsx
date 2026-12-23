@@ -41,8 +41,9 @@ export function StoryLayer({ request, onIdle }: { request: StoryRequest; onIdle:
   const [mode, setMode] = useState<'view' | 'add' | null>(request.mode);
   const [failed, setFailed] = useState<{ draft: Draft; rest: Draft[]; error: string } | null>(null);
   const busy = useRef(false);
+  const [open, setOpen] = useState(true); // false once it starts to go away, so Home is there again
   const tell = useCallback((data: object) => { try { request.frame.postMessage(data, window.location.origin); } catch { /* Home was reloaded. */ } }, [request.frame]);
-  useEffect(() => { setMode(request.mode); if (request.mode === 'view') setFailed(null); }, [request.key, request.mode]);
+  useEffect(() => { setOpen(true); setMode(request.mode); if (request.mode === 'view') setFailed(null); }, [request.key, request.mode]);
 
   const done = () => { setMode(null); if (!busy.current) onIdle(); };
   const post = async (first: Draft, more: Draft[] = failed?.rest ?? []) => {
@@ -65,15 +66,23 @@ export function StoryLayer({ request, onIdle }: { request: StoryRequest; onIdle:
       busy.current = false;
       // The one that failed opens again; the ones after it follow when it is posted.
       setFailed({ draft: queue[at], rest: queue.slice(at + 1), error: message(error) });
-      setMode('add');
+      setOpen(true); setMode('add');
     } finally {
       tell({ type: 'viola:story-progress', value: null });
       tell({ type: 'viola:stories-changed' });
     }
   };
 
+  // Home under the story does not have to be laid out again for every step of the keyboard, nor its snow drawn.
+  const root = open && mode ? 1 : 0;
+  useEffect(() => {
+    const shell = document.getElementById('root');
+    if (!root || !shell || !CSS.supports('content-visibility', 'hidden')) return;
+    const timer = window.setTimeout(() => { shell.style.height = `${shell.offsetHeight}px`; shell.style.contentVisibility = 'hidden'; }, 420);
+    return () => { window.clearTimeout(timer); shell.style.contentVisibility = shell.style.height = ''; };
+  }, [root]);
   if (!mode) return null;
   return createPortal(mode === 'view'
-    ? <StoryViewer key={request.key} request={request} tell={tell} onClose={done} onAdd={() => setMode('add')} />
-    : <StoryComposer key={`${request.key}-${failed ? 'retry' : 'new'}`} feed={request.feed} draft={failed?.draft} error={failed?.error} onPost={post} onClose={done} />, document.body);
+    ? <StoryViewer key={request.key} request={request} tell={tell} onLeave={() => setOpen(false)} onClose={done} onAdd={() => setMode('add')} />
+    : <StoryComposer key={`${request.key}-${failed ? 'retry' : 'new'}`} feed={request.feed} draft={failed?.draft} error={failed?.error} onLeave={() => setOpen(false)} onPost={post} onClose={done} />, document.body);
 }

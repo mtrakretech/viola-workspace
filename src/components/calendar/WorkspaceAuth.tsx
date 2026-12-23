@@ -199,6 +199,7 @@ export function WorkspaceAuth({ children, onEnterDashboard }: { children: React.
         const subscription = await registration?.pushManager?.getSubscription().catch(() => null);
         await workspaceRequest('logout', { pushEndpoint: subscription?.endpoint });
         window.dispatchEvent(new Event('viola:workspace-signed-out'));
+        void import('../stories/storyMedia').then(({ forgetStories }) => forgetStories()).catch(() => {});
         setUser(null); setPending(false); setApprovedUser(null); setSignup(false); setRecovery(false); setShowIntro(true); sessionStorage.removeItem('viola_waiting_approval');
         void subscription?.unsubscribe().catch(() => {});
       }

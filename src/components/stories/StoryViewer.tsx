@@ -17,6 +17,8 @@ import type { Sticker } from './extras';
 import { readWords } from './words';
 import { Face, ShareFields } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
+import { loadFilm, loadPicture, pictureOf, readyFilm, readyPicture } from './storyMedia';
+import { Leaving, useLeaving } from './useLeaving';
 import { ago, burst, calm, cheer, evenSize, fitMedia, reactMove, gradient, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
 import { Cover, type Song } from './StoryMusic';
 
@@ -26,7 +28,7 @@ type Seen = {
   replies: { key: number; id: number; name: string; avatar: string | null; body: string; at: string }[];
 };
 
-export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryRequest; tell: (data: object) => void; onClose: () => void; onAdd: () => void }) {
+export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { request: StoryRequest; tell: (data: object) => void; onLeave?: () => void; onClose: () => void; onAdd: () => void }) {
   const { feed, box, archive = false } = request; // the archive shows your own expired stories, one day after another
   const canAdd = feed.can.post && !archive;
   const [people, setPeople] = useState<Person[]>(feed.people);
@@ -48,6 +50,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const [stopped, setStopped] = useState(false);
   const [typing, setTyping] = useState(false);
   const [sheet, setSheet] = useState<'menu' | 'seen' | 'edit' | 'answer' | 'song' | 'place' | null>(null);
+  const [page, leaving] = useLeaving(sheet);
   const [dragging, setDragging] = useState(false);
   const [asked, setAsked] = useState<Sticker | null>(null);
   const [loaded, setLoaded] = useState(0);
@@ -84,7 +87,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const closing = useRef(false);
   const close = useCallback(() => {
     if (closing.current) return;
-    closing.current = true;
+    closing.current = true; onLeave?.();
     const item = stage.current;
     // Closed by pulling down, it goes on from where the finger left it.
     const from = item?.style.transform || 'none';
@@ -92,7 +95,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     const target = shrunk(item, box, request.frame);
     let left = false; const finish = () => { if (!left) { left = true; onClose(); } };
     if (!item || !target || calm()) { finish(); return; }
-    item.animate([{ transform: from, opacity: 1 }, { transform: target, opacity: .2 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = finish;
+    item.animate([{ transform: from, opacity: 1 }, { transform: target, opacity: .2 }], { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = finish;
+    panel.current?.classList.add('is-closing');
     window.setTimeout(finish, 500); // a hidden page never finishes the movement
   }, [box, onClose, request.frame, tell]);
   // Escape closes the open page first, then the player.
@@ -105,30 +109,19 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The next picture is ready before the story changes, so the old one never leaves an empty frame behind.
-  const prepare = (target?: Story) => {
-    const source = target?.status === 'ready' ? (target.kind === 'photo' ? target.media : target.kind === 'video' ? target.poster : null) : null;
-    if (!target || !source) return Promise.resolve();
-    const known = ready.current.get(target.id);
-    if (known) return known.done;
-    const entry: { done: Promise<void>; url?: string; fit?: 'cover' | 'contain' } = { done: Promise.resolve() };
-    // Kept as a local copy: private media is never cached by the browser and would be downloaded again.
-    entry.done = fetch(mediaUrl(source)).then(response => (response.ok ? response.blob() : Promise.reject(new Error()))).then(async blob => {
-      const url = URL.createObjectURL(blob);
-      const image = new Image(); image.src = url;
-      await image.decode();
-      if (!alive.current) { URL.revokeObjectURL(url); return; }
-      entry.fit = image.naturalWidth / image.naturalHeight < .8 ? 'cover' : 'contain'; entry.url = url; setPrepared(count => count + 1);
-    }).catch(() => { ready.current.delete(target.id); });
-    ready.current.set(target.id, entry);
-    return entry.done;
-  };
+  const prepare = (target?: Story) => (!target || !pictureOf(target) || readyPicture(target) ? Promise.resolve() : loadPicture(target, !archive).then(() => { if (alive.current) setPrepared(count => count + 1); }).catch(() => {}));
   const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; ready.current.forEach(entry => { if (entry.url) URL.revokeObjectURL(entry.url); }); ready.current.clear(); }; }, []);
+  useEffect(() => {
+    alive.current = true;
+    // Measured while nobody waits for it, not when the keyboard opens.
+    const timer = window.setTimeout(() => feed.settings.emojis.forEach(evenSize), 500);
+    return () => { alive.current = false; window.clearTimeout(timer); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const show = (target: { person: number; story: number }, change: () => void) => {
     const id = ++turnId.current; if (cube.isMoving()) { cube.settle(); return; }
     const wanted = people[target.person]?.stories[target.story];
-    if (!wanted || wanted.kind === 'text' || ready.current.get(wanted.id)?.url) { change(); return; }
-    void Promise.race([prepare(wanted), new Promise(resolve => setTimeout(resolve, 700))]).then(() => { if (alive.current && id === turnId.current && !closing.current) change(); });
+    if (!wanted || wanted.kind === 'text' || readyPicture(wanted)) { change(); return; }
+    void Promise.race([prepare(wanted), new Promise(resolve => setTimeout(resolve, 350))]).then(() => { if (alive.current && id === turnId.current && !closing.current) change(); });
   };
 
   const move = useCallback((step: 1 | -1, whole = false) => {
@@ -149,10 +142,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const deleted = useRef(0);
   const state = useRef({ paused, muted }); state.current = { paused, muted };
   const [, setPrepared] = useState(0);
-  const ready = useRef(new Map<number, { done: Promise<void>; url?: string; fit?: 'cover' | 'contain' }>());
   // Decided once per story, so a late local copy does not swap the picture on screen.
-  const local = useMemo(() => (story ? ready.current.get(story.id) : undefined), [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useMemo(() => ({ url: local?.url, fit: local?.fit }), [local]);
+  const shown = useMemo(() => ({ ...readyPicture(story), film: readyFilm(story) }) as { url?: string; fit?: 'cover' | 'contain'; film?: string }, [story?.id, story?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const isLoaded = story ? story.kind === 'text' || loaded === story.id || (story.kind === 'photo' && Boolean(shown.url)) : false;
 
   const ended = useRef(0);
@@ -211,7 +202,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   const next = person?.stories[at.story + 1] ?? people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
   const nextPerson = people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
   const lastPerson = people[at.person - 1]?.stories[firstUnseen(people[at.person - 1])];
-  useEffect(() => { if (isLoaded) void prepare(next).then(() => { if (alive.current) void prepare(nextPerson).then(() => { if (alive.current) void prepare(lastPerson); }); }); }, [isLoaded, next?.id, nextPerson?.id, lastPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (isLoaded) void prepare(next).then(() => { if (alive.current) void prepare(nextPerson).then(() => { if (alive.current) void prepare(lastPerson); }).then(async () => { if (archive) return; for (const item of [next, nextPerson]) if (alive.current) await loadFilm(item).catch(() => {}); }); }); }, [isLoaded, next?.id, nextPerson?.id, lastPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
@@ -295,10 +286,12 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   };
 
   const patch = (id: number, change: Partial<Story> | null) => setPeople(current => current.map(item => ({ ...item, stories: change ? item.stories.map(entry => (entry.id === id ? { ...entry, ...change } : entry)) : item.stories.filter(entry => entry.id !== id) })));
-  const react = async (emoji: string) => {
-    const value = story!.emoji === emoji ? null : emoji; const before = story!.emoji;
+  /** From the row an emoji always flies to the middle; only the button beside the message box takes a reaction back. */
+  const react = async (emoji: string, from?: HTMLElement, always = false) => {
+    const before = story!.emoji; const value = !always && before === emoji ? null : emoji;
+    if (value) { haptic('success'); cheer(stage.current, value, undefined, from); }
+    if (value === before) return;
     patch(story!.id, { emoji: value });
-    if (value) { haptic('success'); cheer(stage.current, value); }
     try { await workspaceRequest(`stories/${story!.id}/react`, { emoji: value }); } catch (error) { patch(story!.id, { emoji: before }); setNotice(message(error)); }
   };
   /** Double tap only ever adds a like, as on Instagram. */
@@ -380,12 +373,12 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
           <Stickers key={`stickers-${story.id}`} stickers={story.extras?.stickers} answering={person.mine ? undefined : { given: story.answers, onVote: (id, choice) => void answer(id, { choice }), onAsk: sticker => { setAsked(sticker); open('answer'); } }} onPlace={sticker => { haptic(); setAsked(sticker); open('place'); }} />
           {story.kind === 'text' && !words && <p dir="auto" className="st-text">{story.caption}</p>}
           {/* Neighbours wait here unseen and already drawn, so a change needs no loading. */}
-          {[story, person.stories[at.story - 1], next, nextPerson, lastPerson].filter((item, index, all): item is Story => Boolean(item && item.kind === 'photo' && item.media && all.indexOf(item) === index && (item === story || ready.current.get(item.id)?.url))).sort((a, b) => a.id - b.id).map(item => {
-            const current = item === story; const copy = current ? shown : ready.current.get(item.id)!;
+          {[story, person.stories[at.story - 1], next, nextPerson, lastPerson].filter((item, index, all): item is Story => Boolean(item && item.kind === 'photo' && item.media && all.indexOf(item) === index && (item === story || readyPicture(item)))).sort((a, b) => a.id - b.id).map(item => {
+            const current = item === story; const copy = current ? shown : readyPicture(item)!;
             return <img key={item.id} decoding="sync" style={{ objectFit: copy.fit, opacity: current ? 1 : 0 }} src={copy.url ?? mediaUrl(item.media!)} alt={current ? item.caption || `Photo by ${person.name}` : ''} aria-hidden={!current} draggable={false}
               onLoad={event => { fitMedia(event); if (current) setLoaded(item.id); }} onError={() => { if (current) setBroken(item.id); }} />;
           })}
-          {story.kind === 'video' && story.media && <video key={story.id} ref={video} style={{ objectFit: shown.fit }} src={mediaUrl(story.media)} poster={shown.url ?? (story.poster ? mediaUrl(story.poster) : undefined)} playsInline autoPlay muted={muted} preload="auto" onLoadedMetadata={fitMedia} onLoadedData={() => setLoaded(story.id)} onError={() => setBroken(story.id)} />}
+          {story.kind === 'video' && story.media && <video key={story.id} ref={video} style={{ objectFit: shown.fit }} src={shown.film ?? mediaUrl(story.media)} poster={shown.url ?? (story.poster ? mediaUrl(story.poster) : undefined)} playsInline autoPlay muted={muted} preload="auto" onLoadedMetadata={fitMedia} onLoadedData={() => setLoaded(story.id)} onError={() => setBroken(story.id)} />}
           {story.status === 'preparing' && <p className="st-status">Preparing your video. It appears for others when it is ready.</p>}
           {story.status === 'failed' && <p className="st-status">This video could not be converted. Delete it and try another file.</p>}
           {broken === story.id && <p className="st-status">This story could not be loaded.</p>}
@@ -410,20 +403,22 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
         {person.mine && <><button type="button" className="st-action" onClick={() => { haptic(); open('seen'); }}><span className="st-faces">{seen?.data?.viewers.length ? seen.data.viewers.slice(0, 3).map(viewer => <Face key={viewer.id} person={viewer} size={26} />) : <Eye size={24} />}</span>Activity{Boolean(story.views) && ` · ${story.views}`}</button>
           <span className="st-space" />{canAdd && <button type="button" className="st-action" onClick={onAdd}><Camera size={24} />Add</button>}{archive && feed.can.post && <button type="button" className="st-action" disabled={sharing} onClick={() => void shareAgain()}><RotateCcw size={24} />Share again</button>}
           <button type="button" className="st-action" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} />More</button></>}
-        {!person.mine && story.status === 'ready' && <Respond key={story.id} feed={feed} story={story} onReact={react} onTyping={setTyping} onNotice={setNotice} />}
+        {!person.mine && story.status === 'ready' && <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onNotice={setNotice} />}
       </footer>
-      {sheet === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu">
+      <Leaving on={leaving}>
+      {page === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu">
         {!archive && <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>}
         {!person.mine && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
         {person.mine && story.status === 'ready' && <button type="button" disabled={saving} onClick={() => { setSheet(null); void save(); }}><Download size={17} /> Save to device</button>}
         <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button></div></>}
-      {sheet === 'seen' && person.mine && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={archive ? undefined : () => setSheet('edit')} onDelete={remove} onSave={story.status === 'ready' && !saving ? () => { setSheet(null); void save(); } : undefined} onClose={() => setSheet(null)} />}
-      {sheet === 'song' && story.extras?.song && <SongSheet song={story.extras.song} onClose={() => setSheet(null)} />}
-      {sheet === 'place' && asked && <PlaceSheet place={asked} onClose={() => setSheet(null)} />}
-      {sheet === 'answer' && asked && <AnswerSheet key={asked.id} question={asked.text} onClose={() => setSheet(null)} onSend={body => { setSheet(null); void answer(asked.id!, { body }).then(sent => { if (sent) setNotice('Sent'); }); }} />}
-      {sheet === 'edit' && <EditSheet feed={feed} story={story} onClose={() => setSheet(null)} onSaved={change => { patch(story.id, change); setSheet(null); setNotice('Saved.'); tell({ type: 'viola:stories-changed' }); }} />}
+      {page === 'seen' && person.mine && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={archive ? undefined : () => setSheet('edit')} onDelete={remove} onSave={story.status === 'ready' && !saving ? () => { setSheet(null); void save(); } : undefined} onClose={() => setSheet(null)} />}
+      {page === 'song' && story.extras?.song && <SongSheet song={story.extras.song} onClose={() => setSheet(null)} />}
+      {page === 'place' && asked && <PlaceSheet place={asked} onClose={() => setSheet(null)} />}
+      {page === 'answer' && asked && <AnswerSheet key={asked.id} question={asked.text} onClose={() => setSheet(null)} onSend={body => { setSheet(null); void answer(asked.id!, { body }).then(sent => { if (sent) setNotice('Sent'); }); }} />}
+      {page === 'edit' && <EditSheet feed={feed} story={story} onClose={() => setSheet(null)} onSaved={change => { patch(story.id, change); setSheet(null); setNotice('Saved.'); tell({ type: 'viola:stories-changed' }); }} />}
+      </Leaving>
     </div>
-    {cube.turn && people[cube.turn.person]?.stories[cube.turn.story] && <StoryFace key={cube.turn.person} ref={cube.beside} person={people[cube.turn.person]} story={people[cube.turn.person].stories[cube.turn.story]} picture={ready.current.get(people[cube.turn.person].stories[cube.turn.story].id)} when={archive ? whenPosted(people[cube.turn.person].stories[cube.turn.story].created_at) : undefined} canReply={feed.can.reply} />}
+    {cube.turn && people[cube.turn.person]?.stories[cube.turn.story] && <StoryFace key={cube.turn.person} ref={cube.beside} person={people[cube.turn.person]} story={people[cube.turn.person].stories[cube.turn.story]} picture={readyPicture(people[cube.turn.person].stories[cube.turn.story])} when={archive ? whenPosted(people[cube.turn.person].stories[cube.turn.story].created_at) : undefined} canReply={feed.can.reply} />}
     <button type="button" className="st-side st-side-next" aria-label="Next story" onClick={() => move(1)}><ChevronRight size={26} /></button>
   </div>;
 }
@@ -438,10 +433,11 @@ function shrunk(stage: HTMLElement | null, box: StoryRequest['box'], frame: Wind
   return `translate(${x}px, ${y}px) scale(${box.width / area.width})`;
 }
 
-function Respond({ feed, story, onReact, onTyping, onNotice }: { feed: Feed; story: Story; onReact: (emoji: string) => void; onTyping: (value: boolean) => void; onNotice: (value: string) => void }) {
+function Respond({ person, feed, story, onReact, onTyping, onNotice }: { person: Person; feed: Feed; story: Story; onReact: (emoji: string, from?: HTMLElement, always?: boolean) => void; onTyping: (value: boolean) => void; onNotice: (value: string) => void }) {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const [row, gone] = useLeaving(open);
   const heart = feed.settings.emojis.find(emoji => emoji.startsWith('❤')) ?? feed.settings.emojis[0];
   useEffect(() => () => onTyping(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   const focus = (value: boolean) => { setOpen(value); onTyping(value); };
@@ -452,10 +448,10 @@ function Respond({ feed, story, onReact, onTyping, onNotice }: { feed: Feed; sto
     try { await workspaceRequest(`stories/${story.id}/reply`, { body: text.trim() }); haptic('success'); setText(''); onNotice('Sent'); (document.activeElement as HTMLElement | null)?.blur(); } catch (error) { onNotice(message(error)); } finally { setSending(false); }
   };
   return <>
-    {open && feed.can.react && <div className="st-emojis" role="group" aria-label="React">{feed.settings.emojis.map((emoji, index) => <button key={emoji} type="button" style={{ animationDelay: `${index * 35}ms` }} aria-pressed={story.emoji === emoji} aria-label={`React ${emoji}`} onPointerDown={event => event.preventDefault()} onClick={() => { onReact(emoji); (document.activeElement as HTMLElement | null)?.blur(); focus(false); }}><i className={`st-react st-react-${reactMove(emoji, index)}`} style={{ fontSize: `${evenSize(emoji)}em`, animationDelay: `${.3 + index * .13}s` }}>{emoji}</i></button>)}</div>}
-    {feed.can.reply ? <form className="st-reply" onSubmit={send}><input dir="auto" value={text} maxLength={1000} placeholder="Send message…" aria-label="Reply" enterKeyHint="send" onFocus={() => focus(true)} onBlur={() => focus(false)} onChange={event => setText(event.target.value)} />
+    {row && feed.can.react && <div className={`st-emojis${gone ? ' is-gone' : ''}`} inert={gone} role="group" aria-label="React">{feed.settings.emojis.map((emoji, index) => <button key={emoji} type="button" style={{ animationDelay: `${index * 35}ms` }} aria-pressed={story.emoji === emoji} aria-label={`React ${emoji}`} onPointerDown={event => event.preventDefault()} onClick={event => { onReact(emoji, event.currentTarget, true); (document.activeElement as HTMLElement | null)?.blur(); focus(false); }}><i className={`st-react st-react-${reactMove(emoji, index)}`} style={{ fontSize: `${evenSize(emoji)}em`, animationDelay: `${.3 + index * .13}s` }}>{emoji}</i></button>)}</div>}
+    {feed.can.reply ? <form className="st-reply" onSubmit={send}><input dir="auto" value={text} maxLength={1000} placeholder="Comment on story…" aria-label={`Comment on the story of ${person.name}`} enterKeyHint="send" onFocus={() => focus(true)} onBlur={() => focus(false)} onChange={event => setText(event.target.value)} />
       {text.trim() && <button type="submit" aria-label="Send reply" disabled={sending} onPointerDown={event => event.preventDefault()}><Send size={20} /></button>}</form> : <span className="st-space" />}
-    {feed.can.react && !open && heart && <button type="button" className="st-icon st-like" aria-label={story.emoji ? 'Remove like' : 'Like'} aria-pressed={Boolean(story.emoji)} onClick={() => onReact(story.emoji ?? heart)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={28} strokeWidth={1.75} />}</button>}
+    {feed.can.react && !open && heart && <button type="button" className="st-icon st-like" aria-label={story.emoji ? 'Remove like' : 'Like'} aria-pressed={Boolean(story.emoji)} onClick={event => onReact(story.emoji ?? heart, event.currentTarget)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={28} strokeWidth={1.75} />}</button>}
   </>;
 }
 

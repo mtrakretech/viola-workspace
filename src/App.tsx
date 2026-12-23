@@ -115,6 +115,7 @@ export default function App() {
       if (event.origin !== window.location.origin) return;
       const frame = Array.from(document.querySelectorAll('iframe')).find(frame => frame.contentWindow === event.source);
       // Home can answer while the welcome screen still covers it.
+      if (frame && event.data?.type === 'viola:story-feed' && event.data.feed) { void import('./components/stories/StoryLayer').catch(() => {}); void import('./components/stories/storyMedia').then(({ warmStories }) => warmStories(event.data.feed)).catch(() => {}); }
       if (frame && event.data?.type === 'viola:reminders') setReminderCount(Number(event.data.count) || 0);
       if (frame && event.data?.type === 'viola:reminders-shown') window.clearInterval(remindersWanted.current);
       if (!frame || frame.closest('[inert]') || !frame.getClientRects().length) return;

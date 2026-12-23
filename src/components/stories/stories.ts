@@ -73,9 +73,9 @@ export function burst(from: HTMLElement | null, emoji: string) {
   }
 }
 /** One big emoji lands (where the finger was, or in the middle), bounces and rises, with small ones after it. */
-export function cheer(stage: HTMLElement | null, emoji: string, point?: { x: number; y: number }) {
+export function cheer(stage: HTMLElement | null, emoji: string, point?: { x: number; y: number }, from?: HTMLElement) {
   const frame = stage?.querySelector<HTMLElement>('.st-frame');
-  if (!frame || calm()) return;
+  if (!frame) return;
   const area = frame.getBoundingClientRect();
   const x = point ? point.x - area.x : area.width / 2; const y = point ? point.y - area.y : area.height / 2;
   const add = (size: number, frames: Keyframe[], timing: KeyframeAnimationOptions) => {
@@ -85,22 +85,27 @@ export function cheer(stage: HTMLElement | null, emoji: string, point?: { x: num
     frame.append(item);
     item.animate(frames.map(step => ({ ...step, transform: `translate(-50%,-50%) ${step.transform}` })), { fill: 'both', ...timing }).onfinish = () => item.remove();
   };
+  // With less movement on the phone, it still shows that the reaction arrived.
+  if (calm()) { add(104, [{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .15 }, { transform: 'scale(1)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 0 }], { duration: 1000 }); return; }
   const tilt = (Math.random() - .5) * 30;
+  // It leaves the button it was chosen with and flies to the middle.
+  const start = from?.getBoundingClientRect();
+  const away = start ? `translate(${start.x + start.width / 2 - area.x - x}px,${start.y + start.height / 2 - area.y - y}px) ` : '';
   add(104, [
-    { transform: `scale(0) rotate(${tilt * 2}deg)`, opacity: 0, easing: 'cubic-bezier(.2,.8,.3,1)' },
-    { transform: `scale(1.25) rotate(${tilt}deg)`, opacity: 1, offset: .16, easing: 'ease-in-out' },
-    { transform: `scale(.92) rotate(${tilt}deg)`, opacity: 1, offset: .26, easing: 'ease-in-out' },
+    { transform: `${away}scale(${start ? .36 : 0}) rotate(${start ? 0 : tilt * 2}deg)`, opacity: start ? 1 : 0, easing: 'cubic-bezier(.2,.8,.3,1)' },
+    { transform: `translate(0,0) scale(1.25) rotate(${tilt}deg)`, opacity: 1, offset: start ? .22 : .16, easing: 'ease-in-out' },
+    { transform: `scale(.92) rotate(${tilt}deg)`, opacity: 1, offset: .3, easing: 'ease-in-out' },
     { transform: `scale(1) rotate(${tilt}deg)`, opacity: 1, offset: .36 },
     { transform: `scale(1) rotate(${tilt}deg)`, opacity: 1, offset: .58, easing: 'cubic-bezier(.5,0,.9,.5)' },
     { transform: `translateY(${-Math.min(y, 340)}px) scale(.7) rotate(${tilt / 2}deg)`, opacity: 0 },
-  ], { duration: 1150 });
+  ], { duration: start ? 1400 : 1150 });
   for (let index = 0; index < 8; index++) {
     const side = (Math.random() - .5) * 210; const rise = 130 + Math.random() * 190;
     add(18 + Math.random() * 18, [
       { transform: 'scale(.2)', opacity: 0 },
       { transform: `translate(${side * .55}px,${-rise * .35}px) scale(1.1) rotate(${side / 8}deg)`, opacity: 1, offset: .3 },
       { transform: `translate(${side}px,${-rise}px) scale(.7) rotate(${side / 4}deg)`, opacity: 0 },
-    ], { duration: 900 + Math.random() * 500, delay: 170 + index * 35, easing: 'ease-out' });
+    ], { duration: 900 + Math.random() * 500, delay: (start ? 330 : 170) + index * 35, easing: 'ease-out' });
   }
 }
 export function uuid() {

@@ -8,7 +8,7 @@ import { Drawing, Stickers } from './StoryStickers';
 import { StoryViewer } from './StoryViewer';
 import { StoryWords } from './StoryWords';
 import type { StoryRequest } from './StoryLayer';
-import { gradient, mediaUrl, message, type Feed, type Person, type Story } from './stories';
+import { calm, gradient, mediaUrl, message, type Feed, type Person, type Story } from './stories';
 import { readWords } from './words';
 import './stories.css';
 
@@ -33,7 +33,9 @@ function Small({ story }: { story: Story }) {
 }
 
 /** Your own expired stories. Nobody else can open them, not even a super admin. */
-export function StoryArchive({ onClose }: { onClose: () => void }) {
+export function StoryArchive({ onClose: closed }: { onClose: () => void }) {
+  const [leaving, setLeaving] = useState(false);
+  const onClose = () => { if (calm()) closed(); else if (!leaving) { setLeaving(true); window.setTimeout(closed, 180); } };
   const panel = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<'grid' | 'calendar'>('grid');
   const [feed, setFeed] = useState<Feed | null>(null);
@@ -96,7 +98,7 @@ export function StoryArchive({ onClose }: { onClose: () => void }) {
   const blanks = new Date(Date.UTC(year, number - 1, 1)).getUTCDay(); const total = new Date(Date.UTC(year, number, 0)).getUTCDate();
 
   return createPortal(<>
-    <div ref={panel} className="st-viewer st-archive" role="dialog" aria-modal="true" aria-label="Stories archive" data-no-swipe-back>
+    <div ref={panel} className={`st-viewer st-archive${leaving ? ' is-leaving' : ''}`} role="dialog" aria-modal="true" aria-label="Stories archive" data-no-swipe-back>
       <header><button type="button" className="st-icon" aria-label="Back" onClick={onClose}><ArrowLeft size={26} /></button><h2>Stories archive</h2></header>
       <div className="st-archive-tabs" role="tablist" aria-label="Archive view">
         <button type="button" role="tab" aria-selected={tab === 'grid'} aria-label="Stories" onClick={() => { haptic(); setTab('grid'); }}><CircleDashed size={25} /></button>

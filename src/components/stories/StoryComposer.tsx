@@ -13,10 +13,11 @@ import { workspaceRequest } from '../../lib/workspace-request';
 import { haptic } from '../../lib/navigationHaptics';
 import { nativePicker } from '../../lib/nativeMedia';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
+import { Leaving, useLeaving } from './useLeaving';
 import { useStillStage } from './useStillStage';
 import { StoryArchive } from './StoryArchive';
 import { Face } from './StoryShare';
-import { fitMedia, gradient, hoursLabel, message, type Draft, type Feed } from './stories';
+import { calm, fitMedia, gradient, hoursLabel, message, type Draft, type Feed } from './stories';
 
 /** Smaller upload, upright, and without the phone's hidden photo data. */
 async function shrinkPhoto(file: File): Promise<Blob> {
@@ -48,10 +49,22 @@ function videoSeconds(url: string): Promise<number | null> {
 
 type Media = { file: Blob; url: string; plays: boolean; still?: string };
 
-export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: { feed: Feed; draft?: Draft; error?: string; onPost: (draft: Draft, more?: Draft[]) => void; onClose: () => void }) {
+export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, onClose: closed }: { feed: Feed; draft?: Draft; error?: string; onLeave?: () => void; onPost: (draft: Draft, more?: Draft[]) => void; onClose: () => void }) {
   const { can } = feed;
   const panel = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const going = useRef(false);
+  /** The page moves away first: down when it is closed, up to the circles when it is posted. */
+  const leave = (then: () => void, up = false) => {
+    if (going.current) return;
+    going.current = true; onLeave?.();
+    const item = panel.current; let left = false; const finish = () => { if (!left) { left = true; then(); } };
+    if (!item || calm()) { finish(); return; }
+    item.parentElement!.classList.add('is-closing');
+    item.animate([{ transform: 'none', opacity: 1 }, up ? { transform: 'translateY(-34%) scale(.2)', opacity: 0 } : { transform: 'translateY(60%)', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = finish;
+    window.setTimeout(finish, 500);
+  };
+  const onClose = () => leave(closed);
   const onlyText = !can.photo && !can.video;
   const [kind, setKind] = useState<Draft['kind'] | null>(draft?.kind ?? (onlyText ? 'text' : null));
   const [media, setMedia] = useState<Media | null>(draft?.file ? { file: draft.file, url: draft.url!, plays: true } : null);
@@ -85,6 +98,9 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const [arrived, setArrived] = useState(0);
   const [options, setOptions] = useState(false);
   const [archive, setArchive] = useState(false);
+  const [shownOptions, optionsLeave] = useLeaving(options);
+  const [shownTray, trayLeave] = useLeaving(tray);
+  const [shownTuning, tuningLeave] = useLeaving(tuning);
   const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); setSound(null); if (kind && !onlyText) setKind(null); else onClose(); };
   // Back closes the open tool first, so nothing made so far is lost by accident.
   const escape = () => { if (options) setOptions(false); else if (tray) setTray(null); else if (tuning) { setSilent(false); setTuning(false); } else if (drawing) setDrawing(false); else if (!kind && page === 'picker') setPage('camera'); else back(); };
@@ -150,12 +166,12 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
     if (!reach) throw new Error('No default audience is set in Stories settings.');
     const drafts: Draft[] = [];
     for (const item of items) { const ready = await prepare(item.file); drafts.push({ kind: ready.kind, file: ready.file, url: URL.createObjectURL(ready.file), caption: '', background: packWords(START), hours, audience }); }
-    haptic(); onPost(drafts[0], drafts.slice(1));
+    haptic(); leave(() => onPost(drafts[0], drafts.slice(1)), true);
   });
   const write = () => { setKind('text'); setError(''); };
   const made: Extras = { ...(stickers.length ? { stickers: stickers.map(({ key: _, ...sticker }) => sticker) } : {}), ...(lines.length ? { lines } : {}), ...(tags.length ? { tags } : {}) };
   const extras = Object.keys(made).length ? made : undefined;
-  const post = () => { haptic(); posted.current = true; onPost({ kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras, sound: sound ?? undefined }); };
+  const post = () => { haptic(); posted.current = true; const ready: Draft = { kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras, sound: sound ?? undefined }; leave(() => onPost(ready), true); };
 
   return <div className="st-viewer" data-no-swipe-back>
     <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
@@ -164,7 +180,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
         onMusic={() => { write(); setTuning(true); }} onAsk={() => { write(); setTray({}); }} onSettings={() => setOptions(true)} onClose={onClose} />}
       {!kind && page === 'camera' && <Camera feed={feed} busy={reading || fetching} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onSettings={() => setOptions(true)} onGallery={() => { setError(''); setPage('picker'); void browse(); }} onClose={onClose} />}
       {!kind && page === 'camera' && error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
-      {options && <Options onArchive={() => { setOptions(false); setArchive(true); }} summary={reach ? `${reach} · ${hoursLabel(hours)}` : 'Nobody yet'} onClose={() => setOptions(false)} />}
+      {shownOptions && <Leaving on={optionsLeave}><Options onArchive={() => { setOptions(false); setArchive(true); }} summary={reach ? `${reach} · ${hoursLabel(hours)}` : 'Nobody yet'} onClose={() => setOptions(false)} /></Leaving>}
       {archive && <StoryArchive onClose={() => setArchive(false)} />}
       {kind && <>
         <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined} onClick={() => { if (!drawing) setTyping(true); }}>
@@ -186,8 +202,8 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
           {error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
         </div>
         <footer className={`st-bar${typing ? ' st-quiet' : ''}`}><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>
-        {tuning && <SoundSheet silent={silent} sound={sound} length={soundLength} hasVideo={kind === 'video'} onSound={setSound} onSilent={setSilent} onRestart={() => { if (player.current) { player.current.currentTime = 0; void player.current.play().catch(() => {}); } }} onClose={() => { setSilent(false); setTuning(false); }} />}
-        {tray && <StickerTray people={people} edit={tray.edit} full={stickers.length >= MAX_STICKERS} onClose={() => setTray(null)} onAdd={sticker => { if (tray.edit) change({ ...sticker, key: tray.edit.key }); else setStickers(all => [...all, { ...sticker, y: sticker.y + all.length % 5 * 7, key: ++count.current }]); setTray(null); }} />}
+        {shownTuning && <Leaving on={tuningLeave}><SoundSheet silent={silent} sound={sound} length={soundLength} hasVideo={kind === 'video'} onSound={setSound} onSilent={setSilent} onRestart={() => { if (player.current) { player.current.currentTime = 0; void player.current.play().catch(() => {}); } }} onClose={() => { setSilent(false); setTuning(false); }} /></Leaving>}
+        {shownTray && <Leaving on={trayLeave}><StickerTray people={people} edit={shownTray.edit} full={stickers.length >= MAX_STICKERS} onClose={() => setTray(null)} onAdd={sticker => { if (shownTray.edit) change({ ...sticker, key: shownTray.edit.key }); else setStickers(all => [...all, { ...sticker, y: sticker.y + all.length % 5 * 7, key: ++count.current }]); setTray(null); }} /></Leaving>}
       </>}
     </div>
   </div>;

@@ -454,7 +454,7 @@ button.st-tune::after { content:''; position:absolute; inset:-4px 0 -18px; }
 @media (prefers-reduced-motion:reduce) { .st-sheet, .st-activity, .st-camera-in, .st-pop, .st-bubble, .st-typing, .st-tap, .st-land, .st-emojis button, .st-react { animation:none; } .st-look { transition:none; } .st-emojis button { transition:none; } }
 
 /* Writing: the bar rides on the keyboard, the picture stays where it is. */
-.st-bar { transition:transform .22s cubic-bezier(.2,.8,.2,1); }
+.st-bar { transition:transform .2s cubic-bezier(.2,.8,.2,1); }
 .st-bar.is-raised { z-index:4; background:linear-gradient(transparent,#0b0f12d9 35%); transform:translateY(calc(var(--st-lift,0px) * -1)); }
 .st-bar.is-raised .st-reply { background:#18181b; }
 .st-ready { position:absolute; top:50%; left:50%; z-index:3; display:grid; gap:10px; justify-items:center; width:min(80%,300px); padding:20px; border-radius:20px; background:#1c1c1f; text-align:center; transform:translate(-50%,-50%); }
@@ -520,3 +520,24 @@ button.st-tune::after { content:''; position:absolute; inset:-4px 0 -18px; }
 .st-found button { min-height:48px; padding:6px 10px; border:0; border-radius:10px; background:#27272a; text-align:start; }
 .st-found small { display:block; overflow:hidden; color:#a1a1aa; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
 .st-sheet a.st-primary { display:grid; place-items:center; color:#18181b; text-decoration:none; }
+
+/* Every page moves in and out. A page that leaves is kept a moment longer by useLeaving. */
+.st-pages { display:contents; }
+.st-shade { animation:st-fade .18s; }
+.st-menu { transform-origin:100% 0; animation:st-menu .16s cubic-bezier(.2,.8,.2,1); }
+.st-pick, .st-frame > .st-tools { animation:st-fade .2s; }
+.st-viewer.st-archive { animation:st-page .26s cubic-bezier(.2,.8,.2,1); }
+.st-media > img { transition:opacity .16s; }
+.st-media > :is(.st-text,.st-caption) { animation:st-fade .2s; }
+.is-leaving > :is(.st-sheet,.st-activity), .st-viewer.st-archive.is-leaving { animation:st-go .18s cubic-bezier(.4,0,.9,.6) forwards; }
+.is-leaving > .st-shade { animation:st-off .18s forwards; }
+.is-leaving > .st-menu { animation:st-off .12s forwards; }
+.st-emojis.is-gone { animation:st-off .16s forwards; }
+/* Home shows through while the story goes back to its circle. */
+.st-viewer { transition:background-color .2s; }
+.st-viewer.is-closing { background-color:transparent; }
+.st-viewer.is-closing > .st-side { opacity:0; }
+@keyframes st-go { to { transform:translateY(100%); } }
+@keyframes st-off { to { opacity:0; } }
+@keyframes st-menu { from { opacity:0; transform:scale(.9); } }
+@media (prefers-reduced-motion:reduce) { .st-shade, .st-menu, .st-pick, .st-frame > .st-tools, .st-viewer.st-archive { animation:none; } }
