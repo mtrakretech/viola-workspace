@@ -116,6 +116,9 @@
 .st-frame > :is(img,video) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .st-frame > .st-status { position:absolute; top:42%; left:50%; width:80%; transform:translateX(-50%); }
 .st-mirror { transform:scaleX(-1); }
+.st-camera { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.st-still { position:absolute; inset:0; width:100%; height:100%; opacity:0; pointer-events:none; }
+.st-zoom { position:absolute; bottom:126px; left:50%; min-width:52px; margin-left:-26px; padding:6px 0; border-radius:16px; background:#0009; font-size:14px; font-weight:600; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; }
 .st-media .st-caption { padding:46px 20px 26px; }
 .st-top { padding:8px 8px 26px 10px; }
 .st-lines span { height:2px; }
