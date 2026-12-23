@@ -7,7 +7,7 @@
 .stories-bar .story-open:active .story-circle { transform:scale(.95); }
 .stories-bar .story-ring { position:absolute; inset:0; width:76px; height:76px; }
 .stories-bar .story-ring circle { animation:story-ring-draw .6s steps(18) backwards; }
-.stories-bar .story-ring.is-watched circle { fill:none; stroke:#8b8b95; stroke-width:2; stroke-linecap:round; stroke-dasharray:6 4; animation:none; }
+.stories-bar .story-ring.is-watched circle { fill:none; stroke:#6f6f79; stroke-width:2; animation:none; }
 @keyframes story-ring-draw { from { stroke-dasharray:0 230; } }
 .stories-bar .story-face { display:grid; place-items:center; width:66px; height:66px; overflow:hidden; border-radius:50%; background:#2a2a2e; color:#f4e8be; font-size:22px; font-weight:700; }
 .stories-bar .story-face img { width:100%; height:100%; object-fit:cover; }

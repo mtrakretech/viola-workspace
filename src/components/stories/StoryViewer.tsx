@@ -11,12 +11,13 @@ import { PlaceSheet } from './StoryPlace';
 import { StoryFace } from './StoryFace';
 import { useCube, type Turn } from './useCube';
 import { usePullDown } from './usePullDown';
-import { saveStory } from './saveStory';
+import { useStillStage } from './useStillStage';
+import { giveFile, storyFile } from './saveStory';
 import type { Sticker } from './extras';
 import { readWords } from './words';
 import { Face, ShareFields } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
-import { ago, burst, calm, cheer, fitMedia, gradient, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
+import { ago, burst, calm, cheer, evenSize, fitMedia, reactMove, gradient, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
 import { Cover, type Song } from './StoryMusic';
 
 type Seen = {
@@ -73,7 +74,9 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   }, [story?.id, wantsActivity]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = activity && activity.id === story?.id ? activity : null;
   const cube = useCube(stage, turn => { setSheet(null); setAt({ person: turn.person, story: turn.story }); });
-  const paused = held || stopped || typing || sheet !== null || dragging || cube.turn !== null;
+  const [saving, setSaving] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const paused = held || stopped || typing || saving || file !== null || sheet !== null || dragging || cube.turn !== null;
   const turnId = useRef(0);
   /** A story that is still on its way must not arrive under an open page. */
   const open = (name: NonNullable<typeof sheet>) => { turnId.current++; setHeld(false); setNotice(''); setSheet(name); };
@@ -94,6 +97,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   }, [box, onClose, request.frame, tell]);
   // Escape closes the open page first, then the player.
   useWorkspaceDialog(panel, true, () => { if (sheet) setSheet(null); else close(); });
+  useStillStage(stage);
   useEffect(() => {
     panel.current?.focus({ preventScroll: true }); // not the first button, or Space would press it instead of pausing
     const from = shrunk(stage.current, box, request.frame);
@@ -250,10 +254,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
       const share = Math.max(-1, Math.min(1, -(dx - Math.sign(dx) * 10) / item.offsetWidth)); const step = share < 0 ? -1 : 1; const other = people[at.person + step];
       cube.drag(share, other ? { person: at.person + step, story: firstUnseen(other), step } : null);
     } else if (start.way === 'close') item.style.transform = `translateY(${Math.max(0, dy)}px) scale(${1 - Math.min(.35, Math.max(0, dy) / 1600)})`;
-    else if (dy < -60) {
-      touch.current = null; haptic();
-      if (person.mine && story.can_see_viewers) open('seen'); else item.querySelector<HTMLElement>('.st-reply input')?.focus();
-    }
+    else if (dy < -60 && person.mine && story.can_see_viewers) { touch.current = null; haptic(); open('seen'); }
   };
   const up = (event: React.PointerEvent) => {
     const start = touch.current;
@@ -279,6 +280,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
       if (!calm()) item.animate([{ transform: from || 'none' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
       return;
     }
+    // Phones show the keyboard only when the finger is lifted.
+    if (start.way === 'up' && !lost && dy < -50 && !person.mine) { haptic(); stage.current?.querySelector<HTMLElement>('.st-reply input')?.focus({ preventScroll: true }); return; }
     if (lost || start.way || Date.now() - start.time > 250) return;
     const area = event.currentTarget.getBoundingClientRect(); const now = Date.now(); const before = tapped.current;
     if (before && now - before.time < 300 && Math.hypot(event.clientX - before.x, event.clientY - before.y) < 60) {
@@ -322,7 +325,6 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     try { await workspaceRequest(`stories/${id}/share`, {}); haptic('success'); setNotice('Added to your story.'); tell({ type: 'viola:stories-changed' }); } catch (error) { setNotice(message(error)); if ((error as { status?: number }).status !== 422) patch(id, { mentions_me: true }); }
   };
   const [sharing, setSharing] = useState(false);
-  const [saving, setSaving] = useState(false);
   const background = useRef(false);
   /** From the archive back to Home, as a new story. */
   const shareAgain = async () => {
@@ -331,9 +333,20 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
   };
   const save = async () => {
     if (saving) return;
-    haptic(); setSaving(true); setNotice('Saving…');
-    try { await saveStory(story!, stage.current); setNotice(story!.kind === 'video' ? 'Video saved.' : 'Saved.'); haptic('success'); } catch (error) { setNotice(message(error)); } finally { setSaving(false); }
-    window.setTimeout(() => { if (alive.current) setNotice(''); }, 2500);
+    haptic(); setSaving(true); setNotice(story!.kind === 'video' ? 'Making your video…' : 'Saving…');
+    try {
+      const made = await storyFile(story!, stage.current, () => alive.current);
+      if (!alive.current || !made) return;
+      await give(made);
+    } catch (error) { setNotice(message(error)); quietSoon(); } finally { setSaving(false); }
+  };
+  const quietSoon = () => window.setTimeout(() => { if (alive.current) setNotice(''); }, 2800);
+  /** iPhones open the share window only right after a touch, so a file that took longer waits for one. */
+  const give = async (made: File) => {
+    const result = await giveFile(made);
+    if (!alive.current) return;
+    if (result === 'touch') { setFile(made); setNotice(''); return; }
+    setFile(null); setNotice(result === 'saved' ? 'Saved.' : ''); if (result === 'saved') haptic('success'); quietSoon();
   };
   const remove = async () => {
     const target = story!; const position = at;
@@ -390,10 +403,11 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
             <button type="button" className="st-icon" aria-label="Close" onClick={close}><X size={28} strokeWidth={1.75} /></button></div>
           {notice && <p className="st-notice" role="status">{notice}</p>}
         </div>
+        {file && <div className="st-ready"><strong>Your {story.kind === 'video' ? 'video' : 'picture'} is ready</strong><button type="button" className="st-primary" onClick={() => { haptic(); void give(file); }}>Save to device</button><button type="button" className="st-link" onClick={() => setFile(null)}>Not now</button></div>}
         {story.mentions_me && !held && !typing && story.status === 'ready' && <button type="button" className="st-reshare" onClick={() => void share()}><Plus size={18} strokeWidth={2.5} /> Add to your story</button>}
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
-      <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}`}>
+      <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}${typing ? ' is-raised' : ''}`}>
         {person.mine && <><button type="button" className="st-action" onClick={() => { haptic(); open('seen'); }}><span className="st-faces">{seen?.data?.viewers.length ? seen.data.viewers.slice(0, 3).map(viewer => <Face key={viewer.id} person={viewer} size={26} />) : <Eye size={24} />}</span>Activity{Boolean(story.views) && ` · ${story.views}`}</button>
           <span className="st-space" />{canAdd && <button type="button" className="st-action" onClick={onAdd}><Camera size={24} />Add</button>}{archive && feed.can.post && <button type="button" className="st-action" disabled={sharing} onClick={() => void shareAgain()}><RotateCcw size={24} />Share again</button>}
           <button type="button" className="st-action" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} />More</button></>}
@@ -439,7 +453,7 @@ function Respond({ feed, story, onReact, onTyping, onNotice }: { feed: Feed; sto
     try { await workspaceRequest(`stories/${story.id}/reply`, { body: text.trim() }); haptic('success'); setText(''); onNotice('Sent'); (document.activeElement as HTMLElement | null)?.blur(); } catch (error) { onNotice(message(error)); } finally { setSending(false); }
   };
   return <>
-    {open && feed.can.react && <div className="st-emojis" role="group" aria-label="React">{feed.settings.emojis.map((emoji, index) => <button key={emoji} type="button" style={{ animationDelay: `${index * 35}ms` }} aria-pressed={story.emoji === emoji} aria-label={`React ${emoji}`} onPointerDown={event => event.preventDefault()} onClick={() => { onReact(emoji); (document.activeElement as HTMLElement | null)?.blur(); focus(false); }}>{emoji}</button>)}</div>}
+    {open && feed.can.react && <div className="st-emojis" role="group" aria-label="React">{feed.settings.emojis.map((emoji, index) => <button key={emoji} type="button" style={{ animationDelay: `${index * 35}ms` }} aria-pressed={story.emoji === emoji} aria-label={`React ${emoji}`} onPointerDown={event => event.preventDefault()} onClick={() => { onReact(emoji); (document.activeElement as HTMLElement | null)?.blur(); focus(false); }}><i className={`st-react st-react-${reactMove(emoji, index)}`} style={{ fontSize: `${evenSize(emoji)}em`, animationDelay: `${.3 + index * .13}s` }}>{emoji}</i></button>)}</div>}
     {feed.can.reply ? <form className="st-reply" onSubmit={send}><input dir="auto" value={text} maxLength={1000} placeholder="Send message…" aria-label="Reply" enterKeyHint="send" onFocus={() => focus(true)} onBlur={() => focus(false)} onChange={event => setText(event.target.value)} />
       {text.trim() && <button type="submit" aria-label="Send reply" disabled={sending} onPointerDown={event => event.preventDefault()}><Send size={20} /></button>}</form> : <span className="st-space" />}
     {feed.can.react && !open && heart && <button type="button" className="st-icon st-like" aria-label={story.emoji ? 'Remove like' : 'Like'} aria-pressed={Boolean(story.emoji)} onClick={() => onReact(story.emoji ?? heart)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={28} strokeWidth={1.75} />}</button>}

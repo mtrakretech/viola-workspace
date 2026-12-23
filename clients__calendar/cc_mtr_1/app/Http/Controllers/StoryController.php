@@ -339,6 +339,33 @@ class StoryController extends Controller
         return $this->file($this->visible($request, $id), 'poster');
     }
 
+    /** Your own video with its words and stickers, to keep. The browser sends them as one see-through picture. */
+    public function makeFilm(Request $request, int $id)
+    {
+        $story = $this->visible($request, $id);
+        abort_unless($story->user_id === $request->user()->id, 403);
+        abort_unless($story->kind === 'video' && $story->status === 'ready' && $story->media, 422, 'This video cannot be saved.');
+        $request->validate(['overlay' => 'required|file|max:8192']);
+        $info = @getimagesize($request->file('overlay')->getPathname());
+        abort_unless($info && $info[2] === IMAGETYPE_PNG && $info[0] === 1080 && $info[1] === 1920, 422, 'The stickers could not be read.');
+        // One at a time for each person: making a video is heavy work.
+        abort_unless(\Illuminate\Support\Facades\Cache::add('story-film-busy:'.$story->user_id, $story->id, 300), 409, 'Another video is being made. Please wait a moment.');
+        \Illuminate\Support\Facades\Cache::put("story-film:{$story->id}", 'making', 600);
+        $request->file('overlay')->move(StoryMedia::directory($story), 'film.png');
+        dispatch(fn () => StoryMedia::makeFilm($id))->afterResponse();
+        return response()->json(['status' => 'making'], 202);
+    }
+
+    public function film(Request $request, int $id)
+    {
+        $story = $this->visible($request, $id);
+        abort_unless($story->user_id === $request->user()->id, 403);
+        $status = \Illuminate\Support\Facades\Cache::get("story-film:{$story->id}");
+        if ($status === 'making') return response()->json(['status' => 'making'], 202);
+        abort_unless($status === 'ready' && Storage::disk('local')->exists("stories/{$story->id}/film.mp4"), 422, 'The video could not be made. Please try again.');
+        return response()->file(Storage::disk('local')->path("stories/{$story->id}/film.mp4"), ['Content-Type' => 'video/mp4', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+    }
+
     private function file(Story $story, string $column)
     {
         $path = $story->$column;

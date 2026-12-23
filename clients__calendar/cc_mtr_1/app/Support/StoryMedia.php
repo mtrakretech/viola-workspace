@@ -138,6 +138,32 @@ final class StoryMedia
         }
     }
 
+    /** The video in a full 9:16 picture, as the player shows it, with the words and stickers on top. Runs after the answer. */
+    public static function makeFilm(int $storyId): void
+    {
+        $story = Story::find($storyId);
+        if (!$story) return;
+        $dir = self::directory($story); $temporary = $dir.'/film.tmp.mp4'; $result = 'failed';
+        if (!is_file($dir.'/film.png')) return; // already made
+        try {
+            @set_time_limit(0);
+            $source = Storage::disk('local')->path($story->media);
+            // Turned phone videos are upright by the time the filter sees them. Tall ones fill the picture, wide ones are shown whole.
+            [$w, $h] = [1080, 1920]; $tall = 'lt(iw/ih,0.8)';
+            $filter = "[0:v]scale=w='2*ceil(if({$tall},max({$w},{$h}*iw/ih),min({$w},{$h}*iw/ih))/2)':h='2*ceil(if({$tall},max({$h},{$w}*ih/iw),min({$h},{$w}*ih/iw))/2)',crop='min(iw,{$w})':'min(ih,{$h})',pad={$w}:{$h}:(ow-iw)/2:(oh-ih)/2:color=0x18181b,setsar=1[v];[v][1:v]overlay=0:0,format=yuv420p[out]";
+            (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-i', $source, '-i', $dir.'/film.png', '-filter_complex_threads', '1', '-filter_complex', $filter, '-map', '[out]', '-map', '0:a:0?', '-map_metadata', '-1',
+                '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '22', '-c:a', 'copy', '-movflags', '+faststart', '-y', $temporary]))->setTimeout(230)->mustRun();
+            rename($temporary, $dir.'/film.mp4');
+            $result = 'ready';
+        } catch (\Throwable $error) {
+            report($error);
+        } finally {
+            foreach ([$temporary, $dir.'/film.png'] as $file) if (is_file($file)) unlink($file);
+            \Illuminate\Support\Facades\Cache::put("story-film:{$storyId}", $result, 3600);
+            \Illuminate\Support\Facades\Cache::forget('story-film-busy:'.$story->user_id);
+        }
+    }
+
     public static function directory(Story $story): string
     {
         Storage::disk('local')->makeDirectory("stories/{$story->id}");
@@ -163,6 +189,9 @@ final class StoryMedia
         $known = Story::pluck('id')->flip();
         foreach ($disk->directories('stories') as $directory) {
             $id = basename($directory);
+            // Saved copies are only for the download.
+            $film = $disk->path($directory).'/film.mp4';
+            if (is_file($film) && filemtime($film) < time() - 3600) @unlink($film);
             if (ctype_digit($id) && !$known->has((int) $id) && filemtime($disk->path($directory)) < time() - 3600) $disk->deleteDirectory($directory);
         }
         return $expired->count();

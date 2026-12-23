@@ -12,6 +12,7 @@ import { findTags, MAX_STICKERS, MOVES, type Extras, type Line, type Member, typ
 import { workspaceRequest } from '../../lib/workspace-request';
 import { haptic } from '../../lib/navigationHaptics';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
+import { useStillStage } from './useStillStage';
 import { StoryArchive } from './StoryArchive';
 import { Face } from './StoryShare';
 import { fitMedia, gradient, hoursLabel, message, type Draft, type Feed } from './stories';
@@ -85,6 +86,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   // Back closes the open tool first, so nothing made so far is lost by accident.
   const escape = () => { if (options) setOptions(false); else if (tray) setTray(null); else if (tuning) { setSilent(false); setTuning(false); } else if (drawing) setDrawing(false); else if (!kind && page === 'picker') setPage('camera'); else back(); };
   useWorkspaceDialog(panel, true, escape);
+  useStillStage(panel);
   const posted = useRef(false);
   const latest = useRef(media); latest.current = media;
   const alive = useRef(true);
@@ -166,7 +168,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
             <button type="button" className={`st-icon${sound ? ' is-on' : ''}`} aria-label={sound ? 'Change sound' : 'Add sound'} onClick={() => setTuning(true)}><Music size={24} /></button></div>}
           {error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
         </div>
-        <footer className="st-bar"><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>
+        <footer className={`st-bar${typing ? ' st-quiet' : ''}`}><button type="button" className="st-share" disabled={!reach || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}><Face person={feed.me} size={32} /><span><strong>Your story</strong><small>{reach ? `${reach} · ${hoursLabel(hours)}` : 'No default audience is set in Stories settings'}</small></span></button></footer>
         {tuning && <SoundSheet silent={silent} sound={sound} length={soundLength} hasVideo={kind === 'video'} onSound={setSound} onSilent={setSilent} onRestart={() => { if (player.current) { player.current.currentTime = 0; void player.current.play().catch(() => {}); } }} onClose={() => { setSilent(false); setTuning(false); }} />}
         {tray && <StickerTray people={people} edit={tray.edit} full={stickers.length >= MAX_STICKERS} onClose={() => setTray(null)} onAdd={sticker => { if (tray.edit) change({ ...sticker, key: tray.edit.key }); else setStickers(all => [...all, { ...sticker, y: sticker.y + all.length % 5 * 7, key: ++count.current }]); setTray(null); }} />}
       </>}

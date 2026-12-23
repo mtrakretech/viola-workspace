@@ -20,6 +20,7 @@ type Flash = 'off' | 'on' | 'auto';
 export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSettings, onClose }: { feed: Feed; busy: boolean; onTake: (file: Blob, kind: 'photo' | 'video', plays?: boolean, still?: HTMLCanvasElement) => void; onError: (text: string) => void; onText: () => void; onGallery: () => void; onSettings: () => void; onClose: () => void }) {
   const { can } = feed;
   const view = useRef<HTMLVideoElement>(null);
+  const screen = useRef<HTMLCanvasElement>(null);
   const still = useRef<HTMLCanvasElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const camera = useRef<CameraFeed | null>(null);
@@ -27,7 +28,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
   const limit = useRef(0);
   const fade = useRef(0);
   const switching = useRef(false);
-  const [facing, setFacing] = useState<Facing>(() => ((localStorage.getItem(START_WITH) || localStorage.getItem(LAST)) === 'environment' ? 'environment' : 'user'));
+  const [first] = useState<Facing>(() => ((localStorage.getItem(START_WITH) || localStorage.getItem(LAST)) === 'environment' ? 'environment' : 'user'));
   const [flash, setFlash] = useState<Flash>('off');
   const [lit, setLit] = useState(false);
   const [mode, setModeNow] = useState<Mode>('normal');
@@ -46,11 +47,9 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
   const canRecord = can.video && Boolean(RECORD_TYPE);
   const canFlip = !looping && (!recording || CAN_MIX);
 
-  /** The zoom moves the picture directly: a React update per finger movement would stutter. */
   const showZoom = (visible = true) => {
     const feedNow = camera.current;
     if (!feedNow || !view.current) return;
-    view.current.style.transform = `scale(${feedNow.facing === 'user' ? -feedNow.crop : feedNow.crop},${feedNow.crop})`;
     if (!label.current) return;
     label.current.textContent = `${feedNow.zoom.toFixed(1).replace('.0', '')}×`;
     label.current.style.opacity = visible ? '1' : '0';
@@ -87,15 +86,21 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     switching.current = true; setProblem('');
     try {
       if (!await feedNow.open(next)) return;
-      setFacing(next); localStorage.setItem(LAST, next);
+      localStorage.setItem(LAST, next);
       showZoom(false);
     } catch { if (camera.current === feedNow) setProblem('The camera is not available. Allow it in your settings, or choose from your photos.'); }
     if (camera.current === feedNow) switching.current = false;
   };
   useEffect(() => {
-    camera.current = new CameraFeed(view.current!, canRecord);
-    void open(facing);
-    return () => { window.clearTimeout(hold.current); window.clearTimeout(limit.current); window.clearTimeout(fade.current); camera.current?.close(); camera.current = null; };
+    camera.current = new CameraFeed(view.current!, canRecord, screen.current!);
+    camera.current.filter = FILTERS[filter];
+    void open(first);
+    const shape = new ResizeObserver(([entry]) => camera.current?.shape(entry.contentRect.width, entry.contentRect.height)); shape.observe(screen.current!);
+    // A call or another app takes the camera away; it comes back by itself when the person returns.
+    const back = () => { const feedNow = camera.current; if (!feedNow || switching.current) return; if (document.hidden) feedNow.stop(); else if (feedNow.live) feedNow.wake(); else void open(feedNow.facing); };
+    camera.current.onLost = () => { if (!document.hidden) back(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { shape.disconnect(); document.removeEventListener('visibilitychange', back); window.clearTimeout(hold.current); window.clearTimeout(limit.current); window.clearTimeout(fade.current); camera.current?.close(); camera.current = null; };
   }, [canRecord]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flip = async () => {
@@ -116,9 +121,6 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     else { cover.style.opacity = '0'; cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' }); }
   };
 
-  /** Some phones keep the old camera's shape after a change; measuring again makes the picture fill the screen. */
-  const fill = (event: React.SyntheticEvent<HTMLVideoElement>) => { const item = event.currentTarget; item.style.objectFit = 'fill'; void item.offsetWidth; item.style.objectFit = ''; };
-
   const freeze = () => {
     const cover = document.createElement('canvas'); cover.width = 720; cover.height = 1280;
     return camera.current?.draw(cover) ? cover : undefined;
@@ -134,11 +136,11 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
       void shine(false);
       if (!drawn) return;
       if (cell && shots.length + 1 < layoutCells.length) { setShots([...shots, canvas]); return; }
-      view.current?.pause(); // The picture stands still at once, while it is being saved.
+      feedNow.hold(true); // The picture stands still at once, while it is being saved.
       const whole = cell ? collage([...shots, canvas], LAYOUTS[layout]) : canvas;
       if (cell) setShots([...shots, canvas]);
       onTake(await toJpeg(whole), 'photo', true, whole);
-    } catch (reason) { void shine(false); void view.current?.play(); onError(message(reason)); }
+    } catch (reason) { void shine(false); feedNow.hold(false); onError(message(reason)); }
   };
   const stop = () => { window.clearTimeout(limit.current); if (recording || camera.current) camera.current?.stop(); };
   const start = () => {
@@ -149,7 +151,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
       const started = feedNow.record(video => {
         setRecording(false); haptic();
         last = freeze(); void shine(false);
-        if (video) onTake(video, 'video', true, last);
+        if (video) { feedNow.hold(true); onTake(video, 'video', true, last); }
       }, () => switching.current);
       if (!started) return;
       void shine(true);
@@ -236,12 +238,12 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     {lit && <span className="st-lit" />}
     <div className={`st-frame st-camera${lit ? ' is-lit' : ''}${lit && recording ? ' is-ring' : ''}`} onPointerDown={touch} onPointerMove={spread} onPointerUp={lift} onPointerCancel={lift} onWheel={event => zoomTo((camera.current?.zoom ?? 1) * (event.deltaY < 0 ? 1.08 : .925))}>
       <div className="st-lens" style={cell ? box(cell) : undefined}>
-        <video ref={view} className={facing === 'user' ? 'st-mirror' : undefined} autoPlay playsInline muted onResize={fill} />
-        {FILTERS[filter].layers.map(([blend, color]) => <i key={blend} style={{ mixBlendMode: blend, background: color }} />)}
+        <video ref={view} autoPlay playsInline muted aria-hidden="true" />
+        <canvas ref={screen} className="st-live" role="img" aria-label="Camera" />
         <canvas ref={still} className="st-still" aria-hidden="true" />
       </div>
       {mode === 'layout' && layoutCells.map((area, index) => index < shots.length ? <Shot key={index} canvas={shots[index]} style={box(area)} /> : <span key={index} className="st-cell" style={box(area)} />)}
-      {(problem || note) && <p className="st-status" role="alert">{problem || note}</p>}
+      {(problem || note) && <div className="st-status" role="alert">{problem || note}{problem && !recording && <button type="button" className="st-link" onClick={() => void open(camera.current?.facing ?? first)}>Try again</button>}</div>}
       <span ref={label} className="st-zoom" aria-hidden="true" />
       <div className="st-tools"><button type="button" className="st-icon" aria-label="Close" onClick={onClose}><X size={30} /></button>
         <button type="button" className="st-icon st-flash" aria-label={`Flash ${flash}`} onClick={nextFlash}>{flash === 'off' ? <ZapOff size={26} /> : <Zap size={26} fill="currentColor" />}{flash === 'auto' && <b>A</b>}</button>

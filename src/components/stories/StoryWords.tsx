@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { AlignCenter, AlignLeft, AlignRight, Trash2 } from 'lucide-react';
 import { haptic } from '../../lib/navigationHaptics';
 import { calm } from './stories';
@@ -33,16 +33,9 @@ export function MovableWords({ text, words, tags, onChange, onEdit, onRemove }: 
 
 /** Typing on the story: font names and colours above the keyboard, fill and alignment on top. */
 export function WordsEditor({ text, words, people, tags, onText, onWords, onDone, colours }: { text: string; words: Words; people: Member[]; tags?: Tag[]; onText: (value: string) => void; onWords: (words: Words) => void; onDone: () => void; colours?: React.ReactNode }) {
-  const [keyboard, setKeyboard] = useState(0);
   const field = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    field.current?.focus(); field.current?.setSelectionRange(text.length, text.length);
-    const view = window.visualViewport;
-    if (!view) return;
-    const measure = () => setKeyboard(Math.max(0, window.innerHeight - view.height - view.offsetTop));
-    measure(); view.addEventListener('resize', measure); view.addEventListener('scroll', measure);
-    return () => { view.removeEventListener('resize', measure); view.removeEventListener('scroll', measure); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Still inside the tap that opened it: phones show the keyboard at once only then.
+  useLayoutEffect(() => { field.current?.focus({ preventScroll: true }); field.current?.setSelectionRange(text.length, text.length); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const keep = (event: React.PointerEvent) => event.preventDefault(); // Buttons must not close the keyboard.
   const set = (change: Partial<Words>) => { haptic(); onWords({ ...words, ...change }); };
   // Typing "@" offers the team; choosing someone writes the full name.
@@ -53,10 +46,10 @@ export function WordsEditor({ text, words, people, tags, onText, onWords, onDone
     const start = caret - query!.length; const written = `${text.slice(0, start)}${person.name} `;
     if (written.length + text.length - caret > 700) return;
     haptic(); onText(written + text.slice(caret)); setCaret(written.length);
-    requestAnimationFrame(() => { field.current?.focus(); field.current?.setSelectionRange(written.length, written.length); });
+    requestAnimationFrame(() => { field.current?.focus({ preventScroll: true }); field.current?.setSelectionRange(written.length, written.length); });
   };
   const Align = [AlignCenter, AlignLeft, AlignRight][words.align];
-  return <div className="st-typing" style={{ '--st-keyboard': `${keyboard}px` } as React.CSSProperties} onClick={event => { event.stopPropagation(); if (event.target === event.currentTarget) onDone(); }}>
+  return <div className="st-typing" onClick={event => { event.stopPropagation(); if (event.target === event.currentTarget) onDone(); }}>
     <header onPointerDown={keep}>
       <button type="button" className="st-icon" aria-label="Alignment" onClick={() => set({ align: (words.align + 1) % 3 })}><Align size={24} /></button>
       <button type="button" className="st-icon" aria-label={['Text background: none', 'Text background: filled', 'Text background: dark'][words.fill]} onClick={() => set({ fill: (words.fill + 1) % 3 })}><b className={`st-fill st-fill-${words.fill}`}>A</b></button>

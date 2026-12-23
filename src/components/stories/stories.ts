@@ -41,11 +41,32 @@ export function fitMedia(event: { currentTarget: HTMLImageElement | HTMLVideoEle
   const [width, height] = mediaSize(item);
   item.style.objectFit = width / height < .8 ? 'cover' : 'contain';
 }
+const even = new Map<string, number>();
+/** Phones draw some emojis larger than others. Measured once, so every one gets the same visible size. */
+export function evenSize(emoji: string) {
+  const known = even.get(emoji);
+  if (known) return known;
+  let size = 1;
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 80;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (context) {
+    context.font = '40px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillText(emoji, 40, 40);
+    const { data } = context.getImageData(0, 0, 80, 80); let left = 80; let right = -1; let top = 80; let bottom = -1;
+    for (let at = 3; at < data.length; at += 4) if (data[at] > 60) { const x = (at >> 2) % 80; const y = Math.floor((at >> 2) / 80); left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+    // The heart is the widest shape and looks heavier than a face of the same width.
+    if (right > left) size = Math.min(1.3, Math.max(.65, 42 / Math.max(right - left + 1, bottom - top + 1))) * (emoji.startsWith('❤') ? .93 : 1);
+  }
+  even.set(emoji, size);
+  return size;
+}
+/** Every emoji has a movement that suits it; others take turns. */
+const REACTS: [RegExp, string][] = [[/^[❤💛💚💙💜🖤🤍😍🥰💕]/u, 'beat'], [/^[🔥]/u, 'flame'], [/^[👏🙌🙏]/u, 'clap'], [/^[😂🤣😆😅]/u, 'laugh'], [/^[😮😲😱🤯]/u, 'wow'], [/^[😢😭🥺😔]/u, 'cry'], [/^[👍💪👌✌👎]/u, 'swing'], [/^[🎉🎊🥳✨⭐💯]/u, 'party']];
+export const reactMove = (emoji: string, index: number) => REACTS.find(([shape]) => shape.test(emoji))?.[1] ?? ['swing', 'wow', 'laugh', 'beat'][index % 4];
 export function burst(from: HTMLElement | null, emoji: string) {
   if (!from || calm()) return;
   for (let index = 0; index < 7; index++) {
     const heart = document.createElement('span');
-    heart.textContent = emoji; heart.className = 'st-heart'; heart.style.fontSize = `${20 + Math.random() * 18}px`;
+    heart.textContent = emoji; heart.className = 'st-heart'; heart.style.fontSize = `${(20 + Math.random() * 18) * evenSize(emoji)}px`;
     from.append(heart);
     const x = (Math.random() - .5) * 90;
     heart.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 0 }, { transform: `translate(${x * .5}px,-60px) scale(1.15)`, opacity: 1, offset: .3 }, { transform: `translate(${x}px,${-170 - Math.random() * 120}px) scale(.8) rotate(${x / 3}deg)`, opacity: 0 }], { duration: 1000 + Math.random() * 500, delay: index * 60, easing: 'ease-out', fill: 'backwards' }).onfinish = () => heart.remove();
@@ -60,7 +81,7 @@ export function cheer(stage: HTMLElement | null, emoji: string, point?: { x: num
   const add = (size: number, frames: Keyframe[], timing: KeyframeAnimationOptions) => {
     const item = document.createElement('span');
     item.textContent = emoji; item.className = 'st-cheer'; item.setAttribute('aria-hidden', 'true');
-    Object.assign(item.style, { left: `${x}px`, top: `${y}px`, fontSize: `${size}px` });
+    Object.assign(item.style, { left: `${x}px`, top: `${y}px`, fontSize: `${size * evenSize(emoji)}px` });
     frame.append(item);
     item.animate(frames.map(step => ({ ...step, transform: `translate(-50%,-50%) ${step.transform}` })), { fill: 'both', ...timing }).onfinish = () => item.remove();
   };

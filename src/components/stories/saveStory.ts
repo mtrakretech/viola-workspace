@@ -1,3 +1,4 @@
+import { workspaceRequest } from '../../lib/workspace-request';
 import { mediaUrl, type Story } from './stories';
 
 const WIDTH = 1080; const HEIGHT = 1920;
@@ -28,7 +29,7 @@ async function overlay(media: HTMLElement): Promise<HTMLImageElement | null> {
       const look = getComputedStyle(item); const target = to[index] as HTMLElement;
       target.style.cssText = [...look].map(name => `${name}:${look.getPropertyValue(name)}`).join(';');
       target.style.animation = target.style.transition = 'none';
-      if (item.classList.contains('st-move')) target.style.transform = 'none';
+      if (item.classList.contains('st-move') || item.classList.contains('st-land')) target.style.transform = 'none';
       target.removeAttribute('class');
     });
     copy.append(clone);
@@ -38,6 +39,8 @@ async function overlay(media: HTMLElement): Promise<HTMLImageElement | null> {
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${width} ${height}"><foreignObject width="${width}" height="${height}">${page}</foreignObject></svg>`)}`;
   await image.decode();
+  // Safari reports the picture ready before the fonts and emojis inside it are.
+  if (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)) { document.createElement('canvas').getContext('2d')!.drawImage(image, 0, 0, 1, 1); await new Promise(resolve => setTimeout(resolve, 250)); }
   return image;
 }
 
@@ -70,21 +73,48 @@ async function picture(story: Story, stage: HTMLElement): Promise<Blob> {
   return blob;
 }
 
-/** Photos and text are saved as they look, with words and stickers. A video is saved as the video itself. */
-export async function saveStory(story: Story, stage: HTMLElement | null) {
-  if (!stage) return;
-  let blob: Blob;
-  if (story.kind === 'video') {
-    const response = await fetch(mediaUrl(story.media!));
-    if (!response.ok) throw new Error('The video could not be loaded. Please try again.');
-    blob = await response.blob();
-  } else blob = await picture(story, stage);
-  const file = new File([blob], `story-${story.created_at.slice(0, 10)}-${story.id}.${story.kind === 'video' ? 'mp4' : 'jpg'}`, { type: story.kind === 'video' ? 'video/mp4' : 'image/jpeg' });
-  // iPhones put a file into Photos only through the share window.
-  if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (error) { if ((error as Error).name === 'AbortError') return; }
+/** The words, stickers and drawing of a video on a see-through picture; the server lays it over the video. */
+async function film(story: Story, stage: HTMLElement, wanted: () => boolean): Promise<Blob | null> {
+  const top = await overlay(stage.querySelector<HTMLElement>('.st-media')!);
+  if (!top) return whole(await fetch(mediaUrl(story.media!)));
+  const canvas = document.createElement('canvas'); canvas.width = WIDTH; canvas.height = HEIGHT;
+  canvas.getContext('2d')!.drawImage(top, 0, 0, WIDTH, HEIGHT);
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('The video could not be made. Please try again.');
+  const form = new FormData(); form.set('overlay', blob, 'overlay.png');
+  await workspaceRequest(`stories/${story.id}/film`, form);
+  for (const end = Date.now() + 240000; Date.now() < end;) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (!wanted()) return null;
+    const response = await fetch(mediaUrl(`stories/${story.id}/film`), { headers: { Accept: 'application/json' } }).catch(() => null);
+    if (!response || response.status === 202 || response.status >= 502) continue; // Still working, or the connection was lost for a moment.
+    if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || 'The video could not be made. Please try again.');
+    return response.blob();
+  }
+  throw new Error('The video takes too long. Please try again later.');
+}
+async function whole(response: Response) { if (!response.ok) throw new Error('The video could not be loaded. Please try again.'); return response.blob(); }
+
+/** The story as it looks, with its words and stickers: a picture, or a video. */
+export async function storyFile(story: Story, stage: HTMLElement | null, wanted: () => boolean): Promise<File | null> {
+  if (!stage) return null;
+  const video = story.kind === 'video';
+  const blob = video ? await film(story, stage, wanted) : await picture(story, stage);
+  return blob && new File([blob], `story-${story.created_at.slice(0, 10)}-${story.id}.${video ? 'mp4' : 'jpg'}`, { type: video ? 'video/mp4' : 'image/jpeg' });
+}
+
+/** iPhones put a file into Photos only through the share window, and open it only right after a touch ("touch"). */
+export async function giveFile(file: File): Promise<'saved' | 'left' | 'touch'> {
+  const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (apple && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return 'saved'; } catch (error) {
+      const { name } = error as Error;
+      if (name === 'AbortError') return 'left';
+      if (name === 'NotAllowedError') return 'touch';
+    }
   }
   const url = URL.createObjectURL(file); const link = document.createElement('a');
   link.href = url; link.download = file.name; document.body.append(link); link.click(); link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return 'saved';
 }

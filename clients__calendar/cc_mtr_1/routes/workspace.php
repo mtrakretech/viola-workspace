@@ -146,6 +146,8 @@ Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
             Route::post('/{id}', 'update');
             Route::post('/{id}/delete', 'destroy');
             Route::post('/{id}/view', 'view');
+            Route::post('/{id}/film', 'makeFilm')->middleware('throttle:10,1,story-film:');
+            Route::get('/{id}/film', 'film');
             Route::post('/{id}/react', 'react');
             Route::post('/{id}/reply', 'reply');
             Route::post('/{id}/answer', 'answer');

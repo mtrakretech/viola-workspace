@@ -1,6 +1,7 @@
 /**
- * The camera behind the story screen. The picture on screen is the camera itself; a recording is drawn on a hidden
- * canvas with one microphone track, so the camera can change in the middle without cutting the video.
+ * The camera behind the story screen. Every picture is drawn on the screen canvas: phones that show the
+ * camera directly turn or shrink it for a moment after each start. A recording is drawn on a hidden canvas with one
+ * microphone track, so the camera can change in the middle without cutting the video.
  */
 import type { Filter } from './filters';
 export type Facing = 'user' | 'environment';
@@ -10,6 +11,8 @@ const TYPES = ['video/mp4;codecs=avc1.42E028,mp4a.40.2', 'video/mp4;codecs=avc1,
 // Other recordings carry no length, so the server could not check them.
 export const RECORD_TYPE = typeof MediaRecorder === 'undefined' ? undefined : TYPES.find(type => MediaRecorder.isTypeSupported(type));
 export const CAN_MIX = typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype;
+/** Does the browser announce each new picture? */
+const TELLS = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 const WIDTH = 720; const HEIGHT = 1280; const FRAME = 1000 / 30;
 
 export class CameraFeed {
@@ -25,12 +28,47 @@ export class CameraFeed {
   private asked = 0;
   private recorder?: MediaRecorder;
   private frame = 0;
+  private loop = 0;
+  private waiting = 0;
+  private fresh = false;
+  private painted = 0;
+  private turning = true;
+  private held = false;
+  /** Called when the phone takes the camera away (a call, another app). */
+  onLost?: () => void;
 
-  constructor(private view: HTMLVideoElement, private wantsSound: boolean) {}
+  constructor(private view: HTMLVideoElement, private wantsSound: boolean, private screen: HTMLCanvasElement) { this.loop = requestAnimationFrame(this.paint); }
+
+  private listen() {
+    if (!TELLS) return;
+    this.view.cancelVideoFrameCallback(this.waiting);
+    this.waiting = this.view.requestVideoFrameCallback(() => { this.fresh = true; if (!this.closed) this.listen(); });
+  }
+  private paint = (now: number) => {
+    this.loop = requestAnimationFrame(this.paint);
+    if (this.turning || this.held || document.hidden || this.view.readyState < 2) return;
+    // Only new pictures are drawn; a phone that does not announce them gets about 30 a second.
+    const since = now - this.painted;
+    if (TELLS ? !this.fresh && since < 200 : since < FRAME - 4) return;
+    this.fresh = false; this.painted = now;
+    this.draw(this.screen);
+  };
+  /** The canvas gets the shape of its place, sharp enough for the screen and never larger than a story. */
+  shape(width: number, height: number) {
+    if (width < 1 || height < 1) return;
+    const wide = Math.min(1080, Math.round(width * Math.min(window.devicePixelRatio || 1, 2.5))); const high = Math.round(wide * height / width);
+    if (this.screen.width === wide && this.screen.height === high) return;
+    this.screen.width = wide; this.screen.height = high;
+    if (!this.turning && !this.held) this.draw(this.screen);
+  }
+  /** The last picture stays, while a photo is being saved for example. */
+  hold(on: boolean) { this.held = on; }
+  get live() { return this.picture?.readyState === 'live'; }
+  wake() { void this.view.play().catch(() => {}); this.listen(); }
 
   /** Phones cannot run both cameras, so the old one stops before the next one starts. */
   async open(facing: Facing) {
-    const turn = ++this.asked;
+    const turn = ++this.asked; this.turning = true;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('No camera');
     this.picture?.stop();
     const video = { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
@@ -41,6 +79,7 @@ export class CameraFeed {
     if (this.closed || turn !== this.asked) { stream.getTracks().forEach(track => track.stop()); return false; }
     this.picture = stream.getVideoTracks()[0];
     this.sound = stream.getAudioTracks()[0] ?? this.sound;
+    const track = this.picture; track.addEventListener('ended', () => { if (track === this.picture && !this.closed) this.onLost?.(); });
     this.facing = facing; this.zoom = 1; this.light = false;
     const range = (this.picture.getCapabilities?.() as { zoom?: ZoomRange } | undefined)?.zoom;
     this.range = range && range.max > 1 ? range : undefined;
@@ -49,7 +88,12 @@ export class CameraFeed {
     // The first real picture of this camera: until then the old size is still reported, and the picture would sit wrong.
     await new Promise<void>(resolve => { const timer = setTimeout(resolve, 3000); const done = () => { clearTimeout(timer); resolve(); };
       if (this.view.requestVideoFrameCallback) this.view.requestVideoFrameCallback(done); else if (this.view.readyState > 1) done(); else this.view.addEventListener('loadeddata', done, { once: true }); });
-    return !this.closed && turn === this.asked;
+    // A phone held upright may still name the size of the lying picture for a moment.
+    const upright = window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches;
+    for (const end = performance.now() + 400; upright && this.view.videoWidth > this.view.videoHeight && performance.now() < end && !this.closed;) await new Promise(resolve => setTimeout(resolve, 30));
+    if (this.closed || turn !== this.asked) return false;
+    this.turning = false; this.painted = 0; this.listen(); this.draw(this.screen);
+    return true;
   }
 
   get maxZoom() { return Math.min(8, Math.max(this.range?.max ?? 1, 4)); }
@@ -166,7 +210,7 @@ export class CameraFeed {
   stop() { if (this.recorder?.state === 'recording') this.recorder.stop(); }
 
   close() {
-    this.closed = true; this.stop(); cancelAnimationFrame(this.frame);
+    this.closed = true; this.stop(); cancelAnimationFrame(this.frame); cancelAnimationFrame(this.loop); this.view.cancelVideoFrameCallback?.(this.waiting);
     this.picture?.stop(); this.sound?.stop(); this.view.srcObject = null;
   }
 }

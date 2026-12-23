@@ -221,6 +221,28 @@ class StoriesTest extends TestCase
             $this->assertTrue(StoryMedia::probe($full)['copy']); // H.264 now, plays everywhere
             $this->assertCount(2, Storage::disk('local')->files("stories/$id"));
         }
+        // Saved with its stickers: a full 9:16 video with the picture on top; only for the person who posted it.
+        $image = imagecreatetruecolor(1080, 1920); imagealphablending($image, false); imagesavealpha($image, true); imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        imagefilledrectangle($image, 0, 0, 1080, 200, imagecolorallocatealpha($image, 255, 0, 0, 0)); ob_start(); imagepng($image); $png = ob_get_clean();
+        $overlay = fn (?string $bytes = null) => ['overlay' => UploadedFile::fake()->createWithContent('o.png', $bytes ?? $png)];
+        $this->actingAs($this->admin)->post("/workspace/stories/$id/film", $overlay(), ['Accept' => 'application/json'])->assertForbidden();
+        $this->actingAs($this->admin)->getJson("/workspace/stories/$id/film")->assertForbidden();
+        $this->actingAs($this->staff)->getJson("/workspace/stories/$id/film")->assertUnprocessable();
+        $this->post("/workspace/stories/$id/film", $overlay('no picture'), ['Accept' => 'application/json'])->assertUnprocessable();
+        $this->post("/workspace/stories/$id/film", $overlay(), ['Accept' => 'application/json'])->assertStatus(202);
+        $this->app->terminate();
+        \Illuminate\Support\Facades\Cache::put("story-film:$id", 'making', 60); \Illuminate\Support\Facades\Cache::put('story-film-busy:'.$this->staff->id, $id, 60);
+        $this->getJson("/workspace/stories/$id/film")->assertStatus(202);
+        $this->post("/workspace/stories/$id/film", $overlay(), ['Accept' => 'application/json'])->assertStatus(409);
+        \Illuminate\Support\Facades\Cache::put("story-film:$id", 'ready', 60);
+        $this->getJson("/workspace/stories/$id/film")->assertOk()->assertHeader('Content-Type', 'video/mp4');
+        $film = Storage::disk('local')->path("stories/$id/film.mp4"); $frame = tempnam(sys_get_temp_dir(), 'film').'.png';
+        (new \Symfony\Component\Process\Process([$tools.'/ffmpeg', '-v', 'error', '-i', $film, '-frames:v', '1', '-y', $frame]))->mustRun();
+        $shown = imagecreatefrompng($frame); unlink($frame);
+        $this->assertSame([1080, 1920], [imagesx($shown), imagesy($shown)]);
+        $this->assertGreaterThan(200, (imagecolorat($shown, 540, 60) >> 16) & 255);
+        $this->assertFileDoesNotExist(Storage::disk('local')->path("stories/$id/film.png"));
+        touch($film, time() - 7200); StoryMedia::prune(); $this->assertFileDoesNotExist($film);
         $post($make('libx264', 63))->assertUnprocessable();
     }
 
