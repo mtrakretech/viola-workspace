@@ -478,9 +478,11 @@ function Comments({ replies }: { replies: Seen['replies'] }) {
 const whenPosted = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function SongSheet({ song, onClose }: { song: Song; onClose: () => void }) {
+  const card = <><Cover src={song.cover ? mediaUrl(`stories/music/${song.id}/cover`) : null} size={56} /><strong dir="auto">{song.title}<small dir="auto">{song.artist}</small></strong></>;
   return <><button type="button" className="st-shade" aria-label="Close song" onClick={onClose} /><div className="st-sheet"><header className="st-head"><h2>Song</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header><div className="st-sheet-body">
-    <div className="st-sound"><Cover src={song.cover ? mediaUrl(`stories/music/${song.id}/cover`) : null} size={56} /><strong dir="auto">{song.title}<small dir="auto">{song.artist}</small></strong></div>
-    <p className="st-hint">{song.page && <a href={song.page} target="_blank" rel="noopener noreferrer">Open the song's page</a>}{song.license_url && <> · Licence: <a href={song.license_url} target="_blank" rel="noopener noreferrer">{song.license}</a></>} · Shortened for this story.</p></div></div></>;
+    {/* The songs are free to use as long as the artist is named and the source, with its licence, can be reached: the card opens it. */}
+    {song.page ? <a className="st-sound" href={song.page} target="_blank" rel="noopener noreferrer" title={song.license ? `Licence: ${song.license}` : undefined} aria-label={`${song.title} by ${song.artist}. Opens the song's page`}>{card}</a> : <div className="st-sound">{card}</div>}
+  </div></div></>;
 }
 
 function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete, onSave, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onEdit?: () => void; onDelete: () => void; onSave?: () => void; onClose: () => void }) {

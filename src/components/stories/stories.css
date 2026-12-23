@@ -434,6 +434,8 @@ html body .st-viewer.st-viewer.st-viewer :is(.st-words, .st-words *, .st-type, .
 .st-cover { display:grid; flex:none; place-items:center; overflow:hidden; border-radius:10px; background:#3a3a40; color:#f4e8be; }
 .st-cover img { width:100%; height:100%; object-fit:cover; }
 .st-sound { padding-block:6px; }
+.st-sheet a.st-sound, .st-sheet a.st-sound * { text-decoration:none !important; }
+.st-sheet a.st-sound { color:#fff !important; }
 .st-sound small { display:block; overflow:hidden; text-overflow:ellipsis; }
 .st-sheet a { color:#f4e8be; text-decoration:underline; }
 .st-tune { display:flex; align-items:center; gap:5px; max-width:100%; min-height:0 !important; height:20px; padding:0; border:0; background:none; font-size:12px !important; }

@@ -4898,3 +4898,9 @@ html body :is(.calendar-day-sheet-backdrop,.calendar-reminder-sheet-backdrop,.ex
 html body :is(.calendar-day-sheet-backdrop,.calendar-reminder-sheet-backdrop,.extra-task-sheet-backdrop,.modal-backdrop) > :is(.calendar-day-sheet,.calendar-filter-sheet,.calendar-reminder-form,.batch-task-modal,.over-task-dialog,.task-completion-modal):is(div,form,section,dialog) {
   background:linear-gradient(-75deg,#ffffff05,#ffffff12,#ffffff05),#1b1b1f !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
 }
+
+/* Pull Home down to load the app again. */
+.pull-refresh { position:fixed; top:env(safe-area-inset-top,0px); left:50%; z-index:1300; display:grid; place-items:center; width:42px; height:42px; border:1px solid #ffffff1f; border-radius:50%; background:#27272a; color:#a1a1aa; opacity:0; transform:translate(-50%,-52px); pointer-events:none; }
+.pull-refresh.is-ready { color:#f4e8be; }
+.pull-refresh.is-loading svg { animation:pull-refresh .7s linear infinite; }
+@keyframes pull-refresh { from { rotate:0deg; } to { rotate:360deg; } }

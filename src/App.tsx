@@ -32,6 +32,7 @@ import {
   INITIAL_CLIENT_BRIEF,
 } from './data/mockData';
 import { BottomTabBar } from './components/Navigation';
+import { PullRefresh } from './components/PullRefresh';
 import { haptic } from './lib/navigationHaptics';
 import { onLive, startLive } from './lib/live';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
@@ -851,6 +852,7 @@ export default function App() {
 
       {/* Global Modals & Overlays */}
       {storyNote && createPortal(<p role="status" style={{ position: 'fixed', top: 'max(84px, calc(env(safe-area-inset-top) + 72px))', left: '50%', zIndex: 1400, width: 'max-content', maxWidth: '90vw', transform: 'translateX(-50%)', padding: '12px 20px', border: '1px solid #ffffff26', borderRadius: 24, background: '#27272a', color: '#fff', fontSize: 14 }}>{storyNote}</p>, document.body)}
+      {account && activeTab === 'feed' && !storyRequest && !taskEditorOpen && !daySheetOpen && !extraTaskOpen && !showNotificationCenter && <PullRefresh onOffline={() => setStoryNote('No internet connection.')} />}
       {account && storyRequest && <StoryLayer key={account.id} request={storyRequest} onIdle={() => setStoryRequest(null)} />}
       {showBriefModal && access.canOpenTab('social-brief') && (
         <ClientBriefModal
