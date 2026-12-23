@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Story;
 use App\Models\User;
 use App\Support\StoryAccess;
+use App\Support\StoryExtras;
 use App\Support\StoryMedia;
+use App\Support\StoryNotice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -34,15 +36,23 @@ class StoryController extends Controller
         return response()->json(['users' => $users, 'roles' => $roles])->header('Cache-Control', 'no-store, private');
     }
 
+    /** Team members for "@". Names and photos only. */
+    public function people(Request $request)
+    {
+        $this->canPost($request);
+        return response()->json(['users' => StoryExtras::people($request->user())->orderBy('name')->get(['id', 'name', 'avatar'])
+            ->map(fn ($user) => ['id' => $user->id, 'name' => $user->name, 'avatar' => $user->avatar_url])])->header('Cache-Control', 'no-store, private');
+    }
+
     public function upload(Request $request)
     {
         $can = $this->canPost($request);
         $data = $request->validate([
-            'upload' => 'required|uuid', 'kind' => ['required', Rule::in(['photo', 'video'])],
+            'upload' => 'required|uuid', 'kind' => ['required', Rule::in(['photo', 'video', 'audio'])],
             'offset' => 'required|integer|min:0', 'size' => 'required|integer|min:1', 'file' => 'required|file|max:'.self::CHUNK_KB,
         ]);
-        abort_unless($can[$data['kind']], 403);
-        $limit = $data['kind'] === 'photo' ? 30 : $can['video_mb'];
+        abort_unless($data['kind'] === 'audio' || $can[$data['kind']], 403);
+        $limit = ['photo' => 30, 'video' => $can['video_mb'], 'audio' => StoryMedia::SOUND_MB][$data['kind']];
         abort_if((int) $data['size'] > $limit * 1048576, 422, "The file is larger than {$limit} MB.");
         $length = $data['file']->getSize();
         $offset = (int) $data['offset'];
@@ -76,21 +86,28 @@ class StoryController extends Controller
         $data = $request->validate([
             'kind' => ['required', Rule::in(['photo', 'video', 'text'])],
             'upload' => 'required_unless:kind,text|nullable|uuid',
-            'caption' => 'required_if:kind,text|nullable|string|max:700',
+            'caption' => 'nullable|string|max:700', 'extras' => 'nullable|array',
+            'sound' => 'nullable|array', 'sound.upload' => 'required_with:sound|uuid', 'sound.start' => 'required_with:sound|numeric|min:0|max:7200',
+            'sound.volume' => 'required_with:sound|integer|min:0|max:100', 'sound.original' => 'required_with:sound|integer|min:0|max:100',
             // Two colours, or how the words look and where they stand (src/components/stories/words.ts).
             'background' => ['nullable', 'regex:/^(#[0-9a-f]{6},#[0-9a-f]{6}|T[0-5][0-2][0-2][0-9a-f]{6}\d{9}[0-7])$/i'],
         ] + $this->shareRules());
         abort_unless($can[$data['kind']], 403, 'You cannot post this kind of story.');
+        ['extras' => $extras, 'mentions' => $mentions] = StoryExtras::clean($data['extras'] ?? null, $user);
+        abort_if($data['kind'] === 'text' && trim($data['caption'] ?? '') === '' && !$extras, 422, 'Write something first.');
         $audience = $this->audience($can, $data['audience']);
         $hours = $this->hours($can, (int) $data['hours']);
         abort_if(Story::where('user_id', $user->id)->where('created_at', '>=', today())->count() >= $can['per_day'], 422, "You can post {$can['per_day']} stories a day.");
 
-        $source = null; $probe = null;
-        if ($data['kind'] !== 'text') {
-            $part = StoryMedia::part($user->id, $data['upload']);
+        $uploaded = function (string $upload) use ($user) {
+            $part = StoryMedia::part($user->id, $upload);
             abort_unless(Storage::disk('local')->exists($part), 422, 'The upload was not found. Please try again.');
-            $source = Storage::disk('local')->path($part);
-        }
+            return Storage::disk('local')->path($part);
+        };
+        $probe = null;
+        $source = $data['kind'] === 'text' ? null : $uploaded($data['upload']);
+        $sound = empty($data['sound']) ? null : $uploaded($data['sound']['upload']);
+        if ($sound) StoryMedia::checkSound($sound);
         if ($data['kind'] === 'video') {
             $probe = StoryMedia::probe($source);
             abort_if($probe['duration_ms'] > $can['video_seconds'] * 1000 + 999, 422, "Videos can be up to {$can['video_seconds']} seconds.");
@@ -98,23 +115,33 @@ class StoryController extends Controller
         $story = Story::create([
             'user_id' => $user->id, 'kind' => $data['kind'], 'status' => $data['kind'] === 'text' ? 'ready' : 'preparing',
             'caption' => trim($data['caption'] ?? '') ?: null, 'background' => $data['kind'] === 'text' ? ($data['background'] ?? '#7c3aed,#db2777') : (str_starts_with($data['background'] ?? '', 'T') && trim($data['caption'] ?? '') !== '' ? $data['background'] : null),
-            'duration_ms' => $probe['duration_ms'] ?? null, 'audience' => $audience, 'expires_at' => now()->addHours($hours),
+            'duration_ms' => $probe['duration_ms'] ?? null, 'extras' => $extras, 'audience' => $audience, 'expires_at' => now()->addHours($hours),
         ]);
         try {
+            foreach ($mentions as $id) DB::table('story_mentions')->insertOrIgnore(['story_id' => $story->id, 'user_id' => $id]);
+            if ($sound && $data['kind'] !== 'video') {
+                StoryMedia::saveSound($story, $sound, (float) $data['sound']['start'], $data['sound']['volume'] / 100);
+                @unlink($sound);
+            }
             if ($data['kind'] === 'photo') {
                 StoryMedia::savePhoto($story, $source);
                 $story->update(['status' => 'ready']);
                 @unlink($source);
             } elseif ($data['kind'] === 'video') {
                 abort_unless(rename($source, StoryMedia::directory($story).'/original'), 507, 'Could not save the video.');
-                $id = $story->id; $copy = $probe['copy'];
-                dispatch(fn () => StoryMedia::prepareVideo($id, $copy))->afterResponse();
+                $id = $story->id; $copy = $probe['copy']; $mix = null;
+                if ($sound) {
+                    abort_unless(rename($sound, StoryMedia::directory($story).'/sound'), 507, 'Could not save the sound.');
+                    $mix = ['start' => (float) $data['sound']['start'], 'music' => $data['sound']['volume'] / 100, 'original' => $probe['sound'] ? $data['sound']['original'] / 100 : null, 'seconds' => $probe['duration_ms'] / 1000];
+                }
+                dispatch(fn () => StoryMedia::prepareVideo($id, $copy, $mix))->afterResponse();
             }
         } catch (\Throwable $error) {
             StoryMedia::forget($story->id);
             $story->delete();
             throw $error;
         }
+        if ($story->status === 'ready') rescue(fn () => StoryNotice::mentions($story));
         return response()->json(['id' => $story->id, 'status' => $story->status], 201);
     }
 
@@ -123,7 +150,7 @@ class StoryController extends Controller
         [$story, $can] = $this->managed($request, $id);
         $data = $request->validate(['caption' => 'sometimes|nullable|string|max:700', 'hidden' => 'sometimes|boolean',
             'hours' => 'sometimes|integer|min:1', 'audience' => 'sometimes|array'] + array_diff_key($this->shareRules(), ['hours' => 1, 'audience' => 1]));
-        abort_if($story->kind === 'text' && array_key_exists('caption', $data) && trim($data['caption'] ?? '') === '', 422, 'Write something first.');
+        abort_if($story->kind === 'text' && array_key_exists('caption', $data) && trim($data['caption'] ?? '') === '' && !$story->extras, 422, 'Write something first.');
         if (array_key_exists('caption', $data)) $story->caption = trim($data['caption'] ?? '') ?: null;
         if (isset($data['hidden'])) $story->hidden = $data['hidden'];
         // Someone else's story keeps its author's audience and time unless a super admin changes them.
@@ -138,6 +165,10 @@ class StoryController extends Controller
     public function destroy(Request $request, int $id)
     {
         [$story] = $this->managed($request, $id);
+        // Copies that others added to their own story go with it.
+        $copies = Story::where('source_story_id', $id)->pluck('id');
+        Story::whereIn('id', $copies)->delete();
+        foreach ($copies as $copy) StoryMedia::forget($copy);
         $story->delete();
         StoryMedia::forget($id);
         return response()->json(['ok' => true]);
@@ -163,7 +194,10 @@ class StoryController extends Controller
         $story = $this->visible($request, $id);
         abort_if($story->user_id === $request->user()->id || !StoryAccess::for($request->user())['react'], 403);
         $data = $request->validate(['emoji' => ['present', 'nullable', Rule::in(StoryAccess::general()['emojis'])]]);
-        $this->viewRow($story, $request->user())->update(['emoji' => $data['emoji']]);
+        $row = $this->viewRow($story, $request->user());
+        $first = $data['emoji'] !== null && !$row->value('emoji');
+        $row->update(['emoji' => $data['emoji']]);
+        if ($first) rescue(fn () => StoryNotice::like($story, $request->user()));
         return response()->json(['ok' => true]);
     }
 
@@ -174,7 +208,60 @@ class StoryController extends Controller
         $data = $request->validate(['body' => 'required|string|max:1000']);
         $this->viewRow($story, $request->user());
         DB::table('story_replies')->insert(['story_id' => $story->id, 'user_id' => $request->user()->id, 'body' => trim($data['body']), 'created_at' => now()]);
+        rescue(fn () => StoryNotice::reply($story, $request->user()));
         return response()->json(['ok' => true], 201);
+    }
+
+    /** A vote or an answer, once per sticker. Only the person who posted sees them. */
+    public function answer(Request $request, int $id)
+    {
+        $user = $request->user();
+        $story = $this->visible($request, $id);
+        abort_if($story->user_id === $user->id, 403);
+        $data = $request->validate(['sticker' => 'required|string|max:12', 'choice' => 'nullable|integer|min:0|max:3', 'body' => 'nullable|string|max:300']);
+        $sticker = StoryExtras::sticker($story->extras, $data['sticker']);
+        $poll = ($sticker['type'] ?? '') === 'poll';
+        abort_unless($sticker && ($poll ? isset($data['choice'], $sticker['options'][$data['choice']]) : trim($data['body'] ?? '') !== ''), 422, 'Write an answer first.');
+        $this->viewRow($story, $user);
+        $new = DB::table('story_answers')->insertOrIgnore(['story_id' => $id, 'user_id' => $user->id, 'sticker' => $data['sticker'],
+            'choice' => $poll ? $data['choice'] : null, 'body' => $poll ? null : trim($data['body']), 'created_at' => now()]);
+        abort_unless($new, 409, 'You already answered.');
+        if (!$poll) rescue(fn () => StoryNotice::answer($story, $user));
+        return response()->json(['ok' => true], 201);
+    }
+
+    /** "Add to your story": someone who was mentioned copies the story to their own, with the first poster's name on it. */
+    public function share(Request $request, int $id)
+    {
+        $can = $this->canPost($request);
+        $user = $request->user();
+        $story = $this->visible($request, $id);
+        abort_unless($story->user_id !== $user->id && $story->mentioned->contains('id', $user->id), 403, 'Only people mentioned in a story can add it to their own.');
+        abort_unless($can[$story->kind], 403, 'You cannot post this kind of story.');
+        abort_if(Story::live()->where('user_id', $user->id)->where('source_story_id', $id)->exists(), 422, 'This is already in your story.');
+        abort_if(Story::where('user_id', $user->id)->where('created_at', '>=', today())->count() >= $can['per_day'], 422, "You can post {$can['per_day']} stories a day.");
+        $audience = $this->audience($can, array_fill_keys(array_intersect($can['share_default'], empty($story->audience['clients']) ? ['team'] : ['team', 'clients']), true));
+        $hours = in_array(24, $can['hours']) ? 24 : (int) (max($can['hours'] ?: [24]));
+        // Votes and questions belong to the first story; the rest is shown as it was.
+        $extras = $story->extras ?? [];
+        $extras['stickers'] = array_values(array_filter($extras['stickers'] ?? [], fn ($sticker) => !in_array($sticker['type'], ['poll', 'question'])));
+        $copy = Story::create(['user_id' => $user->id, 'kind' => $story->kind, 'status' => 'preparing', 'caption' => $story->caption, 'background' => $story->background, 'duration_ms' => $story->duration_ms,
+            'extras' => array_filter($extras) + ['from' => ['id' => $story->user_id, 'name' => $story->user->name]], 'source_story_id' => $id, 'audience' => $audience, 'expires_at' => now()->addHours($hours)]);
+        try {
+            $disk = Storage::disk('local');
+            $ready = ['status' => 'ready'];
+            foreach (['media', 'poster', 'audio'] as $part) {
+                if (!$story->$part) continue;
+                $ready[$part] = "stories/{$copy->id}/".basename($story->$part);
+                abort_unless($disk->copy($story->$part, $ready[$part]), 507, 'Could not add the story.');
+            }
+            $copy->update($ready);
+        } catch (\Throwable $error) {
+            StoryMedia::forget($copy->id);
+            $copy->delete();
+            throw $error;
+        }
+        return response()->json(['id' => $copy->id], 201);
     }
 
     /** Who watched, and the replies. Only for the person who posted, not even for super admins. */
@@ -187,19 +274,26 @@ class StoryController extends Controller
         $time = fn ($value) => \Carbon\Carbon::parse($value)->toIso8601String();
         $viewers = $showViewers ? DB::table('story_views')->where('story_id', $id)->where('user_id', '!=', $user->id)->orderByDesc('last_seen_at')->get() : collect();
         $replies = DB::table('story_replies')->where('story_id', $id)->orderBy('id')->get();
-        $people = User::whereIn('id', $viewers->pluck('user_id')->merge($replies->pluck('user_id'))->unique())->get(['id', 'name', 'avatar'])->keyBy('id');
+        $answers = DB::table('story_answers')->where('story_id', $id)->orderBy('id')->get();
+        $people = User::whereIn('id', $viewers->pluck('user_id')->merge($replies->pluck('user_id'))->merge($answers->pluck('user_id'))->unique())->get(['id', 'name', 'avatar'])->keyBy('id');
         $person = fn ($row) => ['id' => $row->user_id, 'name' => $people[$row->user_id]->name ?? '', 'avatar' => $people[$row->user_id]->avatar_url ?? null];
         DB::table('story_replies')->where('story_id', $id)->whereNull('read_at')->update(['read_at' => now()]);
         return response()->json([
             'viewers' => $viewers->map(fn ($row) => $person($row) + ['first' => $time($row->first_seen_at), 'last' => $time($row->last_seen_at),
                 'watched_ms' => (int) $row->watched_ms, 'plays' => (int) $row->plays, 'finished' => (bool) $row->finished, 'emoji' => $row->emoji]),
             'replies' => $replies->map(fn ($row) => $person($row) + ['key' => $row->id, 'body' => $row->body, 'at' => $time($row->created_at)]),
+            'answers' => $answers->map(fn ($row) => $person($row) + ['key' => $row->id, 'sticker' => $row->sticker, 'choice' => $row->choice === null ? null : (int) $row->choice, 'body' => $row->body, 'at' => $time($row->created_at)]),
         ])->header('Cache-Control', 'no-store, private');
     }
 
     public function media(Request $request, int $id)
     {
         return $this->file($this->visible($request, $id), 'media');
+    }
+
+    public function audio(Request $request, int $id)
+    {
+        return $this->file($this->visible($request, $id), 'audio');
     }
 
     public function poster(Request $request, int $id)
@@ -211,7 +305,7 @@ class StoryController extends Controller
     {
         $path = $story->$column;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
-        $mime = ['mp4' => 'video/mp4', 'webp' => 'image/webp', 'jpg' => 'image/jpeg'][pathinfo($path, PATHINFO_EXTENSION)];
+        $mime = ['mp4' => 'video/mp4', 'm4a' => 'audio/mp4', 'webp' => 'image/webp', 'jpg' => 'image/jpeg'][pathinfo($path, PATHINFO_EXTENSION)];
         // BinaryFileResponse answers Range requests, which iPhones need to play video.
         return response()->file(Storage::disk('local')->path($path), ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600']);
     }
@@ -226,7 +320,7 @@ class StoryController extends Controller
     private function visible(Request $request, int $id): Story
     {
         $user = $request->user()->loadMissing('roles');
-        $story = Story::with('user.roles')->find($id);
+        $story = Story::with(['user.roles', 'mentioned'])->find($id);
         // The same answer for "gone" and "not yours", so ids tell nothing.
         abort_unless($story && StoryAccess::canSee($user, StoryAccess::for($user), StoryAccess::general(), $story), 404, 'This story is no longer available.');
         return $story;

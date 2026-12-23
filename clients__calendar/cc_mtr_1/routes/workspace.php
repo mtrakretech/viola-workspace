@@ -124,6 +124,7 @@ Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
     Route::controller(\App\Http\Controllers\StoryController::class)->group(function () {
         Route::get('/', 'index')->middleware('throttle:120,1,story-feed:');
         Route::get('/options', 'options')->middleware('throttle:60,1,story-options:');
+        Route::get('/people', 'people')->middleware('throttle:60,1,story-options:');
         Route::post('/upload', 'upload')->middleware('throttle:240,1,story-upload:');
         Route::post('/', 'store')->middleware('throttle:20,1,story-post:');
         Route::middleware('throttle:240,1,story-action:')->whereNumber('id')->group(function () {
@@ -132,9 +133,12 @@ Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
             Route::post('/{id}/view', 'view');
             Route::post('/{id}/react', 'react');
             Route::post('/{id}/reply', 'reply');
+            Route::post('/{id}/answer', 'answer');
+            Route::post('/{id}/share', 'share');
             Route::get('/{id}/seen', 'seen');
         });
         Route::get('/{id}/media', 'media')->whereNumber('id')->middleware('throttle:900,1,story-media:');
+        Route::get('/{id}/audio', 'audio')->whereNumber('id')->middleware('throttle:900,1,story-media:');
         Route::get('/{id}/poster', 'poster')->whereNumber('id')->middleware('throttle:900,1,story-media:');
     });
 });

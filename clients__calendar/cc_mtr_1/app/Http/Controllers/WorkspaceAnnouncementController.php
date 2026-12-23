@@ -38,13 +38,14 @@ class WorkspaceAnnouncementController extends Controller
         abort_unless($request->user()->isSuperAdmin(), 403);
         $data = $request->validate(['before'=>['sometimes','integer','min:1'],'id'=>['sometimes','integer','min:1']]);
         if (isset($data['id'])) {
-            $notice=DB::table('workspace_announcements')->where('id',$data['id'])->first();
+            $notice=DB::table('workspace_announcements')->where('id',$data['id'])->where('audience','!=',\App\Support\StoryNotice::AUDIENCE)->first();
             abort_unless($notice,404);
             $recipients=DB::table('workspace_announcement_recipients as r')->join('users as u','u.id','=','r.user_id')->where('r.announcement_id',$notice->id)->get(['u.id','u.name','r.read_at']);
             $deliveries=DB::table('workspace_push_deliveries')->where('announcement_id',$notice->id)->selectRaw('platform,status,COUNT(*) as total')->groupBy('platform','status')->get();
             return response()->json(['recipients'=>$recipients->map(fn($r)=>['id'=>$r->id,'name'=>$r->name,'readAt'=>$r->read_at,'message'=>\App\Support\DailyStaffNotifications::personalized($notice->body,$r->name)]),'deliveries'=>$deliveries])->header('Cache-Control','no-store');
         }
-        $items = DB::table('workspace_announcements')->when(isset($data['before']),fn($q)=>$q->where('id','<',$data['before']))->orderByDesc('id')->limit(101)
+        // Who liked or answered whose story stays between those two people.
+        $items = DB::table('workspace_announcements')->where('audience','!=',\App\Support\StoryNotice::AUDIENCE)->when(isset($data['before']),fn($q)=>$q->where('id','<',$data['before']))->orderByDesc('id')->limit(101)
             ->get(['id', 'title', 'body', 'audience', 'sound', 'recipient_count', 'created_at'])
             ->map(fn ($item) => $this->formatDates($item));
         $more=$items->count()>100;$items=$items->take(100)->values();

@@ -102,6 +102,8 @@ final class StoryAccess
         if (!$can['watch'] || $story->hidden) return false;
 
         $client = $viewer->isClient();
+        // A mention opens this one story to that team member, whoever it was shared with.
+        if (!$client && $story->mentioned->contains('id', $viewer->id)) return true;
         $authorRoles = $author->roles;
         $authorIsClient = $authorRoles->contains('slug', 'client');
         if ($client && $authorIsClient && !$general['clients_see_clients']) return false;
@@ -142,7 +144,7 @@ final class StoryAccess
         if (!$can['watch'] && !$can['post']) return null;
         $general = self::general();
         $user->loadMissing('roles');
-        $stories = Story::live()->with('user.roles')->orderBy('created_at')->orderBy('id')->get()
+        $stories = Story::live()->with(['user.roles', 'mentioned:id'])->orderBy('created_at')->orderBy('id')->get()
             ->filter(fn (Story $story) => self::canSee($user, $can, $general, $story));
         $ids = $stories->pluck('id');
         $views = $ids->isEmpty() ? collect() : DB::table('story_views')->where('user_id', $user->id)->whereIn('story_id', $ids)->get()->keyBy('story_id');
@@ -151,15 +153,16 @@ final class StoryAccess
         $seen = $mine->isEmpty() || !$can['seen'] ? collect() : DB::table('story_views')->whereIn('story_id', $mine)->where('user_id', '!=', $user->id)->groupBy('story_id')->selectRaw('story_id, count(*) as total')->pluck('total', 'story_id');
         $replies = $mine->isEmpty() ? collect() : DB::table('story_replies')->whereIn('story_id', $mine)->groupBy('story_id')
             ->selectRaw('story_id, count(*) as total, sum(case when read_at is null then 1 else 0 end) as unread')->get()->keyBy('story_id');
+        $answers = $ids->isEmpty() ? collect() : DB::table('story_answers')->where('user_id', $user->id)->whereIn('story_id', $ids)->get()->groupBy('story_id');
         $rings = self::rings($stories->pluck('user')->unique('id'));
 
-        $people = $stories->groupBy('user_id')->map(function ($items) use ($user, $can, $views, $seen, $replies, $rings) {
+        $people = $stories->groupBy('user_id')->map(function ($items) use ($user, $can, $views, $seen, $replies, $rings, $answers) {
             $author = $items->first()->user;
             $isMine = $author->id === $user->id;
             return [
                 'id' => $author->id, 'name' => $author->name, 'avatar' => $author->avatar_url, 'mine' => $isMine, 'ring' => $rings[$author->id] ?? null,
                 'latest' => $items->last()->created_at->toIso8601String(),
-                'stories' => $items->map(function (Story $story) use ($user, $can, $isMine, $views, $seen, $replies) {
+                'stories' => $items->map(function (Story $story) use ($user, $can, $isMine, $views, $seen, $replies, $answers) {
                     $manage = $isMine || $can['manage'];
                     $view = $views->get($story->id);
                     $version = $story->updated_at?->timestamp;
@@ -167,6 +170,9 @@ final class StoryAccess
                         'id' => $story->id, 'kind' => $story->kind, 'status' => $story->status, 'caption' => $story->caption, 'background' => $story->background,
                         'media' => $story->media && $story->status === 'ready' ? "stories/{$story->id}/media" : null,
                         'poster' => $story->poster ? "stories/{$story->id}/poster?v={$version}" : null,
+                        'audio' => $story->audio && $story->status === 'ready' ? "stories/{$story->id}/audio" : null, 'extras' => $story->extras,
+                        'mentions_me' => !$isMine && $can['post'] && $story->mentioned->contains('id', $user->id),
+                        'answers' => (object) ($answers->get($story->id)?->mapWithKeys(fn ($row) => [$row->sticker => $row->choice === null ? true : (int) $row->choice])->all() ?? []),
                         'duration_ms' => $story->duration_ms, 'created_at' => $story->created_at->toIso8601String(), 'expires_at' => $story->expires_at->toIso8601String(),
                         'seen' => $view !== null, 'emoji' => $view->emoji ?? null, 'clients' => self::reachesClients($story),
                         'can_manage' => $manage, 'can_see_viewers' => $isMine && $can['seen'],

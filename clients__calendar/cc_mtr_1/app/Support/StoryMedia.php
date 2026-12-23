@@ -11,6 +11,8 @@ final class StoryMedia
 {
     public const PHOTO_SIDE = 1920;
     public const POSTER_SIDE = 480;
+    public const SOUND_SECONDS = 15;
+    public const SOUND_MB = 20;
 
     public static function part(int $userId, string $upload): string
     {
@@ -55,7 +57,7 @@ final class StoryMedia
         return "{$tools}/{$name}";
     }
 
-    /** @return array{duration_ms: int, copy: bool} */
+    /** @return array{duration_ms: int, sound: bool, copy: bool} */
     public static function probe(string $source): array
     {
         self::tool('ffmpeg');
@@ -71,14 +73,38 @@ final class StoryMedia
         $container = array_intersect(explode(',', $data['format']['format_name'] ?? ''), ['mp4', 'mov', 'webm', 'matroska', '3gp']);
         abort_unless($probe->isSuccessful() && $video && $container && $duration > 0, 422, 'This video could not be read.');
         return [
-            'duration_ms' => (int) round($duration * 1000),
+            'duration_ms' => (int) round($duration * 1000), 'sound' => (bool) $audio,
             'copy' => $video['codec_name'] === 'h264' && ($video['pix_fmt'] ?? '') === 'yuv420p' && max($video['width'], $video['height']) <= 1920
                 && (!$audio || $audio['codec_name'] === 'aac') && in_array('mp4', $container, true),
         ];
     }
 
+    /** Refuses anything that is not a real sound file, before the converter sees it. */
+    public static function checkSound(string $source): void
+    {
+        $probe = new Process([self::tool('ffprobe'), '-v', 'error', '-show_entries', 'stream=codec_type:format=format_name', '-of', 'json', $source]);
+        $probe->setTimeout(15);
+        $probe->run();
+        $data = json_decode($probe->getOutput(), true);
+        $container = array_intersect(explode(',', $data['format']['format_name'] ?? ''), ['mp4', 'mov', 'webm', 'matroska', '3gp', 'mp3', 'wav', 'ogg', 'flac', 'aac', 'aiff', 'amr']);
+        abort_unless($probe->isSuccessful() && $container && collect($data['streams'] ?? [])->contains('codec_type', 'audio'), 422, 'This sound could not be read. Try an MP3 or M4A file.');
+    }
+
+    /** Sound beside a photo or text: the chosen part only, without the file's hidden data. */
+    public static function saveSound(Story $story, string $source, float $start, float $volume): void
+    {
+        $target = self::directory($story).'/audio.m4a';
+        (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-ss', (string) $start, '-i', $source, '-t', (string) self::SOUND_SECONDS, '-map', '0:a:0', '-vn', '-map_metadata', '-1', '-map_chapters', '-1',
+            '-af', "aresample=48000,volume={$volume}", '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-y', $target]))->setTimeout(60)->run();
+        $probe = new Process([self::tool('ffprobe'), '-v', 'error', '-show_entries', 'stream=codec_type:format=format_name,duration', '-of', 'json', $target]);
+        $probe->run();
+        $seconds = (float) (json_decode($probe->getOutput(), true)['format']['duration'] ?? 0);
+        abort_unless($seconds >= 0.5, 422, 'This sound is too short. Choose another part.');
+        $story->update(['audio' => "stories/{$story->id}/audio.m4a", 'duration_ms' => (int) round($seconds * 1000)]);
+    }
+
     /** Runs after the browser has its answer: converting can take longer than the gateway waits. */
-    public static function prepareVideo(int $storyId, bool $copy): void
+    public static function prepareVideo(int $storyId, bool $copy, ?array $sound = null): void
     {
         $story = Story::find($storyId);
         if (!$story || $story->status !== 'preparing') return;
@@ -90,15 +116,25 @@ final class StoryMedia
             $convert = $copy
                 ? ['-c', 'copy']
                 : ['-vf', "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac'];
-            (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-i', $source, '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1', '-map_chapters', '-1', ...$convert, '-movflags', '+faststart', '-y', $temporary]))->setTimeout(600)->mustRun();
+            $inputs = ['-i', $source]; $maps = ['-map', '0:v:0', '-map', '0:a:0?'];
+            if ($sound) {
+                $inputs = [...$inputs, '-ss', (string) $sound['start'], '-i', $dir.'/sound'];
+                // Both are padded with silence and cut at the video's end. amix halves the loudness, so it is doubled again.
+                $music = "[1:a:0]aresample=48000,volume={$sound['music']},apad";
+                $mix = $sound['original'] === null ? $music.'[a]' : "[0:a:0]aresample=48000,volume={$sound['original']},apad[o];{$music}[m];[o][m]amix=inputs=2,volume=2,alimiter=limit=0.95[a]";
+                $maps = ['-filter_complex', $mix, '-map', '0:v:0', '-map', '[a]', '-t', (string) $sound['seconds']];
+                $convert = $copy ? ['-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k'] : $convert;
+            }
+            (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', ...$inputs, ...$maps, '-map_metadata', '-1', '-map_chapters', '-1', ...$convert, '-movflags', '+faststart', '-y', $temporary]))->setTimeout(600)->mustRun();
             (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-i', $temporary, '-frames:v', '1', '-threads', '1', '-vf', "scale=w='min(480,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease", '-y', $dir.'/poster.jpg']))->setTimeout(60)->mustRun();
             rename($temporary, $dir.'/media.mp4');
             Story::whereKey($storyId)->update(['status' => 'ready', 'media' => "stories/{$storyId}/media.mp4", 'poster' => "stories/{$storyId}/poster.jpg"]);
+            rescue(fn () => StoryNotice::mentions($story->refresh()));
         } catch (\Throwable $error) {
             report($error);
             Story::whereKey($storyId)->update(['status' => 'failed']);
         } finally {
-            foreach ([$source, $temporary] as $file) if (is_file($file)) unlink($file);
+            foreach ([$source, $temporary, $dir.'/sound'] as $file) if (is_file($file)) unlink($file);
         }
     }
 

@@ -1,0 +1,195 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ActivityLog;
+use App\Models\Role;
+use App\Models\Story;
+use App\Models\User;
+use App\Support\StoryAccess;
+use App\Support\StoryMedia;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+
+/** Stickers, drawing, mentions, sound, notices and "Add to your story". */
+class StoryToolsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin; private User $staff; private User $viewer; private User $friend; private User $client;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        Cache::store('file')->flush();
+        [$this->admin, $this->staff, $this->viewer, $this->friend, $this->client] = array_map(fn ($slug) => $this->person($slug), ['super-admin', 'designer', 'manager', 'production-team', 'client']);
+        $this->actingAs($this->admin)->postJson('/workspace/stories/settings/preset', ['preset' => 'team'])->assertOk();
+    }
+
+    private function person(string $slug): User
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $user->roles()->attach(Role::firstOrCreate(['slug' => $slug], ['name' => ucfirst($slug)]));
+        return $user->fresh();
+    }
+
+    private function at(array $sticker): array
+    {
+        return $sticker + ['x' => 50, 'y' => 40.55, 'size' => 30, 'turn' => 0];
+    }
+
+    private function text(array $extras = [], array $more = [])
+    {
+        return $this->actingAs($this->staff)->postJson('/workspace/stories', $more + ['kind' => 'text', 'caption' => 'Hello', 'extras' => $extras, 'hours' => 24, 'audience' => ['team' => true]]);
+    }
+
+    private function upload(string $kind, string $bytes): string
+    {
+        $id = (string) Str::uuid();
+        $this->actingAs($this->staff)->post('/workspace/stories/upload', ['upload' => $id, 'kind' => $kind, 'offset' => 0, 'size' => strlen($bytes), 'file' => UploadedFile::fake()->createWithContent('p', $bytes)], ['Accept' => 'application/json'])->assertOk();
+        return $id;
+    }
+
+    private function notices(User $user)
+    {
+        return DB::table('workspace_announcements as a')->join('workspace_announcement_recipients as r', 'r.announcement_id', '=', 'a.id')->where('r.user_id', $user->id)->orderBy('a.id')->get(['a.*']);
+    }
+
+    private function ffmpeg(array $arguments, string $extension): string
+    {
+        $tools = base_path('../../.local-runtime/video-tools');
+        if (!is_executable($tools.'/ffmpeg')) $this->markTestSkipped('No video converter here.');
+        config(['services.client_assets.video_tools' => realpath($tools)]);
+        $file = tempnam(sys_get_temp_dir(), 'story').'.'.$extension;
+        (new Process([$tools.'/ffmpeg', '-v', 'error', ...$arguments, '-y', $file]))->mustRun();
+        $bytes = file_get_contents($file); unlink($file);
+        return $bytes;
+    }
+
+    public function test_stickers_and_drawing_are_saved_and_unknown_things_refused(): void
+    {
+        $line = ['color' => '#FFFFFF', 'width' => 8, 'points' => [10, 10, 200, 300]];
+        $id = $this->text(['stickers' => [$this->at(['type' => 'emoji', 'text' => '🔥', 'evil' => '<b>']), $this->at(['type' => 'time', 'text' => '19:30'])], 'lines' => [$line]], ['caption' => null])->assertCreated()->json('id');
+        $extras = StoryAccess::feed($this->viewer)['people'][0]['stories'][0]['extras'];
+        $this->assertSame(['type', 'x', 'y', 'size', 'turn', 'text'], array_keys($extras['stickers'][0]));
+        $this->assertSame([10, 10, 200, 300], $extras['lines'][0]['points']);
+        $this->assertSame('ready', Story::find($id)->status);
+
+        foreach ([
+            ['stickers' => [$this->at(['type' => 'script', 'text' => 'x'])]], ['stickers' => ['x']], ['stickers' => [['type' => 'emoji', 'text' => 'x']]],
+            ['stickers' => array_fill(0, 21, $this->at(['type' => 'emoji', 'text' => 'x']))], ['stickers' => [$this->at(['type' => 'poll', 'text' => 'Q', 'options' => ['one']])]],
+            ['lines' => [['color' => 'red', 'width' => 2, 'points' => [1, 2]]]], ['lines' => [['color' => '#ffffff', 'width' => 2, 'points' => [1, 'x']]]],
+            ['lines' => array_fill(0, 300, ['color' => '#ffffff', 'width' => 2, 'points' => array_fill(0, 200, 500)])],
+        ] as $bad) $this->text($bad)->assertUnprocessable();
+        $this->text([], ['caption' => ' '])->assertUnprocessable();
+    }
+
+    public function test_a_mention_opens_one_story_and_notifies_once(): void
+    {
+        $only = ['audience' => ['users' => [$this->viewer->id]]];
+        $this->actingAs($this->admin)->postJson('/workspace/stories/settings/rule', ['scope' => 'team', 'subject_id' => 0, 'permissions' => ['watch' => true, 'post' => true, 'share' => ['team', 'users']]])->assertOk();
+        $hidden = $this->text([], $only)->assertCreated()->json('id');
+        $id = $this->text(['stickers' => [$this->at(['type' => 'mention', 'user' => $this->friend->id, 'text' => 'fake name'])], 'tags' => [['user' => $this->friend->id, 'text' => 'x']]], $only)->assertCreated()->json('id');
+        $this->assertSame([$id], array_column(StoryAccess::feed($this->friend)['people'][0]['stories'], 'id'));
+        $seen = StoryAccess::feed($this->friend)['people'][0]['stories'][0];
+        $this->assertTrue($seen['mentions_me']);
+        $this->assertSame($this->friend->name, $seen['extras']['stickers'][0]['text']);
+        $this->actingAs($this->friend)->postJson("/workspace/stories/$hidden/view", ['watched_ms' => 1, 'finished' => false])->assertNotFound();
+        $this->assertCount(1, $this->notices($this->friend));
+        $this->assertSame("/?story=$id", $this->notices($this->friend)[0]->action_url);
+        $this->assertCount(0, $this->notices($this->viewer));
+
+        // Hiding still wins, and clients or yourself can never be mentioned.
+        Story::whereKey($id)->update(['hidden' => true]);
+        $this->assertSame([], StoryAccess::feed($this->friend)['people']);
+        foreach ([$this->client->id, $this->staff->id, 999999] as $wrong) $this->text(['stickers' => [$this->at(['type' => 'mention', 'user' => $wrong])]])->assertUnprocessable();
+        $names = $this->getJson('/workspace/stories/people')->assertOk()->json('users.*.id');
+        $this->assertEqualsCanonicalizing([$this->admin->id, $this->viewer->id, $this->friend->id], $names);
+        $this->actingAs($this->client)->getJson('/workspace/stories/people')->assertForbidden();
+    }
+
+    public function test_votes_and_answers_count_once_and_only_the_poster_sees_them(): void
+    {
+        $id = $this->text(['stickers' => [$this->at(['type' => 'emoji', 'text' => '🔥']), $this->at(['type' => 'poll', 'text' => 'Lunch?', 'options' => ['Yes', 'No']]), $this->at(['type' => 'question', 'text' => 'Ask me'])]])->assertCreated()->json('id');
+        $this->postJson("/workspace/stories/$id/answer", ['sticker' => 's1', 'choice' => 0])->assertForbidden();
+        $this->actingAs($this->viewer);
+        $this->postJson("/workspace/stories/$id/answer", ['sticker' => 's1', 'choice' => 2])->assertUnprocessable();
+        $this->postJson("/workspace/stories/$id/answer", ['sticker' => 's0', 'choice' => 0])->assertUnprocessable();
+        $this->postJson("/workspace/stories/$id/answer", ['sticker' => 's1', 'choice' => 1])->assertCreated();
+        $this->postJson("/workspace/stories/$id/answer", ['sticker' => 's1', 'choice' => 0])->assertStatus(409);
+        $this->postJson("/workspace/stories/$id/answer", ['sticker' => 's2', 'body' => 'secret answer'])->assertCreated();
+        $this->assertSame(['s1' => 1, 's2' => true], (array) StoryAccess::feed($this->viewer)['people'][0]['stories'][0]['answers']);
+        $this->getJson("/workspace/stories/$id/seen")->assertForbidden();
+        $this->actingAs($this->admin)->getJson("/workspace/stories/$id/seen")->assertForbidden();
+        $this->actingAs($this->staff)->getJson("/workspace/stories/$id/seen")->assertOk()->assertJsonPath('answers.0.choice', 1)->assertJsonPath('answers.1.body', 'secret answer');
+        $this->assertSame(0, ActivityLog::where('metadata', 'like', '%secret answer%')->count());
+    }
+
+    public function test_notices_are_grouped_private_and_carry_no_words(): void
+    {
+        $id = $this->text()->assertCreated()->json('id');
+        foreach ([[$this->viewer, '❤️'], [$this->viewer, null], [$this->viewer, '🔥'], [$this->friend, '❤️']] as [$user, $emoji]) $this->actingAs($user)->postJson("/workspace/stories/$id/react", ['emoji' => $emoji])->assertOk();
+        $this->assertCount(1, $this->notices($this->staff));
+        $this->assertStringContainsString('و 1 کەسی تر', $this->notices($this->staff)[0]->body);
+        $this->travel(61)->minutes();
+        $this->actingAs($this->admin)->postJson("/workspace/stories/$id/react", ['emoji' => '❤️'])->assertOk();
+        $this->assertCount(2, $this->notices($this->staff));
+        $this->actingAs($this->viewer)->postJson("/workspace/stories/$id/reply", ['body' => 'only for you'])->assertCreated();
+        $last = $this->notices($this->staff)->last();
+        $this->assertStringNotContainsString('only for you', $last->title.$last->body);
+        $this->actingAs($this->admin)->getJson('/workspace/notifications/campaigns')->assertOk()->assertJsonCount(0, 'items');
+        $this->getJson('/workspace/notifications/campaigns?id='.$last->id)->assertNotFound();
+    }
+
+    public function test_a_mentioned_person_can_add_the_story_and_it_goes_with_the_original(): void
+    {
+        $image = UploadedFile::fake()->image('a.jpg', 400, 700); $fake = file_get_contents($image->getPathname());
+        $id = $this->text(['stickers' => [$this->at(['type' => 'mention', 'user' => $this->friend->id]), $this->at(['type' => 'poll', 'text' => '', 'options' => ['A', 'B']])]], ['kind' => 'photo', 'upload' => $this->upload('photo', $fake)])->assertCreated()->json('id');
+        $this->actingAs($this->viewer)->postJson("/workspace/stories/$id/share")->assertForbidden();
+        $copy = $this->actingAs($this->friend)->postJson("/workspace/stories/$id/share")->assertCreated()->json('id');
+        $this->postJson("/workspace/stories/$id/share")->assertUnprocessable();
+        $story = Story::find($copy);
+        $this->assertSame(['team' => true, 'clients' => false, 'roles' => [], 'users' => []], $story->audience);
+        $this->assertSame($this->staff->name, $story->extras['from']['name']);
+        $this->assertSame(['mention'], array_column($story->extras['stickers'], 'type'));
+        $this->get("/workspace/stories/$copy/media")->assertOk();
+        $this->actingAs($this->staff)->postJson("/workspace/stories/$id/delete")->assertOk();
+        $this->assertDatabaseCount('stories', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('stories'));
+    }
+
+    public function test_sound_plays_beside_a_photo_and_is_mixed_into_a_video(): void
+    {
+        $tone = $this->ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=880:duration=20', '-metadata', 'title=hidden'], 'mp3');
+        $sound = fn (array $more = []) => ['sound' => $more + ['upload' => $this->upload('audio', $tone), 'start' => 2, 'volume' => 80, 'original' => 50]];
+        $id = $this->text([], $sound())->assertCreated()->json('id');
+        $this->assertEqualsWithDelta(15000, Story::find($id)->duration_ms, 150);
+        $this->actingAs($this->viewer)->get("/workspace/stories/$id/audio")->assertOk()->assertHeader('Content-Type', 'audio/mp4');
+        $this->assertStringNotContainsString('hidden', Storage::disk('local')->get("stories/$id/audio.m4a"));
+        $this->text([], $sound(['start' => 60]))->assertUnprocessable();
+        $this->text([], $sound(['upload' => $this->upload('audio', "#EXTM3U\n/etc/passwd")]))->assertUnprocessable();
+        $this->assertDatabaseCount('stories', 1);
+
+        foreach ([[], ['-f', 'lavfi', '-i', 'sine=frequency=300:duration=1']] as $own) {
+            $video = $this->ffmpeg(['-f', 'lavfi', '-i', 'testsrc=size=320x568:rate=10:duration=3', ...$own, '-c:v', 'libx264', '-pix_fmt', 'yuv420p'], 'mp4');
+            $id = $this->text([], ['kind' => 'video', 'upload' => $this->upload('video', $video)] + $sound())->assertCreated()->json('id');
+            $this->app->terminate();
+            $story = Story::find($id);
+            $this->assertSame('ready', $story->status);
+            $this->assertNull($story->audio);
+            $probe = StoryMedia::probe(Storage::disk('local')->path($story->media));
+            $this->assertTrue($probe['sound']);
+            $this->assertEqualsWithDelta(3000, $probe['duration_ms'], 150);
+            $this->assertCount(2, Storage::disk('local')->files("stories/$id"));
+        }
+        // Only the three uploads of the refused posts wait here, for another try or stories:prune.
+        $this->assertCount(3, Storage::disk('local')->files('stories/uploads'));
+    }
+}
