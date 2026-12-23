@@ -90,6 +90,7 @@ class DashboardController extends Controller
             ];
         };
 
+        \App\Support\ReminderHealth::check();
         $hidePrivateFields = $user->isClient();
 
         return Inertia::render('Dashboard', [

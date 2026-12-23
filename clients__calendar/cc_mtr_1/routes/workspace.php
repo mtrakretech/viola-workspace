@@ -112,6 +112,10 @@ Route::get('/workspace/avatars/{file}', function (string $file) {
     return response()->file($small ?? $full, ['Cache-Control' => 'public, max-age=2592000, immutable']);
 })->middleware('throttle:600,1');
 
+Route::post('/workspace/reminders/{reminder}/done', function (Request $request, int $reminder) {
+    app(\App\Http\Controllers\CalendarReminderController::class)->complete($request, $reminder);
+    return response()->json(['ok' => true]);
+})->whereNumber('reminder')->middleware(['auth', 'throttle:60,1,reminder-done:']);
 Route::get('/workspace/reminders', \App\Http\Controllers\ReminderHistoryController::class)->middleware(['auth', 'throttle:60,1,reminder-history:']);
 
 Route::middleware('auth')->prefix('/workspace/stories')->group(function () {

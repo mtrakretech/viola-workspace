@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlarmClock, BellRing, Check, Clock, Hourglass, Trash2 } from 'lucide-react';
+import { haptic } from '../../lib/navigationHaptics';
 import { onLive } from '../../lib/live';
 import { workspaceRequest } from '../../lib/workspace-request';
 import './profile-reminders.css';
 
 type Person = { id: number; name: string; avatar: string | null };
 type Status = 'upcoming' | 'waiting' | 'done' | 'removed' | 'sent';
-type Reminder = { key: string; status: Status; title: string; logo: string | null; note: string; remind_at: string; set_at: string | null; closed_at: string | null; for: Person | null; set_by: Person | null; closed_by: Person | null };
+type Reminder = { key: string; finish: number | null; status: Status; title: string; logo: string | null; note: string; remind_at: string; set_at: string | null; closed_at: string | null; for: Person | null; set_by: Person | null; closed_by: Person | null };
 type Data = { user: number; reminders: Reminder[]; team: { id: number; name: string }[] };
 
 const STATUS: Record<Status, [string, typeof Check]> = { upcoming: ['Upcoming', Clock], waiting: ['Not done yet', Hourglass], done: ['Done', Check], removed: ['Removed', Trash2], sent: ['Sent', BellRing] };
@@ -29,8 +30,15 @@ export function ProfileReminders() {
   const [side, setSide] = useState<'for' | 'by'>('for');
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [shown, setShown] = useState(PAGE);
+  const [asking, setAsking] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
   const load = useCallback(() => workspaceRequest(`reminders${person ? `?user=${person}` : ''}`).then(result => { setData(result); setError(''); }).catch(() => setError('Your reminders could not be loaded. Try again in a moment.')), [person]);
   useEffect(() => { void load(); return onLive(['tasks'], () => void load()); }, [load]);
+  const finish = async (id: number) => {
+    setSaving(true); setProblem('');
+    try { await workspaceRequest(`reminders/${id}/done`, {}); haptic('success'); setAsking(0); await load(); } catch (reason) { setProblem(reason instanceof Error ? reason.message : 'Please try again.'); } finally { setSaving(false); }
+  };
   useEffect(() => setShown(PAGE), [person, side, filter]);
   if (!data) return <p className="pr-empty" role="status">{error || 'Loading…'}</p>;
 
@@ -52,7 +60,9 @@ export function ProfileReminders() {
         <dl><div><dt>Time</dt><dd>{when(item.remind_at)}</dd></div>
           {side === 'by' && <div><dt>For</dt><dd dir="auto">{name(item.for)}</dd></div>}
           <div><dt>Set by</dt><dd><bdi>{name(item.set_by)}</bdi>{item.set_at && ` · ${when(item.set_at)}`}</dd></div>
-          {item.closed_at && item.status !== 'sent' && <div><dt>{item.status === 'done' ? 'Marked done' : 'Removed'}</dt><dd><bdi>{name(item.closed_by)}</bdi> · {when(item.closed_at)}{item.status === 'done' && ` · ${late(item.remind_at, item.closed_at)}`}</dd></div>}</dl></div></li>; })}</ul>
+          {item.closed_at && item.status !== 'sent' && <div><dt>{item.status === 'done' ? 'Marked done' : 'Removed'}</dt><dd><bdi>{name(item.closed_by)}</bdi> · {when(item.closed_at)}{item.status === 'done' && ` · ${late(item.remind_at, item.closed_at)}`}</dd></div>}</dl>
+        {item.finish !== null && (asking === item.finish ? <div className="pr-sure" role="group" aria-label="Confirm"><span>Is it finished?</span><button type="button" disabled={saving} onClick={() => setAsking(0)}>Not yet</button><button type="button" className="is-yes" disabled={saving} onClick={() => void finish(item.finish!)}>{saving ? 'Saving…' : 'Yes, done'}</button>{problem && <p role="alert">{problem}</p>}</div>
+          : <button type="button" className="pr-done" onClick={() => { haptic(); setProblem(''); setAsking(item.finish!); }}><Check size={16} />Done</button>)}</div></li>; })}</ul>
       : <p className="pr-empty">{filter === 'all' ? 'No reminders here yet.' : 'No reminders with this status.'}</p>}
     {list.length > shown && <button type="button" className="pr-more" onClick={() => setShown(shown + PAGE)}>Show more</button>}
   </div>;

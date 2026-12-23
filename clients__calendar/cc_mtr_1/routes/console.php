@@ -71,6 +71,7 @@ Artisan::command('workspace:task-reminders', function () {
             \Illuminate\Support\Facades\DB::table('calendar_reminders')->where('id', $id)->update(['delivered_at' => $now, 'updated_at' => $now]);
         });
     });
+    \App\Support\ReminderHealth::beat();
     // Still not done two hours after its time: ask again every hour. delivered_at holds the last time we asked.
     // Nobody is asked again between midnight and 8 in the morning.
     if (now('Asia/Baghdad')->hour < 8) return;
@@ -90,7 +91,9 @@ Artisan::command('workspace:task-reminders', function () {
     });
 });
 // Each run is a new process and database connection, and the host caps new connections per second.
-Schedule::command('workspace:task-reminders')->everyTenSeconds()->withoutOverlapping();
+// The lock ends by itself after 2 minutes: the default is 24 hours, so one killed run stopped all reminders for a day.
+Schedule::command('workspace:task-reminders')->everyTenSeconds()->withoutOverlapping(2);
+Schedule::call(fn () => \App\Support\ReminderHealth::check())->everyFiveMinutes()->name('reminder-health');
 
 Artisan::command('workspace:daily-staff-notifications', function () {
     $this->info('Scheduled campaigns sent: '.\App\Support\DailyStaffNotifications::run());
@@ -115,13 +118,13 @@ Artisan::command('activity:prune', function () {
     }
     $this->info("Removed {$count} expired activity records.");
 })->purpose('Remove activity records and archived attachments after two months');
-Schedule::command('activity:prune')->hourly()->withoutOverlapping();
+Schedule::command('activity:prune')->hourly()->withoutOverlapping(30);
 
 Artisan::command('stories:prune', function () {
     \App\Support\StoryMusic::prune();
     $this->info('Removed unfinished stories: '.\App\Support\StoryMedia::prune());
 })->purpose('Remove unfinished stories, abandoned uploads and unused songs. Finished stories stay in the archive');
-Schedule::command('stories:prune')->hourly()->withoutOverlapping();
+Schedule::command('stories:prune')->hourly()->withoutOverlapping(30);
 
 Artisan::command('workspace:section-updates', function () {
     $this->info('New logo briefs: '.\App\Support\LogoBriefUpdates::scan());

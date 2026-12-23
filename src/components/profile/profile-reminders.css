@@ -32,3 +32,9 @@
 .pr-text dd { min-width:0; overflow-wrap:anywhere; }
 .pr-empty { padding:36px 16px !important; text-align:center; font-size:14px; color:#a1a1aa; }
 .pr-more { min-height:46px; border-radius:15px; background:#222327; font-size:14px; }
+.pr-done, .pr-sure button { min-height:42px; padding:0 18px; border-radius:13px; background:#2b2c30; font-size:14px; font-weight:600; }
+.pr-done, .pr-sure .is-yes { background:#1f7a55; color:#fff; }
+.pr-done { display:inline-flex; align-items:center; gap:7px; margin-top:12px; }
+.pr-sure { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; font-size:14px; }
+.pr-sure span { flex:1 1 100%; }
+.pr-sure p { flex:1 1 100%; color:#ff9ba2; }

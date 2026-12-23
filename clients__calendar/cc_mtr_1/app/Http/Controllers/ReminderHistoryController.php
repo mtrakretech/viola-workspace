@@ -18,6 +18,6 @@ class ReminderHistoryController extends Controller
         $target = empty($data['user']) ? $user : User::findOrFail($data['user']);
         abort_unless($admin || $target->id === $user->id, 403);
         $team = $admin ? User::where('is_active', true)->whereDoesntHave('roles', fn ($roles) => $roles->where('slug', 'client'))->orderBy('name')->get(['id', 'name']) : [];
-        return response()->json(['user' => $target->id, 'reminders' => ReminderHistory::for($target), 'team' => $team])->header('Cache-Control', 'no-store, private');
+        return response()->json(['user' => $target->id, 'reminders' => ReminderHistory::for($target, $user), 'team' => $team])->header('Cache-Control', 'no-store, private');
     }
 }

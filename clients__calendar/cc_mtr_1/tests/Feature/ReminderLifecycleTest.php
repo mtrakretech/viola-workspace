@@ -87,4 +87,31 @@ class ReminderLifecycleTest extends TestCase {
   $list($admin)->assertJsonCount(2,'reminders'); $list($other)->assertJsonCount(0,'reminders');
   $list($other,'?user='.$staff->id)->assertForbidden(); $list($admin,'?user='.$staff->id)->assertOk()->assertJsonCount(2,'reminders');
  }
+ public function test_profile_can_finish_a_reminder_of_an_inactive_client(): void {
+  $this->travelTo(\Carbon\Carbon::parse('2026-12-15 09:00:00','Asia/Baghdad'));
+  $admin=User::factory()->create(['is_active'=>true]); $admin->roles()->attach(Role::firstOrCreate(['slug'=>'super-admin'],['name'=>'Super Admin']));
+  [$staff,$other]=User::factory()->count(2)->create(['is_active'=>true]);
+  $client=\App\Models\Client::create(['name'=>'Closed shop','is_active'=>false]);
+  $id=DB::table('calendar_reminders')->insertGetId(['created_by'=>$admin->id,'user_id'=>$staff->id,'client_id'=>$client->id,'note'=>'Shoots','remind_at'=>'2026-12-15 10:00:00','created_at'=>now(),'updated_at'=>now()]);
+  $finish=fn(User $user,string $query='')=>$this->actingAs($user)->getJson('/workspace/reminders'.$query)->assertOk()->json('reminders.0.finish');
+  $this->assertNull($finish($staff)); $this->postJson("/workspace/reminders/$id/done")->assertUnprocessable();
+  $this->travelTo(\Carbon\Carbon::parse('2026-12-15 11:00:00','Asia/Baghdad'));
+  $this->assertSame($id,$finish($staff)); $this->assertSame($id,$finish($admin,'?user='.$staff->id));
+  $this->actingAs($other)->postJson("/workspace/reminders/$id/done")->assertForbidden();
+  $this->actingAs($staff)->postJson("/workspace/reminders/$id/done")->assertOk();
+  $this->getJson('/workspace/reminders')->assertJsonPath('reminders.0.status','done')->assertJsonPath('reminders.0.finish',null);
+ }
+ public function test_a_stopped_reminder_job_frees_its_lock_and_tells_the_owner_once(): void {
+  $event=collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->first(fn($event)=>str_contains((string)$event->command,'workspace:task-reminders'));
+  $this->assertSame(2,$event->expiresAt);
+  \Illuminate\Support\Facades\Http::fake(['api.telegram.org/*'=>\Illuminate\Support\Facades\Http::response(['ok'=>true])]);
+  \App\Models\TelegramConfig::query()->updateOrCreate(['id'=>1],['bot_token'=>'123:abc','enabled'=>false]);
+  config(['services.error_alerts.chat_id'=>'111']); $this->app['env']='production';
+  // It also counts as running at night, when nobody is asked again.
+  $this->travelTo(\Carbon\Carbon::parse('2026-12-15 03:00:00','Asia/Baghdad')); $this->artisan('workspace:task-reminders')->assertSuccessful();
+  $this->travel(9)->minutes(); \App\Support\ReminderHealth::check(); $this->app->terminate(); \Illuminate\Support\Facades\Http::assertNothingSent();
+  $this->travel(2)->minutes(); \App\Support\ReminderHealth::check(); \App\Support\ReminderHealth::check(); $this->app->terminate();
+  \Illuminate\Support\Facades\Http::assertSentCount(1);
+  \Illuminate\Support\Facades\Http::assertSent(fn($request)=>$request['chat_id']==='111'&&str_contains($request['text'],'15 Dec 03:00'));
+ }
 }
