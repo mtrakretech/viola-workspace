@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { lazyNamed } from './lib/lazyComponent';
 import { ChristmasSnowOverlay } from './components/ui/ChristmasSnowOverlay';
 import { ToolHeader } from './components/common/ToolHeader';
@@ -849,7 +850,7 @@ export default function App() {
       />}
 
       {/* Global Modals & Overlays */}
-      {storyNote && <p role="status" className="fixed left-1/2 top-[max(16px,env(safe-area-inset-top))] z-[1400] w-max max-w-[90vw] -translate-x-1/2 rounded-full bg-[#27272a] px-5 py-3 text-sm text-white">{storyNote}</p>}
+      {storyNote && createPortal(<p role="status" style={{ position: 'fixed', top: 'max(84px, calc(env(safe-area-inset-top) + 72px))', left: '50%', zIndex: 1400, width: 'max-content', maxWidth: '90vw', transform: 'translateX(-50%)', padding: '12px 20px', border: '1px solid #ffffff26', borderRadius: 24, background: '#27272a', color: '#fff', fontSize: 14 }}>{storyNote}</p>, document.body)}
       {account && storyRequest && <StoryLayer key={account.id} request={storyRequest} onIdle={() => setStoryRequest(null)} />}
       {showBriefModal && access.canOpenTab('social-brief') && (
         <ClientBriefModal
