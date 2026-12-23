@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ChevronLeft, Download, RotateCcw, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Music, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, ChevronLeft, Download, RotateCcw, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -8,7 +8,7 @@ import { confirmDelete } from '../../lib/confirmDelete';
 import { StoryWords } from './StoryWords';
 import { Drawing, Stickers } from './StoryStickers';
 import { PlaceSheet } from './StoryPlace';
-import { StoryFace } from './StoryFace';
+import { StoryFace, StoryTitle } from './StoryFace';
 import { useCube, type Turn } from './useCube';
 import { usePullDown } from './usePullDown';
 import { useStillStage } from './useStillStage';
@@ -395,8 +395,7 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
           <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id}><i key={index === at.story ? `on-${item.id}` : 'off'} ref={index === at.story ? line : undefined} style={{ transform: `scaleX(${index < at.story ? 1 : 0})` }} /></span>)}</div>
           <div className="st-person">{person.mine && canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={12} strokeWidth={4} /></button> : <Face person={person} size={36} />}
-            <div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{archive ? whenPosted(story.created_at) : ago(story.created_at)}{story.extras?.from && <> · from <bdi>{story.extras.from.name}</bdi></>}{story.clients && ' · Clients'}{story.hidden && ' · Hidden'}</small>
-              {story.extras?.song && <button type="button" className="st-tune" aria-label={`Song: ${story.extras.song.title} by ${story.extras.song.artist}`} onClick={() => { haptic(); open('song'); }}><Music size={12} /><bdi>{story.extras.song.title}</bdi><span>· <bdi>{story.extras.song.artist}</bdi></span></button>}</div>
+            <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} onSong={() => { haptic(); open('song'); }} />
             <button type="button" className="st-icon st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={20} /> : <Pause size={20} />}</button>
             {(story.kind === 'video' || story.audio) && <button type="button" className="st-icon" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
             {!person.mine && story.can_manage && <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={22} /></button>}

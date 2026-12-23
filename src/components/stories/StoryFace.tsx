@@ -1,9 +1,21 @@
-import { Camera, Eye, Heart, MoreHorizontal, X } from 'lucide-react';
+import { Camera, Eye, Heart, MoreHorizontal, Music, X } from 'lucide-react';
 import { Face } from './StoryShare';
 import { Drawing, Stickers } from './StoryStickers';
 import { StoryWords } from './StoryWords';
 import { ago, gradient, mediaUrl, type Person, type Story } from './stories';
 import { readWords } from './words';
+
+/** The name with the time right after it; where it came from and its song stand below. */
+export function StoryTitle({ person, story, when, onSong }: { person: Person; story: Story; when?: string; onSong?: () => void }) {
+  const notes = [story.extras?.from && <>from <bdi>{story.extras.from.name}</bdi></>, story.clients && 'Clients', story.hidden && 'Hidden'].filter(Boolean);
+  const song = story.extras?.song;
+  const tune = song && <><Music size={12} /><bdi>{song.title}</bdi><span>· <bdi>{song.artist}</bdi></span></>;
+  return <div>
+    <div className="st-name"><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{when ?? ago(story.created_at)}</small></div>
+    {notes.length > 0 && <small>{notes.map((note, index) => <span key={index}>{index > 0 && ' · '}{note}</span>)}</small>}
+    {song && (onSong ? <button type="button" className="st-tune" aria-label={`Song: ${song.title} by ${song.artist}`} onClick={onSong}>{tune}</button> : <span className="st-tune">{tune}</span>)}
+  </div>;
+}
 
 /** The neighbour on the other side of the cube: the same picture as the player, without anything that runs. */
 export function StoryFace({ person, story, picture, when, canReply, ref }: { person: Person; story: Story; picture?: { url?: string; fit?: 'cover' | 'contain' }; when?: string; canReply: boolean; ref: React.Ref<HTMLDivElement> }) {
@@ -18,7 +30,7 @@ export function StoryFace({ person, story, picture, when, canReply, ref }: { per
       {!words && story.caption && <p dir="auto" className={story.kind === 'text' ? 'st-text' : 'st-caption'}>{story.caption}</p>}
     </div>
       <div className="st-top"><div className="st-lines">{person.stories.map((item, index) => <span key={item.id}><i style={{ transform: `scaleX(${index < at ? 1 : 0})` }} /></span>)}</div>
-        <div className="st-person"><Face person={person} size={36} /><div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{when ?? ago(story.created_at)}</small></div><span className="st-icon"><X size={28} strokeWidth={1.75} /></span></div></div></div>
+        <div className="st-person"><Face person={person} size={36} /><StoryTitle person={person} story={story} when={when} /><span className="st-icon"><X size={28} strokeWidth={1.75} /></span></div></div></div>
     <footer className="st-bar">{person.mine ? <><span className="st-action"><Eye size={24} />Activity</span><span className="st-space" />{!when && <span className="st-action"><Camera size={24} />Add</span>}<span className="st-action"><MoreHorizontal size={24} />More</span></>
       : canReply && <><span className="st-reply"><span>Send message…</span></span><span className="st-icon"><Heart size={28} strokeWidth={1.75} /></span></>}</footer>
   </div>;
