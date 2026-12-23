@@ -35,6 +35,7 @@ import { BottomTabBar } from './components/Navigation';
 import { PullRefresh } from './components/PullRefresh';
 import { haptic } from './lib/navigationHaptics';
 import { onLive, startLive } from './lib/live';
+import { clearLiveReminders, onReminderOpened, startLiveReminders } from './lib/liveReminders';
 import { WorkspaceTopBar } from './components/navigation/WorkspaceTopBar';
 import { ToolBackButton } from './components/common/ToolHeader';
 const ScopedMonthlyReports = lazyNamed<React.ComponentProps<typeof import('./components/viola/ScopedMonthlyReports')['ScopedMonthlyReports']>>(() => import('./components/viola/ScopedMonthlyReports'), 'ScopedMonthlyReports');
@@ -95,7 +96,7 @@ export default function App() {
   const [storyRequest, setStoryRequest] = useState<React.ComponentProps<typeof StoryLayer>['request'] | null>(null);
   const [reminderCount, setReminderCount] = useState(0);
   const remindersWanted = useRef(0);
-  const showReminders = () => {
+  const showReminders = (id?: number) => {
     haptic();
     setActiveTab('feed');
     window.clearInterval(remindersWanted.current);
@@ -104,7 +105,7 @@ export default function App() {
     const ask = () => {
       if (++tries > 60) window.clearInterval(remindersWanted.current);
       document.querySelectorAll('iframe').forEach(frame => {
-        try { if (frame.contentWindow?.location.pathname === '/clients-calendar/dashboard') frame.contentWindow.postMessage({ type: 'viola:show-reminders' }, window.location.origin); } catch { /* Another origin. */ }
+        try { if (frame.contentWindow?.location.pathname === '/clients-calendar/dashboard') frame.contentWindow.postMessage({ type: 'viola:show-reminders', id }, window.location.origin); } catch { /* Another origin. */ }
       });
     };
     remindersWanted.current = window.setInterval(ask, 250);
@@ -238,6 +239,15 @@ export default function App() {
   const [calendarSection, setCalendarSection] = useSessionNavigation<string>('viola_calendar_section', 'calendar', ['calendar', 'spaces', 'production', 'reports']);
   const [clientBrief, setClientBrief] = useState<ClientBriefData>(INITIAL_CLIENT_BRIEF);
   const [account, setAccount] = useState<WorkspaceAccount | null>(null);
+  const showRemindersNow = useRef(showReminders);
+  showRemindersNow.current = showReminders;
+  useEffect(() => account?.id ? startLiveReminders() : undefined, [account?.id]);
+  useEffect(() => account?.id ? onReminderOpened(async reminder => {
+    // Behind the welcome screen nobody would see which one it is.
+    while (document.querySelector('.viola-intro')) await new Promise(resolve => setTimeout(resolve, 200));
+    setShowNotificationCenter(false);
+    showRemindersNow.current(reminder.startsWith('r') ? Number(reminder.slice(1)) : undefined);
+  }) : undefined, [account?.id]);
   useEffect(() => {
     if (!account?.id) return;
     let cancelled = false;
@@ -318,6 +328,7 @@ export default function App() {
   useEffect(() => {
     const signedIn = (event: Event) => { const user = (event as CustomEvent<WorkspaceAccount>).detail; setAccount(user); setNotificationUser(user.id); };
     const signedOut = () => {
+      clearLiveReminders();
       setAccount(null); setNotificationUser(undefined); setNotifications([]); setUnreadAnnouncements(0);
       setNoticeBanner(undefined); setShowNotificationCenter(false); setNotificationError('');
     };
@@ -784,7 +795,7 @@ export default function App() {
         onOpenSearch={() => setShowUniversalSearch(true)}
         onOpenNotifications={() => setShowNotificationCenter(true)}
         reminderCount={reminderCount}
-        onOpenReminders={showReminders}
+        onOpenReminders={() => showReminders()}
       />}
 
       {(activeTab === 'feed' || activeTab === 'viola' || activeTab === 'profile' || activeTab === 'ai') && !notificationDestination && <ChristmasSnowOverlay density={56} />}

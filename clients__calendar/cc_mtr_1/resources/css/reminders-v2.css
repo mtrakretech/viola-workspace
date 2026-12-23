@@ -199,3 +199,6 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 
 /* The header floats over Home, so the title must stop below it. */
 .workspace-dashboard .calendar-reminders.reminders-v2 { scroll-margin-top:96px; }
+
+/* The reminder that was tapped in the iPhone's Dynamic Island or on its Lock Screen. */
+.reminders-v2 .rmd-row.is-opened { outline:2px solid #f4e8be; outline-offset:-2px; }

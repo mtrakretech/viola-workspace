@@ -28,10 +28,6 @@ class WorkspaceApnsPush
     public function send(string $endpoint, array $payload): MessageSentReport
     {
         $token = ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/');
-        $cfg = config('services.apns');
-        $host = filter_var($cfg['production'], FILTER_VALIDATE_BOOL) ? 'api.push.apple.com' : 'api.sandbox.push.apple.com';
-        $url = "https://{$host}/3/device/{$token}";
-
         $aps = ['alert' => ['title' => (string) ($payload['title'] ?? 'Viola Workspace'), 'body' => (string) ($payload['body'] ?? '')]];
         if (empty($payload['silent'])) {
             // Active dashboard sound (downloaded by the app into Library/Sounds); bundled m4.wav otherwise.
@@ -42,12 +38,26 @@ class WorkspaceApnsPush
             'id' => $payload['id'] ?? null,
         ], fn ($v) => $v !== null), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
+        return $this->deliver($token, $body, 'alert');
+    }
+
+    /** Starts, changes or ends one Live Activity. The message is ready-made JSON of at most 4 KB. */
+    public function liveActivity(string $token, string $body): MessageSentReport
+    {
+        return $this->deliver($token, $body, 'liveactivity', '.push-type.liveactivity');
+    }
+
+    private function deliver(string $token, string $body, string $type, string $topic = ''): MessageSentReport
+    {
+        $cfg = config('services.apns');
+        $host = filter_var($cfg['production'], FILTER_VALIDATE_BOOL) ? 'api.push.apple.com' : 'api.sandbox.push.apple.com';
+        $url = "https://{$host}/3/device/{$token}";
         $headers = [
             'authorization: bearer '.$this->jwt($cfg),
-            'apns-topic: '.$cfg['topic'],
-            'apns-push-type: alert',
+            'apns-topic: '.$cfg['topic'].$topic,
+            'apns-push-type: '.$type,
             'apns-priority: 10',
-            'apns-expiration: '.(time() + 86400),
+            'apns-expiration: '.(time() + ($type === 'alert' ? 86400 : 3600)),
             'content-type: application/json',
         ];
         $request = new Request('POST', $url, [], $body);

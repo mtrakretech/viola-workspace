@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\LiveActivities;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+
+class LiveActivityController extends Controller
+{
+    /** The iPhone app reports, for the signed-in person, that it can show reminders. The answer says which ones may stay. */
+    public function device(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->is_active, 403);
+        $token = strtolower($request->validate(['token' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64,400}$/D']])['token']);
+        $hash = hash('sha256', $token);
+        $device = DB::table('live_activity_devices')->where('token_hash', $hash)->first();
+        if (!$device || $device->user_id !== $user->id) {
+            DB::table('live_activity_devices')->upsert([['token_hash' => $hash, 'user_id' => $user->id, 'token' => Crypt::encryptString($token), 'created_at' => now(), 'updated_at' => now()]], ['token_hash'], ['user_id', 'updated_at']);
+            $device = DB::table('live_activity_devices')->where('token_hash', $hash)->first();
+        }
+        // iOS replaces the token now and then: the old one of this same phone must not stay.
+        $before = $request->session()->get('live_activity_device');
+        if ($before && $before !== $device->id) DB::table('live_activity_devices')->where('id', $before)->where('user_id', $user->id)->delete();
+        if ($before !== $device->id) {
+            DB::table('live_activities')->where('device_id', $before ?? 0)->where('user_id', $user->id)->update(['device_id' => $device->id]);
+            $request->session()->put('live_activity_device', $device->id);
+        }
+        return response()->json(['keep' => LiveActivities::keep($device->id, $user->id)])->header('Cache-Control', 'no-store, private');
+    }
+
+    /** iOS wakes the app in the background to hand over the token for one activity. Nobody is signed in there; the ticket is the proof. */
+    public function ticket(Request $request)
+    {
+        $data = $request->validate(['ticket' => ['required', 'string', 'max:100'], 'token' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64,400}$/D']]);
+        abort_unless(LiveActivities::storeToken($data['ticket'], strtolower($data['token'])), 404);
+        return response()->json(['ok' => true]);
+    }
+
+    /** Signing out: this phone shows no reminders of this person any more. */
+    public static function forget(Request $request): void
+    {
+        if ($request->user() && ($device = $request->session()->get('live_activity_device'))) {
+            DB::table('live_activity_devices')->where('id', $device)->where('user_id', $request->user()->id)->delete();
+        }
+    }
+}

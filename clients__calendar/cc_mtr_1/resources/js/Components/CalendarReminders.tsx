@@ -191,7 +191,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                             const clock = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: 'numeric', minute: '2-digit', hour12: true }).format(date).replace(/\s?(am|pm)/i, '');
                             const isDue = date.getTime() < now;
                             const canComplete = (reminder.can_complete ?? (!auth.isClient && reminder.user_id === auth.user.id)) && isDue;
-                            return <li key={reminder.id} className={'rmd-row' + (isDue ? ' is-due' : '')}>
+                            return <li key={reminder.id} data-reminder={reminder.id} className={'rmd-row' + (isDue ? ' is-due' : '')}>
                                 <time className="rmd-time" dateTime={date.toISOString()}><strong dir="ltr">{clock}</strong><small>{reminderPeriod(hour).label}</small></time>
                                 <ReminderImage className="rmd-logo" src={reminder.client_logo} name={reminder.client} />
                                 <div className="rmd-text">

@@ -72,6 +72,8 @@ Artisan::command('workspace:task-reminders', function () {
         });
     });
     \App\Support\ReminderHealth::beat();
+    // The iPhone's Dynamic Island and Lock Screen. A problem there must never stop the reminders themselves.
+    try { \App\Support\LiveActivities::sync(); } catch (\Throwable $error) { report($error); }
     // Still not done two hours after its time: ask again every hour. delivered_at holds the last time we asked.
     // Nobody is asked again between midnight and 8 in the morning.
     if (now('Asia/Baghdad')->hour < 8) return;

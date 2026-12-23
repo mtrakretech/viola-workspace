@@ -64,6 +64,7 @@ Route::post('/workspace/logout', function (Request $request) {
         \Illuminate\Support\Facades\DB::table('workspace_push_subscriptions')
             ->where('user_id', $request->user()->id)->where('endpoint_hash', hash('sha256', $data['pushEndpoint']))->delete();
     }
+    \App\Http\Controllers\LiveActivityController::forget($request);
     Auth::guard('web')->logout();
     $request->session()->invalidate();
     $request->session()->regenerateToken();
@@ -117,6 +118,11 @@ Route::post('/workspace/reminders/{reminder}/done', function (Request $request, 
     return response()->json(['ok' => true]);
 })->whereNumber('reminder')->middleware(['auth', 'throttle:60,1,reminder-done:']);
 Route::get('/workspace/reminders', \App\Http\Controllers\ReminderHistoryController::class)->middleware(['auth', 'throttle:60,1,reminder-history:']);
+
+// Reminders in the iPhone's Dynamic Island and on its Lock Screen.
+Route::post('/workspace/live-activities/device', [\App\Http\Controllers\LiveActivityController::class, 'device'])->middleware(['auth', 'throttle:60,1,live-activity-device:']);
+Route::post('/workspace/live-activities/ticket', [\App\Http\Controllers\LiveActivityController::class, 'ticket'])
+    ->withoutMiddleware([...$withoutAccount, \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])->middleware('throttle:60,1,live-activity-ticket:');
 
 Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
     Route::controller(\App\Http\Controllers\StoryMusicController::class)->prefix('/music')->middleware('throttle:240,1,story-music:')->whereNumber('track')->group(function () {

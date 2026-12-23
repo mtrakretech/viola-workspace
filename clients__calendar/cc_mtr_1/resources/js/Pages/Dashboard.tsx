@@ -66,8 +66,13 @@ export default function Dashboard() {
             if (!target?.getClientRects().length) return;
             window.parent.postMessage({ type: 'viola:reminders-shown' }, window.location.origin);
             if (calendarReminders.length) void playReminderSound();
-            const block = target.offsetHeight > window.innerHeight * .7 ? 'start' : 'center';
-            target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block });
+            // Opened from the iPhone's Lock Screen: go to that reminder and light it up once.
+            const row = () => event.data.id ? section()?.querySelector<HTMLElement>(`[data-reminder="${Number(event.data.id)}"]`) ?? null : null;
+            const opened = row();
+            opened?.classList.add('is-opened');
+            if (opened) window.setTimeout(() => opened.classList.remove('is-opened'), 4000);
+            const block = opened || target.offsetHeight <= window.innerHeight * .7 ? 'center' : 'start';
+            (opened ?? target).scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block });
             target.focus({ preventScroll: true });
             // Cards that load meanwhile move the list or stop the scroll: land on it anyway, unless the person scrolls.
             let touched = false;
@@ -75,7 +80,7 @@ export default function Dashboard() {
             window.addEventListener('wheel', stop, { once: true, passive: true }); window.addEventListener('touchmove', stop, { once: true, passive: true });
             window.setTimeout(() => {
                 window.removeEventListener('wheel', stop); window.removeEventListener('touchmove', stop);
-                if (!touched) section()?.scrollIntoView({ block });
+                if (!touched) (row() ?? section())?.scrollIntoView({ block });
             }, 1300);
         };
         window.addEventListener('message', show);
