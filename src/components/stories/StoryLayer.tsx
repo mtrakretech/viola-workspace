@@ -7,7 +7,7 @@ import { StoryViewer } from './StoryViewer';
 import { message, uuid, type Draft, type Feed } from './stories';
 import './stories.css';
 
-export type StoryRequest = { mode: 'view' | 'add'; feed: Feed; person?: number; story?: number; box?: { x: number; y: number; width: number; height: number }; frame: Window; key: number };
+export type StoryRequest = { mode: 'view' | 'add'; archive?: boolean; feed: Feed; person?: number; story?: number; box?: { x: number; y: number; width: number; height: number }; frame: Window; key: number };
 
 const PART = 6 * 1024 * 1024;
 

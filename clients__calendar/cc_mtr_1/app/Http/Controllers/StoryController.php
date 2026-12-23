@@ -22,6 +22,12 @@ class StoryController extends Controller
         return response()->json(['stories' => StoryAccess::feed($request->user())])->header('Cache-Control', 'no-store, private');
     }
 
+    public function archive(Request $request)
+    {
+        $data = $request->validate(['before' => 'nullable|integer|min:1', 'month' => 'nullable|date_format:Y-m']);
+        return response()->json(StoryAccess::archive($request->user(), isset($data['before']) ? (int) $data['before'] : null, $data['month'] ?? null))->header('Cache-Control', 'no-store, private');
+    }
+
     /** People and roles this person may share with. */
     public function options(Request $request)
     {
@@ -157,6 +163,7 @@ class StoryController extends Controller
     public function update(Request $request, int $id)
     {
         [$story, $can] = $this->managed($request, $id);
+        abort_if($story->expires_at->isPast(), 422, 'This story is in your archive. Share it again to change it.');
         $data = $request->validate(['caption' => 'sometimes|nullable|string|max:700', 'hidden' => 'sometimes|boolean',
             'hours' => 'sometimes|integer|min:1', 'audience' => 'sometimes|array'] + array_diff_key($this->shareRules(), ['hours' => 1, 'audience' => 1]));
         abort_if($story->kind === 'text' && array_key_exists('caption', $data) && trim($data['caption'] ?? '') === '' && !$story->extras, 422, 'Write something first.');
@@ -262,13 +269,35 @@ class StoryController extends Controller
         abort_unless($can[$story->kind], 403, 'You cannot post this kind of story.');
         abort_if(Story::live()->where('user_id', $user->id)->where('source_story_id', $id)->exists(), 422, 'This is already in your story.');
         abort_if(Story::where('user_id', $user->id)->where('created_at', '>=', today())->count() >= $can['per_day'], 422, "You can post {$can['per_day']} stories a day.");
-        $audience = $this->audience($can, array_fill_keys(array_intersect($can['share_default'], empty($story->audience['clients']) ? ['team'] : ['team', 'clients']), true));
-        $hours = in_array(24, $can['hours']) ? 24 : (int) (max($can['hours'] ?: [24]));
         // Votes and questions belong to the first story; the rest is shown as it was.
         $extras = $story->extras ?? [];
         $extras['stickers'] = array_values(array_filter($extras['stickers'] ?? [], fn ($sticker) => !in_array($sticker['type'], ['poll', 'question'])));
+        $copy = $this->copy($story, $user, $can, array_filter($extras) + ['from' => ['id' => $story->user_id, 'name' => $story->user->name]], $id);
+        return response()->json(['id' => $copy->id], 201);
+    }
+
+    /** "Share again": a new story made from one in the archive. */
+    public function repost(Request $request, int $id)
+    {
+        $can = $this->canPost($request);
+        $user = $request->user();
+        $story = $this->visible($request, $id);
+        abort_unless($story->user_id === $user->id && $story->status === 'ready' && $story->expires_at->isPast(), 403);
+        abort_unless($can[$story->kind], 403, 'You cannot post this kind of story.');
+        abort_if(Story::where('user_id', $user->id)->where('created_at', '>=', today())->count() >= $can['per_day'], 422, "You can post {$can['per_day']} stories a day.");
+        $copy = $this->copy($story, $user, $can, $story->extras);
+        foreach (StoryExtras::people($user)->whereIn('id', $story->mentioned->pluck('id'))->pluck('id') as $person) DB::table('story_mentions')->insertOrIgnore(['story_id' => $copy->id, 'user_id' => $person]);
+        rescue(fn () => StoryNotice::mentions($copy));
+        return response()->json(['id' => $copy->id], 201);
+    }
+
+    /** A new story with its own files, shared the usual way for this person. */
+    private function copy(Story $story, User $user, array $can, ?array $extras, ?int $source = null): Story
+    {
+        $audience = $this->audience($can, array_fill_keys(array_intersect($can['share_default'], empty($story->audience['clients']) ? ['team'] : ['team', 'clients']), true));
+        $hours = in_array(24, $can['hours']) ? 24 : (int) (max($can['hours'] ?: [24]));
         $copy = Story::create(['user_id' => $user->id, 'kind' => $story->kind, 'status' => 'preparing', 'caption' => $story->caption, 'background' => $story->background, 'duration_ms' => $story->duration_ms,
-            'extras' => array_filter($extras) + ['from' => ['id' => $story->user_id, 'name' => $story->user->name]], 'source_story_id' => $id, 'audience' => $audience, 'expires_at' => now()->addHours($hours)]);
+            'extras' => $extras, 'source_story_id' => $source, 'audience' => $audience, 'expires_at' => now()->addHours($hours)]);
         try {
             $disk = Storage::disk('local');
             $ready = ['status' => 'ready'];
@@ -283,7 +312,7 @@ class StoryController extends Controller
             $copy->delete();
             throw $error;
         }
-        return response()->json(['id' => $copy->id], 201);
+        return $copy;
     }
 
     /** Who watched, and the replies. Only for the person who posted, not even for super admins. */

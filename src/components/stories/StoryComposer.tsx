@@ -12,6 +12,7 @@ import { findTags, MAX_STICKERS, type Extras, type Line, type Member, type Stick
 import { workspaceRequest } from '../../lib/workspace-request';
 import { haptic } from '../../lib/navigationHaptics';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
+import { StoryArchive } from './StoryArchive';
 import { Face } from './StoryShare';
 import { fitMedia, gradient, hoursLabel, message, type Draft, type Feed } from './stories';
 
@@ -79,6 +80,7 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   const [page, setPage] = useState<'camera' | 'picker'>('camera');
   const [arrived, setArrived] = useState(0);
   const [options, setOptions] = useState(false);
+  const [archive, setArchive] = useState(false);
   const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); setSound(null); if (kind && !onlyText) setKind(null); else onClose(); };
   // Back closes the open tool first, so nothing made so far is lost by accident.
   const escape = () => { if (options) setOptions(false); else if (tray) setTray(null); else if (tuning) { setSilent(false); setTuning(false); } else if (drawing) setDrawing(false); else if (!kind && page === 'picker') setPage('camera'); else back(); };
@@ -143,7 +145,8 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
         onMusic={() => { write(); setTuning(true); }} onAsk={() => { write(); setTray({}); }} onSettings={() => setOptions(true)} onClose={onClose} />}
       {!kind && page === 'camera' && <Camera feed={feed} busy={reading} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onSettings={() => setOptions(true)} onGallery={() => { setError(''); setPage('picker'); picker.current?.click(); }} onClose={onClose} />}
       {!kind && page === 'camera' && error && <p className="st-notice st-camera-note" role="alert">{error}</p>}
-      {options && <Options summary={reach ? `${reach} · ${hoursLabel(hours)}` : 'Nobody yet'} onClose={() => setOptions(false)} />}
+      {options && <Options onArchive={() => { setOptions(false); setArchive(true); }} summary={reach ? `${reach} · ${hoursLabel(hours)}` : 'Nobody yet'} onClose={() => setOptions(false)} />}
+      {archive && <StoryArchive onClose={() => setArchive(false)} />}
       {kind && <>
         <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined} onClick={() => { if (!drawing) setTyping(true); }}>
           {kind === 'photo' && media && <img src={media.url} alt="Your photo" onLoad={fitMedia} />}
@@ -171,9 +174,10 @@ export function StoryComposer({ feed, draft, error: failure, onPost, onClose }: 
   </div>;
 }
 
-function Options({ summary, onClose }: { summary: string; onClose: () => void }) {
+function Options({ summary, onArchive, onClose }: { summary: string; onArchive: () => void; onClose: () => void }) {
   const [start, setStart] = useState(() => localStorage.getItem(START_WITH) ?? '');
   return <><button type="button" className="st-shade" aria-label="Close settings" onClick={onClose} /><div className="st-sheet"><header className="st-head"><h2>Story settings</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header><div className="st-sheet-body">
     <div className="st-field"><h3>Open the camera with</h3><div className="st-chips">{[['', 'Last used'], ['user', 'Front'], ['environment', 'Back']].map(([value, name]) => <button key={value} type="button" className="st-chip" aria-pressed={start === value} onClick={() => { haptic(); setStart(value); if (value) localStorage.setItem(START_WITH, value); else localStorage.removeItem(START_WITH); }}>{name}</button>)}</div></div>
+    <div className="st-field"><h3>Older stories</h3><button type="button" className="st-chip" onClick={onArchive}>Open stories archive</button></div>
     <div className="st-field"><h3>Who sees your stories</h3><p className="st-hint">{summary}. You can change it for one story under More, after posting.</p></div></div></div></>;
 }

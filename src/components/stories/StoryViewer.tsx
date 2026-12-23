@@ -21,10 +21,11 @@ type Seen = {
 };
 
 export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryRequest; tell: (data: object) => void; onClose: () => void; onAdd: () => void }) {
-  const { feed, box } = request;
+  const { feed, box, archive = false } = request; // the archive shows your own expired stories, one day after another
+  const canAdd = feed.can.post && !archive;
   const [people, setPeople] = useState<Person[]>(feed.people);
   const firstUnseen = (person?: Person) => Math.max(0, person?.stories.findIndex(story => !story.seen) ?? 0);
-  const [at, setAt] = useState(() => { const person = Math.max(0, feed.people.findIndex(item => item.id === request.person)); const wanted = feed.people[person]?.stories.findIndex(item => item.id === request.story) ?? -1; return { person, story: wanted >= 0 ? wanted : firstUnseen(feed.people[person]) }; });
+  const [at, setAt] = useState(() => { const holder = request.story ? feed.people.findIndex(item => item.stories.some(entry => entry.id === request.story)) : -1; const person = Math.max(0, holder >= 0 ? holder : feed.people.findIndex(item => item.id === request.person)); const wanted = feed.people[person]?.stories.findIndex(item => item.id === request.story) ?? -1; return { person, story: wanted >= 0 ? wanted : firstUnseen(feed.people[person]) }; });
   const person = people[at.person];
   const story = person?.stories[at.story];
 
@@ -175,9 +176,9 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     if (story.status !== 'ready' || !isLoaded) return;
     const total = story.audio && story.duration_ms ? story.duration_ms : feed.settings.photo_seconds * 1000;
     let elapsed = 0; let watched = 0; let last = performance.now(); let drawn = 0; let frame = 0; let finished = false; let reported = false;
-    if (!seenIds.current.has(story.id)) { seenIds.current.add(story.id); tell({ type: 'viola:story-seen', ids: [story.id] }); }
+    if (!archive && !seenIds.current.has(story.id)) { seenIds.current.add(story.id); tell({ type: 'viola:story-seen', ids: [story.id] }); }
     const report = () => {
-      if (deleted.current === story.id || reported && (person.mine || watched < 250)) return;
+      if (archive || deleted.current === story.id || reported && (person.mine || watched < 250)) return;
       pending.current.push(workspaceRequest(`stories/${story.id}/view`, { watched_ms: Math.round(watched), finished, again: reported }).catch(() => {}));
       reported = true; watched = 0;
     };
@@ -302,13 +303,19 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
     haptic(); patch(id, { mentions_me: false });
     try { await workspaceRequest(`stories/${id}/share`, {}); haptic('success'); setNotice('Added to your story.'); tell({ type: 'viola:stories-changed' }); } catch (error) { setNotice(message(error)); if ((error as { status?: number }).status !== 422) patch(id, { mentions_me: true }); }
   };
+  const [sharing, setSharing] = useState(false);
+  /** From the archive back to Home, as a new story. */
+  const shareAgain = async () => {
+    haptic(); setSheet(null); setSharing(true);
+    try { await workspaceRequest(`stories/${story!.id}/repost`, {}); haptic('success'); setNotice('Shared to your story again.'); } catch (error) { setNotice(message(error)); } finally { setSharing(false); }
+  };
   const remove = async () => {
     const target = story!; const position = at;
-    if (!await confirmDelete('Delete this story for everyone? This cannot be undone.')) return;
+    if (!await confirmDelete(archive ? 'Delete this story from your archive? This cannot be undone.' : 'Delete this story for everyone? This cannot be undone.')) return;
     try {
       await workspaceRequest(`stories/${target.id}/delete`, {});
       deleted.current = target.id;
-      tell({ type: 'viola:stories-changed' }); setSheet(null);
+      tell({ type: 'viola:stories-changed', deleted: target.id }); setSheet(null);
       const left = people[position.person].stories.length - 1;
       if (!left) { close(); return; }
       patch(target.id, null); setAt({ person: position.person, story: Math.min(position.story, left - 1) });
@@ -347,8 +354,8 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
         </div>
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
           <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id}><i key={index === at.story ? `on-${item.id}` : 'off'} ref={index === at.story ? line : undefined} style={{ transform: `scaleX(${index < at.story ? 1 : 0})` }} /></span>)}</div>
-          <div className="st-person">{person.mine && feed.can.post ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={12} strokeWidth={4} /></button> : <Face person={person} size={36} />}
-            <div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{ago(story.created_at)}{story.extras?.from && <> · from <bdi>{story.extras.from.name}</bdi></>}{story.clients && ' · Clients'}{story.hidden && ' · Hidden'}</small>
+          <div className="st-person">{person.mine && canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={12} strokeWidth={4} /></button> : <Face person={person} size={36} />}
+            <div><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{archive ? whenPosted(story.created_at) : ago(story.created_at)}{story.extras?.from && <> · from <bdi>{story.extras.from.name}</bdi></>}{story.clients && ' · Clients'}{story.hidden && ' · Hidden'}</small>
               {story.extras?.song && <button type="button" className="st-tune" aria-label={`Song: ${story.extras.song.title} by ${story.extras.song.artist}`} onClick={() => { haptic(); setSheet('song'); }}><Music size={12} /><bdi>{story.extras.song.title}</bdi><span>· <bdi>{story.extras.song.artist}</bdi></span></button>}</div>
             <button type="button" className="st-icon st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={20} /> : <Pause size={20} />}</button>
             {(story.kind === 'video' || story.audio) && <button type="button" className="st-icon" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
@@ -361,15 +368,15 @@ export function StoryViewer({ request, tell, onClose, onAdd }: { request: StoryR
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}`}>
         {person.mine && <><button type="button" className="st-action" onClick={() => { haptic(); setSheet('seen'); }}><span className="st-faces">{seen?.data?.viewers.length ? seen.data.viewers.slice(0, 3).map(viewer => <Face key={viewer.id} person={viewer} size={26} />) : <Eye size={24} />}</span>Activity{Boolean(story.views) && ` · ${story.views}`}</button>
-          <span className="st-space" />{feed.can.post && <button type="button" className="st-action" onClick={onAdd}><Camera size={24} />Add</button>}
+          <span className="st-space" />{canAdd && <button type="button" className="st-action" onClick={onAdd}><Camera size={24} />Add</button>}{archive && feed.can.post && <button type="button" className="st-action" disabled={sharing} onClick={() => void shareAgain()}><RotateCcw size={24} />Share again</button>}
           <button type="button" className="st-action" aria-label="Story options" onClick={() => setSheet('menu')}><MoreHorizontal size={24} />More</button></>}
         {!person.mine && story.status === 'ready' && <Respond key={story.id} feed={feed} story={story} onReact={react} onTyping={setTyping} onNotice={setNotice} />}
       </footer>
       {sheet === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu">
-        <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>
+        {!archive && <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>}
         {!person.mine && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
         <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button></div></>}
-      {sheet === 'seen' && <Activity person={person} story={story} seen={seen} canAdd={feed.can.post} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={() => setSheet('edit')} onDelete={remove} onClose={() => setSheet(null)} />}
+      {sheet === 'seen' && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={archive ? undefined : () => setSheet('edit')} onDelete={remove} onClose={() => setSheet(null)} />}
       {sheet === 'song' && story.extras?.song && <SongSheet song={story.extras.song} onClose={() => setSheet(null)} />}
       {sheet === 'answer' && asked && <AnswerSheet key={asked.id} question={asked.text} onClose={() => setSheet(null)} onSend={body => { setSheet(null); void answer(asked.id!, { body }).then(sent => { if (sent) setNotice('Sent'); }); }} />}
       {sheet === 'edit' && <EditSheet feed={feed} story={story} onClose={() => setSheet(null)} onSaved={change => { patch(story.id, change); setSheet(null); setNotice('Saved.'); tell({ type: 'viola:stories-changed' }); }} />}
@@ -425,6 +432,7 @@ function Comments({ replies }: { replies: Seen['replies'] }) {
     <span key={`text-${now.key}`} className="st-bubble" dir="auto">{now.body}</span></button>;
 }
 
+const whenPosted = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const moment = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 function SongSheet({ song, onClose }: { song: Song; onClose: () => void }) {
@@ -433,10 +441,10 @@ function SongSheet({ song, onClose }: { song: Song; onClose: () => void }) {
     <p className="st-hint">{song.page && <a href={song.page} target="_blank" rel="noopener noreferrer">Open the song's page</a>}{song.license_url && <> · Licence: <a href={song.license_url} target="_blank" rel="noopener noreferrer">{song.license}</a></>} · Shortened for this story.</p></div></div></>;
 }
 
-function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
+function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onEdit?: () => void; onDelete: () => void; onClose: () => void }) {
   const data = seen?.data;
   return <div className="st-activity">
-    <header>{story.can_manage ? <button type="button" className="st-icon" aria-label="Audience and time" onClick={onEdit}><Settings size={24} /></button> : <span />}<button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={28} strokeWidth={1.75} /></button></header>
+    <header>{story.can_manage && onEdit ? <button type="button" className="st-icon" aria-label="Audience and time" onClick={onEdit}><Settings size={24} /></button> : <span />}<button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={28} strokeWidth={1.75} /></button></header>
     <div className="st-thumbs">{person.stories.map((item, index) => <button key={item.id} type="button" aria-label={`Story ${index + 1}`} aria-pressed={item.id === story.id} style={item.kind === 'text' ? { background: gradient(item.background) } : undefined} onClick={() => { haptic(); onPick(index); }}>
       {item.poster ? <img src={mediaUrl(item.poster)} alt="" /> : <i dir="auto">{item.caption}</i>}<small><Users size={11} />{item.views ?? 0}</small></button>)}
       {person.mine && canAdd && <button type="button" className="st-thumb-add" aria-label="Add a story" onClick={onAdd}><Camera size={22} /></button>}</div>

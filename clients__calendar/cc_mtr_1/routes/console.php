@@ -119,8 +119,8 @@ Schedule::command('activity:prune')->hourly()->withoutOverlapping();
 
 Artisan::command('stories:prune', function () {
     \App\Support\StoryMusic::prune();
-    $this->info('Removed expired stories: '.\App\Support\StoryMedia::prune());
-})->purpose('Delete expired stories with their files, views and replies');
+    $this->info('Removed unfinished stories: '.\App\Support\StoryMedia::prune());
+})->purpose('Remove unfinished stories, abandoned uploads and unused songs. Finished stories stay in the archive');
 Schedule::command('stories:prune')->hourly()->withoutOverlapping();
 
 Artisan::command('workspace:section-updates', function () {

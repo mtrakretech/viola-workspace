@@ -55,7 +55,7 @@ class StoriesTest extends TestCase
         return $this->postJson('/workspace/stories', ['kind' => 'photo', 'upload' => $id, 'hours' => 24, 'audience' => ['team' => true]])->assertCreated()->json('id');
     }
 
-    public function test_photo_is_resized_served_privately_and_removed_after_expiry(): void
+    public function test_photo_is_resized_served_privately_and_kept_only_for_its_owner_after_expiry(): void
     {
         $id = $this->photo($this->staff);
         $story = Story::find($id);
@@ -67,8 +67,35 @@ class StoriesTest extends TestCase
         $this->get("/workspace/stories/$id/media")->assertNotFound();
         $this->assertSame([], StoryAccess::feed($this->viewer)['people']);
         $this->artisan('stories:prune')->assertSuccessful();
-        $this->assertDatabaseCount('stories', 0);
+        $this->assertTrue(Storage::disk('local')->exists("stories/$id"));
+
+        // The archive: for the person who posted and nobody else, super admins included.
+        $this->actingAs($this->staff)->getJson('/workspace/stories/archive')->assertOk()->assertJsonPath('stories.0.id', $id)->assertJsonPath('more', false);
+        $this->getJson('/workspace/stories/archive?month='.now()->subHours(25)->format('Y-m'))->assertJsonCount(1, 'stories');
+        $this->getJson("/workspace/stories/archive?before=$id")->assertJsonCount(0, 'stories');
+        $this->getJson('/workspace/stories/archive?month=2020-01')->assertJsonCount(0, 'stories');
+        $this->get("/workspace/stories/$id/media")->assertOk();
+        $this->getJson("/workspace/stories/$id/seen")->assertOk();
+        $this->postJson("/workspace/stories/$id", ['hours' => 24])->assertUnprocessable();
+        foreach ([$this->admin, $this->viewer] as $other) {
+            $this->actingAs($other)->getJson('/workspace/stories/archive')->assertOk()->assertJsonCount(0, 'stories');
+            foreach (['media', 'poster', 'seen'] as $part) $this->getJson("/workspace/stories/$id/$part")->assertNotFound();
+            foreach (['delete', 'repost', 'view'] as $action) $this->postJson("/workspace/stories/$id/$action", ['watched_ms' => 1, 'finished' => true])->assertNotFound();
+        }
+
+        // Shared again it is a new story with its own files, so deleting the old one leaves it alone.
+        $new = $this->actingAs($this->staff)->postJson("/workspace/stories/$id/repost")->assertCreated()->json('id');
+        $this->postJson("/workspace/stories/$new/repost")->assertForbidden(); // still on Home
+        $this->assertCount(1, StoryAccess::feed($this->viewer->fresh())['people']);
+        $this->postJson("/workspace/stories/$id/delete")->assertOk();
         $this->assertFalse(Storage::disk('local')->exists("stories/$id"));
+        $this->actingAs($this->viewer)->get("/workspace/stories/$new/media")->assertOk();
+
+        // One that never became ready is removed after its time.
+        Story::whereKey($new)->update(['status' => 'failed']);
+        $this->travel(25)->hours();
+        $this->artisan('stories:prune')->assertSuccessful();
+        $this->assertDatabaseCount('stories', 0);
     }
 
     public function test_story_files_watching_and_replies_stay_out_of_the_activity_log(): void

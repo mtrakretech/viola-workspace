@@ -132,6 +132,7 @@ Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
     });
     Route::controller(\App\Http\Controllers\StoryController::class)->group(function () {
         Route::get('/', 'index')->middleware('throttle:120,1,story-feed:');
+        Route::get('/archive', 'archive')->middleware('throttle:120,1,story-archive:');
         Route::get('/options', 'options')->middleware('throttle:60,1,story-options:');
         Route::get('/people', 'people')->middleware('throttle:60,1,story-options:');
         Route::post('/upload', 'upload')->middleware('throttle:240,1,story-upload:');
@@ -145,6 +146,7 @@ Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
             Route::post('/{id}/answer', 'answer');
             Route::post('/{id}/screenshot', 'screenshot');
             Route::post('/{id}/share', 'share');
+            Route::post('/{id}/repost', 'repost');
             Route::get('/{id}/seen', 'seen');
         });
         Route::get('/{id}/media', 'media')->whereNumber('id')->middleware('throttle:900,1,story-media:');

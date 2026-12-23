@@ -94,8 +94,9 @@ final class StoryAccess
     /** The author must have their roles loaded when this runs in a loop. */
     public static function canSee(User $viewer, array $can, array $general, Story $story): bool
     {
-        if (!$general['enabled'] || !$viewer->is_active || $story->expires_at->isPast()) return false;
-        if ($story->user_id === $viewer->id) return $can['watch'] || $can['post'];
+        if (!$general['enabled'] || !$viewer->is_active ) return false;
+        if ($story->user_id === $viewer->id) return $can['watch'] || $can['post']; // expired too: it is in their archive
+        if ($story->expires_at->isPast()) return false;
         $author = $story->user;
         if (!$author || !$author->is_active || $story->status !== 'ready') return false;
         if ($viewer->isSuperAdmin()) return true;
@@ -146,6 +147,43 @@ final class StoryAccess
         $user->loadMissing('roles');
         $stories = Story::live()->with(['user.roles', 'mentioned:id'])->orderBy('created_at')->orderBy('id')->get()
             ->filter(fn (Story $story) => self::canSee($user, $can, $general, $story));
+        $facts = self::facts($user, $can, $stories);
+        $rings = self::rings($stories->pluck('user')->unique('id'));
+
+        $people = $stories->groupBy('user_id')->map(function ($items) use ($user, $can, $facts, $rings) {
+            $author = $items->first()->user;
+            $isMine = $author->id === $user->id;
+            return [
+                'id' => $author->id, 'name' => $author->name, 'avatar' => $author->avatar_url, 'mine' => $isMine, 'ring' => $rings[$author->id] ?? null,
+                'latest' => $items->last()->created_at->toIso8601String(),
+                'stories' => $items->map(fn (Story $story) => self::item($story, $user, $can, $facts))->values()->all(),
+            ];
+        })->sort(function ($a, $b) {
+            $rank = fn ($person) => $person['mine'] ? 0 : (collect($person['stories'])->contains('seen', false) ? 1 : 2);
+            return [$rank($a), $b['latest']] <=> [$rank($b), $a['latest']];
+        })->values()->all();
+
+        return self::about($user, $can, $general) + ['people' => $people];
+    }
+
+    /** The person themself, what they may do, and the general settings. */
+    private static function about(User $user, array $can, array $general): array
+    {
+        $hours = array_values(array_unique(array_map('intval', $can['hours'])));
+        sort($hours);
+        return [
+            'me' => ['id' => $user->id, 'name' => $user->name, 'avatar' => $user->avatar_url],
+            'can' => ['post' => $can['post'], 'photo' => $can['photo'], 'video' => $can['video'], 'text' => $can['text'], 'react' => $can['react'], 'reply' => $can['reply'],
+                'video_seconds' => $can['video_seconds'], 'video_mb' => $can['video_mb'], 'share' => $can['share'], 'share_default' => $can['share_default'],
+                'hours' => $hours, 'custom_hours' => $can['custom_hours']],
+            'settings' => ['photo_seconds' => $general['photo_seconds'], 'max_hours' => $general['max_hours'], 'emojis' => $general['emojis'],
+                'ring_new' => $general['ring_new'], 'ring_clients' => $general['ring_clients']],
+        ];
+    }
+
+    /** Views, replies and answers for a list of stories, with a few queries for all of them. */
+    private static function facts(User $user, array $can, $stories): array
+    {
         $ids = $stories->pluck('id');
         $views = $ids->isEmpty() ? collect() : DB::table('story_views')->where('user_id', $user->id)->whereIn('story_id', $ids)->get()->keyBy('story_id');
         // Who watched is private to the person who posted, as on Instagram: not even super admins see it.
@@ -154,49 +192,50 @@ final class StoryAccess
         $replies = $mine->isEmpty() ? collect() : DB::table('story_replies')->whereIn('story_id', $mine)->groupBy('story_id')
             ->selectRaw('story_id, count(*) as total, sum(case when read_at is null then 1 else 0 end) as unread')->get()->keyBy('story_id');
         $answers = $ids->isEmpty() ? collect() : DB::table('story_answers')->where('user_id', $user->id)->whereIn('story_id', $ids)->get()->groupBy('story_id');
-        $rings = self::rings($stories->pluck('user')->unique('id'));
+        return compact('views', 'seen', 'replies', 'answers');
+    }
 
-        $people = $stories->groupBy('user_id')->map(function ($items) use ($user, $can, $views, $seen, $replies, $rings, $answers) {
-            $author = $items->first()->user;
-            $isMine = $author->id === $user->id;
-            return [
-                'id' => $author->id, 'name' => $author->name, 'avatar' => $author->avatar_url, 'mine' => $isMine, 'ring' => $rings[$author->id] ?? null,
-                'latest' => $items->last()->created_at->toIso8601String(),
-                'stories' => $items->map(function (Story $story) use ($user, $can, $isMine, $views, $seen, $replies, $answers) {
-                    $manage = $isMine || $can['manage'];
-                    $view = $views->get($story->id);
-                    $version = $story->updated_at?->timestamp;
-                    return [
-                        'id' => $story->id, 'kind' => $story->kind, 'status' => $story->status, 'caption' => $story->caption, 'background' => $story->background,
-                        'media' => $story->media && $story->status === 'ready' ? "stories/{$story->id}/media" : null,
-                        'poster' => $story->poster ? "stories/{$story->id}/poster?v={$version}" : null,
-                        'audio' => $story->audio && $story->status === 'ready' ? "stories/{$story->id}/audio" : null, 'extras' => $story->extras,
-                        'mentions_me' => !$isMine && $can['post'] && $story->mentioned->contains('id', $user->id),
-                        'answers' => (object) ($answers->get($story->id)?->mapWithKeys(fn ($row) => [$row->sticker => $row->choice === null ? true : (int) $row->choice])->all() ?? []),
-                        'duration_ms' => $story->duration_ms, 'created_at' => $story->created_at->toIso8601String(), 'expires_at' => $story->expires_at->toIso8601String(),
-                        'seen' => $view !== null, 'emoji' => $view->emoji ?? null, 'clients' => self::reachesClients($story),
-                        'can_manage' => $manage, 'can_see_viewers' => $isMine && $can['seen'],
-                    ] + ($manage ? ['audience' => $story->audience, 'hidden' => $story->hidden] : [])
-                      + ($isMine && $can['seen'] ? ['views' => (int) ($seen[$story->id] ?? 0)] : [])
-                      + ($isMine ? ['replies' => (int) ($replies[$story->id]->total ?? 0), 'unread' => (int) ($replies[$story->id]->unread ?? 0)] : []);
-                })->values()->all(),
-            ];
-        })->sort(function ($a, $b) {
-            $rank = fn ($person) => $person['mine'] ? 0 : (collect($person['stories'])->contains('seen', false) ? 1 : 2);
-            return [$rank($a), $b['latest']] <=> [$rank($b), $a['latest']];
-        })->values()->all();
-
-        $hours = array_values(array_unique(array_map('intval', $can['hours'])));
-        sort($hours);
+    private static function item(Story $story, User $user, array $can, array $facts): array
+    {
+        ['views' => $views, 'seen' => $seen, 'replies' => $replies, 'answers' => $answers] = $facts;
+        $isMine = $story->user_id === $user->id;
+        $manage = $isMine || $can['manage'];
+        $view = $views->get($story->id);
+        $version = $story->updated_at?->timestamp;
         return [
-            'me' => ['id' => $user->id, 'name' => $user->name, 'avatar' => $user->avatar_url],
-            'people' => $people,
-            'can' => ['post' => $can['post'], 'photo' => $can['photo'], 'video' => $can['video'], 'text' => $can['text'], 'react' => $can['react'], 'reply' => $can['reply'],
-                'video_seconds' => $can['video_seconds'], 'video_mb' => $can['video_mb'], 'share' => $can['share'], 'share_default' => $can['share_default'],
-                'hours' => $hours, 'custom_hours' => $can['custom_hours']],
-            'settings' => ['photo_seconds' => $general['photo_seconds'], 'max_hours' => $general['max_hours'], 'emojis' => $general['emojis'],
-                'ring_new' => $general['ring_new'], 'ring_clients' => $general['ring_clients']],
-        ];
+            'id' => $story->id, 'kind' => $story->kind, 'status' => $story->status, 'caption' => $story->caption, 'background' => $story->background,
+            'media' => $story->media && $story->status === 'ready' ? "stories/{$story->id}/media" : null,
+            'poster' => $story->poster ? "stories/{$story->id}/poster?v={$version}" : null,
+            'audio' => $story->audio && $story->status === 'ready' ? "stories/{$story->id}/audio" : null, 'extras' => $story->extras,
+            'mentions_me' => !$isMine && $can['post'] && $story->mentioned->contains('id', $user->id),
+            'answers' => (object) ($answers->get($story->id)?->mapWithKeys(fn ($row) => [$row->sticker => $row->choice === null ? true : (int) $row->choice])->all() ?? []),
+            'duration_ms' => $story->duration_ms, 'created_at' => $story->created_at->toIso8601String(), 'expires_at' => $story->expires_at->toIso8601String(),
+            'seen' => $view !== null, 'emoji' => $view->emoji ?? null, 'clients' => self::reachesClients($story),
+            'can_manage' => $manage, 'can_see_viewers' => $isMine && $can['seen'],
+        ] + ($manage ? ['audience' => $story->audience, 'hidden' => $story->hidden] : [])
+          + ($isMine && $can['seen'] ? ['views' => (int) ($seen[$story->id] ?? 0)] : [])
+          + ($isMine ? ['replies' => (int) ($replies[$story->id]->total ?? 0), 'unread' => (int) ($replies[$story->id]->unread ?? 0)] : []);
+    }
+
+    /** This person's own expired stories, newest first: one page before a story, or one month (2026-12). */
+    public static function archive(User $user, ?int $before, ?string $month): array
+    {
+        $can = self::for($user);
+        abort_unless($can['watch'] || $can['post'], 403, 'Stories are not open for you.');
+        $size = $month ? 500 : 60;
+        $query = Story::where('user_id', $user->id)->where('status', 'ready')->where('expires_at', '<=', now())->with('mentioned:id')->orderByDesc('created_at')->orderByDesc('id');
+        if ($month) {
+            $first = \Carbon\Carbon::createFromFormat('!Y-m', $month);
+            $query->where('created_at', '>=', $first)->where('created_at', '<', $first->copy()->addMonth());
+        } elseif ($before) {
+            $time = Story::where('user_id', $user->id)->whereKey($before)->value('created_at') ?? now();
+            $query->where(fn ($older) => $older->where('created_at', '<', $time)->orWhere(fn ($same) => $same->where('created_at', $time)->where('id', '<', $before)));
+        }
+        $stories = $query->limit($size + 1)->get();
+        $page = $stories->take($size)->values();
+        $facts = self::facts($user, $can, $page);
+        return ['feed' => self::about($user, $can, self::general()) + ['people' => []], 'more' => $stories->count() > $size,
+            'stories' => $page->map(fn (Story $story) => self::item($story, $user, $can, $facts))->all()];
     }
 
     private static function reachesClients(Story $story): bool

@@ -25,7 +25,7 @@ import { BannerCrop } from './BannerCrop';
 import React, { useState, useRef, useEffect } from 'react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
 import { useOptionalSessionNavigation } from '../../hooks/useSessionNavigation';
-import { Activity, AlarmClock, CircleDashed, Mail, ImageUp, Palette, Pencil, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRound, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
+import { Activity, AlarmClock, CircleDashed, History, Mail, ImageUp, Palette, Pencil, Megaphone, Trash2, Calendar, ShieldCheck, Lock, Bell, LogOut, ChevronRight, X, Check, UsersRound, Camera, UserRound, KeyRound, Globe, Eye, EyeOff, CheckCircle2, AlertCircle, Shield, Clock, Sliders, Phone, Folder, ChevronDown, type LucideIcon } from 'lucide-react';
 
 interface ProfileViewProps {
   deviceAlerts: ReturnType<typeof useDeviceAlerts>;
@@ -45,6 +45,7 @@ function ProfileAction({ icon: Icon, title, description, onClick, iconTone, clas
   </button>;
 }
 
+const StoryArchive = lazy(() => import('../stories/StoryArchive').then(module => ({ default: module.StoryArchive })));
 type SubScreenType = 'security' | 'change-password' | 'personal' | 'reminders' | 'seo' | null;
 const defaultBanner = 'var(--workspace-canvas, #0c0c0c)';
 
@@ -77,6 +78,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     avatar: '',
     isOnline: true,
   });
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [account, setAccount] = useState<{ id: number; accountType: string; roles?: string[]; permissions: string[] } | null>(null);
   const [profileError, setProfileError] = useState('');
   const [pendingUsers, setPendingUsers] = useState(0);
@@ -450,6 +452,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {isSnowSeason() && <WinterMusicSwitch />}
             <ProfileAction className="profile-personal-card" icon={UserRound} title="Personal Information" description="Your name and contact details" onClick={handleStartEdit} />
             <ProfileAction icon={AlarmClock} title="Reminders" description="History, status and who set them" onClick={() => setActiveSubScreen('reminders')} />
+            {account && account.accountType !== 'client' && <ProfileAction icon={History} title="Stories archive" description="Your old stories, only you can see them" onClick={() => setArchiveOpen(true)} />}
+            {archiveOpen && <Suspense fallback={null}><StoryArchive onClose={() => setArchiveOpen(false)} /></Suspense>}
 
             <section aria-labelledby="profile-account-title" className="space-y-3">
               <h3 id="profile-account-title" className="profile-group-title">Account preferences</h3>
