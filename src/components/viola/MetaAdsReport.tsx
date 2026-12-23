@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3 } from 'lucide-react';
 import { workspaceRequest } from '../calendar/WorkspaceAuth';
+import { Logo, State, day, money, number, one, when, words, type Campaign } from './sponsor';
 
-import { BackIcon } from '../common/BackIcon';
-type Report = { fetched_at: string; stale: boolean; campaign: Record<string, any>; daily: Record<string, any>[] };
-const number = (value: unknown) => typeof value === 'number' ? value.toLocaleString() : '—';
-const money = (value: unknown) => typeof value === 'number' ? new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 4}).format(value) : '—';
-export function MetaAdsReport({id, since, until, refresh, cacheTick, onBusyChange, onBack}: {id: string; since: string; until: string; refresh: number; cacheTick: number; onBusyChange: (busy: boolean) => void; onBack: () => void}) {
+type Day = { date: string; spend: number; impressions: number; clicks: number; link_clicks: number };
+type Full = Campaign & { reach?: number; link_clicks?: number; messages?: number; post_engagement?: number; objective?: string; business?: string; page?: string; instagram?: string | null; ad_account_id?: string };
+type Report = { fetched_at: string; stale: boolean; campaign: Full; daily: Day[] };
+const dayName = (date: string) => day(Date.parse(date.slice(0, 10) + 'T12:00:00Z'));
+
+export function MetaAdsReport({ id, since, until, refresh, cacheTick, onBusyChange }: { id: string; since: string; until: string; refresh: number; cacheTick: number; onBusyChange: (busy: boolean) => void }) {
   const [data, setData] = useState<Report | null>(null);
   const [error, setError] = useState('');
   const consumedRefresh = useRef(refresh);
@@ -17,28 +18,54 @@ export function MetaAdsReport({id, since, until, refresh, cacheTick, onBusyChang
   useEffect(() => {
     let active = true;
     setBusy(true); setError('');
-    const query = new URLSearchParams({campaign_id: id, since, until});
+    const query = new URLSearchParams({ campaign_id: id, since, until });
     const queryKey = query.toString();
     if (displayedQuery.current !== queryKey) { setData(null); displayedQuery.current = queryKey; }
     if (refresh > consumedRefresh.current) { query.set('fresh', '1'); consumedRefresh.current = refresh; }
-    workspaceRequest('meta-ads/report?' + query).then(result => {if (active) setData(result);}).catch(error => {if (active) setError(error.message);}).finally(() => {if (active) setBusy(false);});
-    return () => {active = false;};
+    workspaceRequest('meta-ads/report?' + query).then(result => { if (active) setData(result); }).catch(error => { if (active) setError(error.message); }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
   }, [id, since, until, refresh, cacheTick, retry]);
+
   const c = data?.campaign;
-  return <section className="space-y-6" aria-label="Campaign report" aria-busy={busy}>
-    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-medium text-[var(--workspace-primary,#b99a54)]"><BackIcon size={18}/>Back to campaigns</button>
-    {error && <div role="alert" className="text-red-400"><p>{error}</p>{data && <p className="text-xs">Showing previously loaded metrics.</p>}<button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Retry report</button></div>}
-    {busy && <p role="status">{data ? 'Refreshing campaign report…' : 'Loading campaign report…'}</p>}
+  const top = Math.max(0, ...(data?.daily ?? []).map(row => row.spend || 0));
+  const details: [string, string | null | undefined][] = c ? [
+    ['Started', day(when(c.start))], ['Ends', day(when(c.end))], ['Goal', c.objective && words(c.objective)],
+    ['Budget', c.budget && `${money(c.budget.amount)} ${c.budget.type}`],
+    ['Planned total', c.budget?.planned_total != null ? money(c.budget.planned_total) : null],
+    ['Planned, not spent in this period', c.budget?.planned_total != null ? money(Math.max(0, c.budget.planned_total - c.spend)) : null],
+    ['Budget checked', c.budget?.source === 'saved_snapshot' ? `Saved ${c.budget.fetched_at ? day(when(c.budget.fetched_at)) : 'earlier'}, not live` : null],
+    ['Page', c.page === 'Unassigned' ? null : c.page], ['Instagram', c.instagram], ['Business', c.business], ['Ad account', c.ad_account_id], ['Campaign ID', c.id],
+  ] : [];
+  const numbers: [string, string][] = c ? [
+    ['Times seen', number(c.impressions)], ['People reached', number(c.reach)], ['All clicks', number(c.clicks)],
+    ['Click rate', c.impressions ? (c.clicks / c.impressions * 100).toFixed(2) + '%' : '—'],
+    ...(c.result_type === 'link_clicks' ? [] : [['Link clicks', number(c.link_clicks)] as [string, string]]),
+    ...(c.result_type === 'messages' ? [] : [['Messages', number(c.messages)] as [string, string]]),
+    ['Likes, comments and views', number(c.post_engagement)],
+  ] : [];
+
+  return <section className="ls-report" aria-label="Campaign report" aria-busy={busy}>
+    {error && <div role="alert" className="ls-error"><p>{error}{data && ' Showing the numbers loaded before.'}</p><button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
+    {busy && !data && <div className="ls-wait" aria-hidden="true"><i /><i /><i /></div>}
     {data && c && <>
-      <div><p className="text-xs uppercase tracking-widest text-zinc-500">Campaign report · {since} — {until}</p><h3 className="mt-2 text-2xl font-bold break-words">{c.name}</h3><p className="mt-2 text-sm text-zinc-500">{c.page} · {c.instagram} · {c.business}</p></div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[
-        ['Spend',money(c.spend)], ['Results',number(c.results)], ['Cost per result',money(c.cost_per_result)], ['Impressions',number(c.impressions)], ['Reach (sum)',number(c.reach)], ['Clicks',number(c.clicks)], ['Link clicks',number(c.link_clicks)], ['Messages',number(c.messages)], ['Post engagement',number(c.post_engagement)], ['CTR',c.impressions ? (c.clicks / c.impressions * 100).toFixed(2) + '%' : '—']
-      ].map(([label,value]) => <div className="meta-ads-report-card" key={label}><p className="text-xs text-zinc-500">{label}</p><p className="mt-2 text-xl font-semibold tabular-nums">{value}</p></div>)}</div>
-      {c.issues?.map((issue: any,index: number) => <p role="note" key={index} className="text-sm text-red-500">{issue.summary} {issue.message}</p>)}
-      <div className="grid gap-4 lg:grid-cols-2"><section className="meta-ads-report-card space-y-3"><h4 className="font-semibold flex gap-2 items-center"><BarChart3 size={18}/>Saved daily performance</h4><p className="text-xs text-zinc-500">Daily rows come from the saved snapshot and may lag the campaign totals above.</p>
-        {data.daily.length ? <><div className="flex items-end gap-2 h-32" role="img" aria-label="Daily spend chart; exact values in the table below">{data.daily.map((day,index) => <div key={index} className="flex-1 rounded-t bg-[var(--workspace-primary,#b99a54)] min-w-1" style={{height: (Math.max(...data.daily.map(day => day.spend)) ? day.spend / Math.max(...data.daily.map(day => day.spend)) * 100 : 0) + '%'}} title={day.date + ': ' + money(day.spend)}/>)}</div><div className="overflow-x-auto"><table className="w-full text-sm"><caption className="sr-only">Daily campaign metrics</caption><thead><tr>{['Date','Spend','Impressions','Clicks','Link clicks'].map(label => <th className="p-2 text-left" key={label}>{label}</th>)}</tr></thead><tbody>{data.daily.map((day,index) => <tr key={index}><td className="p-2 whitespace-nowrap">{day.date}</td><td className="p-2">{money(day.spend)}</td><td className="p-2">{number(day.impressions)}</td><td className="p-2">{number(day.clicks)}</td><td className="p-2">{number(day.link_clicks)}</td></tr>)}</tbody></table></div></> : <p className="text-sm text-zinc-500">No daily data returned for this date range.</p>}
-      </section><section className="meta-ads-report-card"><h4 className="font-semibold mb-4">Campaign details</h4><dl className="space-y-3 text-sm">{Object.entries({Status:c.status, 'Delivery status':c.delivery_status, Objective:c.objective, 'Result type':c.result_type, Started:c.start, Ends:c.end, Business:c.business, Page:c.page, Instagram:c.instagram, 'Campaign ID':c.id, 'Ad account ID':c.ad_account_id, Budget:c.budget ? money(c.budget.amount) + ' ' + c.budget.type : null, 'Budget source': c.budget?.source === 'saved_snapshot' ? 'Saved snapshot (not verified live)' : 'Live API', 'Budget saved at': c.budget?.fetched_at, 'Planned total': c.budget ? money(c.budget.planned_total) : null, 'Planned less selected-period spend': c.budget?.planned_total != null ? money(Math.max(0,c.budget.planned_total-c.spend)) : 'Unavailable'}).map(([label,value]) => <div key={label} className="flex justify-between gap-6"><dt className="text-zinc-500">{label}</dt><dd className="text-right break-words">{value || '—'}</dd></div>)}</dl></section></div>
-      <p className="text-xs text-zinc-500">Last updated {new Date(data.fetched_at).toLocaleString()}{data.stale && ' · Showing last saved data'}. Reach is summed and may overstate unique reach. Audience, placement and video breakdowns are not provided by this API response.</p>
+      <div className="ls-card ls-title"><Logo campaign={c} /><div><h3 dir="auto">{c.name}</h3>{c.client && <p dir="auto">{c.client.name}</p>}</div><State campaign={c} /></div>
+      {c.issues?.map((issue, index) => <p role="note" key={index} className="ls-issue">{issue.summary} {issue.message}</p>)}
+      <dl className="ls-sum">
+        <div className="is-spend"><dt>Spent</dt><dd>{money(c.spend)}</dd><small>{since.startsWith('2000') ? 'All time' : since === until ? dayName(since) : `${dayName(since)} – ${dayName(until)}`}</small></div>
+        <div><dt>{words(c.result_type)}</dt><dd>{number(c.results)}</dd><small>{money(c.cost_per_result)} per {one(c.result_type)}</small></div>
+      </dl>
+      <div className={`ls-columns${data.daily.length ? '' : ' is-plain'}`}>
+        {data.daily.length > 0 && <section className="ls-card"><h4>Spent per day</h4>
+            <div className="ls-chart" role="img" aria-label="Spend per day; the exact numbers are in the table below"><small>{money(top)}</small>{data.daily.map(row => <i key={row.date} title={`${dayName(row.date)}: ${money(row.spend)}`} style={{ height: `${top ? Math.max(1.5, row.spend / top * 100) : 1.5}%` }} />)}</div>
+            <div className="ls-axis" aria-hidden="true"><span>{dayName(data.daily[0].date)}</span>{data.daily.length > 1 && <span>{dayName(data.daily.at(-1)!.date)}</span>}</div>
+            <div className="ls-days"><table><thead><tr>{['Day', 'Spent', 'Seen', 'Clicks', 'Link clicks'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{data.daily.map(row => <tr key={row.date}><td>{dayName(row.date)}</td><td>{money(row.spend)}</td><td>{number(row.impressions)}</td><td>{number(row.clicks)}</td><td>{number(row.link_clicks)}</td></tr>)}</tbody></table></div>
+            <p className="ls-note">Daily numbers are saved now and then, so they can be a little behind the totals.</p>
+        </section>}
+        <div className="ls-side">
+          <section className="ls-card"><h4>Numbers</h4><dl className="ls-facts">{numbers.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="ls-note">People reached is added up per day, so one person can count more than once.</p></section>
+          <section className="ls-card"><h4>Details</h4><dl className="ls-facts">{details.filter(([, value]) => value && value !== '—').map(([label, value]) => <div key={label}><dt>{label}</dt><dd dir="auto">{value}</dd></div>)}</dl></section>
+        </div>
+      </div>
     </>}
   </section>;
 }

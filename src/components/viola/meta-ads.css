@@ -1,5 +1,3 @@
-.meta-ads-panel {background: var(--workspace-panel-bg, #fafafa); isolation: isolate;}
-.dark .meta-ads-panel {background: linear-gradient(150deg, #1b1d1f, #161719 65%); border-color: #ffffff1c;}
 .meta-ads-select {position: relative; min-width: 150px; font-size: 14px;}
 .meta-ads-select-trigger {display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; border: 1px solid #8883; border-radius: 13px; padding: 10px 14px; background: #88808; transition: border-color .15s, background .15s;}
 .meta-ads-select-trigger:hover {border-color: var(--workspace-primary, #b99a54);}
@@ -14,46 +12,14 @@
 .meta-ads-client-logo {width: 36px; height: 36px; object-fit: contain; flex-shrink: 0;}
 .meta-ads-select-search {display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px; border-bottom: 1px solid #8882; margin-bottom: 6px;}
 .meta-ads-select-search input {background: transparent; outline: none; width: 100%;}
-.meta-ads-panel header svg, .meta-ads-select-trigger > svg:first-child {color: var(--workspace-primary, #b99a54);}
-.meta-ads-panel tbody tr {transition: background .15s;}
-.meta-ads-panel tbody tr:hover {background: #88808;}
+.meta-ads-select-trigger > svg:first-child {color: var(--workspace-primary, #b99a54);}
 .meta-ads-panel button {touch-action: manipulation;}
 @media (prefers-reduced-motion: reduce) {.meta-ads-panel *, .meta-ads-panel *::before {transition: none !important; animation: none !important;}}
 
 .meta-ads-select-menu-above {top: auto; bottom: calc(100% + 8px);}
-.meta-ads-overlay {padding-bottom:calc(112px + env(safe-area-inset-bottom)); padding-top:24px;}
-.meta-ads-panel > header {position:sticky; top:0; z-index:35; background:inherit; backdrop-filter:blur(20px);}
-.meta-ads-panel > div {padding-bottom:48px;}
-.meta-ads-report-card {padding:20px; border:1px solid #8882; border-radius:18px; background:#88808; min-width:0;}
-.meta-ads-date-range {display:flex; flex-wrap:wrap; align-items:end; gap:12px; padding:16px; border:1px solid #8882; border-radius:16px;}
-.meta-ads-date-range label {display:grid; gap:6px; font-size:12px;}
-.meta-ads-date-range input {padding:10px 12px; background:transparent; color:inherit; border:1px solid #8883; border-radius:10px; color-scheme:dark;}
 .meta-ads-key-field {position:relative;min-width:0;width:100%;}
 .meta-ads-key-field input {display:block;box-sizing:border-box;width:100%;min-width:0;padding-right:52px;}
 .meta-ads-key-field .meta-ads-key-toggle {position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border:0;background:transparent;color:#d4d4d8;}
 .meta-ads-panel {color:#f4f4f5;}
-@media(max-width:480px) {
- .meta-ads-overlay {padding-inline:12px;}
- .meta-ads-panel > header {padding:16px;gap:12px;}
- .meta-ads-panel > header h2 {font-size:18px;}
- .meta-ads-panel > div {padding:16px 16px 48px;}
- .meta-ads-panel input {font-size:16px;}
- .meta-ads-panel form > button {margin:4px 8px 4px 0;}
-}
-.meta-ads-overlay {padding-top:calc(76px + env(safe-area-inset-top,0px));}
-.meta-ads-overlay > .meta-ads-panel {max-height:100%;}
-.meta-ads-filters .meta-ads-select{min-width:0;width:100%}
-.meta-ads-filters .meta-ads-select-trigger{width:100%;min-width:0}
-.meta-ads-filters .meta-ads-select:nth-child(2) .meta-ads-select-menu {left:auto;right:0;}
-@media(min-width:768px){.meta-ads-filters .meta-ads-select:nth-child(2) .meta-ads-select-menu {left:0;right:auto;}}
+@media(max-width:480px) {.meta-ads-panel input {font-size:16px;} .meta-ads-panel form > button {margin:4px 8px 4px 0;}}
 .feedback-add-compact[hidden]{display:none!important}
-.meta-ads-section tbody tr{cursor:pointer}
-.meta-ads-section tbody tr:hover{background:rgba(255,255,255,.04)}
-@media(max-width:640px){
- .meta-ads-campaign-table,.meta-ads-campaign-table tbody{display:block;width:100%}
- .meta-ads-campaign-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .meta-ads-campaign-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px;padding:8px;border:1px solid #ffffff1a;border-radius:18px;background:#ffffff05}
- .meta-ads-campaign-table td{min-width:0;padding:8px;overflow-wrap:anywhere}
- .meta-ads-campaign-table td:first-child{grid-column:1/-1}
- .meta-ads-campaign-table td:not(:first-child)::before{content:attr(data-label);display:block;margin-bottom:5px;font-size:11px;color:#a1a1aa}
-}

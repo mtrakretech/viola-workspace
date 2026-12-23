@@ -163,6 +163,7 @@ class MetaAdsController extends Controller
                 // Optional saved budgets must not hide otherwise available live metrics.
             }
         }
+        if (!empty($data['campaigns'])) $data['campaigns'] = \App\Support\SponsorClients::attach($data['campaigns'], $user);
         return response()->json($data)->header('Cache-Control', 'no-store');
     }
 }

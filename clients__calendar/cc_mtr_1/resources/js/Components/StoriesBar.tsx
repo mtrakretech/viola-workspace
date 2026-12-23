@@ -13,11 +13,14 @@ export type StoriesFeed = {
 const R = 35;
 const LENGTH = 2 * Math.PI * R;
 
-/** Coloured while something is new; nothing at all once everything is watched, your own stories included. */
+/** Coloured while something is new; a quiet cut line once everything is watched, your own stories included. */
 function Ring({ person, settings }: { person: Person; settings: StoriesFeed['settings'] }) {
     const failed = person.stories.some(story => story.status === 'failed');
     const fresh = person.stories.some(story => story.status === 'ready' && !story.seen);
-    if (!fresh && !failed) return null;
+    if (!fresh && !failed) {
+        if (!person.stories.some(story => story.status === 'ready')) return null;
+        return <svg className="story-ring is-watched" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r={36} pathLength={120} /></svg>;
+    }
     const [from, to] = person.ring ?? (person.stories.every(story => story.clients) ? settings.ring_clients : settings.ring_new);
     return <svg className="story-ring" viewBox="0 0 76 76" aria-hidden="true">
         <defs><linearGradient id={`story-ring-${person.id}`} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor={from} /><stop offset="1" stopColor={to} /></linearGradient></defs>

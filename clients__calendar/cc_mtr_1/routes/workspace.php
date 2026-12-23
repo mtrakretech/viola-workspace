@@ -110,7 +110,7 @@ Route::get('/workspace/avatars/{file}', function (string $file) {
     abort_unless(is_file($full), 404);
     $small = \App\Support\AssetPreview::path($full, 320);
     return response()->file($small ?? $full, ['Cache-Control' => 'public, max-age=2592000, immutable']);
-})->middleware('throttle:600,1');
+})->middleware('throttle:600,1,workspace-media:');
 
 Route::post('/workspace/reminders/{reminder}/done', function (Request $request, int $reminder) {
     app(\App\Http\Controllers\CalendarReminderController::class)->complete($request, $reminder);
@@ -550,7 +550,8 @@ Route::get('/workspace/approval-requests', function (Request $request) {
 
 Route::get('/workspace/meta-ads/settings', [\App\Http\Controllers\MetaAdsSettingsController::class, 'show'])->middleware('auth');
 Route::post('/workspace/meta-ads/settings', [\App\Http\Controllers\MetaAdsSettingsController::class, 'save'])->middleware(['auth', 'throttle:20,1']);
-Route::middleware(['auth', 'throttle:60,1'])->group(function () {
+// A limit without a name shares one counter per person with every other unnamed limit, images included.
+Route::middleware(['auth', 'throttle:60,1,meta-ads:'])->group(function () {
     Route::post('/workspace/meta-ads/test', [\App\Http\Controllers\MetaAdsController::class, 'test']);
     Route::get('/workspace/meta-ads/pages', [\App\Http\Controllers\MetaAdsController::class, 'pages']);
     Route::get('/workspace/meta-ads/campaigns', [\App\Http\Controllers\MetaAdsController::class, 'campaigns']);
@@ -560,7 +561,7 @@ Route::get('/workspace/meta-ads/users/{user}', [\App\Http\Controllers\MetaAdsCon
 Route::post('/workspace/meta-ads/users/{user}', [\App\Http\Controllers\MetaAdsController::class, 'saveAssignments'])->middleware('auth');
 
 Route::get('/workspace/meta-ads/clients', [\App\Http\Controllers\MetaAdsController::class, 'clients'])->middleware('auth');
-Route::get('/workspace/meta-ads/report', [\App\Http\Controllers\MetaAdsController::class, 'report'])->middleware(['auth', 'throttle:60,1']);
+Route::get('/workspace/meta-ads/report', [\App\Http\Controllers\MetaAdsController::class, 'report'])->middleware(['auth', 'throttle:60,1,meta-ads:']);
 
 Route::match(['get', 'post'], '/workspace/seo', function (Request $request) {
     if ($request->isMethod('post')) {

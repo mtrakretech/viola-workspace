@@ -2223,11 +2223,7 @@ main > .workspace-tool-header {padding-top:calc(88px + env(safe-area-inset-top,0
 [data-appearance-shell="social"] .workspace-tool-header {padding:0 0 12px;}
 /* Tool headings float over content rather than reserving an opaque top band. */
 main > .workspace-tool-header {position:absolute;top:calc(76px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:15;width:fit-content;max-width:calc(100% - 24px);padding:8px 14px 8px 8px;border:1px solid #dce6ff38;border-radius:18px;background:linear-gradient(135deg,#ffffff12,#14161a1a 45%,#ffffff09);backdrop-filter:blur(7px) saturate(140%);box-shadow:inset 0 1px 1px #ffffff33,inset 0 -1px 2px #dce6ff14;}
-.meta-ads-section {padding:calc(88px + env(safe-area-inset-top,0px)) clamp(12px,3vw,32px) calc(112px + env(safe-area-inset-bottom,0px));background:linear-gradient(145deg,#151515,#080808 48%,#000);}
-.meta-ads-section .meta-ads-panel {max-width:1440px;margin:auto;background:transparent;border:0;box-shadow:none;}
-.meta-ads-section .meta-ads-panel > header {position:static;background:transparent;backdrop-filter:none;padding:12px 0 20px;}
-.meta-ads-section .meta-ads-panel > div {padding:0;}
-.meta-ads-section tbody tr {cursor:pointer;}
+.meta-ads-section {padding:calc(88px + env(safe-area-inset-top,0px)) clamp(12px,3vw,32px) calc(112px + env(safe-area-inset-bottom,0px));}
 
 .profile-view :is(.profile-disclosure-chevron, .branding-chevron) {
   display: grid;
