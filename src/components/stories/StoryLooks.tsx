@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { haptic } from '../../lib/navigationHaptics';
 
-/** A row of round colour samples: camera and photo looks, or backgrounds for a text story. */
+/** A row of round colour samples: photo looks, or backgrounds for a text story. */
 export function Looks({ options, chosen, onChoose }: { options: { name: string; swatch: string }[]; chosen: number; onChoose: (index: number) => void }) {
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => { const line = row.current; const item = line?.children[chosen] as HTMLElement | undefined; if (line && item) line.scrollTo({ left: item.offsetLeft + item.offsetWidth / 2 - line.clientWidth / 2, behavior: 'smooth' }); }, [chosen]);

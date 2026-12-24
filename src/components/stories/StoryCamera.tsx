@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image as ImageIcon, Infinity as Loop, LayoutPanelLeft, RefreshCw, Sparkles, Undo2, X, Zap, ZapOff } from 'lucide-react';
+import { Image as ImageIcon, RefreshCw, X, Zap, ZapOff } from 'lucide-react';
 import { haptic } from '../../lib/navigationHaptics';
 import { CAN_MIX, CameraFeed, RECORD_TYPE, type Facing } from './cameraFeed';
-import { cells, collage, LAYOUTS } from './collage';
-import { FILTERS } from './filters';
 import { calm, message, type Feed } from './stories';
-import { Looks } from './StoryLooks';
 import { lastPhoto } from './StoryPicker';
 
 export async function toJpeg(canvas: HTMLCanvasElement) {
@@ -15,7 +12,6 @@ export async function toJpeg(canvas: HTMLCanvasElement) {
 }
 
 const LAST = 'viola.story-camera';
-type Mode = 'normal' | 'boomerang' | 'layout';
 type Flash = 'off' | 'on' | 'auto';
 
 export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { feed: Feed; busy: boolean; onTake: (file: Blob, kind: 'photo' | 'video', plays?: boolean, still?: HTMLCanvasElement) => void; onError: (text: string) => void; onGallery: () => void; onClose: () => void }) {
@@ -32,21 +28,11 @@ export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { fe
   const [first] = useState<Facing>(() => (localStorage.getItem(LAST) === 'environment' ? 'environment' : 'user'));
   const [flash, setFlash] = useState<Flash>('off');
   const [lit, setLit] = useState(false);
-  const [mode, setModeNow] = useState<Mode>('normal');
-  const [looks, setLooks] = useState(false);
-  const [looping, setLooping] = useState<'' | 'taking' | 'making'>('');
-  const [filter, setFilter] = useState(0);
-  const [layout, setLayout] = useState(0);
-  const [shots, setShots] = useState<HTMLCanvasElement[]>([]);
   const [note, setNote] = useState('');
-  const layoutCells = cells(LAYOUTS[layout]);
-  const cell = mode === 'layout' ? layoutCells[Math.min(shots.length, layoutCells.length - 1)] : null;
   const [recording, setRecording] = useState(false);
   const [problem, setProblem] = useState('');
   const canRecord = can.video && Boolean(RECORD_TYPE);
-  // Choosing Layout or Loop again puts it away.
-  const setMode = (next: Mode) => { haptic(); setShots([]); setNote(''); setLooks(false); setModeNow(mode === next ? 'normal' : next); };
-  const canFlip = !looping && (!recording || CAN_MIX);
+  const canFlip = !recording || CAN_MIX;
 
   const showZoom = (visible = true) => {
     const feedNow = camera.current;
@@ -58,10 +44,6 @@ export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { fe
     fade.current = window.setTimeout(() => { if (label.current) label.current.style.opacity = '0'; }, 900);
   };
   const say = (text: string) => { if (!label.current) return; label.current.textContent = text; label.current.style.opacity = '1'; window.clearTimeout(fade.current); fade.current = window.setTimeout(() => { if (label.current) label.current.style.opacity = '0'; }, 1100); };
-  const choose = (index: number) => {
-    if (index < 0 || index >= FILTERS.length || index === filter || looping) return;
-    haptic(); setFilter(index); if (camera.current) camera.current.filter = FILTERS[index]; say(FILTERS[index].name);
-  };
   /** The phone's light for the back camera, a white screen for the front one. */
   const shine = async (on: boolean) => {
     const feedNow = camera.current;
@@ -94,7 +76,6 @@ export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { fe
   };
   useEffect(() => {
     camera.current = new CameraFeed(view.current!, canRecord, screen.current!);
-    camera.current.filter = FILTERS[filter];
     void open(first);
     const shape = new ResizeObserver(([entry]) => camera.current?.shape(entry.contentRect.width, entry.contentRect.height)); shape.observe(screen.current!);
     // A call or another app takes the camera away; it comes back by itself when the person returns.
@@ -132,15 +113,12 @@ export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { fe
     haptic();
     try {
       if (await shine(true)) await new Promise(resolve => setTimeout(resolve, 650)); // The camera needs a moment to adjust to the light.
-      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = cell ? Math.round(1080 * screen.current!.height / screen.current!.width) : 1920;
+      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
       const drawn = feedNow.draw(canvas);
       void shine(false);
       if (!drawn) return;
-      if (cell && shots.length + 1 < layoutCells.length) { setShots([...shots, canvas]); return; }
       feedNow.hold(true); // The picture stands still at once, while it is being saved.
-      const whole = cell ? collage([...shots, canvas], LAYOUTS[layout]) : canvas;
-      if (cell) setShots([...shots, canvas]);
-      onTake(await toJpeg(whole), 'photo', true, whole);
+      onTake(await toJpeg(canvas), 'photo', true, canvas);
     } catch (reason) { void shine(false); feedNow.hold(false); onError(message(reason)); }
   };
   const stop = () => { window.clearTimeout(limit.current); if (recording || camera.current) camera.current?.stop(); };
@@ -161,22 +139,9 @@ export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { fe
     } catch { setProblem('Recording is not available here. Choose a video from your photos.'); }
   };
 
-  const boomerang = async () => {
-    const feedNow = camera.current; const cover = still.current;
-    if (!feedNow || !cover || looping || switching.current) return;
-    haptic(); setLooping('taking');
-    try {
-      if (await shine(true)) await new Promise(resolve => setTimeout(resolve, 500));
-      const video = await feedNow.boomerang(cover, () => { haptic(); void shine(false); setLooping('making'); cover.style.opacity = '1'; });
-      if (camera.current !== feedNow) return;
-      if (!video) throw new Error('The boomerang could not be made. Please try again.');
-      onTake(video, 'video', true, cover);
-    } catch (reason) { cover.style.opacity = '0'; void shine(false); onError(message(reason)); } finally { if (camera.current === feedNow) setLooping(''); }
-  };
-
   // The button: tap for a photo, hold for a video, slide up or down while holding to zoom.
-  const toggles = canRecord && mode === 'normal' && !can.photo;
-  const holds = canRecord && mode === 'normal' && can.photo;
+  const toggles = canRecord && !can.photo;
+  const holds = canRecord && can.photo;
   const slide = useRef<{ y: number; zoom: number } | null>(null);
   const pressed = useRef(false);
   const down = (event: React.PointerEvent) => {
@@ -200,7 +165,7 @@ export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { fe
     if (hold.current) { window.clearTimeout(hold.current); hold.current = 0; if (event.type !== 'pointercancel') void photo(); } else stop();
   };
   const click = (event: React.MouseEvent) => {
-    if (mode === 'boomerang') void boomerang(); else if (toggles) { if (recording) stop(); else start(); } else if (!holds || event.detail === 0) void photo();
+    if (toggles) { if (recording) stop(); else start(); } else if (!holds || event.detail === 0) void photo();
   };
 
   // The picture: two fingers zoom, one finger slides to zoom during a hands-free recording, a double tap changes the camera.
@@ -229,50 +194,32 @@ export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { fe
     if (Date.now() - tap.current < 320) { tap.current = 0; void flip(); } else tap.current = Date.now();
   };
 
-  const quiet = recording || Boolean(looping);
   const nextFlash = () => { haptic(); const next = ({ off: 'on', on: 'auto', auto: 'off' } as const)[flash]; setFlash(next); setNote(''); say(`Flash ${next}`); };
-  const tool = (name: string, icon: React.ReactNode, onClick: () => void, pressed?: boolean) => <button type="button" aria-pressed={pressed} onClick={onClick}>{icon}<span>{name}</span></button>;
   const [thumb] = useState(lastPhoto);
-  const box = (area: { x: number; y: number; w: number; h: number }) => ({ left: `${area.x * 100}%`, top: `${area.y * 100}%`, width: `${area.w * 100}%`, height: `${area.h * 100}%` });
 
   return <>
     {lit && <span className="st-lit" />}
     <div className={`st-frame st-camera${lit ? ' is-lit' : ''}${lit && recording ? ' is-ring' : ''}`} onPointerDown={touch} onPointerMove={spread} onPointerUp={lift} onPointerCancel={lift} onWheel={event => zoomTo((camera.current?.zoom ?? 1) * (event.deltaY < 0 ? 1.08 : .925))}>
-      <div className="st-lens" style={cell ? box(cell) : undefined}>
+      <div className="st-lens">
         <video ref={view} autoPlay playsInline muted aria-hidden="true" />
         <canvas ref={screen} className="st-live" role="img" aria-label="Camera" />
         <canvas ref={still} className="st-still" aria-hidden="true" />
       </div>
-      {mode === 'layout' && layoutCells.map((area, index) => index < shots.length ? <Shot key={index} canvas={shots[index]} style={box(area)} /> : <span key={index} className="st-cell" style={box(area)} />)}
       {(problem || note) && <div className="st-status" role="alert">{problem || note}{problem && !recording && <button type="button" className="st-link" onClick={() => void open(camera.current?.facing ?? first)}>Try again</button>}</div>}
-      {mode !== 'layout' && <span className="st-guides" aria-hidden="true"><i /><i /><b /></span>}
-      {looping === 'making' && <p className="st-status">Making your boomerang…</p>}
+      <span className="st-guides" aria-hidden="true"><i /><i /><b /></span>
     </div>
     <div className="st-tools st-camera-top"><div>
       <button type="button" className="st-icon" aria-label="Close" onClick={onClose}><X size={27} /></button></div>
       <div><button type="button" className="st-icon st-flash" aria-label={`Flash ${flash}`} onClick={nextFlash}>{flash === 'off' ? <ZapOff size={24} /> : <Zap size={24} fill="currentColor" />}{flash === 'auto' && <b>A</b>}</button></div></div>
-    {mode === 'layout' && !quiet && <div className="st-layouts"><b>{Math.min(shots.length + 1, layoutCells.length)} / {layoutCells.length}</b>{shots.length ? <button type="button" aria-label="Take the last photo again" onClick={() => { haptic(); setShots(shots.slice(0, -1)); }}><Undo2 size={22} /></button>
-      : LAYOUTS.map((option, index) => <button key={index} type="button" aria-label={`Layout with ${cells(option).length} photos, ${option.length} ${option.length === 1 ? 'row' : 'rows'}`} aria-pressed={layout === index} onClick={() => { haptic(); setLayout(index); }}><i>{cells(option).map((area, at) => <u key={at} style={box(area)} />)}</i></button>)}</div>}
     <footer className="st-dock">
       <span ref={label} className="st-zoom" aria-hidden="true" />
-      {looks && !quiet && <Looks options={FILTERS} chosen={filter} onChoose={choose} />}
-      {!quiet && <div className="st-glass st-toolbar">
-        {can.photo && tool('Layout', <LayoutPanelLeft size={24} strokeWidth={1.75} />, () => setMode('layout'), mode === 'layout')}
-        {canRecord && CAN_MIX && tool('Loop', <Loop size={26} strokeWidth={1.75} />, () => setMode('boomerang'), mode === 'boomerang')}
-        {CAN_MIX && tool('Effects', <Sparkles size={24} strokeWidth={1.75} />, () => { haptic(); setLooks(!looks); }, looks || filter > 0)}
-      </div>}
       <div className="st-dock-row">
-        <button type="button" className="st-gallery" aria-label="Choose from your photos" disabled={busy || quiet} onClick={onGallery}>{thumb ? <img src={thumb} alt="" /> : <ImageIcon size={23} />}</button>
-        <button type="button" className={`st-shutter${recording || looping === 'taking' ? ' is-recording' : ''}${toggles ? ' is-video' : ''}`} disabled={Boolean(problem) || busy || Boolean(looping)} aria-label={recording ? 'Stop recording' : mode === 'boomerang' ? 'Take a loop' : toggles ? 'Start recording' : holds ? 'Take a photo, hold for video' : 'Take a photo'}
+        <button type="button" className="st-gallery" aria-label="Choose from your photos" disabled={busy || recording} onClick={onGallery}>{thumb ? <img src={thumb} alt="" /> : <ImageIcon size={23} />}</button>
+        <button type="button" className={`st-shutter${recording ? ' is-recording' : ''}${toggles ? ' is-video' : ''}`} disabled={Boolean(problem) || busy} aria-label={recording ? 'Stop recording' : toggles ? 'Start recording' : holds ? 'Take a photo, hold for video' : 'Take a photo'}
           onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onClick={click} onContextMenu={event => event.preventDefault()}>
-          {(recording || looping === 'taking') && <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="1" style={{ animationDuration: looping ? '1.5s' : `${can.video_seconds}s` }} /></svg>}<i />{mode === 'boomerang' && !looping && <Loop size={32} color="#111" />}</button>
+          {recording && <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="1" style={{ animationDuration: `${can.video_seconds}s` }} /></svg>}<i /></button>
         <button type="button" className="st-glass st-round st-flip" aria-label="Switch camera" disabled={!canFlip || Boolean(problem)} onClick={() => void flip()}><RefreshCw size={24} strokeWidth={1.75} /></button>
       </div>
     </footer>
   </>;
-}
-
-/** A finished photo in the layout: the canvas itself, so nothing is encoded twice. */
-function Shot({ canvas, style }: { canvas: HTMLCanvasElement; style: React.CSSProperties }) {
-  return <span className="st-cell is-full" style={style} ref={place => { if (place && canvas.parentElement !== place) place.replaceChildren(canvas); }} />;
 }

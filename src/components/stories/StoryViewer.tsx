@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';

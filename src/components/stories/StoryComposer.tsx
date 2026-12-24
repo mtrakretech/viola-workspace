@@ -19,7 +19,7 @@ import { Looks } from './StoryLooks';
 import { ToolBar, ToolTray, type Tool } from './StoryTools';
 import { FILTERS } from './filters';
 import { draftFile, giveFile } from './saveStory';
-import { calm, fitMedia, gradient, hoursLabel, message, type Audience, type Draft, type Feed } from './stories';
+import { calm, fitMedia, gradient, message, type Audience, type Draft, type Feed } from './stories';
 
 /** Smaller upload, upright, and without the phone's hidden photo data. */
 async function shrinkPhoto(file: File): Promise<Blob> {

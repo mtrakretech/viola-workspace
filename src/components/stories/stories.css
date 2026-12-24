@@ -277,12 +277,6 @@ html body .st-viewer.st-viewer.st-viewer :is(.st-words, .st-words *, .st-type, .
 .st-camera.is-ring { z-index:3; }
 .st-camera.is-ring .st-lens { opacity:1; }
 .st-camera.is-ring .st-lens::after { content:''; position:absolute; inset:0; border-radius:16px; box-shadow:inset 0 0 0 7px #fff,0 0 0 20px #fff; pointer-events:none; }
-.st-cell { position:absolute; overflow:hidden; border:1px solid #ffffff59; pointer-events:none; }
-.st-cell:not(.is-full) { background:#0000; }
-.st-cell canvas { display:block; width:100%; height:100%; object-fit:cover; }
-.st-layouts button[aria-pressed=true] { background:#fff; color:#111; }
-.st-layouts i { position:relative; width:18px; height:30px; }
-.st-layouts u { position:absolute; border:1.5px solid; }
 
 
 /* Archive */
@@ -536,11 +530,7 @@ button.st-who:disabled { opacity:1; }
 .st-guides i { position:absolute; border:0 solid #ffffff59; }
 .st-guides i:first-child { inset:0 33.333%; border-width:0 1px; }
 .st-guides i:nth-child(2) { inset:33.333% 0; border-width:1px 0; }
-.st-guides b { --m:#fff 0 0; position:absolute; inset:calc(66px + var(--st-roof)) 12px calc(182px + var(--st-safe)); background:linear-gradient(var(--m)) 0 0/26px 2px,linear-gradient(var(--m)) 0 0/2px 26px,linear-gradient(var(--m)) 100% 0/26px 2px,linear-gradient(var(--m)) 100% 0/2px 26px,linear-gradient(var(--m)) 0 100%/26px 2px,linear-gradient(var(--m)) 0 100%/2px 26px,linear-gradient(var(--m)) 100% 100%/26px 2px,linear-gradient(var(--m)) 100% 100%/2px 26px; background-repeat:no-repeat; }
-.st-layouts { position:absolute; top:calc(66px + var(--st-roof)); left:50%; z-index:3; display:flex; align-items:center; gap:6px; transform:translateX(-50%); }
-.st-layouts > b { padding:0 6px; font-size:14px; white-space:nowrap; text-shadow:0 1px 3px #000; }
-.st-layouts button { display:grid; place-items:center; width:42px; height:48px; padding:0; border:0; border-radius:12px; background:#0009; }
-.st-layouts button[aria-pressed=true] { background:var(--st-blue); color:#fff; }
+.st-guides b { --m:#fff 0 0; position:absolute; inset:calc(66px + var(--st-roof)) 12px calc(106px + var(--st-safe)); background:linear-gradient(var(--m)) 0 0/26px 2px,linear-gradient(var(--m)) 0 0/2px 26px,linear-gradient(var(--m)) 100% 0/26px 2px,linear-gradient(var(--m)) 100% 0/2px 26px,linear-gradient(var(--m)) 0 100%/26px 2px,linear-gradient(var(--m)) 0 100%/2px 26px,linear-gradient(var(--m)) 100% 100%/26px 2px,linear-gradient(var(--m)) 100% 100%/2px 26px; background-repeat:no-repeat; }
 .st-dock { position:absolute; inset:auto 0 0; z-index:3; display:grid; gap:12px; padding:0 14px calc(18px + var(--st-safe)); pointer-events:none; }
 .st-dock-row { display:flex; align-items:center; justify-content:space-between; padding:0 10px; }
 .st-dock-row > button { pointer-events:auto; }
@@ -555,8 +545,7 @@ button.st-who:disabled { opacity:1; }
 .st-shutter:is(.is-video,.is-recording) > i { background:#ff3040; }
 .st-shutter.is-recording { border-color:#ffffff66; }
 .st-shutter.is-recording > i { border-radius:16px; transform:scale(.5); }
-.st-shutter > svg.lucide { z-index:1; }
-.st-shutter > svg:not(.lucide) { position:absolute; inset:-4px; width:78px; height:78px; transform:rotate(-90deg); }
+.st-shutter > svg { position:absolute; inset:-4px; width:78px; height:78px; transform:rotate(-90deg); }
 .st-shutter circle { fill:none; stroke:#ff3040; stroke-width:5.5; stroke-dasharray:1; animation:st-record linear forwards; }
 /* The front camera's white flash hides everything for a moment; the recording light is only an edge. */
 .st-camera.is-lit:not(.is-ring) ~ * { visibility:hidden; }
