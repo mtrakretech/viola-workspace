@@ -23,14 +23,15 @@ final class ClientColors
         foreach ([$client?->print_primary_color, $client?->print_accent_color] as $place => $hex) {
             $hex = strtoupper((string) $hex);
             if (!preg_match('/^#[0-9A-F]{6}$/', $hex) || ($place === 1 && $hex === self::UNTOUCHED[0]) || ($hex === self::UNTOUCHED[1] && strtoupper((string) $client->print_accent_color) === self::UNTOUCHED[0])) continue;
-            $saved[] = [hexdec(substr($hex, 1, 2)), hexdec(substr($hex, 3, 2)), hexdec(substr($hex, 5, 2))];
+            $saved[$place] = [hexdec(substr($hex, 1, 2)), hexdec(substr($hex, 3, 2)), hexdec(substr($hex, 5, 2))];
         }
-        $colors = array_values(array_filter($saved, self::hasColor(...)));
-        // A soft grey is a choice; plain white or black only when the logo has no colour either.
-        if (!$colors && $saved && max($saved[0]) > 40 && min($saved[0]) < 235) $colors = [$saved[0]];
-        if (!$colors && ($found = self::ofLogo($client))) $colors = [$found];
-        $main = $colors[0] ?? $saved[0] ?? self::VIOLA;
-        return self::gradient($main, $colors[1] ?? null);
+        // The client's Main color always leads (Edit client > Print settings). Only plain white or black may give way.
+        $second = isset($saved[1]) && self::hasColor($saved[1]) ? $saved[1] : null;
+        $main = $saved[0] ?? null;
+        if (!$main || max($main) <= 40 || min($main) >= 235) {
+            [$main, $second] = $main && self::hasColor($main) ? [$main, $second] : [$second ?? self::ofLogo($client) ?? $main ?? self::VIOLA, null];
+        }
+        return self::gradient($main, $second);
     }
 
     public static function gradient(array $main, ?array $second): array

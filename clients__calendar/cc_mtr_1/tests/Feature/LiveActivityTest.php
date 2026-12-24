@@ -371,6 +371,13 @@ class LiveActivityTest extends TestCase
         $this->assertCount(2, $this->woken);
     }
 
+    public function test_the_main_print_colour_leads_even_when_it_is_soft(): void
+    {
+        foreach (['#524F3C' => '#D8D1B7', '#28ABE0' => '#EDD638', '#4A1D1D' => '#FFD22E'] as $main => $accent) {
+            $this->assertSame(substr($main, 1), ClientColors::for(new Client(['name' => 'Test', 'print_primary_color' => $main, 'print_accent_color' => $accent]))['from']);
+        }
+    }
+
     public function test_a_false_ticket_is_refused(): void
     {
         $staff = $this->staff();
