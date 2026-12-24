@@ -25,7 +25,7 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 .reminders-v2 .rmd-day span { padding:1px 7px; border-radius:99px; background:#ffffff10; color:#9a968c; font-size:10px; letter-spacing:0; }
 
 .reminders-v2 .rmd-row {
-  display:grid; grid-template-columns:72px 40px minmax(0,1fr) auto auto; align-items:center; gap:14px;
+  display:grid; grid-template-columns:72px 40px minmax(0,1fr) auto; align-items:center; gap:14px;
   min-height:64px; padding:10px 14px 10px 0; border:1px solid #262626; border-radius:14px; background:#1a1a1a;
   transition:border-color .15s, background .15s;
 }
@@ -50,10 +50,6 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 .reminders-v2 .rmd-face img { width:100%; height:100%; object-fit:cover; }
 .reminders-v2 .rmd-face-more { background:#2f2c25; color:#f4e8be; font-size:10px; }
 
-.reminders-v2 .rmd-done { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; border-radius:10px; border:1px solid #36634c; background:linear-gradient(135deg,#35865b,#205b3e); color:#fff; font-size:12px; font-weight:600; cursor:pointer; }
-.reminders-v2 .rmd-done:hover:not(:disabled) { background:linear-gradient(135deg,#409d6b,#286f4c); }
-.reminders-v2 .rmd-done:disabled { opacity:.5; cursor:not-allowed; }
-.reminders-v2 .rmd-done:focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
 
 @media (max-width: 900px) {
   .reminders-v2.has-clock .rmd-body { grid-template-columns:1fr; gap:18px; }
@@ -108,7 +104,6 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   html body .calendar-reminders.reminders-v2, html body .workspace-dashboard .calendar-reminders.reminders-v2.has-clock { padding:14px; border-radius:18px; }
   html body .calendar-day-sheet .calendar-reminders.reminders-v2 { padding:12px 10px; }
   .reminders-v2 .rmd-row { grid-template-columns:50px 44px minmax(0,1fr) auto; gap:2px 10px; min-height:76px; padding:12px 12px 12px 0; align-content:center; }
-  .reminders-v2 .rmd-row > .rmd-done { display:none; }
   .reminders-v2 .rmd-time { grid-column:1; grid-row:1 / span 2; margin:-12px 0; }
   .reminders-v2 .rmd-time strong { font-size:14px; }
   .reminders-v2 .rmd-logo { grid-column:2; grid-row:1 / span 2; width:44px; height:44px; }
@@ -139,5 +134,4 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 .reminders-v2 .rmd-action:focus-visible { outline:none; }
 .reminders-v2 .rmd-action:focus-visible .rmd-action-circle { outline:2px solid #efe7bc; outline-offset:2px; }
 @media (min-width: 561px) { .reminders-v2 .rmd-item:not([data-sliding],[data-swipe]) > .rmd-actions { visibility:hidden; } }
-.reminders-v2 .rmd-item[data-swipe] > .rmd-row > .rmd-done { visibility:hidden; }
 @media (prefers-reduced-motion: reduce) { .reminders-v2 .rmd-item { transition:none; } }

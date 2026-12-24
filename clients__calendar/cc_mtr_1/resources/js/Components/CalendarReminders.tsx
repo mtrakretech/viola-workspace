@@ -206,7 +206,6 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                             const clock = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: 'numeric', minute: '2-digit', hour12: true }).format(date).replace(/\s?(am|pm)/i, '');
                             const isDue = date.getTime() < now;
                             const mayComplete = reminder.can_complete ?? (!auth.isClient && reminder.user_id === auth.user.id);
-                            const canComplete = mayComplete && isDue;
                             const actions: SwipeAction[] = [];
                             if (mayComplete) actions.push({ key: 'done', icon: Check, label: isDue ? 'Done' : `At ${clock}`, title: isDue ? `Mark ${reminder.note} done` : `${reminder.note} can be marked done from ${clock}`, disabled: !isDue || saving !== null, run: () => setConfirming(reminder) });
                             if (reminder.can_edit) actions.push(
@@ -221,8 +220,6 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                                     <strong dir="auto" title={reminder.note}>{reminder.note}</strong>
                                 </div>
                                 <Faces reminder={reminder} />
-                                {/* Computers and tablets; everything else comes by sliding or tapping the row. */}
-                                {canComplete && <button type="button" className="rmd-done" disabled={saving !== null} aria-label={`Mark ${reminder.note} done`} onClick={() => setConfirming(reminder)}><Check size={16} strokeWidth={2.5} aria-hidden="true" /><span>{saving === reminder.id ? 'Saving…' : 'Done'}</span></button>}
                             </SwipeRow>;
                         })}
                     </ul>
