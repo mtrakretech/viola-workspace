@@ -221,6 +221,18 @@ class StoriesTest extends TestCase
             $this->assertTrue(StoryMedia::probe($full)['copy']); // H.264 now, plays everywhere
             $this->assertCount(2, Storage::disk('local')->files("stories/$id"));
         }
+        // Made larger in the editor: only the chosen part stays, and nonsense is refused.
+        $postPart = function (string $file, array $crop) {
+            $id = (string) Str::uuid(); $bytes = file_get_contents($file); unlink($file);
+            $this->actingAs($this->staff)->postJson('/workspace/stories/upload', ['upload' => $id, 'kind' => 'video', 'offset' => 0, 'size' => strlen($bytes), 'file' => UploadedFile::fake()->createWithContent('p', $bytes)])->assertOk();
+            return $this->postJson('/workspace/stories', ['kind' => 'video', 'upload' => $id, 'hours' => 6, 'audience' => ['team' => true], 'crop' => $crop]);
+        };
+        $postPart($make('libx264', 1), ['x' => 0, 'y' => 0, 'w' => 7, 'h' => 1])->assertUnprocessable();
+        $part = $postPart($make('libx264', 1), ['x' => .5, 'y' => .5, 'w' => .5001, 'h' => .5001])->assertCreated()->json('id');
+        $this->app->terminate();
+        $this->assertSame('ready', Story::find($part)->status);
+        [$width, $height] = getimagesize(Storage::disk('local')->path("stories/$part/poster.jpg"));
+        $this->assertSame([160, 284], [$width, $height]);
         // Saved with its stickers: a full 9:16 video with the picture on top.
         $image = imagecreatetruecolor(1080, 1920); imagealphablending($image, false); imagesavealpha($image, true); imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
         imagefilledrectangle($image, 0, 0, 1080, 200, imagecolorallocatealpha($image, 255, 0, 0, 0)); ob_start(); imagepng($image); $png = ob_get_clean();

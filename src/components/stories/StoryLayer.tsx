@@ -33,7 +33,7 @@ async function publish(draft: Draft, progress: (value: number) => void) {
   };
   const upload = draft.file && await send(draft.file, draft.kind);
   const sound = draft.sound && { track: draft.sound.track.id, ...(draft.sound.plays ? { seconds: draft.sound.plays } : {}), start: draft.sound.start, volume: draft.sound.volume, original: draft.sound.original };
-  await workspaceRequest('stories', { kind: draft.kind, upload, caption: draft.caption, background: draft.kind === 'text' || draft.caption ? draft.background : undefined, extras: draft.extras, sound, hours: draft.hours, audience: draft.audience });
+  await workspaceRequest('stories', { kind: draft.kind, upload, crop: draft.kind === 'video' ? draft.crop : undefined, caption: draft.caption, background: draft.kind === 'text' || draft.caption ? draft.background : undefined, extras: draft.extras, sound, hours: draft.hours, audience: draft.audience });
 }
 
 /** Lives in the shell, above the menu. Home sends the feed and hears back what changed. */

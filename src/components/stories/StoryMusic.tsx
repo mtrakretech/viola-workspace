@@ -103,7 +103,7 @@ export function MusicList({ onPick, onListening, onClose, children }: { children
       {error && <p className="st-error" role="alert">{error}</p>}
       {limited && shelf !== 'Saved' && tracks && <p className="st-hint">The song service has reached its search limit for now. These songs come from your own library.</p>}
       {tracks && tracks.length > 0 && <div ref={cards} className="st-players">{tracks.map(track => <article key={track.id} className={`st-player${first === track.id ? ' is-current' : ''}${playing === track.id ? ' is-playing' : ''}`}>
-        <button type="button" className="st-blue st-add" aria-label={`Use ${track.title}`} onClick={() => pick(track)}><Plus size={18} /></button>
+        <button type="button" className="st-main st-add" aria-label={`Use ${track.title}`} onClick={() => pick(track)}><Plus size={18} /></button>
         <div className="st-disc"><i aria-hidden="true" /><Cover src={track.image} size={104} /><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" /><circle cx="50" cy="50" r="48" pathLength="1" /></svg><i aria-hidden="true" /></div>
         <strong dir="auto">{track.title}</strong><small dir="auto">{track.artist}</small>
         <div className="st-seek">{button(track)}{current === track.id ? <><input ref={slider} type="range" min={0} max={track.seconds} step={.1} defaultValue={0} aria-label="Place in the song" onChange={event => { const audio = player.current; if (audio) { audio.currentTime = Number(event.target.value); show(audio.currentTime, Number(event.target.max)); } }} /><span ref={passed}>0:00</span></> : <><span className="st-rail" /><span>{time(track.seconds)}</span></>}</div>
@@ -112,7 +112,7 @@ export function MusicList({ onPick, onListening, onClose, children }: { children
         <button type="button" className="st-listen" aria-label={`${playing === track.id ? 'Pause' : 'Listen to'} ${track.title}`} onClick={() => listen(track)}><Cover src={track.image} size={56} />{playing === track.id ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
         <button type="button" className="st-song" onClick={() => listen(track)}><strong dir="auto">{track.title}</strong><small><bdi>{track.artist}</bdi> • {time(track.seconds)}</small><Wave id={track.id} /></button>
         <button type="button" className="st-icon" aria-label={track.saved ? `Remove ${track.title} from saved` : `Save ${track.title}`} aria-pressed={track.saved} onClick={() => void save(track)}><Bookmark size={20} fill={track.saved ? 'currentColor' : 'none'} /></button>
-        <button type="button" className="st-blue st-add" aria-label={`Use ${track.title}`} onClick={() => pick(track)}><Plus size={18} /></button></li>)}</ul>
+        <button type="button" className="st-main st-add" aria-label={`Use ${track.title}`} onClick={() => pick(track)}><Plus size={18} /></button></li>)}</ul>
       {tracks && !tracks.length && !error && <p className="st-hint">{shelf === 'Saved' ? 'Tap the bookmark on a song to keep it here.' : 'No songs found. Try another word.'}</p>}
     </div>
   </div>;

@@ -5,7 +5,7 @@ import { StoryWords } from './StoryWords';
 import { ago, gradient, mediaUrl, type Person, type Story } from './stories';
 import { readWords } from './words';
 
-/** One line for each story: watched ones are white, the one on screen is blue. */
+/** One line for each story: all thin and white. */
 export function StoryLines({ person, at, line }: { person: Person; at: number; line?: React.Ref<HTMLElement> }) {
   return <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id} className={index === at ? 'is-on' : undefined}><i key={index === at ? `on-${item.id}` : 'off'} ref={index === at ? line : undefined} style={{ transform: `scaleX(${index < at ? 1 : 0})` }} /></span>)}</div>;
 }
@@ -43,6 +43,6 @@ export function StoryFace({ person, story, picture, when, canReply, canReact, re
       <StoryTune story={story} /></div>
     <footer className="st-bar"><div className="st-glass st-who"><Face person={person} size={30} /><StoryTitle person={person} story={story} when={when} /></div>
       {person.mine ? <div className="st-glass st-acts"><span className="st-icon"><Eye size={24} strokeWidth={1.75} /></span><span className="st-icon"><MoreHorizontal size={24} /></span></div>
-        : <div className="st-glass st-acts">{canReact && <span className="st-icon st-like" aria-pressed={Boolean(story.emoji)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={24} strokeWidth={1.75} />}</span>}{canReply && <span className="st-blue">Reply</span>}</div>}</footer>
+        : <div className="st-glass st-acts">{canReact && <span className="st-icon st-like" aria-pressed={Boolean(story.emoji)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={24} strokeWidth={1.75} />}</span>}{canReply && <span className="st-main">Reply</span>}</div>}</footer>
   </div>;
 }

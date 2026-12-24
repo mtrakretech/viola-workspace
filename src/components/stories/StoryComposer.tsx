@@ -18,8 +18,9 @@ import { useStillStage } from './useStillStage';
 import { Looks } from './StoryLooks';
 import { ToolBar, ToolTray, type Tool } from './StoryTools';
 import { FILTERS } from './filters';
+import { cropOf, PLAIN, placed, usePicture, type Crop, type View } from './zoom';
 import { draftFile, giveFile } from './saveStory';
-import { calm, fitMedia, gradient, message, type Audience, type Draft, type Feed } from './stories';
+import { calm, fitMedia, gradient, mediaSize, message, type Audience, type Draft, type Feed } from './stories';
 
 /** Smaller upload, upright, and without the phone's hidden photo data. */
 async function shrinkPhoto(file: File): Promise<Blob> {
@@ -62,8 +63,21 @@ async function withLook(plain: Blob, look: number): Promise<Blob> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** "plain" is the photo before a look was put on it. */
-type Media = { file: Blob; url: string; plays: boolean; still?: string; plain?: Blob };
+/** Only the part in sight, cut from the sharpest file there is. */
+async function cut(file: Blob, { x, y, w, h }: Crop): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image(); image.src = url; await image.decode();
+    const width = w * image.naturalWidth; const height = h * image.naturalHeight; const scale = Math.min(1, 1920 / Math.max(width, height));
+    const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext('2d', { alpha: false })!; context.fillStyle = '#111'; context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, x * image.naturalWidth, y * image.naturalHeight, width, height, 0, 0, canvas.width, canvas.height);
+    return await toJpeg(canvas);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/** "plain" is the photo before a look was put on it, "source" the file as it was chosen. */
+type Media = { source?: Blob; file: Blob; url: string; plays: boolean; still?: string; plain?: Blob };
 const BACKGROUNDS = BACKS.map((colours, index) => ({ name: ['Violet', 'Ocean', 'Forest', 'Sunset', 'Gold', 'Slate', 'Berry', 'Night'][index], swatch: gradient(colours) }));
 
 export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, onClose: closed }: { feed: Feed; draft?: Draft; error?: string; onLeave?: () => void; onPost: (draft: Draft, more?: Draft[]) => void; onClose: () => void }) {
@@ -94,6 +108,9 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const [tools, setTools] = useState(false);
   const [looks, setLooks] = useState(false);
   const [look, setLook] = useState(0);
+  const [view, setView] = useState<View>(draft?.view ?? PLAIN);
+  const canvas = useRef<HTMLDivElement>(null);
+  const picture = () => canvas.current?.querySelector<HTMLImageElement | HTMLVideoElement>('.st-media > :is(img,video)') ?? null;
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState('');
   const [drawing, setDrawing] = useState(false);
@@ -121,7 +138,7 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const [shownTray, trayLeave] = useLeaving(tray);
   const [shownTools, toolsLeave] = useLeaving(tools);
   const [shownTuning, tuningLeave] = useLeaving(tuning);
-  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); setSound(null); setLooks(false); setLook(0); setNote(''); if (kind && !onlyText) setKind(null); else onClose(); };
+  const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); setSound(null); setLooks(false); setLook(0); setView(PLAIN); setNote(''); if (kind && !onlyText) setKind(null); else onClose(); };
   // Back closes the open tool first, so nothing made so far is lost by accident.
   const escape = () => { if (tools) setTools(false); else if (tray) setTray(null); else if (tuning) { setSilent(false); setTuning(false); } else if (drawing) setDrawing(false); else if (several) { if (!reading) setSeveral(null); } else back(); };
   useWorkspaceDialog(panel, true, escape);
@@ -138,12 +155,12 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const chosen = audience.users.length + audience.roles.length;
   const reach = [audience.team && 'Team', audience.clients && 'Clients', chosen > 0 && (audience.team || audience.clients ? 'more' : 'Chosen people')].filter(Boolean).join(' and ');
 
-  const take = useCallback(async (file: Blob, type: 'photo' | 'video', plays = true, still?: HTMLCanvasElement) => {
+  const take = useCallback(async (file: Blob, type: 'photo' | 'video', plays = true, still?: HTMLCanvasElement, source?: Blob) => {
     const url = URL.createObjectURL(file);
     // Decoded first: the camera's last picture stays until this one can be drawn, so nothing flashes black.
     if (type === 'photo') { const image = new Image(); image.src = url; await image.decode().catch(() => {}); }
     if (!alive.current) { URL.revokeObjectURL(url); return; }
-    setMedia({ file, url, plays, still: type === 'video' ? still?.toDataURL('image/jpeg', .7) : undefined }); setKind(type); setError('');
+    setView(PLAIN); setMedia({ source, file, url, plays, still: type === 'video' ? still?.toDataURL('image/jpeg', .7) : undefined }); setKind(type); setError('');
   }, []);
   /** Checked and made small enough to post. */
   const prepare = async (file: File): Promise<{ file: Blob; kind: 'photo' | 'video'; plays: boolean }> => {
@@ -158,7 +175,7 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
     return { file, kind: 'video', plays: seconds !== null };
   };
   const reads = async (work: () => Promise<void>) => { setError(''); setReading(true); try { await work(); } catch (reason) { setError(message(reason)); } finally { setReading(false); } };
-  const pick = (file: File) => reads(async () => { const ready = await prepare(file); await take(ready.file, ready.kind, ready.plays); });
+  const pick = (file: File) => reads(async () => { const ready = await prepare(file); await take(ready.file, ready.kind, ready.plays, undefined, ready.kind === 'photo' ? file : undefined); });
   const choose = (files: File[]) => {
     if (picker.current) picker.current.value = '';
     if (!files.length) return;
@@ -202,16 +219,19 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
       URL.revokeObjectURL(latest.current.url); setMedia({ ...latest.current, file, url, plain });
     } catch (reason) { if (alive.current && mine === turn.current) setError(message(reason)); } finally { if (alive.current && mine === turn.current) setTinting(false); }
   };
+  const cropNow = () => { const item = picture(); const place = canvas.current; const [width, height] = item ? mediaSize(item) : [0, 0]; return width && place?.offsetHeight ? cropOf(view, width / height, place.offsetWidth / place.offsetHeight) : undefined; };
+  /** The photo as it lies on the screen. */
+  const photoNow = async () => { const crop = cropNow(); return crop && media ? withLook(await cut(media.source ?? media.plain ?? media.file, crop).catch(() => cut(media.plain ?? media.file, crop)), look) : null; };
   const save = async () => {
     if (saving || !panel.current) return;
     setSaving(true); setError(''); setNote('');
     try {
       // The words and stickers of a video are laid over it by the server, which has it only after posting.
-      const file = kind === 'video' ? new File([media!.file], 'story.mp4', { type: media!.file.type || 'video/mp4' }) : await draftFile(kind as 'photo' | 'text', media?.url ?? null, panel.current);
+      const file = kind === 'video' ? new File([media!.file], 'story.mp4', { type: media!.file.type || 'video/mp4' }) : await (async () => { const cropped = kind === 'photo' ? await photoNow() : null; const url = cropped ? URL.createObjectURL(cropped) : null; try { return await draftFile(kind as 'photo' | 'text', url ?? media?.url ?? null, panel.current!); } finally { if (url) URL.revokeObjectURL(url); } })();
       const result = await giveFile(file);
       if (!alive.current) return;
       if (result === 'touch') setNote('Tap Save again to finish.');
-      else if (result === 'saved') setNote(kind === 'video' && (extras || caption.trim() || sound) ? 'Saved without text, stickers and song. After posting you can save it with text and stickers.' : 'Saved');
+      else if (result === 'saved') setNote(kind === 'video' && (extras || caption.trim() || sound || view.zoom > 1) ? 'Saved as it was filmed. After posting you can save it with your changes.' : 'Saved');
     } catch (reason) { if (alive.current) setError(message(reason)); } finally { if (alive.current) setSaving(false); }
   };
   useEffect(() => { if (!note) return; const timer = window.setTimeout(() => setNote(''), 4000); return () => window.clearTimeout(timer); }, [note]);
@@ -226,7 +246,18 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const canTint = kind === 'photo' || kind === 'text';
   const every = (['text', 'stickers', 'audio', 'effects', 'draw', 'save'] as Tool[]).filter(tool => tool !== 'effects' || canTint);
   const inUse = [sound && 'audio', (looks || (kind === 'photo' && look > 0)) && 'effects'].filter(Boolean) as Tool[];
-  const post = () => { if (!reach || !hours) { setError('No default audience is set in Stories settings.'); return; } haptic(); posted.current = true; const ready: Draft = { kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras, sound: sound ?? undefined }; leave(() => onPost(ready), true); };
+  const [sending, setSending] = useState(false);
+  const post = async () => { if (!reach || !hours) { setError('No default audience is set in Stories settings.'); return; } haptic(); if (sending) return;
+    let file = media?.file; let url = media?.url; const crop = kind === 'video' ? cropNow() : undefined;
+    if (kind === 'photo' && view.zoom > 1) {
+      setSending(true);
+      try { const cropped = await photoNow(); if (cropped) { file = cropped; url = URL.createObjectURL(cropped); } } catch (reason) { if (alive.current) setError(message(reason)); return; } finally { if (alive.current) setSending(false); }
+      if (!alive.current) { if (url && url !== media?.url) URL.revokeObjectURL(url); return; }
+      if (media && url !== media.url) URL.revokeObjectURL(media.url);
+    }
+    posted.current = true; const ready: Draft = { kind: kind!, file, url, crop, view: crop && view, caption: caption.trim(), background: packWords(words), hours, audience, extras, sound: sound ?? undefined }; leave(() => onPost(ready), true); };
+
+  const gestures = usePicture({ area: canvas, picture, view, onView: setView, on: Boolean(media) && (kind === 'photo' || kind === 'video') && !typing && !drawing });
 
   return <div className="st-viewer st-make" data-no-swipe-back>
     <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
@@ -236,9 +267,9 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
       {!kind && shownSeveral && <Leaving on={severalLeave}><SeveralFiles files={shownSeveral} busy={reading} error={error} canPhoto={can.photo} onCollage={() => void join(shownSeveral)} onShare={() => void shareAll(shownSeveral)} onClose={() => { setSeveral(null); setError(''); }} /></Leaving>}
       {kind && <>
         <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined}>
-          <div className="st-canvas" onClick={() => { if (looks) setLooks(false); else if (!drawing) setTyping(true); }}><div className="st-media">
-            {kind === 'photo' && media && <img src={media.url} alt="Your photo" onLoad={fitMedia} />}
-            {kind === 'video' && media && (media.plays ? <video ref={player} src={media.url} poster={media.still} autoPlay loop playsInline onLoadedMetadata={fitMedia} onDurationChange={event => { const { duration } = event.currentTarget; if (Number.isFinite(duration)) setClip(duration); }} /> : <p className="st-status">This phone cannot preview the video. It will be converted after you post it.</p>)}
+          <div ref={canvas} className="st-canvas" {...gestures} onClick={() => { if (looks) setLooks(false); else if (!drawing) setTyping(true); }}><div className="st-media">
+            {kind === 'photo' && media && <img src={media.url} alt="Your photo" style={{ transform: placed(view) }} onLoad={fitMedia} />}
+            {kind === 'video' && media && (media.plays ? <video ref={player} src={media.url} poster={media.still} autoPlay loop playsInline style={{ transform: placed(view) }} onLoadedMetadata={fitMedia} onDurationChange={event => { const { duration } = event.currentTarget; if (Number.isFinite(duration)) setClip(duration); }} /> : <p className="st-status">This phone cannot preview the video. It will be converted after you post it.</p>)}
             {!drawing && <Drawing lines={lines} />}
             {stickers.map(sticker => <MovableSticker key={sticker.key} sticker={sticker} onChange={change} onEdit={['poll', 'question', 'countdown', 'place', 'link'].includes(sticker.type) ? () => setTray({ edit: sticker }) : sticker.type === 'emoji' || sticker.type === 'badge' ? () => { haptic(); change({ ...sticker, move: MOVES[(sticker.move ? MOVES.indexOf(sticker.move) : -1) + 1] }); } : undefined}
               onFront={() => setStickers(all => [...all.filter(item => item.key !== sticker.key), ...all.filter(item => item.key === sticker.key)])} onRemove={() => setStickers(all => all.filter(item => item.key !== sticker.key))} />)}
@@ -248,8 +279,8 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
           {typing && <WordsEditor text={caption} words={words} people={people ?? []} tags={tags} onText={setCaption} onWords={setWords} onDone={() => { if (!caption.trim()) setCaption(''); setTyping(false); }}
             colours={kind === 'text' && <button type="button" className="st-colour" aria-label="Change background" style={{ background: gradient(BACKS[words.back]) }} onClick={() => { haptic(); setWords({ ...words, back: (words.back + 1) % BACKS.length }); }} />} />}
           {drawing && <DrawingPad lines={lines} onLines={setLines} onDone={() => setDrawing(false)} />}
-          {!typing && !drawing && <div className="st-tools st-editor-top"><button type="button" className="st-glass st-round" aria-label="Back" onClick={back}><X size={22} strokeWidth={1.75} /></button>
-            <button type="button" className="st-post" disabled={tinting || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}>Post</button></div>}
+          {!typing && !drawing && <div className="st-tools st-editor-top"><button type="button" className="st-glass st-round" aria-label="Back" onClick={back}><X size={18} strokeWidth={2} /></button>
+            <button type="button" className="st-post" disabled={sending || tinting || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={() => void post()}>Share</button></div>}
           {(error || note) && <p className="st-notice st-camera-note" role={error ? 'alert' : 'status'}>{error || note}</p>}
         </div>
         {!typing && !drawing && <footer className="st-bar st-editor-bar">

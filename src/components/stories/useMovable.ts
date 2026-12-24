@@ -55,6 +55,6 @@ export function useMovable<T extends Spot>({ item, spot, sizes, onChange, onTap,
     window.addEventListener('pointerdown', add, true); window.addEventListener('pointermove', drag); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
     release.current = () => { window.removeEventListener('pointerdown', add, true); window.removeEventListener('pointermove', drag); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); release.current = null; };
   };
-  const onWheel = (event: React.WheelEvent) => onChange({ ...spot, size: limit(spot.size * (event.deltaY < 0 ? 1.06 : .94), ...sizes) });
+  const onWheel = (event: React.WheelEvent) => { event.stopPropagation(); onChange({ ...spot, size: limit(spot.size * (event.deltaY < 0 ? 1.06 : .94), ...sizes) }); };
   return { dragging, bin, handlers: { onPointerDown, onWheel, onClick: (event: React.MouseEvent) => event.stopPropagation() } };
 }

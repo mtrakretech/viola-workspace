@@ -92,6 +92,8 @@ class StoryController extends Controller
         $data = $request->validate([
             'kind' => ['required', Rule::in(['photo', 'video', 'text'])],
             'upload' => 'required_unless:kind,text|nullable|uuid',
+            // The part of a video that stays, in shares of its width and height.
+            'crop' => 'nullable|array', 'crop.x' => 'required_with:crop|numeric|min:0|max:1', 'crop.y' => 'required_with:crop|numeric|min:0|max:1', 'crop.w' => 'required_with:crop|numeric|min:0.02|max:1', 'crop.h' => 'required_with:crop|numeric|min:0.02|max:1',
             'caption' => 'nullable|string|max:700', 'extras' => 'nullable|array',
             'sound' => 'nullable|array', 'sound.upload' => 'nullable|uuid', 'sound.track' => 'nullable|integer|exists:story_tracks,id', 'sound.seconds' => 'nullable|numeric|min:1|max:3600', 'sound.start' => 'required_with:sound|numeric|min:0|max:7200',
             'sound.volume' => 'required_with:sound|integer|min:0|max:100', 'sound.original' => 'required_with:sound|integer|min:0|max:100',
@@ -144,12 +146,12 @@ class StoryController extends Controller
                 @unlink($source);
             } elseif ($data['kind'] === 'video') {
                 abort_unless(rename($source, StoryMedia::directory($story).'/original'), 507, 'Could not save the video.');
-                $id = $story->id; $copy = $probe['copy']; $mix = null;
+                $id = $story->id; $copy = $probe['copy']; $mix = null; $crop = isset($data['crop']) ? array_map('floatval', $data['crop']) : null;
                 if ($sound) {
                     abort_unless(rename($sound, StoryMedia::directory($story).'/sound'), 507, 'Could not save the sound.');
                     $mix = ['start' => (float) $data['sound']['start'], 'music' => $data['sound']['volume'] / 100, 'original' => $probe['sound'] ? $data['sound']['original'] / 100 : null, 'seconds' => $probe['duration_ms'] / 1000, 'plays' => $length];
                 }
-                dispatch(fn () => StoryMedia::prepareVideo($id, $copy, $mix))->afterResponse();
+                dispatch(fn () => StoryMedia::prepareVideo($id, $copy, $mix, $crop))->afterResponse();
             }
         } catch (\Throwable $error) {
             StoryMedia::forget($story->id);

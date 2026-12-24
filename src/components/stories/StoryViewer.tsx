@@ -21,6 +21,7 @@ import type { StoryRequest } from './StoryLayer';
 import { loadFilm, loadPicture, pictureOf, readyFilm, readyPicture } from './storyMedia';
 import { Leaving, useLeaving } from './useLeaving';
 import { ago, burst, calm, cheer, evenSize, fitMedia, reactMove, gradient, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
+import { useCloser } from './zoom';
 import { Cover, type Song } from './StoryMusic';
 
 type Seen = {
@@ -225,20 +226,33 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
   }, [move, sheet]);
 
   // One finger: a tap goes on, a hold pauses, sideways turns the cube, down closes, up opens Activity or the message box.
-  const touch = useRef<{ id: number; x: number; y: number; time: number; timer: number; way?: 'turn' | 'close' | 'up'; speed: number; last: number; lastTime: number } | null>(null);
+  const touch = useRef<{ id: number; x: number; y: number; nowX: number; nowY: number; time: number; timer: number; way?: 'turn' | 'close' | 'up'; speed: number; last: number; lastTime: number } | null>(null);
   const tapped = useRef<{ x: number; y: number; time: number; timer: number } | null>(null);
   const current = useRef(0); current.current = story?.id ?? 0;
   useEffect(() => () => { window.clearTimeout(tapped.current?.timer); window.clearTimeout(touch.current?.timer); }, []);
+  const canvas = useRef<HTMLDivElement>(null);
+  const closer = useCloser(canvas, story?.id, setHeld);
   const down = (event: React.PointerEvent) => {
     if (event.button || typing) { (document.activeElement as HTMLElement | null)?.blur(); return; }
-    if (touch.current || closing.current) return; // a second finger changes nothing
+    if (closing.current) return;
+    const first = touch.current;
+    if (first ? !first.way && event.pointerId !== first.id : closer.isOn()) {
+      event.currentTarget.setPointerCapture(event.pointerId); turnId.current++;
+      if (first) { window.clearTimeout(first.timer); touch.current = null; }
+      if (tapped.current) { window.clearTimeout(tapped.current.timer); tapped.current = null; }
+      closer.begin(...(first ? [{ id: first.id, x: first.nowX, y: first.nowY }] : []), { id: event.pointerId, x: event.clientX, y: event.clientY });
+      return;
+    }
+    if (first) return;
     cube.settle();
     event.currentTarget.setPointerCapture(event.pointerId);
-    touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY, time: Date.now(), timer: window.setTimeout(() => setHeld(true), 200), speed: 0, last: event.clientX, lastTime: event.timeStamp };
+    touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY, nowX: event.clientX, nowY: event.clientY, time: Date.now(), timer: window.setTimeout(() => setHeld(true), 200), speed: 0, last: event.clientX, lastTime: event.timeStamp };
   };
   const slide = (event: React.PointerEvent) => {
+    closer.move(event);
     const start = touch.current; const item = stage.current;
     if (!start || !item || start.id !== event.pointerId) return;
+    start.nowX = event.clientX; start.nowY = event.clientY;
     const dx = event.clientX - start.x; const dy = event.clientY - start.y;
     if (!start.way) {
       if (Math.hypot(dx, dy) < 10) return;
@@ -257,6 +271,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     else if (dy < -60 && person.mine && story.can_see_viewers) { touch.current = null; haptic(); open('seen'); }
   };
   const up = (event: React.PointerEvent) => {
+    closer.end(event);
     const start = touch.current;
     if (!start || start.id !== event.pointerId) return;
     touch.current = null;
@@ -378,7 +393,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
       {/* One player for all stories: phones let it go on by itself once it was started by a touch. */}
       <audio ref={audio} src={story.audio ? mediaUrl(story.audio) : undefined} muted={muted} preload="auto" onError={() => { if (story.audio) soundless.current = story.id; }} />
       <div className="st-frame" style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
-        <div className="st-canvas" onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={event => event.preventDefault()}><div className="st-media">
+        <div ref={canvas} className="st-canvas" onWheel={closer.onWheel} onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={event => event.preventDefault()}><div className="st-media">
           {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} tags={story.extras?.tags} />}
           <Drawing key={`lines-${story.id}`} lines={story.extras?.lines} />
           <Stickers key={`stickers-${story.id}`} stickers={story.extras?.stickers} answering={person.mine ? undefined : { given: story.answers, onVote: (id, choice) => void answer(id, { choice }), onAsk: sticker => { setAsked(sticker); open('answer'); } }} onPlace={sticker => { haptic(); setAsked(sticker); open('place'); }} />
@@ -410,7 +425,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
           <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} /></div>
           : <button type="button" className="st-glass st-who" aria-label={`Options for the story of ${person.name}`} aria-expanded={sheet === 'menu'} disabled={story.status !== 'ready' && !story.can_manage} onClick={() => { haptic(); open('menu'); }}><Face person={person} size={30} /><StoryTitle person={person} story={story} /></button>}
         {person.mine && <div className="st-glass st-acts"><button type="button" className="st-icon st-views" aria-label={`Activity${story.views ? `, ${story.views} views` : ''}`} onClick={() => { haptic(); open('seen'); }}><Eye size={24} strokeWidth={1.75} />{Boolean(story.views) && <small>{story.views}</small>}</button>
-          {archive && feed.can.post && <button type="button" className="st-blue" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
+          {archive && feed.can.post && <button type="button" className="st-main" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
         {!person.mine && (story.status === 'ready' ? <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onPicking={setPicking} onNotice={setNotice} />
           : story.can_manage && <div className="st-glass st-acts"><button type="button" className="st-icon" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} /></button></div>)}
       </footer>
@@ -463,7 +478,7 @@ function Respond({ person, feed, story, onReact, onTyping, onPicking, onNotice }
       {text.trim() && <button type="submit" aria-label="Send reply" disabled={sending} onPointerDown={event => event.preventDefault()}><Send size={20} /></button>}</form>}
     <div className={`st-glass st-acts${open ? ' is-away' : ''}`} inert={open}>
       {feed.can.react && feed.settings.emojis.length > 0 && <HeartButton emojis={feed.settings.emojis} chosen={story.emoji} onReact={onReact} onPicking={onPicking} />}
-      {feed.can.reply && <button type="button" className="st-blue" onClick={() => { haptic(); field.current?.focus({ preventScroll: true }); }}>Reply</button>}</div>
+      {feed.can.reply && <button type="button" className="st-main" onClick={() => { haptic(); field.current?.focus({ preventScroll: true }); }}>Reply</button>}</div>
   </>;
 }
 

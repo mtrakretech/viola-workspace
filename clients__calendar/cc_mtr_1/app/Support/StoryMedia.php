@@ -104,7 +104,7 @@ final class StoryMedia
     }
 
     /** Runs after the browser has its answer: converting can take longer than the gateway waits. */
-    public static function prepareVideo(int $storyId, bool $copy, ?array $sound = null): void
+    public static function prepareVideo(int $storyId, bool $copy, ?array $sound = null, ?array $crop = null): void
     {
         $story = Story::find($storyId);
         if (!$story || $story->status !== 'preparing') return;
@@ -113,9 +113,12 @@ final class StoryMedia
         $temporary = $dir.'/media.tmp.mp4';
         try {
             @set_time_limit(0);
+            // Never past the edge, whatever was rounded on the way here.
+            $cut = $crop ? vsprintf('crop=w=iw*%1$.5F:h=ih*%2$.5F:x=iw*%3$.5F:y=ih*%4$.5F,', [min($crop['w'], 1 - $crop['x']), min($crop['h'], 1 - $crop['y']), $crop['x'], $crop['y']]) : '';
+            $copy = $copy && !$crop;
             $convert = $copy
                 ? ['-c', 'copy']
-                : ['-vf', "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k'];
+                : ['-vf', $cut."scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k'];
             $inputs = ['-i', $source]; $maps = ['-map', '0:v:0', '-map', '0:a:0?'];
             if ($sound) {
                 $inputs = [...$inputs, '-ss', (string) $sound['start'], '-i', $dir.'/sound'];

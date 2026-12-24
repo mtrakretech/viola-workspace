@@ -1,6 +1,7 @@
 import type { Extras } from './extras';
 import type { Sound } from './StorySound';
 import { BACKS, readWords } from './words';
+import type { Crop, View } from './zoom';
 export type Audience = { team: boolean; clients: boolean; roles: number[]; users: number[] };
 export type Kind = 'photo' | 'video' | 'text';
 export type Story = {
@@ -16,7 +17,7 @@ export type Feed = {
   can: { post: boolean; photo: boolean; video: boolean; text: boolean; react: boolean; reply: boolean; video_seconds: number; video_mb: number; share: string[]; share_default: string[]; hours: number[]; custom_hours: boolean };
   settings: { photo_seconds: number; max_hours: number; emojis: string[]; ring_new: [string, string]; ring_clients: [string, string] };
 };
-export type Draft = { kind: Kind; file?: Blob; url?: string; caption: string; background: string; hours: number; audience: Audience; extras?: Extras; sound?: Sound };
+export type Draft = { kind: Kind; file?: Blob; url?: string; caption: string; background: string; hours: number; audience: Audience; extras?: Extras; sound?: Sound; view?: View; crop?: Crop };
 
 export const mediaUrl = (path: string) => `/clients-calendar/workspace/${path}`;
 export const gradient = (value: string | null) => `linear-gradient(145deg, ${(value?.startsWith('T') ? BACKS[readWords(value)?.back ?? 0] : value) || BACKS[0]})`;
