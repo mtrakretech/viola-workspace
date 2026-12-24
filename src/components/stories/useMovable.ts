@@ -29,7 +29,7 @@ export function useMovable<T extends Spot>({ item, spot, sizes, onChange, onTap,
       moved = true; from = { spot: latest.current.spot, ...measure() };
     };
     const drag = (event: PointerEvent) => {
-      const frame = item.current?.closest('.st-frame')?.getBoundingClientRect();
+      const frame = item.current?.closest('.st-media')?.getBoundingClientRect();
       if (!points.has(event.pointerId) || !frame) return;
       points.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const now = measure();

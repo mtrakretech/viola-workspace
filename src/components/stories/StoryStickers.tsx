@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AtSign, BarChart3, CalendarDays, Clock3, CloudSun, Hourglass, MapPin, MessageCircleQuestion, Plus, Search, Trash2, X } from 'lucide-react';
+import { AtSign, BarChart3, CalendarDays, Clock3, CloudSun, ChevronLeft, Hourglass, Link2, MapPin, MessageCircleQuestion, Plus, Search, Trash2, X } from 'lucide-react';
 import { haptic } from '../../lib/navigationHaptics';
 import { Face } from './StoryShare';
 import { FIRST_SIZE, linePath, match, MOVES, SIZES, type Line, type Member, type Move, type Sticker } from './extras';
@@ -40,6 +40,7 @@ function Look({ sticker, answering, onPlace }: { sticker: Sticker; answering?: A
   const given = answering && sticker.id ? answering.given[sticker.id] : undefined;
   const stop = { onPointerDown: (event: React.PointerEvent) => event.stopPropagation(), onPointerUp: (event: React.PointerEvent) => event.stopPropagation() };
   if (sticker.type === 'place') { const inside = <><MapPin aria-hidden="true" /><span dir="auto">{sticker.text}</span></>; return onPlace ? <button type="button" className="st-place" aria-label={`Show ${sticker.text} on the map`} {...stop} onClick={() => onPlace(sticker)}>{inside}</button> : <b className="st-place">{inside}</b>; }
+  if (sticker.type === 'link') { const inside = <><Link2 aria-hidden="true" /><span dir="auto">{sticker.text}</span></>; return onPlace ? <a className="st-place st-linked" href={sticker.url} target="_blank" rel="noopener noreferrer" draggable={false} {...stop}>{inside}</a> : <b className="st-place st-linked">{inside}</b>; }
   if (sticker.type === 'poll') return <span className="st-poll">{sticker.text && <strong dir="auto">{sticker.text}</strong>}
     {sticker.options!.map((option, index) => answering ? <button key={index} type="button" dir="auto" {...stop} disabled={given !== undefined && given !== index} aria-pressed={given === index} onClick={() => { if (given === undefined) answering.onVote(sticker.id!, index); }}>{option}</button> : <span key={index} dir="auto">{option}</span>)}</span>;
   return <span className="st-question"><strong dir="auto">{sticker.text}</strong>{answering ? <button type="button" {...stop} disabled={given !== undefined} onClick={() => answering.onAsk(sticker)}>{given !== undefined ? 'Answer sent ✓' : 'Type something…'}</button> : <span>Type something…</span>}</span>;
@@ -83,33 +84,58 @@ function WeatherForm({ onAdd }: { onAdd: (city: string, temp: number, icon: stri
   return <><p className="st-hint">Choose the city. The story keeps the weather of this moment.</p><div className="st-kinds">{['Erbil', 'Duhok', 'Akre'].map(city => <button key={city} type="button" disabled={Boolean(busy)} onClick={() => void pick(city)}>{busy === city ? 'Loading…' : city}</button>)}</div>{error && <p className="st-error" role="alert">{error}</p>}</>;
 }
 
-/** The sticker page: widgets, badges and emojis. Also used to change a poll, question, countdown or place. */
-export function StickerTray({ people, edit, full, onAdd, onClose }: { people: Member[] | null; edit?: Sticker; full: boolean; onAdd: (sticker: Sticker) => void; onClose: () => void }) {
-  const [page, setPage] = useState<'all' | 'mention' | 'poll' | 'question' | 'countdown' | 'weather' | 'place'>(edit?.type === 'poll' || edit?.type === 'question' || edit?.type === 'countdown' || edit?.type === 'place' ? edit.type : 'all');
+/** "violakrd.com" is enough; only real web addresses pass, the same rule as on the server. */
+function webAddress(value: string) {
+  try { const url = new URL(/^https?:\/\//i.test(value.trim()) ? value.trim() : `https://${value.trim()}`); return /^https?:$/.test(url.protocol) && url.hostname.includes('.') && url.href.length <= 500 ? url : null; } catch { return null; }
+}
+
+type Page = 'all' | 'mention' | 'poll' | 'question' | 'countdown' | 'weather' | 'place' | 'link';
+const TITLES: Record<Page, string> = { all: 'Stickers', mention: 'Mention', poll: 'Poll', question: 'Question', countdown: 'Countdown', weather: 'Weather', place: 'Location', link: 'Link' };
+const TABS = ['Widgets', 'Stickers', 'Emojis'] as const;
+
+/** The sticker page: widgets, badges and emojis. Also used to change a poll, question, countdown, place or link. */
+export function StickerTray({ people, edit, start, full, onAdd, onClose }: { people: Member[] | null; edit?: Sticker; start?: Page; full: boolean; onAdd: (sticker: Sticker) => void; onClose: () => void }) {
+  const [page, setPage] = useState<Page>(edit && edit.type in TITLES ? edit.type as Page : start ?? 'all');
+  const [tab, setTab] = useState<typeof TABS[number]>('Widgets');
+  const [query, setQuery] = useState('');
   const [move, setMove] = useState<Move | ''>('beat');
   const [until, setUntil] = useState(() => local(edit?.until ? new Date(edit.until) : inHours(25)));
   const [wrong, setWrong] = useState('');
   const [text, setText] = useState(edit?.text ?? '');
+  const [address, setAddress] = useState(edit?.url ?? '');
   const [options, setOptions] = useState(edit?.options ?? ['', '']);
   const [typed, setTyped] = useState('');
   const add = (type: Sticker['type'], value: string, more: Partial<Sticker> = {}) => { haptic(); onAdd({ x: 50, y: 38, turn: 0, size: FIRST_SIZE[type], ...edit, type, text: value, ...more }); };
   const chosen = options.map(option => option.trim()).filter(Boolean);
   const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const title = { all: 'Stickers', mention: 'Mention', poll: 'Poll', question: 'Question', countdown: 'Countdown', weather: 'Weather', place: 'Location' }[page];
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
   const moving = move ? { move } : {};
+  const widgets: [string, React.ReactNode, () => void][] = [
+    ['Location', <MapPin />, () => setPage('place')], ['Mention', <AtSign />, () => setPage('mention')],
+    ['Poll', <BarChart3 />, () => setPage('poll')], ['Questions', <MessageCircleQuestion />, () => setPage('question')],
+    ['Countdown', <Hourglass />, () => setPage('countdown')], ['Link', <Link2 />, () => setPage('link')],
+    ['Weather', <CloudSun />, () => setPage('weather')], ['Today', <CalendarDays />, () => add('date', today)],
+    [`Time ${time}`, <Clock3 />, () => add('time', time)]];
+  const wanted = query.trim().toLowerCase(); const fits = (name: string) => name.toLowerCase().includes(wanted);
+  const shownWidgets = widgets.filter(([name]) => fits(name)); const shownBadges = BADGES.filter(badge => fits(badge.text));
+  const back = !edit && !start && page !== 'all';
   return <><button type="button" className="st-shade" aria-label="Close stickers" onClick={onClose} />
-    <div className="st-sheet st-tray"><header className="st-head"><h2>{title}</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header><div className="st-sheet-body">
+    <div className="st-sheet st-tray">{page === 'all' ? <div className="st-parts st-tabs" role="tablist">{TABS.map(name => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => { haptic(); setTab(name); setQuery(''); }}>{name}</button>)}</div>
+      : <header className="st-head">{back && <button type="button" className="st-icon" aria-label="Back to widgets" onClick={() => { setPage('all'); setWrong(''); }}><ChevronLeft size={24} /></button>}<h2>{TITLES[page]}</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header>}
+      <div className="st-sheet-body">
       {full && !edit ? <p className="st-warn">This story already has 20 stickers. Remove one first.</p> : <>
-        {page === 'all' && <><div className="st-kinds">
-          <button type="button" onClick={() => setPage('place')}><MapPin size={20} />Location</button><button type="button" onClick={() => setPage('countdown')}><Hourglass size={20} />Countdown</button>
-          <button type="button" onClick={() => setPage('weather')}><CloudSun size={20} />Weather</button><button type="button" onClick={() => add('date', today)}><CalendarDays size={20} />Today</button>
-          <button type="button" onClick={() => setPage('mention')}><AtSign size={20} />Mention</button><button type="button" onClick={() => setPage('poll')}><BarChart3 size={20} />Poll</button>
-          <button type="button" onClick={() => setPage('question')}><MessageCircleQuestion size={20} />Question</button><button type="button" onClick={() => add('time', time)}><Clock3 size={20} />{time}</button></div>
-          <div className="st-badges">{BADGES.map(badge => <button key={badge.text} type="button" aria-label={`Add ${badge.text}`} onClick={() => add('badge', badge.text, { look: badge.look, move: badge.move })}><Look sticker={{ type: 'badge', x: 0, y: 0, size: 0, turn: 0, ...badge }} /></button>)}</div>
+        {page === 'all' && tab !== 'Emojis' && <label className="st-find"><Search size={18} aria-hidden="true" /><input type="search" value={query} placeholder={`Search ${tab.toLowerCase()}…`} aria-label={`Search ${tab.toLowerCase()}`} onChange={event => setQuery(event.target.value)} /></label>}
+        {page === 'all' && tab === 'Widgets' && <div className="st-kinds">{shownWidgets.map(([name, icon, go]) => <button key={name} type="button" onClick={go}>{icon}{name}</button>)}</div>}
+        {page === 'all' && tab === 'Stickers' && <div className="st-kinds st-badges">{shownBadges.map(badge => <button key={badge.text} type="button" aria-label={`Add ${badge.text}`} onClick={() => add('badge', badge.text, { look: badge.look, move: badge.move })}><Look sticker={{ type: 'badge', x: 0, y: 0, size: 0, turn: 0, ...badge }} /></button>)}</div>}
+        {page === 'all' && ((tab === 'Widgets' && !shownWidgets.length) || (tab === 'Stickers' && !shownBadges.length)) && <p className="st-hint">Nothing found. Try another word.</p>}
+        {page === 'all' && tab === 'Emojis' && <>
           <div><h3>Emojis move like this <small>· tap one on the story to change it</small></h3><div className="st-chips">{(['', ...MOVES] as const).map(name => <button key={name} type="button" className="st-chip" aria-pressed={move === name} onClick={() => { haptic(); setMove(name); }}>{MOVE_NAMES[name]}</button>)}</div></div>
           <div className="st-emoji-grid">{EMOJIS.map((emoji, index) => <button key={emoji} type="button" aria-label={`Add ${emoji}`} onClick={() => add('emoji', emoji, moving)}><span className={index < 8 && move ? `st-move st-move-${move}` : 'st-move'}>{emoji}</span></button>)}</div>
           <form className="st-other" onSubmit={event => { event.preventDefault(); if (typed.trim()) add('emoji', typed.trim(), moving); }}><input value={typed} maxLength={16} placeholder="Any other emoji" aria-label="Any other emoji" onChange={event => setTyped(event.target.value)} /><button type="submit" className="st-small" disabled={!typed.trim()}>Add</button></form></>}
+        {page === 'link' && <form className="st-form" onSubmit={event => { event.preventDefault(); const url = webAddress(address); if (!url) { setWrong('This is not a web address. Example: violakrd.com'); return; } add('link', text.trim() || url.hostname.replace(/^www\./, '').slice(0, 60), { url: url.href }); }}>
+          <input inputMode="url" autoCapitalize="none" autoCorrect="off" value={address} maxLength={500} placeholder="Web address" aria-label="Web address" required onChange={event => { setAddress(event.target.value); setWrong(''); }} />
+          <input dir="auto" value={text} maxLength={60} placeholder="Words on the sticker (optional)" aria-label="Words on the sticker" onChange={event => setText(event.target.value)} />
+          {wrong && <p className="st-error" role="alert">{wrong}</p>}<button type="submit" className="st-primary">Done</button></form>}
         {page === 'place' && <PlaceForm start={edit} onPick={(name, lat, lng) => add('place', name, { lat, lng })} />}
         {page === 'weather' && <WeatherForm onAdd={(city, temp, icon) => add('weather', city, { temp, icon })} />}
         {page === 'countdown' && <form className="st-form" onSubmit={event => { event.preventDefault(); const time = new Date(until); if (!(time.getTime() > Date.now())) { setWrong('Choose a time that is still to come.'); return; } add('countdown', text.trim(), { until: time.toISOString() }); }}>

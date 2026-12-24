@@ -44,11 +44,11 @@ async function overlay(media: HTMLElement): Promise<HTMLImageElement | null> {
   return image;
 }
 
-async function picture(story: Story, stage: HTMLElement): Promise<Blob> {
+async function picture(kind: Story['kind'], address: string | null, stage: HTMLElement): Promise<Blob> {
   const canvas = document.createElement('canvas'); canvas.width = WIDTH; canvas.height = HEIGHT;
   const context = canvas.getContext('2d')!;
   const media = stage.querySelector<HTMLElement>('.st-media')!;
-  if (story.kind === 'text') {
+  if (kind === 'text') {
     const [from, to] = [...getComputedStyle(stage.querySelector('.st-frame')!).backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map(match => match[0]);
     // The same slanted gradient as on screen (145 degrees).
     const angle = 145 * Math.PI / 180; const x = Math.sin(angle); const y = -Math.cos(angle); const reach = (Math.abs(WIDTH * x) + Math.abs(HEIGHT * y)) / 2;
@@ -56,8 +56,8 @@ async function picture(story: Story, stage: HTMLElement): Promise<Blob> {
     paint.addColorStop(0, from ?? '#111'); paint.addColorStop(1, to ?? from ?? '#111'); context.fillStyle = paint;
   } else context.fillStyle = '#18181b';
   context.fillRect(0, 0, WIDTH, HEIGHT);
-  if (story.kind === 'photo') {
-    const response = await fetch(mediaUrl(story.media!));
+  if (kind === 'photo') {
+    const response = await fetch(address!);
     if (!response.ok) throw new Error('The photo could not be loaded. Please try again.');
     const url = URL.createObjectURL(await response.blob());
     try {
@@ -99,8 +99,13 @@ async function whole(response: Response) { if (!response.ok) throw new Error('Th
 export async function storyFile(story: Story, stage: HTMLElement | null, wanted: () => boolean): Promise<File | null> {
   if (!stage) return null;
   const video = story.kind === 'video';
-  const blob = video ? await film(story, stage, wanted) : await picture(story, stage);
+  const blob = video ? await film(story, stage, wanted) : await picture(story.kind, story.media && mediaUrl(story.media), stage);
   return blob && new File([blob], `story-${story.created_at.slice(0, 10)}-${story.id}.${video ? 'mp4' : 'jpg'}`, { type: video ? 'video/mp4' : 'image/jpeg' });
+}
+
+/** A photo or text story before it is posted. */
+export async function draftFile(kind: 'photo' | 'text', address: string | null, stage: HTMLElement) {
+  return new File([await picture(kind, address, stage)], 'story.jpg', { type: 'image/jpeg' });
 }
 
 /** iPhones put a file into Photos only through the share window, and open it only right after a touch ("touch"). */

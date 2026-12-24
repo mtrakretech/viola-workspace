@@ -172,6 +172,14 @@ class StoryToolsTest extends TestCase
             $this->text(['stickers' => [$this->at($wrong)]])->assertUnprocessable();
     }
 
+    public function test_a_link_sticker_keeps_only_web_addresses(): void
+    {
+        $id = $this->text(['stickers' => [$this->at(['type' => 'link', 'text' => 'Our site', 'url' => 'https://violakrd.com/work?x=1#top'])]])->assertCreated()->json('id');
+        $this->assertSame('https://violakrd.com/work?x=1#top', Story::find($id)->extras['stickers'][0]['url']);
+        foreach (['javascript:alert(1)', 'data:text/html,x', 'https://', 'https://violakrd', "https://violakrd.com/a b", 'https://bank.com@evil.com', 'https://violakrd.com/'.str_repeat('x', 500), null] as $wrong)
+            $this->text(['stickers' => [$this->at(['type' => 'link', 'text' => 'x', 'url' => $wrong])]])->assertUnprocessable();
+    }
+
     public function test_places_are_found_once_and_kept(): void
     {
         \Illuminate\Support\Facades\Http::fake(['nominatim.openstreetmap.org/search*' => \Illuminate\Support\Facades\Http::response([['lat' => '36.1912', 'lon' => '44.0092', 'name' => 'Erbil Citadel', 'display_name' => 'Erbil Citadel, Erbil, Iraq'], ['broken' => true]]),

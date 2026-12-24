@@ -1,5 +1,4 @@
-import { useEffect, useRef } from 'react';
-import { Eye, Heart, MoreHorizontal, Music, Send, X } from 'lucide-react';
+import { Eye, Heart, MoreHorizontal, Music, X } from 'lucide-react';
 import { Face } from './StoryShare';
 import { Drawing, Stickers } from './StoryStickers';
 import { StoryWords } from './StoryWords';
@@ -26,36 +25,6 @@ export function StoryTune({ story, onSong }: { story: Story; onSong?: () => void
   return onSong ? <button type="button" className="st-glass st-tune" aria-label={`Song: ${song.title} by ${song.artist}`} onClick={onSong}>{tune}</button> : <span className="st-glass st-tune">{tune}</span>;
 }
 
-/**
- * Screens are taller than a story. The colours at the top and bottom edge of the picture go on into the rest: drawn once
- * in a few pixels and stretched, which is as soft as a blur but costs nothing while the story plays.
- */
-export function StoryGlow({ source, film }: { source?: string | null; film?: React.RefObject<HTMLVideoElement | null> }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const paint = canvas.current?.getContext('2d');
-    if (!paint) return;
-    const draw = (from: CanvasImageSource, width: number, height: number, strength: number) => {
-      const edge = height * .06; paint.globalAlpha = strength; paint.imageSmoothingQuality = 'high';
-      paint.drawImage(from, 0, 0, width, edge, 0, 0, 9, 8); paint.drawImage(from, 0, height - edge, width, edge, 0, 8, 9, 8);
-    };
-    let active = true; let playing = false;
-    if (source) {
-      const image = new Image();
-      image.onload = () => { if (!active || playing) return; paint.clearRect(0, 0, 9, 16); draw(image, image.naturalWidth, image.naturalHeight, 1); };
-      image.src = source;
-    } else paint.clearRect(0, 0, 9, 16);
-    // A video changes, so its colours follow softly: five drawings a second of these few pixels.
-    const timer = film && window.setInterval(() => {
-      const item = film.current;
-      if (!item || item.readyState < 2 || item.paused || document.hidden) return;
-      draw(item, item.videoWidth, item.videoHeight, playing ? .3 : 1); playing = true;
-    }, 200);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [source, film]);
-  return <canvas ref={canvas} className="st-glow" width={9} height={16} aria-hidden="true" />;
-}
-
 /** The neighbour on the other side of the cube: the same picture as the player, without anything that runs. */
 export function StoryFace({ person, story, picture, when, canReply, canReact, ref }: { person: Person; story: Story; picture?: { url?: string; fit?: 'cover' | 'contain' }; when?: string; canReply: boolean; canReact: boolean; ref: React.Ref<HTMLDivElement> }) {
   const words = readWords(story.background);
@@ -63,7 +32,7 @@ export function StoryFace({ person, story, picture, when, canReply, canReact, re
   const address = source && (picture?.url ?? mediaUrl(source));
   const back = story.kind === 'text' ? { background: gradient(story.background) } : undefined;
   return <div ref={ref} className="st-stage st-beside" aria-hidden="true" inert>
-    <div className="st-frame" style={back}>{story.kind !== 'text' && <StoryGlow source={address} />}
+    <div className="st-frame" style={back}>
       <div className="st-canvas"><div className="st-media">
         {story.kind !== 'text' && address && <img src={address} alt="" decoding="sync" draggable={false} style={{ objectFit: picture?.fit ?? 'cover' }} />}
         {words && story.caption && <StoryWords text={story.caption} words={words} tags={story.extras?.tags} />}
@@ -74,6 +43,6 @@ export function StoryFace({ person, story, picture, when, canReply, canReact, re
       <StoryTune story={story} /></div>
     <footer className="st-bar"><div className="st-glass st-who"><Face person={person} size={30} /><StoryTitle person={person} story={story} when={when} /></div>
       {person.mine ? <div className="st-glass st-acts"><span className="st-icon"><Eye size={24} strokeWidth={1.75} /></span><span className="st-icon"><MoreHorizontal size={24} /></span></div>
-        : <div className="st-glass st-acts">{canReact && <span className="st-icon st-like" aria-pressed={Boolean(story.emoji)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={24} strokeWidth={1.75} />}</span>}<span className="st-icon"><Send size={22} strokeWidth={1.75} /></span>{canReply && <span className="st-blue">Reply</span>}</div>}</footer>
+        : <div className="st-glass st-acts">{canReact && <span className="st-icon st-like" aria-pressed={Boolean(story.emoji)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={24} strokeWidth={1.75} />}</span>}{canReply && <span className="st-blue">Reply</span>}</div>}</footer>
   </div>;
 }

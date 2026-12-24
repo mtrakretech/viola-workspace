@@ -41,6 +41,7 @@ final class StoryExtras
                 'weather' => ['text' => self::words($sticker['text'] ?? null, 40), 'temp' => (int) self::number($sticker, 'temp', -60, 70), 'icon' => self::words($sticker['icon'] ?? null, 8)],
                 'countdown' => ['text' => self::words($sticker['text'] ?? '', 60, true), 'until' => self::moment($sticker['until'] ?? null)],
                 'place' => ['text' => self::words($sticker['text'] ?? null, 60), 'lat' => self::number($sticker, 'lat', -90, 90, 5), 'lng' => self::number($sticker, 'lng', -180, 180, 5)],
+                'link' => ['text' => self::words($sticker['text'] ?? null, 60), 'url' => self::address($sticker['url'] ?? null)],
                 'time' => ['text' => self::words($sticker['text'] ?? null, 40)],
                 'question' => ['id' => 's'.count($clean), 'text' => self::words($sticker['text'] ?? null, 120)],
                 'poll' => ['id' => 's'.count($clean), 'text' => self::words($sticker['text'] ?? '', 120, true), 'options' => self::options($sticker['options'] ?? null)],
@@ -106,6 +107,13 @@ final class StoryExtras
     {
         self::must(is_string($value) && preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d{1,3})?)?Z$/', $value) && ($time = strtotime($value)) !== false && $time > time() - 86400 && $time < time() + 5 * 366 * 86400);
         return gmdate('Y-m-d\TH:i:s\Z', $time);
+    }
+
+    /** Only web addresses: anything else could run code when someone taps it. */
+    private static function address(mixed $value): string
+    {
+        self::must(is_string($value) && strlen($value) <= 500 && preg_match('~^https?://[^\s/?#@]+\.[^\s/?#@]+([/?#]\S*)?$~i', $value));
+        return $value;
     }
 
     private static function number(array $item, string $key, float $min, float $max, int $decimals = 1): float

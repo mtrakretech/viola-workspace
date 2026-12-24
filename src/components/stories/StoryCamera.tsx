@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, CircleStop, Image as ImageIcon, Infinity as Loop, LayoutPanelLeft, RefreshCw, Settings, Undo2, X, Zap, ZapOff } from 'lucide-react';
+import { Image as ImageIcon, Infinity as Loop, LayoutPanelLeft, RefreshCw, Settings, Sparkles, Undo2, X, Zap, ZapOff } from 'lucide-react';
 import { haptic } from '../../lib/navigationHaptics';
 import { CAN_MIX, CameraFeed, RECORD_TYPE, type Facing } from './cameraFeed';
 import { cells, collage, LAYOUTS } from './collage';
 import { FILTERS } from './filters';
 import { calm, message, type Feed } from './stories';
+import { Looks } from './StoryLooks';
+import { lastPhoto } from './StoryPicker';
 
 export async function toJpeg(canvas: HTMLCanvasElement) {
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', .9));
@@ -14,7 +16,7 @@ export async function toJpeg(canvas: HTMLCanvasElement) {
 
 const LAST = 'viola.story-camera';
 export const START_WITH = 'viola.story-camera-start';
-type Mode = 'normal' | 'boomerang' | 'layout' | 'hands';
+type Mode = 'normal' | 'boomerang' | 'layout';
 type Flash = 'off' | 'on' | 'auto';
 
 export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSettings, onClose }: { feed: Feed; busy: boolean; onTake: (file: Blob, kind: 'photo' | 'video', plays?: boolean, still?: HTMLCanvasElement) => void; onError: (text: string) => void; onText: () => void; onGallery: () => void; onSettings: () => void; onClose: () => void }) {
@@ -32,8 +34,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
   const [flash, setFlash] = useState<Flash>('off');
   const [lit, setLit] = useState(false);
   const [mode, setModeNow] = useState<Mode>('normal');
-  const handsFree = mode === 'hands';
-  const [more, setMore] = useState(false);
+  const [looks, setLooks] = useState(false);
   const [looping, setLooping] = useState<'' | 'taking' | 'making'>('');
   const [filter, setFilter] = useState(0);
   const [layout, setLayout] = useState(0);
@@ -41,10 +42,11 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
   const [note, setNote] = useState('');
   const layoutCells = cells(LAYOUTS[layout]);
   const cell = mode === 'layout' ? layoutCells[Math.min(shots.length, layoutCells.length - 1)] : null;
-  const setMode = (next: Mode) => { haptic(); setShots([]); setNote(''); setModeNow(mode === next ? 'normal' : next); };
   const [recording, setRecording] = useState(false);
   const [problem, setProblem] = useState('');
   const canRecord = can.video && Boolean(RECORD_TYPE);
+  // Choosing Layout or Loop again puts it away.
+  const setMode = (next: Mode) => { haptic(); setShots([]); setNote(''); setLooks(false); setModeNow(mode === next ? 'normal' : next); };
   const canFlip = !looping && (!recording || CAN_MIX);
 
   const showZoom = (visible = true) => {
@@ -109,7 +111,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     haptic();
     // The last picture, soft and still filling the whole screen, stays until the other camera shows its first one.
     // Drawn tiny and stretched it is soft by itself: a blur filter would be slow.
-    cover.width = 36; cover.height = cell ? Math.round(36 * (cell.h * 16) / (cell.w * 9)) : 64;
+    cover.width = 36; cover.height = Math.max(1, Math.round(36 * screen.current!.height / screen.current!.width));
     const drawn = feedNow.draw(cover);
     cover.style.opacity = drawn ? '1' : '0';
     if (drawn && !calm()) cover.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110 });
@@ -131,7 +133,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     haptic();
     try {
       if (await shine(true)) await new Promise(resolve => setTimeout(resolve, 650)); // The camera needs a moment to adjust to the light.
-      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = cell ? Math.round(1080 * (cell.h * 16) / (cell.w * 9)) : 1920;
+      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = cell ? Math.round(1080 * screen.current!.height / screen.current!.width) : 1920;
       const drawn = feedNow.draw(canvas);
       void shine(false);
       if (!drawn) return;
@@ -174,8 +176,8 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
   };
 
   // The button: tap for a photo, hold for a video, slide up or down while holding to zoom.
-  const toggles = canRecord && mode !== 'boomerang' && mode !== 'layout' && (handsFree || !can.photo);
-  const holds = canRecord && !toggles && mode === 'normal';
+  const toggles = canRecord && mode === 'normal' && !can.photo;
+  const holds = canRecord && mode === 'normal' && can.photo;
   const slide = useRef<{ y: number; zoom: number } | null>(null);
   const pressed = useRef(false);
   const down = (event: React.PointerEvent) => {
@@ -227,11 +229,10 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     if (Date.now() - tap.current < 320) { tap.current = 0; void flip(); } else tap.current = Date.now();
   };
 
-  // Colour looks sit beside the button, as on Instagram: tap one, or slide the row.
-  const swipe = useRef<number | null>(null);
   const quiet = recording || Boolean(looping);
   const nextFlash = () => { haptic(); const next = ({ off: 'on', on: 'auto', auto: 'off' } as const)[flash]; setFlash(next); setNote(''); say(`Flash ${next}`); };
-  const side = (name: string, icon: React.ReactNode, onClick: () => void, pressed?: boolean) => <button type="button" aria-label={name} aria-pressed={pressed} onClick={onClick}>{icon}<span>{name}</span></button>;
+  const tool = (name: string, icon: React.ReactNode, onClick: () => void, pressed?: boolean) => <button type="button" aria-pressed={pressed} onClick={onClick}>{icon}<span>{name}</span></button>;
+  const [thumb] = useState(lastPhoto);
   const box = (area: { x: number; y: number; w: number; h: number }) => ({ left: `${area.x * 100}%`, top: `${area.y * 100}%`, width: `${area.w * 100}%`, height: `${area.h * 100}%` });
 
   return <>
@@ -244,32 +245,30 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
       </div>
       {mode === 'layout' && layoutCells.map((area, index) => index < shots.length ? <Shot key={index} canvas={shots[index]} style={box(area)} /> : <span key={index} className="st-cell" style={box(area)} />)}
       {(problem || note) && <div className="st-status" role="alert">{problem || note}{problem && !recording && <button type="button" className="st-link" onClick={() => void open(camera.current?.facing ?? first)}>Try again</button>}</div>}
-      <span ref={label} className="st-zoom" aria-hidden="true" />
-      <div className="st-tools"><button type="button" className="st-icon" aria-label="Close" onClick={onClose}><X size={30} /></button>
-        <button type="button" className="st-icon st-flash" aria-label={`Flash ${flash}`} onClick={nextFlash}>{flash === 'off' ? <ZapOff size={26} /> : <Zap size={26} fill="currentColor" />}{flash === 'auto' && <b>A</b>}</button>
-        <button type="button" className="st-icon" aria-label="Story settings" disabled={quiet} onClick={onSettings}><Settings size={26} /></button></div>
-      {!quiet && <div className={`st-modes${mode === 'normal' && !more ? ' is-shy' : ''}`}>
-        {can.text && side('Create', <b className="st-aa">Aa</b>, onText)}
-        {canRecord && CAN_MIX && side('Boomerang', <Loop size={28} />, () => setMode('boomerang'), mode === 'boomerang')}
-        {can.photo && side('Layout', <LayoutPanelLeft size={26} />, () => setMode('layout'), mode === 'layout')}
-        {more && canRecord && can.photo && side('Hands-free', <CircleStop size={26} />, () => setMode('hands'), handsFree)}
-        <button type="button" aria-label={more ? 'Fewer tools' : 'More tools'} aria-expanded={more} onClick={() => { haptic(); setMore(!more); }}>{more ? <ChevronUp size={26} /> : <ChevronDown size={26} />}</button>
-      </div>}
-      {mode === 'layout' && !quiet && <div className="st-layouts">{shots.length ? <button type="button" aria-label="Take the last photo again" onClick={() => { haptic(); setShots(shots.slice(0, -1)); }}><Undo2 size={22} /></button>
-        : LAYOUTS.map((option, index) => <button key={index} type="button" aria-label={`Layout with ${cells(option).length} photos, ${option.length} ${option.length === 1 ? 'row' : 'rows'}`} aria-pressed={layout === index} onClick={() => { haptic(); setLayout(index); }}><i>{cells(option).map((area, at) => <u key={at} style={box(area)} />)}</i></button>)}</div>}
+      {mode !== 'layout' && <span className="st-guides" aria-hidden="true"><i /><i /><b /></span>}
       {looping === 'making' && <p className="st-status">Making your boomerang…</p>}
     </div>
+    <div className="st-tools st-camera-top"><div>
+      <button type="button" className="st-icon" aria-label="Close" onClick={onClose}><X size={27} /></button>
+      <button type="button" className="st-icon st-flash" aria-label={`Flash ${flash}`} onClick={nextFlash}>{flash === 'off' ? <ZapOff size={24} /> : <Zap size={24} fill="currentColor" />}{flash === 'auto' && <b>A</b>}</button></div>
+      <div><button type="button" className="st-icon" aria-label="Story settings" disabled={quiet} onClick={onSettings}><Settings size={25} /></button></div></div>
+    {mode === 'layout' && !quiet && <div className="st-layouts"><b>{Math.min(shots.length + 1, layoutCells.length)} / {layoutCells.length}</b>{shots.length ? <button type="button" aria-label="Take the last photo again" onClick={() => { haptic(); setShots(shots.slice(0, -1)); }}><Undo2 size={22} /></button>
+      : LAYOUTS.map((option, index) => <button key={index} type="button" aria-label={`Layout with ${cells(option).length} photos, ${option.length} ${option.length === 1 ? 'row' : 'rows'}`} aria-pressed={layout === index} onClick={() => { haptic(); setLayout(index); }}><i>{cells(option).map((area, at) => <u key={at} style={box(area)} />)}</i></button>)}</div>}
     <footer className="st-dock">
-      <div className="st-dial" onPointerDown={event => { swipe.current = event.clientX; }} onPointerUp={event => { const from = swipe.current; swipe.current = null; if (from !== null && !recording && CAN_MIX && Math.abs(event.clientX - from) > 36) choose(filter + (event.clientX < from ? 1 : -1)); }} onPointerCancel={() => { swipe.current = null; }}>
-        {CAN_MIX && !quiet && FILTERS.map((item, index) => { const away = index - filter; return away !== 0 && Math.abs(away) < 3 && <button key={item.name} type="button" className="st-look" aria-label={`Look: ${item.name}`} style={{ background: item.swatch, transform: `translateX(${away * 70 + Math.sign(away) * 14}px) scale(${Math.abs(away) === 1 ? 1 : .76})` }} onClick={() => choose(index)} />; })}
-        <button type="button" className={`st-shutter${recording || looping === 'taking' ? ' is-recording' : ''}${toggles ? ' is-video' : ''}`} disabled={Boolean(problem) || busy || Boolean(looping)} aria-label={recording ? 'Stop recording' : mode === 'boomerang' ? 'Take a boomerang' : toggles ? 'Start recording' : holds ? 'Take a photo, hold for video' : 'Take a photo'}
-          onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onClick={click} onContextMenu={event => event.preventDefault()}>
-          {(recording || looping === 'taking') && <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="1" style={{ animationDuration: looping ? '1.5s' : `${can.video_seconds}s` }} /></svg>}<i style={filter && !toggles && !quiet ? { background: FILTERS[filter].swatch } : undefined} />{mode === 'boomerang' && !looping && <Loop size={34} color="#111" />}</button>
-      </div>
+      <span ref={label} className="st-zoom" aria-hidden="true" />
+      {looks && !quiet && <Looks options={FILTERS} chosen={filter} onChoose={choose} />}
+      {!quiet && <div className="st-glass st-toolbar">
+        {can.text && tool('Text', <b className="st-aa">Aa</b>, onText)}
+        {can.photo && tool('Layout', <LayoutPanelLeft size={24} strokeWidth={1.75} />, () => setMode('layout'), mode === 'layout')}
+        {canRecord && CAN_MIX && tool('Loop', <Loop size={26} strokeWidth={1.75} />, () => setMode('boomerang'), mode === 'boomerang')}
+        {CAN_MIX && tool('Effects', <Sparkles size={24} strokeWidth={1.75} />, () => { haptic(); setLooks(!looks); }, looks || filter > 0)}
+      </div>}
       <div className="st-dock-row">
-        <button type="button" className="st-gallery" aria-label="Choose from your photos" disabled={busy || quiet} onClick={onGallery}><ImageIcon size={22} /></button>
-        <strong>{busy ? 'OPENING…' : mode === 'layout' ? `${Math.min(shots.length + 1, layoutCells.length)} / ${layoutCells.length}` : mode === 'boomerang' ? 'BOOMERANG' : handsFree ? 'HANDS-FREE' : 'STORY'}</strong>
-        <button type="button" className="st-flip" aria-label="Switch camera" disabled={!canFlip || Boolean(problem)} onClick={() => void flip()}><RefreshCw size={27} strokeWidth={1.75} /></button>
+        <button type="button" className="st-gallery" aria-label="Choose from your photos" disabled={busy || quiet} onClick={onGallery}>{thumb ? <img src={thumb} alt="" /> : <ImageIcon size={23} />}</button>
+        <button type="button" className={`st-shutter${recording || looping === 'taking' ? ' is-recording' : ''}${toggles ? ' is-video' : ''}`} disabled={Boolean(problem) || busy || Boolean(looping)} aria-label={recording ? 'Stop recording' : mode === 'boomerang' ? 'Take a loop' : toggles ? 'Start recording' : holds ? 'Take a photo, hold for video' : 'Take a photo'}
+          onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onClick={click} onContextMenu={event => event.preventDefault()}>
+          {(recording || looping === 'taking') && <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="1" style={{ animationDuration: looping ? '1.5s' : `${can.video_seconds}s` }} /></svg>}<i />{mode === 'boomerang' && !looping && <Loop size={32} color="#111" />}</button>
+        <button type="button" className="st-glass st-round st-flip" aria-label="Switch camera" disabled={!canFlip || Boolean(problem)} onClick={() => void flip()}><RefreshCw size={24} strokeWidth={1.75} /></button>
       </div>
     </footer>
   </>;
