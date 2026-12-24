@@ -1,4 +1,5 @@
 import { mediaUrl, type Feed, type Story } from './stories';
+import { forgetSongs, songsOf } from './songLists';
 
 /**
  * Stories open at once: Home's feed is fetched ahead in the background and kept on this device, for this person only.
@@ -75,17 +76,19 @@ const drop = (keep: Set<string>) => {
   pictures.forEach((picture, path) => { if (!keep.has(path)) { URL.revokeObjectURL(picture.url); pictures.delete(path); } });
   films.forEach((url, path) => { if (!keep.has(path)) { URL.revokeObjectURL(url); films.delete(path); } });
 };
-export async function forgetStories() {
+export async function forgetStories(except = '') {
   round++; box = ''; done = ''; drop(new Set());
-  try { for (const name of await caches.keys()) if (name.startsWith(NAME)) await caches.delete(name); } catch { /* No store in this browser. */ }
+  if (!except) forgetSongs();
+  try { for (const name of await caches.keys()) if (name.startsWith(NAME) && name !== except) await caches.delete(name); } catch { /* No store in this browser. */ }
 }
 /** Called whenever Home has a new feed. Cheap when nothing changed. */
 export async function warmStories(feed: Feed) {
   const all = feed.people.flatMap(person => person.stories);
   const sign = `${feed.me.id}:${all.map(story => `${story.id}${story.status[0]}`).join()}`;
   if (sign === done || document.querySelector('.st-viewer')) return; // An open story still uses its files.
+  songsOf(feed.me.id);
   const mine = ++round; const active = () => mine === round;
-  if (box !== NAME + feed.me.id) { await forgetStories(); if (mine !== round - 1) return; round = mine; box = NAME + feed.me.id; }
+  if (box !== NAME + feed.me.id) { await forgetStories(NAME + feed.me.id); if (mine !== round - 1) return; round = mine; box = NAME + feed.me.id; }
   const wanted = new Set(all.flatMap(story => [pictureOf(story), filmOf(story)]).filter((path): path is string => Boolean(path)));
   drop(wanted);
   try {

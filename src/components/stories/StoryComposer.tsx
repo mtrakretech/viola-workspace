@@ -16,6 +16,7 @@ import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { Leaving, useLeaving } from './useLeaving';
 import { useStillStage } from './useStillStage';
 import { Looks } from './StoryLooks';
+import { songsOf, warmSongs } from './songLists';
 import { ToolBar, ToolTray, type Tool } from './StoryTools';
 import { FILTERS } from './filters';
 import { cropOf, PLAIN, placed, usePicture, type Crop, type View } from './zoom';
@@ -125,6 +126,7 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const heard = useRef(sound); heard.current = sound;
   const count = useRef(0);
   const [people, setPeople] = useState<Member[] | null>(null);
+  useEffect(() => { if (kind) { songsOf(feed.me.id); void warmSongs(); } }, [kind, feed.me.id]);
   const needsPeople = kind !== null && people === null;
   useEffect(() => { if (needsPeople) workspaceRequest('stories/people').then(data => { if (alive.current) setPeople(data.users); }).catch(() => {}); }, [needsPeople, typing, tray]);
   const tags = people ? findTags(caption, people) : draft?.extras?.tags ?? [];

@@ -142,7 +142,7 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
     // The shell fetches what the circles will open with, so a story is there at once.
     useEffect(() => {
         if (!feed?.people.length || window.parent === window) return;
-        const timer = window.setTimeout(() => window.parent.postMessage({ type: 'viola:story-feed', feed }, window.location.origin), 1200);
+        const timer = window.setTimeout(() => window.parent.postMessage({ type: 'viola:story-feed', feed }, window.location.origin), 250);
         return () => window.clearTimeout(timer);
     }, [feed]);
 

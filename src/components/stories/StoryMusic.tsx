@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { preconnect } from 'react-dom';
 import { Bookmark, Music, Pause, Play, Plus, Search, X } from 'lucide-react';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
 import { calm, mediaUrl, message } from './stories';
+import { askSongs, isFresh, markSong, SAVED, shelf as start, songList } from './songLists';
 
 /** Named beside the story: the licence of these free songs asks for it. */
 export type Song = { id: number; title: string; artist: string; cover: boolean; page: string; license: string; license_url: string };
@@ -10,8 +12,6 @@ export type Track = Song & { seconds: number; image: string | null; saved: boole
 
 const SHELVES = ['Chill', 'Lofi', 'Cozy', 'Acoustic', 'Pop', 'Oriental', 'Happy', 'Dance', 'Ambient', 'Midnight', 'Cinematic', 'Hip hop'];
 const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-const kept = new Map<string, { tracks: Track[]; limited: boolean }>();
-let lastShelf = 'Chill';
 
 /** A shape of its own for every song, made from its number. It shows how far the song has played, not its real loudness. */
 function wave(id: number, bars: number) {
@@ -30,9 +30,9 @@ export function Cover({ src, size }: { src: string | null; size: number }) {
 }
 
 export function MusicList({ onPick, onListening, onClose, children }: { children?: React.ReactNode; onClose: () => void; onPick: (track: Track) => void; onListening: (value: boolean) => void }) {
-  const [shelf, setShelf] = useState(lastShelf);
+  const [shelf, setShelf] = useState(start.last);
   const [words, setWords] = useState('');
-  const [tracks, setTracks] = useState<Track[] | null>(null);
+  const [tracks, setTracks] = useState<Track[] | null>(() => songList(start.last === 'Saved' ? SAVED : start.last.toLowerCase())?.tracks ?? null);
   const [limited, setLimited] = useState(false);
   const [error, setError] = useState('');
   const [playing, setPlaying] = useState(0);
@@ -64,15 +64,16 @@ export function MusicList({ onPick, onListening, onClose, children }: { children
   const load = async (name: string, query: string) => {
     const mine = ++turn.current; setError(''); quiet();
     setCurrent(0); show(0, 0);
-    const before = kept.get(query); if (before) { setTracks(before.tracks); setLimited(before.limited); return; }
-    setTracks(null);
+    const key = name === 'Saved' ? SAVED : query; const before = songList(key);
+    setTracks(before?.tracks ?? null); setLimited(before?.limited ?? false);
+    if (before && key !== SAVED && isFresh(before)) return;
     try {
-      const data = await workspaceRequest(`stories/music?${name === 'Saved' ? 'saved=1' : `online=1&q=${encodeURIComponent(query)}`}`);
-      if (name !== 'Saved' && !data.limited) kept.set(query, data);
-      if (mine === turn.current) { setTracks(data.tracks); setLimited(data.limited); }
-    } catch (reason) { if (mine === turn.current) { setTracks([]); setError(message(reason)); } }
+      const data = await askSongs(key);
+      // The list does not change under the finger of someone who is already listening.
+      if (mine === turn.current && !(before && heard.current)) { setTracks(data.tracks); setLimited(data.limited); }
+    } catch (reason) { if (mine === turn.current && !before) { setTracks([]); setError(message(reason)); } }
   };
-  useEffect(() => { if (shelf) { lastShelf = shelf; void load(shelf, shelf.toLowerCase()); } }, [shelf]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (shelf) { start.last = shelf; void load(shelf, shelf.toLowerCase()); } }, [shelf]); // eslint-disable-line react-hooks/exhaustive-deps
   const search = () => { const query = words.trim().toLowerCase(); if (query.length < 2) return; haptic(); setShelf(''); void load('', query); };
   const listen = (track: Track) => {
     haptic(); const audio = player.current;
@@ -84,10 +85,12 @@ export function MusicList({ onPick, onListening, onClose, children }: { children
   };
   const save = async (track: Track) => {
     haptic(); const saved = !track.saved;
-    const mark = (value: boolean) => { const change = (all: Track[]) => all.map(item => (item.id === track.id ? { ...item, saved: value } : item)); setTracks(all => all && change(all)); kept.forEach((entry, key) => kept.set(key, { ...entry, tracks: change(entry.tracks) })); };
+    const mark = (value: boolean) => { setTracks(all => all && all.map(item => (item.id === track.id ? { ...item, saved: value } : item))); markSong(track.id, value); };
     mark(saved);
     try { await workspaceRequest(`stories/music/${track.id}/favorite`, { saved }); } catch (reason) { mark(!saved); setError(message(reason)); }
   };
+  // The first song starts sooner when the way to its source is already open.
+  useEffect(() => preconnect('https://prod-1.storage.jamendo.com'), []);
   const first = current || tracks?.[0]?.id || 0;
   const pick = (track: Track) => { quiet(); onPick(track); };
   const button = (track: Track) => <button type="button" className="st-toggle" aria-label={`${playing === track.id ? 'Pause' : 'Listen to'} ${track.title}`} onClick={() => listen(track)}>{playing === track.id ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>;

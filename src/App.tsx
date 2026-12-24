@@ -10,7 +10,7 @@ import { AppearanceRuntime, type Section } from './components/branding/SectionAp
 import { ClientsCalendarIntegration } from './components/calendar/ClientsCalendarIntegration';
 import { retryTransient } from './lib/retryTransient';
 import { WorkspaceAuth, workspaceRequest } from './components/calendar/WorkspaceAuth';
-import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { useSwipeBack } from './hooks/useSwipeBack';
 import { useSessionNavigation } from './hooks/useSessionNavigation';
 import { 
@@ -47,16 +47,15 @@ const NotificationsDashboard = lazyNamed<React.ComponentProps<typeof import('./c
 const ClientBriefModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientBriefModal')['ClientBriefModal']>>(() => import('./components/tools/ClientBriefModal'), 'ClientBriefModal');
 const ClientAssetsModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientAssetsModal')['ClientAssetsModal']>>(() => import('./components/tools/ClientAssetsModal'), 'ClientAssetsModal');
 const UniversalSearchModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/UniversalSearchModal')['UniversalSearchModal']>>(() => import('./components/overlays/UniversalSearchModal'), 'UniversalSearchModal');
-const loadNotificationCenter = () => import('./components/overlays/NotificationCenterModal');
-const NotificationCenterModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationCenterModal')['NotificationCenterModal']>>(loadNotificationCenter, 'NotificationCenterModal');
+const NotificationCenterModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/NotificationCenterModal')['NotificationCenterModal']>>(() => import('./components/overlays/NotificationCenterModal'), 'NotificationCenterModal');
 // Fetch the notification panel once the app is idle, so the first open does not wait for a download.
 if (typeof window !== 'undefined') {
-  const warm = () => { void loadNotificationCenter().catch(() => undefined); };
+  const warm = () => NotificationCenterModal.preload();
   if ('requestIdleCallback' in window) window.requestIdleCallback(warm, { timeout: 6000 }); else setTimeout(warm, 4000);
 }
 const ViolaSocialModal = lazyNamed<React.ComponentProps<typeof import('./components/overlays/ViolaSocialModal')['ViolaSocialModal']>>(() => import('./components/overlays/ViolaSocialModal'), 'ViolaSocialModal');
-const ViolaAgencyView = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.ViolaAgencyView })));
-const OverTaskModal = lazy(() => import('./components/viola/ViolaAgencyView').then(module => ({ default: module.OverTaskModal })));
+const ViolaAgencyView = lazyNamed<React.ComponentProps<typeof import('./components/viola/ViolaAgencyView')['ViolaAgencyView']>>(() => import('./components/viola/ViolaAgencyView'), 'ViolaAgencyView', <DeferredLoading />);
+const OverTaskModal = lazyNamed<React.ComponentProps<typeof import('./components/viola/ViolaAgencyView')['OverTaskModal']>>(() => import('./components/viola/ViolaAgencyView'), 'OverTaskModal', <DeferredLoading />);
 import { WorkspaceActivityHeartbeat } from './components/viola/WorkspaceActivityHeartbeat';
 import { playNotificationSound, unlockNotificationAudio } from './notifications/sounds';
 
@@ -66,13 +65,13 @@ import { ScrollEnhancer } from './components/common/ScrollEnhancer';
 import { PenTool } from 'lucide-react';
 
 import { BackIcon } from './components/common/BackIcon';
-const NotesView = lazy(() => import('./components/viola/NotesView').then(module => ({ default: module.NotesView })));
+const NotesView = lazyNamed<React.ComponentProps<typeof import('./components/viola/NotesView')['NotesView']>>(() => import('./components/viola/NotesView'), 'NotesView', <DeferredLoading />);
 
-const ProfileView = lazy(() => import('./components/profile/ProfileView').then(module => ({ default: module.ProfileView })));
+const ProfileView = lazyNamed<React.ComponentProps<typeof import('./components/profile/ProfileView')['ProfileView']>>(() => import('./components/profile/ProfileView'), 'ProfileView', <DeferredLoading />);
 
-const ClientInspirationModal = lazy(() => import('./components/tools/ClientInspirationModal').then(module => ({ default: module.ClientInspirationModal })));
-const ViolaAIIntegration = lazy(() => import('./components/ai/ViolaAIIntegration').then(module => ({ default: module.ViolaAIIntegration })));
-const FontStudio = lazy(() => import('./components/fonts/FontStudio').then(module => ({ default: module.FontStudio })));
+const ClientInspirationModal = lazyNamed<React.ComponentProps<typeof import('./components/tools/ClientInspirationModal')['ClientInspirationModal']>>(() => import('./components/tools/ClientInspirationModal'), 'ClientInspirationModal', <p className="p-6" role="status">Loading inspiration…</p>);
+const ViolaAIIntegration = lazyNamed<React.ComponentProps<typeof import('./components/ai/ViolaAIIntegration')['ViolaAIIntegration']>>(() => import('./components/ai/ViolaAIIntegration'), 'ViolaAIIntegration', <DeferredLoading label="Loading Viola AI…" />);
+const FontStudio = lazyNamed<React.ComponentProps<typeof import('./components/fonts/FontStudio')['FontStudio']>>(() => import('./components/fonts/FontStudio'), 'FontStudio', <DeferredLoading />);
 
 function DeferredLoading({ label = "Loading workspace…" }: { label?: string }) {
   return <div role="status" className="workspace-page-canvas flex flex-1 items-center justify-center text-zinc-400" data-ui-copy="copy-ddb1c34e7f46">{label}</div>;
@@ -116,7 +115,7 @@ export default function App() {
       if (event.origin !== window.location.origin) return;
       const frame = Array.from(document.querySelectorAll('iframe')).find(frame => frame.contentWindow === event.source);
       // Home can answer while the welcome screen still covers it.
-      if (frame && event.data?.type === 'viola:story-feed' && event.data.feed) { void import('./components/stories/StoryLayer').catch(() => {}); void import('./components/stories/storyMedia').then(({ warmStories }) => warmStories(event.data.feed)).catch(() => {}); }
+      if (frame && event.data?.type === 'viola:story-feed' && event.data.feed) { StoryLayer.preload(); void import('./components/stories/storyMedia').then(({ warmStories }) => warmStories(event.data.feed)).catch(() => {}); }
       if (frame && event.data?.type === 'viola:reminders') setReminderCount(Number(event.data.count) || 0);
       if (frame && event.data?.type === 'viola:reminders-shown') window.clearInterval(remindersWanted.current);
       if (!frame || frame.closest('[inert]') || !frame.getClientRects().length) return;
@@ -290,8 +289,7 @@ export default function App() {
     if (!account || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
     const warm = () => {
       if (document.visibilityState !== 'visible') return;
-      void import('./components/profile/ProfileView').catch(() => {});
-      void import('./components/viola/ViolaAgencyView').catch(() => {});
+      ProfileView.preload(); ViolaAgencyView.preload(); UniversalSearchModal.preload(); NotesView.preload();
     };
     const timer = window.setTimeout(warm, 2000);
     return () => window.clearTimeout(timer);
