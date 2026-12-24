@@ -21,3 +21,8 @@
 
 /* Preserve the browser’s text-derived direction for dir="auto" notifications. */
 .notification-row:has(> .notification-row-content > :dir(rtl)) { direction: rtl; }
+
+/* Like a phone app: text is not highlighted by dragging, holding or Ctrl+A. Only what people type in can be selected.
+ * Tools in a frame get the same rule from WorkspaceFrame.tsx. */
+html body { -webkit-user-select:none; user-select:none; }
+html body :is(input, textarea, [contenteditable]:not([contenteditable="false"])) { -webkit-user-select:text; user-select:text; }

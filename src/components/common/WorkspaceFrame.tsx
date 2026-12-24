@@ -32,6 +32,8 @@ export function WorkspaceFrame({ onBack, ...props }: IframeHTMLAttributes<HTMLIF
         if (String(props.src).includes('branding-presentation')) {
           canvas.textContent += 'html,body{background:linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%)!important;background-attachment:fixed!important}';
         }
+        // The same rule as in public/workspace-canvas.css: only what people type in can be selected.
+        canvas.textContent += 'html body{-webkit-user-select:none;user-select:none}html body :is(input,textarea,[contenteditable]:not([contenteditable="false"])){-webkit-user-select:text;user-select:text}';
         if (winter) canvas.textContent += snowCaps;
         let snowObserver: MutationObserver | undefined;
         if (winter) {
