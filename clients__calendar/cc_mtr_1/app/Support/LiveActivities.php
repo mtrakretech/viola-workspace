@@ -93,7 +93,7 @@ final class LiveActivities
     }
 
     /** Nothing new on Fridays, when reminder push is off, or from a developer's computer: the same rules as reminder notifications. */
-    private static function quiet(): bool
+    public static function quiet(): bool
     {
         return now('Asia/Baghdad')->isFriday() || app()->environment('local') || !filter_var(Setting::get('reminder_notification_push', '1'), FILTER_VALIDATE_BOOLEAN);
     }
@@ -162,7 +162,7 @@ final class LiveActivities
     }
 
     /** @return Collection<int, Collection<string, array>> user id → reminder → what the phone shows, the next one first */
-    private static function wanted(Collection $users): Collection
+    public static function wanted(Collection $users): Collection
     {
         $day = now('Asia/Baghdad');
         $window = [min($day->copy()->startOfDay(), $day->copy()->subHours(self::HOURS_AFTER)), $day->copy()->addHours(self::HOURS_BEFORE)];

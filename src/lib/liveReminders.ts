@@ -1,16 +1,18 @@
 import { onLive } from './live';
 import { workspaceRequest } from './workspace-request';
 
-/** From the iPhone app's native/bridge.js. Undefined in browsers, on Android and in older app versions. */
+/** From the iPhone app's native/bridge.js and the Android app's android-bridge.js. Undefined in browsers and in older app versions. */
 type Phone = { token?: string; before?: string; local?: boolean; shown?: string[] };
 type Native = {
   opened: string | null; token: () => Promise<string | undefined>; keep: (ids: string[]) => Promise<void>;
   /** From build 24. "local": iOS 16.2 to 17.1, where Apple lets only the open app start them. */
   phone?: () => Promise<Phone>; start?: (items: unknown[]) => Promise<void>;
+  /** Android: one card in the notifications with the whole list; it takes the server's answer as it is. */
+  show?: (list: unknown) => void;
 };
 const native = () => (window as Window & { violaReminders?: Native }).violaReminders;
 
-/** Tells the server this iPhone shows reminders in the Dynamic Island and on the Lock Screen, and clears finished ones there. */
+/** Tells the server this phone shows reminders (Dynamic Island and Lock Screen, or Android's notifications), and clears finished ones there. */
 export function startLiveReminders(): () => void {
   let stopped = false;
   let busy = false;
@@ -19,6 +21,13 @@ export function startLiveReminders(): () => void {
     if (!phone || busy || stopped || document.hidden) return;
     busy = true;
     try {
+      if (phone.show) {
+        const token = await phone.token();
+        if (!token) return;
+        const list = await workspaceRequest('live-activities/android', { token });
+        if (!stopped) phone.show(list);
+        return;
+      }
       const { token, before, local, shown }: Phone = phone.phone ? await phone.phone() : { token: await phone.token() };
       if (!token) return;
       const { keep, start } = await workspaceRequest('live-activities/device', local ? { token, local, shown } : { token, before }) as { keep: string[]; start?: unknown[] };

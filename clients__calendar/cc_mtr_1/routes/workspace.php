@@ -121,6 +121,7 @@ Route::get('/workspace/reminders', \App\Http\Controllers\ReminderHistoryControll
 
 // Reminders in the iPhone's Dynamic Island and on its Lock Screen.
 Route::post('/workspace/live-activities/device', [\App\Http\Controllers\LiveActivityController::class, 'device'])->middleware(['auth', 'throttle:60,1,live-activity-device:']);
+Route::post('/workspace/live-activities/android', [\App\Http\Controllers\LiveActivityController::class, 'android'])->middleware(['auth', 'throttle:60,1,android-reminders:']);
 Route::post('/workspace/live-activities/ticket', [\App\Http\Controllers\LiveActivityController::class, 'ticket'])
     ->withoutMiddleware([...$withoutAccount, \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])->middleware('throttle:60,1,live-activity-ticket:');
 

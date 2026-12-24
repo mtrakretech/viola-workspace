@@ -28,10 +28,6 @@ class WorkspaceFcmPush
 
     public function send(string $endpoint, array $payload): MessageSentReport
     {
-        $token = rawurldecode(ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/'));
-        $account = $this->account();
-        $url = 'https://fcm.googleapis.com/v1/projects/'.$account['project_id'].'/messages:send';
-
         $active = array_key_exists('sound_id', $payload) ? null : \App\Models\WorkspaceNotificationSound::active();
         $payload['sound_id'] ??= $active?->id;
         $payload['sound_url'] ??= $active?->publicUrl();
@@ -44,10 +40,23 @@ class WorkspaceFcmPush
             'id' => isset($payload['id']) ? (string) $payload['id'] : null,
             'silent' => !empty($payload['silent']) ? '1' : null,
         ], fn ($v) => $v !== null);
+
+        return $this->data(rawurldecode(ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/')), $data);
+    }
+
+    /**
+     * A message for the app itself; the app decides what to show.
+     * @param array<string, string> $data 4096 bytes at most
+     * @param string|null $replaces a phone that was offline gets only the newest message with this name
+     */
+    public function data(string $token, array $data, ?string $replaces = null): MessageSentReport
+    {
+        $account = $this->account();
+        $url = 'https://fcm.googleapis.com/v1/projects/'.$account['project_id'].'/messages:send';
         $body = json_encode(['message' => [
             'token' => $token,
             'data' => $data,
-            'android' => ['priority' => 'HIGH', 'ttl' => '86400s'],
+            'android' => ['priority' => 'HIGH', 'ttl' => '86400s'] + ($replaces ? ['collapse_key' => $replaces] : []),
         ]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $request = new Request('POST', $url, [], $body);
 

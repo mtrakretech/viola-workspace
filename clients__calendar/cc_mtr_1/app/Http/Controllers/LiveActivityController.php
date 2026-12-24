@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\LiveActivities;
+use App\Support\{AndroidReminders, LiveActivities};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -47,11 +47,35 @@ class LiveActivityController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** The Android app (from version 1.0.14) reports the same, and gets the whole list to show at once. */
+    public function android(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->is_active, 403);
+        $data = $request->validate(['token' => ['required', 'string', 'regex:/^[A-Za-z0-9_:\-]{100,4096}$/D']]);
+        $hash = hash('sha256', $data['token']);
+        $device = DB::table('android_reminder_devices')->where('token_hash', $hash)->first();
+        if (!$device || $device->user_id !== $user->id) {
+            DB::table('android_reminder_devices')->upsert([['token_hash' => $hash, 'user_id' => $user->id, 'token' => Crypt::encryptString($data['token']), 'shown' => null, 'created_at' => now(), 'updated_at' => now()]], ['token_hash'], ['user_id', 'shown', 'updated_at']);
+            $device = DB::table('android_reminder_devices')->where('token_hash', $hash)->first();
+        }
+        $before = $request->session()->get('android_reminder_device');
+        if ($before !== $device->id) {
+            // Firebase gave this same phone a new token.
+            if ($before) DB::table('android_reminder_devices')->where('id', $before)->delete();
+            $request->session()->put('android_reminder_device', $device->id);
+        }
+        return response()->json(AndroidReminders::open($device))->header('Cache-Control', 'no-store, private');
+    }
+
     /** Signing out: this phone shows no reminders of this person any more. */
     public static function forget(Request $request): void
     {
         if ($request->user() && ($device = $request->session()->get('live_activity_device'))) {
             DB::table('live_activity_devices')->where('id', $device)->where('user_id', $request->user()->id)->delete();
+        }
+        if ($request->user() && ($device = $request->session()->get('android_reminder_device'))) {
+            DB::table('android_reminder_devices')->where('id', $device)->where('user_id', $request->user()->id)->delete();
         }
     }
 }
