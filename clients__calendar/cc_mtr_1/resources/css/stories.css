@@ -18,3 +18,16 @@
 .stories-bar button:focus-visible { outline:2px solid #f4e8be; outline-offset:2px; }
 @media (max-width:600px) { .workspace-dashboard .stories-bar { gap:0; margin-inline:-6px; } }
 @media (prefers-reduced-motion:reduce) { .stories-bar .story-ring circle { animation:none; } .stories-bar .story-circle { transition:none; } }
+
+/* Computers: drag the bar with the mouse, or use the arrows. Touch screens slide it as always. */
+.workspace-dashboard .stories-wrap { position:relative; min-width:0; }
+.stories-bar[data-dragging] { cursor:grabbing; user-select:none; }
+.stories-bar[data-dragging] .story-open { pointer-events:none; }
+.workspace-dashboard .stories-wrap > .stories-arrow { display:none; }
+@media (hover: hover) and (pointer: fine) {
+  .workspace-dashboard .stories-wrap > .stories-arrow { position:absolute; z-index:2; top:40px; display:grid; place-items:center; width:36px; min-width:0; height:36px; min-height:0; margin:-18px 0 0; padding:0; border:1px solid #3d3d42; border-radius:50%; background:#1d1d20; color:#f4e8be; cursor:pointer; }
+  .workspace-dashboard .stories-wrap > .stories-arrow:hover { background:#2a2a2e; }
+  .workspace-dashboard .stories-wrap > .stories-arrow:focus-visible { outline:2px solid #f4e8be; outline-offset:2px; }
+  .stories-wrap > .stories-arrow.is-left { left:-6px; }
+  .stories-wrap > .stories-arrow.is-right { right:-6px; }
+}

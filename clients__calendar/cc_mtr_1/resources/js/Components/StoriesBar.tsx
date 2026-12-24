@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 
 type Story = { id: number; status: 'ready' | 'preparing' | 'failed'; seen: boolean; clients: boolean; unread?: number };
 type Person = { id: number; name: string; avatar: string | null; mine: boolean; ring: [string, string] | null; stories: Story[] };
@@ -28,10 +28,58 @@ function Ring({ person, settings }: { person: Person; settings: StoriesFeed['set
     </svg>;
 }
 
+/** Computers have no finger: the bar can be dragged with the mouse, and arrows show where more circles are. */
+function useMouseScroll(bar: React.RefObject<HTMLElement | null>, count: number) {
+    const [more, setMore] = useState({ left: false, right: false });
+    useEffect(() => {
+        const el = bar.current;
+        if (!el) return;
+        const look = () => {
+            const left = el.scrollLeft > 4, right = el.scrollLeft < el.scrollWidth - el.clientWidth - 4;
+            setMore(old => (old.left === left && old.right === right ? old : { left, right }));
+        };
+        look();
+        const size = new ResizeObserver(look);
+        size.observe(el);
+        let pointer: number | null = null, x = 0, from = 0, dragged = false;
+        const down = (event: PointerEvent) => { dragged = false; if (event.pointerType === 'mouse' && event.button === 0) { pointer = event.pointerId; x = event.clientX; from = el.scrollLeft; } };
+        const move = (event: PointerEvent) => {
+            if (event.pointerId !== pointer) return;
+            if (!dragged && Math.abs(event.clientX - x) < 6) return;
+            if (!dragged) { dragged = true; el.setPointerCapture(event.pointerId); el.dataset.dragging = ''; }
+            el.scrollLeft = from - (event.clientX - x);
+        };
+        const up = () => { pointer = null; delete el.dataset.dragging; };
+        // Letting go after a drag must not open a story.
+        const click = (event: MouseEvent) => { if (dragged) { event.preventDefault(); event.stopPropagation(); dragged = false; } };
+        const picture = (event: DragEvent) => event.preventDefault();
+        el.addEventListener('scroll', look, { passive: true });
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('click', click, true);
+        el.addEventListener('dragstart', picture);
+        return () => {
+            size.disconnect();
+            el.removeEventListener('scroll', look);
+            el.removeEventListener('pointerdown', down);
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', up);
+            el.removeEventListener('pointercancel', up);
+            el.removeEventListener('click', click, true);
+            el.removeEventListener('dragstart', picture);
+        };
+    }, [bar, count]);
+    const go = (side: 1 | -1) => bar.current?.scrollBy({ left: side * bar.current.clientWidth * .75, behavior: 'smooth' });
+    return { more, go };
+}
+
 export default function StoriesBar({ initial }: { initial: StoriesFeed | null }) {
     const [feed, setFeed] = useState(initial);
     const [progress, setProgress] = useState<number | null>(null);
     const bar = useRef<HTMLElement>(null);
+    const { more, go } = useMouseScroll(bar, feed ? feed.people.length + 1 : 0);
     useEffect(() => setFeed(initial), [initial]);
 
     const refresh = useCallback(async () => {
@@ -91,7 +139,10 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
     const face = (name: string, avatar: string | null) => <span className="story-face">{avatar ? <img src={avatar} alt="" loading="lazy" decoding="async" /> : name.slice(0, 1).toUpperCase()}</span>;
     const unread = unreadTotal;
 
-    return <section ref={bar} className="stories-bar" aria-label="Stories">
+    return <div className="stories-wrap">
+    {more.left && <button type="button" className="stories-arrow is-left" aria-label="Earlier stories" onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>}
+    {more.right && <button type="button" className="stories-arrow is-right" aria-label="More stories" onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button>}
+    <section ref={bar} className="stories-bar" aria-label="Stories">
         {(feed.can.post || mine) && <div className="story-item">
             <button type="button" className="story-open" aria-label={mine ? 'Watch your story' : 'Add a story'} onClick={event => (mine ? send('viola:story-open', mine, event.currentTarget) : send('viola:story-add'))}>
                 <span className="story-circle">
@@ -114,5 +165,5 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
                 </button>
             </div>;
         })}
-    </section>;
+    </section></div>;
 }

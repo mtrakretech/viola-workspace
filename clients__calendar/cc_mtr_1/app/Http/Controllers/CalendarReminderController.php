@@ -47,7 +47,7 @@ class CalendarReminderController extends Controller
         ]);
     }
 
-    /** Only the person who added a reminder changes it, for everyone it is still open for. */
+    /** Only the person who added a reminder or a super admin changes it, for everyone it is still open for. */
     public function update(Request $request, int $reminder)
     {
         $user = $request->user();
@@ -59,7 +59,8 @@ class CalendarReminderController extends Controller
             [$recipients, $row, $when] = $this->read($request, $user, $old);
             $moved = !$when->equalTo(Carbon::parse($old->remind_at, 'Asia/Baghdad'));
             if ($moved && !$when->isFuture()) throw ValidationException::withMessages(['time' => 'Choose a future date and time.']);
-            $row += ['created_by' => $user->id, 'group_id' => $old->group_id ?? (string) Str::uuid()];
+            // It stays the reminder of the person who added it, also when a super admin corrects it.
+            $row += ['created_by' => $old->created_by, 'group_id' => $old->group_id ?? (string) Str::uuid()];
 
             foreach ($rows as $item) {
                 if (!$recipients->contains('id', $item->user_id)) {
@@ -84,7 +85,7 @@ class CalendarReminderController extends Controller
     {
         $row = DB::table('calendar_reminders')->where('id', $reminder)->when($lock, fn ($q) => $q->lockForUpdate())->first();
         abort_unless($row, 404);
-        abort_unless($user->is_active && $row->created_by == $user->id, 403);
+        abort_unless($user->is_active && ($row->created_by == $user->id || $user->isSuperAdmin()), 403);
         return $row;
     }
 
@@ -159,10 +160,10 @@ class CalendarReminderController extends Controller
             $row = DB::table('calendar_reminders')->where('id', $reminder)->lockForUpdate()->first();
             abort_unless($row, 404);
             $user = $request->user();
-            // The person the reminder is for finishes their own part. A super admin who is not
-            // assigned can finish it for the others; managers and other staff cannot.
+            // The person the reminder is for finishes their own part. The person who added it or a super
+            // admin, when not assigned, can finish it for the others; managers and other staff cannot.
             $own = $row->user_id == $user->id;
-            abort_unless($user->is_active && !$user->isClient() && ($own || $user->isSuperAdmin()), 403);
+            abort_unless($user->is_active && !$user->isClient() && ($own || $row->created_by == $user->id || $user->isSuperAdmin()), 403);
             if (!Carbon::parse($row->remind_at, 'Asia/Baghdad')->isPast()) throw ValidationException::withMessages(['reminder' => 'This reminder can only be completed after its scheduled time.']);
             $client = Client::find($row->client_id);
             // Finishing for others closes the whole group, so it does not come back once per person.
@@ -207,8 +208,8 @@ class CalendarReminderController extends Controller
             $row = $rows->firstWhere('user_id', $user->id) ?? $rows->first();
             $assigned = $row->group_id ? $members->where('group_id', $row->group_id) : collect([$row]);
             $row->employees = $assigned->map(fn ($item) => ['id' => $item->user_id, 'name' => $employees->get($item->user_id)?->name ?? 'Employee', 'avatar' => $employees->get($item->user_id)?->avatar_url])->values();
-            $row->can_complete = !$user->isClient() && ($row->user_id == $user->id || $user->isSuperAdmin());
-            $row->can_edit = $row->created_by == $user->id;
+            $row->can_complete = !$user->isClient() && ($row->user_id == $user->id || $row->created_by == $user->id || $user->isSuperAdmin());
+            $row->can_edit = $row->created_by == $user->id || $user->isSuperAdmin();
             unset($row->created_by);
             $row->employee = $row->employees->pluck('name')->implode(', ');
             $row->client = $row->client ?: $row->subject_name;

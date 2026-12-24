@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import ConfirmModal from '@/Components/ConfirmModal';
 import { router, usePage } from '@inertiajs/react';
 import ReminderForm, { type EditableReminder } from '@/Components/ReminderForm';
-import { AlarmClock, Check, Pencil } from 'lucide-react';
+import SwipeRow, { type SwipeAction } from '@/Components/SwipeRow';
+import { AlarmClock, Check, Pencil, Trash2 } from 'lucide-react';
 
 export type CalendarReminder = { id: number; can_complete?: boolean; can_edit?: boolean; employees?: { id: number; name: string; avatar: string | null }[]; user_id?: number; note: string; remind_at: string; employee: string; client: string; client_logo: string | null; client_primary_color?: string | null; employee_avatar: string | null };
 
@@ -146,6 +147,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
     const [error, setError] = useState('');
     const [confirming, setConfirming] = useState<CalendarReminder | null>(null);
     const [editing, setEditing] = useState<Omit<React.ComponentProps<typeof ReminderForm>, 'onClose' | 'reminder'> & { reminder: EditableReminder } | null>(null);
+    const [deleting, setDeleting] = useState<CalendarReminder | null>(null);
     const [opening, setOpening] = useState<number | null>(null);
     const edit = async (id: number) => {
         setOpening(id); setError('');
@@ -203,8 +205,15 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                             const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hour: 'numeric', hourCycle: 'h23' }).format(date));
                             const clock = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: 'numeric', minute: '2-digit', hour12: true }).format(date).replace(/\s?(am|pm)/i, '');
                             const isDue = date.getTime() < now;
-                            const canComplete = (reminder.can_complete ?? (!auth.isClient && reminder.user_id === auth.user.id)) && isDue;
-                            return <li key={reminder.id} data-reminder={reminder.id} className={'rmd-row' + (isDue ? ' is-due' : '')}>
+                            const mayComplete = reminder.can_complete ?? (!auth.isClient && reminder.user_id === auth.user.id);
+                            const canComplete = mayComplete && isDue;
+                            const actions: SwipeAction[] = [];
+                            if (mayComplete) actions.push({ key: 'done', icon: Check, label: isDue ? 'Done' : `At ${clock}`, title: isDue ? `Mark ${reminder.note} done` : `${reminder.note} can be marked done from ${clock}`, disabled: !isDue || saving !== null, run: () => setConfirming(reminder) });
+                            if (reminder.can_edit) actions.push(
+                                { key: 'edit', icon: Pencil, label: 'Edit', title: `Edit ${reminder.note}`, disabled: opening !== null, run: () => void edit(reminder.id) },
+                                { key: 'delete', icon: Trash2, label: 'Delete', title: `Delete ${reminder.note}`, disabled: saving !== null, run: () => setDeleting(reminder) },
+                            );
+                            return <SwipeRow key={reminder.id} id={reminder.id} actions={actions} className={'rmd-row' + (isDue ? ' is-due' : '')}>
                                 <time className="rmd-time" dateTime={date.toISOString()}><strong dir="ltr">{clock}</strong><small>{reminderPeriod(hour).label}</small></time>
                                 <ReminderImage className="rmd-logo" src={reminder.client_logo} name={reminder.client} />
                                 <div className="rmd-text">
@@ -212,14 +221,33 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                                     <strong dir="auto" title={reminder.note}>{reminder.note}</strong>
                                 </div>
                                 <Faces reminder={reminder} />
-                                {reminder.can_edit && <button type="button" className="rmd-edit" title="Edit reminder" disabled={opening !== null} aria-busy={opening === reminder.id} aria-label={`Edit ${reminder.note}`} onClick={() => edit(reminder.id)}><Pencil size={16} aria-hidden="true" /></button>}
-                                {canComplete && <button type="button" className="rmd-done" disabled={saving !== null} aria-label={`Mark ${reminder.note} done`} onClick={() => setConfirming(reminder)}><Check size={16} strokeWidth={2.5} aria-hidden="true" /><span>{saving === reminder.id ? 'Saving…' : 'Done'}</span></button>}
-                            </li>;
+                                {/* Computers and tablets; phones slide the row instead. */}
+                                {(reminder.can_edit || canComplete) && <div className="rmd-buttons">
+                                    {reminder.can_edit && <button type="button" className="rmd-edit" title="Edit reminder" disabled={opening !== null} aria-busy={opening === reminder.id} aria-label={`Edit ${reminder.note}`} onClick={() => edit(reminder.id)}><Pencil size={16} aria-hidden="true" /></button>}
+                                    {reminder.can_edit && <button type="button" className="rmd-edit is-delete" title="Delete reminder" disabled={saving !== null} aria-label={`Delete ${reminder.note}`} onClick={() => setDeleting(reminder)}><Trash2 size={16} aria-hidden="true" /></button>}
+                                    {canComplete && <button type="button" className="rmd-done" disabled={saving !== null} aria-label={`Mark ${reminder.note} done`} onClick={() => setConfirming(reminder)}><Check size={16} strokeWidth={2.5} aria-hidden="true" /><span>{saving === reminder.id ? 'Saving…' : 'Done'}</span></button>}
+                                </div>}
+                            </SwipeRow>;
                         })}
                     </ul>
                 </section>)}
             </div> : <div className="reminders-empty">No reminders yet. Add one from a day in the calendar.</div>}
         </div>
+        <ConfirmModal
+            isOpen={deleting !== null}
+            type="danger"
+            title="Delete this reminder?"
+            message={deleting ? <span><strong dir="auto">{deleting.client}</strong> · <span dir="auto">{deleting.note}</span><br />{(deleting.employees?.length ?? 1) > 1 ? `It is deleted for all ${deleting.employees!.length} people. It can't be undone.` : "It can't be undone."}</span> : ''}
+            confirmText="Delete"
+            isProcessing={saving !== null}
+            onCancel={() => setDeleting(null)}
+            onConfirm={() => {
+                const reminder = deleting;
+                if (!reminder) return;
+                setSaving(reminder.id); setError('');
+                router.delete(`/clients-calendar/calendar/reminders/${reminder.id}`, { preserveScroll: true, onError: () => setError('Could not delete this reminder. Please try again.'), onFinish: () => { setSaving(null); setDeleting(null); } });
+            }}
+        />
         {editing && <ReminderForm {...editing} onClose={() => setEditing(null)} />}
         <ConfirmModal
             isOpen={confirming !== null}
