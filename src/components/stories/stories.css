@@ -337,7 +337,7 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-tune > :is(bdi,span) { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 @media (max-width:640px) {
-  .st-side, .st-desktop { display:none; }
+  .st-side { display:none; }
   .st-stage { --st-h:calc(var(--st-screen,100dvh) - env(safe-area-inset-top)); }
   .st-viewer { align-items:flex-start; padding-top:env(safe-area-inset-top); }
   .st-stage { flex:none; width:100vw; height:var(--st-h); border-radius:0; }
@@ -439,12 +439,10 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 :is(.st-watch,.st-make) .st-media { position:relative; inset:auto; width:min(100cqw,100cqh * 9 / 16); aspect-ratio:9/16; container-type:inline-size; }
 .st-glass { border:1px solid #ffffff40; background:var(--st-glass); color:#fff; text-shadow:0 1px 3px #000a; }
 .st-glass svg { filter:drop-shadow(0 1px 2px #0008); }
-.st-watch .st-top { display:flex; align-items:flex-start; gap:10px; padding:14px 14px 0; background:none; }
-.st-watch .st-lines { flex:1; align-items:center; gap:5px; min-width:0; height:40px; padding:0 14px; border-radius:20px; }
-.st-watch .st-lines span { min-width:0; height:3px; background:#ffffff52; }
-.st-watch .st-lines .is-on i { background:var(--st-blue); }
+.st-watch .st-top { padding:9px 10px 0; background:none; }
+.st-watch .st-lines span { min-width:0; height:2px; background:#ffffff59; box-shadow:0 0 3px #0006; }
 .st-round { display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:50%; }
-.st-watch .st-notice { position:absolute; top:64px; left:50%; width:max-content; max-width:70%; margin:0; transform:translateX(-50%); }
+.st-watch .st-notice { position:absolute; top:28px; left:50%; width:max-content; max-width:70%; margin:0; transform:translateX(-50%); }
 .st-watch .st-bar { position:absolute; inset:auto 0 0; z-index:2; justify-content:space-between; gap:10px; height:auto; padding:0 14px var(--st-low); pointer-events:none; }
 .st-bar > :is(.st-glass,.st-reply) { pointer-events:auto; }
 .st-who, .st-acts { display:flex; align-items:center; height:44px; border-radius:22px; }
@@ -471,6 +469,9 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-watch .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 61px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
 .st-watch .st-frame:has(> .st-tune) .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 101px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
 .st-watch .st-menu { top:auto; right:14px; bottom:calc(var(--st-low) + 53px); transform-origin:100% 100%; }
+.st-watch .st-menu.is-start { right:auto; left:14px; transform-origin:0 100%; }
+button.st-who { text-align:start; }
+button.st-who:disabled { opacity:1; }
 /* No dark strip behind captions or the message box: the story shows through down to the edge of the screen. */
 .st-watch .st-caption { background:none; text-shadow:0 1px 4px #000,0 0 14px #000a; }
 .st-watch .st-bar.is-raised { background:none; }
@@ -483,10 +484,9 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-watch .st-stage:has(> .is-raised) .st-caption { visibility:hidden; }
 @media (max-width:640px) {
   :is(.st-watch,.st-make) { --st-roof:env(safe-area-inset-top,0px); padding-top:0; }
-  .st-watch .st-desktop { display:none; }
   :is(.st-watch,.st-make) .st-stage { --st-h:var(--st-screen,100dvh); width:100vw; border-radius:0; }
-  .st-watch .st-top { padding-top:max(14px,calc(env(safe-area-inset-top) + 6px)); }
-  .st-watch .st-notice { top:max(64px,calc(env(safe-area-inset-top) + 56px)); }
+  .st-watch .st-top { padding-top:calc(var(--st-roof) + 9px); }
+  .st-watch .st-notice { top:calc(var(--st-roof) + 28px); }
 }
 /* Screens are taller than 9:16: the picture itself fills them, sharp and without strips. Words, stickers and drawings
    keep the 9:16 field in the middle, so nothing anyone wrote is ever cut off. */

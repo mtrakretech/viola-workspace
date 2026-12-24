@@ -7,7 +7,7 @@ import { readWords } from './words';
 
 /** One line for each story: watched ones are white, the one on screen is blue. */
 export function StoryLines({ person, at, line }: { person: Person; at: number; line?: React.Ref<HTMLElement> }) {
-  return <div className="st-glass st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id} className={index === at ? 'is-on' : undefined}><i key={index === at ? `on-${item.id}` : 'off'} ref={index === at ? line : undefined} style={{ transform: `scaleX(${index < at ? 1 : 0})` }} /></span>)}</div>;
+  return <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id} className={index === at ? 'is-on' : undefined}><i key={index === at ? `on-${item.id}` : 'off'} ref={index === at ? line : undefined} style={{ transform: `scaleX(${index < at ? 1 : 0})` }} /></span>)}</div>;
 }
 
 /** Whose story it is, and below the name how old it is and where it came from. */

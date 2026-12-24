@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MessageSquare, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, X } from 'lucide-react';
+import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Settings, Trash2, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -389,7 +389,6 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
         </div></div>
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
           <StoryLines person={person} at={at.story} line={line} />
-          <button type="button" className="st-glass st-round st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={18} /> : <Pause size={18} />}</button>
           {notice && <p className="st-notice" role="status">{notice}</p>}
         </div>
         {!held && !typing && <StoryTune story={story} onSong={() => { haptic(); open('song'); }} />}
@@ -398,8 +397,9 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}${typing ? ' is-raised' : ''}`}>
-        <div className="st-glass st-who">{person.mine && canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={30} /><Plus size={10} strokeWidth={4} /></button> : <Face person={person} size={30} />}
+        {person.mine ? <div className="st-glass st-who">{canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={30} /><Plus size={10} strokeWidth={4} /></button> : <Face person={person} size={30} />}
           <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} /></div>
+          : <button type="button" className="st-glass st-who" aria-label={`Options for the story of ${person.name}`} aria-expanded={sheet === 'menu'} disabled={story.status !== 'ready' && !story.can_manage} onClick={() => { haptic(); open('menu'); }}><Face person={person} size={30} /><StoryTitle person={person} story={story} /></button>}
         {person.mine && <div className="st-glass st-acts"><button type="button" className="st-icon st-views" aria-label={`Activity${story.views ? `, ${story.views} views` : ''}`} onClick={() => { haptic(); open('seen'); }}><Eye size={24} strokeWidth={1.75} />{Boolean(story.views) && <small>{story.views}</small>}</button>
           <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={24} /></button>
           {canAdd && <button type="button" className="st-blue" onClick={onAdd}>Add</button>}{archive && feed.can.post && <button type="button" className="st-blue" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
@@ -407,7 +407,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
           : story.can_manage && <div className="st-glass st-acts"><button type="button" className="st-icon" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} /></button></div>)}
       </footer>
       <Leaving on={leaving}>
-      {page === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu">
+      {page === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className={`st-menu${person.mine ? '' : ' is-start'}`}>
         {!archive && story.can_manage && <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>}
         {!person.mine && story.can_manage && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
         {story.status === 'ready' && <button type="button" disabled={saving} onClick={() => { setSheet(null); void save(); }}><Download size={17} /> Save to device</button>}
