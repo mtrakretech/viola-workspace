@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ChevronLeft, Download, RotateCcw, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -8,7 +8,7 @@ import { confirmDelete } from '../../lib/confirmDelete';
 import { StoryWords } from './StoryWords';
 import { Drawing, Stickers } from './StoryStickers';
 import { PlaceSheet } from './StoryPlace';
-import { StoryFace, StoryTitle } from './StoryFace';
+import { StoryFace, StoryGlow, StoryLines, StoryTitle, StoryTune } from './StoryFace';
 import { useCube, type Turn } from './useCube';
 import { usePullDown } from './usePullDown';
 import { useStillStage } from './useStillStage';
@@ -360,14 +360,15 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
 
   const words = readWords(story?.background);
   if (!person || !story) return null;
-  return <div ref={panel} tabIndex={-1} className="st-viewer" role="dialog" aria-modal="true" aria-label={`Story by ${person.name}`} data-no-swipe-back
+  return <div ref={panel} tabIndex={-1} className="st-viewer st-watch" role="dialog" aria-modal="true" aria-label={`Story by ${person.name}`} data-no-swipe-back
     onPointerDown={event => { background.current = event.target === event.currentTarget && !cube.isMoving() && !dragging; }} onClick={event => { if (event.target === event.currentTarget && background.current) close(); }}>
     <button type="button" className="st-side st-side-prev" aria-label="Previous story" onClick={() => move(-1)}><ChevronLeft size={26} /></button>
     <div ref={stage} className="st-stage">
       {/* One player for all stories: phones let it go on by itself once it was started by a touch. */}
       <audio ref={audio} src={story.audio ? mediaUrl(story.audio) : undefined} muted={muted} preload="auto" onError={() => { if (story.audio) soundless.current = story.id; }} />
-      <div className="st-frame">
-        <div className="st-media" onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={event => event.preventDefault()} style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
+      <div className="st-frame" style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
+        {story.kind !== 'text' && <StoryGlow source={shown.url ?? (pictureOf(story) ? mediaUrl(pictureOf(story)!) : null)} />}
+        <div className="st-canvas" onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={event => event.preventDefault()}><div className="st-media">
           {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} tags={story.extras?.tags} />}
           <Drawing key={`lines-${story.id}`} lines={story.extras?.lines} />
           <Stickers key={`stickers-${story.id}`} stickers={story.extras?.stickers} answering={person.mine ? undefined : { given: story.answers, onVote: (id, choice) => void answer(id, { choice }), onAsk: sticker => { setAsked(sticker); open('answer'); } }} onPlace={sticker => { haptic(); setAsked(sticker); open('place'); }} />
@@ -384,26 +385,27 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
           {broken === story.id && <p className="st-status">This story could not be loaded.</p>}
           {story.status === 'ready' && !isLoaded && broken !== story.id && story.kind !== 'video' && <p className="st-status">Loading…</p>}
           {story.kind !== 'text' && !words && story.caption && <p dir="auto" className="st-caption">{story.caption}</p>}
-        </div>
+        </div></div>
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
-          <div className="st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id}><i key={index === at.story ? `on-${item.id}` : 'off'} ref={index === at.story ? line : undefined} style={{ transform: `scaleX(${index < at.story ? 1 : 0})` }} /></span>)}</div>
-          <div className="st-person">{person.mine && canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={12} strokeWidth={4} /></button> : <Face person={person} size={36} />}
-            <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} onSong={() => { haptic(); open('song'); }} />
-            <button type="button" className="st-icon st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={20} /> : <Pause size={20} />}</button>
-            {(story.kind === 'video' || story.audio) && <button type="button" className="st-icon" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
-            {!person.mine && (story.can_manage || story.status === 'ready') && <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={22} /></button>}
-            <button type="button" className="st-icon" aria-label="Close" onClick={close}><X size={28} strokeWidth={1.75} /></button></div>
+          <StoryLines person={person} at={at.story} line={line} />
+          <div className="st-corner"><button type="button" className="st-glass st-round" aria-label="Close" onClick={close}><X size={22} strokeWidth={1.75} /></button>
+            <button type="button" className="st-glass st-round st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={18} /> : <Pause size={18} />}</button>
+            {(story.kind === 'video' || story.audio) && <button type="button" className="st-glass st-round" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}</div>
           {notice && <p className="st-notice" role="status">{notice}</p>}
         </div>
+        {!held && !typing && <StoryTune story={story} onSong={() => { haptic(); open('song'); }} />}
         {file && <div className="st-ready"><strong>The {story.kind === 'video' ? 'video' : 'picture'} is ready</strong><button type="button" className="st-primary" onClick={() => { haptic(); void give(file); }}>Save to device</button><button type="button" className="st-link" onClick={() => setFile(null)}>Not now</button></div>}
         {story.mentions_me && !held && !typing && story.status === 'ready' && <button type="button" className="st-reshare" onClick={() => void share()}><Plus size={18} strokeWidth={2.5} /> Add to your story</button>}
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}${typing ? ' is-raised' : ''}`}>
-        {person.mine && <><button type="button" className="st-action" onClick={() => { haptic(); open('seen'); }}><span className="st-faces">{seen?.data?.viewers.length ? seen.data.viewers.slice(0, 3).map(viewer => <Face key={viewer.id} person={viewer} size={26} />) : <Eye size={24} />}</span>Activity{Boolean(story.views) && ` · ${story.views}`}</button>
-          <span className="st-space" />{canAdd && <button type="button" className="st-action" onClick={onAdd}><Camera size={24} />Add</button>}{archive && feed.can.post && <button type="button" className="st-action" disabled={sharing} onClick={() => void shareAgain()}><RotateCcw size={24} />Share again</button>}
-          <button type="button" className="st-action" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} />More</button></>}
-        {!person.mine && story.status === 'ready' && <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onNotice={setNotice} />}
+        <div className="st-glass st-who">{person.mine && canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={10} strokeWidth={4} /></button> : <Face person={person} size={36} />}
+          <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} /></div>
+        {person.mine && <div className="st-glass st-acts"><button type="button" className="st-icon st-views" aria-label={`Activity${story.views ? `, ${story.views} views` : ''}`} onClick={() => { haptic(); open('seen'); }}><Eye size={24} strokeWidth={1.75} />{Boolean(story.views) && <small>{story.views}</small>}</button>
+          <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={24} /></button>
+          {canAdd && <button type="button" className="st-blue" onClick={onAdd}>Add</button>}{archive && feed.can.post && <button type="button" className="st-blue" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
+        {!person.mine && (story.status === 'ready' ? <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onNotice={setNotice} menu={sheet === 'menu'} onMenu={() => open('menu')} />
+          : story.can_manage && <div className="st-glass st-acts"><button type="button" className="st-icon" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} /></button></div>)}
       </footer>
       <Leaving on={leaving}>
       {page === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu">
@@ -418,7 +420,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
       {page === 'edit' && <EditSheet feed={feed} story={story} onClose={() => setSheet(null)} onSaved={change => { patch(story.id, change); setSheet(null); setNotice('Saved.'); tell({ type: 'viola:stories-changed' }); }} />}
       </Leaving>
     </div>
-    {cube.turn && people[cube.turn.person]?.stories[cube.turn.story] && <StoryFace key={cube.turn.person} ref={cube.beside} person={people[cube.turn.person]} story={people[cube.turn.person].stories[cube.turn.story]} picture={readyPicture(people[cube.turn.person].stories[cube.turn.story])} when={archive ? whenPosted(people[cube.turn.person].stories[cube.turn.story].created_at) : undefined} canReply={feed.can.reply} />}
+    {cube.turn && people[cube.turn.person]?.stories[cube.turn.story] && <StoryFace key={cube.turn.person} ref={cube.beside} person={people[cube.turn.person]} story={people[cube.turn.person].stories[cube.turn.story]} picture={readyPicture(people[cube.turn.person].stories[cube.turn.story])} when={archive ? whenPosted(people[cube.turn.person].stories[cube.turn.story].created_at) : undefined} canReply={feed.can.reply} canReact={feed.can.react} />}
     <button type="button" className="st-side st-side-next" aria-label="Next story" onClick={() => move(1)}><ChevronRight size={26} /></button>
   </div>;
 }
@@ -433,11 +435,12 @@ function shrunk(stage: HTMLElement | null, box: StoryRequest['box'], frame: Wind
   return `translate(${x}px, ${y}px) scale(${box.width / area.width})`;
 }
 
-function Respond({ person, feed, story, onReact, onTyping, onNotice }: { person: Person; feed: Feed; story: Story; onReact: (emoji: string, from?: HTMLElement, always?: boolean) => void; onTyping: (value: boolean) => void; onNotice: (value: string) => void }) {
+function Respond({ person, feed, story, onReact, onTyping, onNotice, menu, onMenu }: { menu: boolean; onMenu: () => void; person: Person; feed: Feed; story: Story; onReact: (emoji: string, from?: HTMLElement, always?: boolean) => void; onTyping: (value: boolean) => void; onNotice: (value: string) => void }) {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [row, gone] = useLeaving(open);
+  const field = useRef<HTMLInputElement>(null);
   const heart = feed.settings.emojis.find(emoji => emoji.startsWith('❤')) ?? feed.settings.emojis[0];
   useEffect(() => () => onTyping(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   const focus = (value: boolean) => { setOpen(value); onTyping(value); };
@@ -449,9 +452,13 @@ function Respond({ person, feed, story, onReact, onTyping, onNotice }: { person:
   };
   return <>
     {row && feed.can.react && <div className={`st-emojis${gone ? ' is-gone' : ''}`} inert={gone} role="group" aria-label="React">{feed.settings.emojis.map((emoji, index) => <button key={emoji} type="button" style={{ animationDelay: `${index * 35}ms` }} aria-pressed={story.emoji === emoji} aria-label={`React ${emoji}`} onPointerDown={event => event.preventDefault()} onClick={event => { onReact(emoji, event.currentTarget, true); (document.activeElement as HTMLElement | null)?.blur(); focus(false); }}><i className={`st-react st-react-${reactMove(emoji, index)}`} style={{ fontSize: `${evenSize(emoji)}em`, animationDelay: `${.3 + index * .13}s` }}>{emoji}</i></button>)}</div>}
-    {feed.can.reply ? <form className="st-reply" onSubmit={send}><input dir="auto" value={text} maxLength={1000} placeholder="Comment on story…" aria-label={`Comment on the story of ${person.name}`} enterKeyHint="send" onFocus={() => focus(true)} onBlur={() => focus(false)} onChange={event => setText(event.target.value)} />
-      {text.trim() && <button type="submit" aria-label="Send reply" disabled={sending} onPointerDown={event => event.preventDefault()}><Send size={20} /></button>}</form> : <span className="st-space" />}
-    {feed.can.react && !open && heart && <button type="button" className="st-icon st-like" aria-label={story.emoji ? 'Remove like' : 'Like'} aria-pressed={Boolean(story.emoji)} onClick={event => onReact(story.emoji ?? heart, event.currentTarget)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={28} strokeWidth={1.75} />}</button>}
+    {/* The message box is always there, only unseen: phones open the keyboard just for a field that can take it at once. */}
+    {feed.can.reply && <form className={`st-reply${open ? '' : ' is-away'}`} onSubmit={send}><input ref={field} tabIndex={open ? 0 : -1} dir="auto" value={text} maxLength={1000} placeholder="Comment on story…" aria-label={`Comment on the story of ${person.name}`} enterKeyHint="send" onFocus={() => focus(true)} onBlur={() => focus(false)} onChange={event => setText(event.target.value)} />
+      {text.trim() && <button type="submit" aria-label="Send reply" disabled={sending} onPointerDown={event => event.preventDefault()}><Send size={20} /></button>}</form>}
+    <div className={`st-glass st-acts${open ? ' is-away' : ''}`} inert={open}>
+      {feed.can.react && heart && <button type="button" className="st-icon st-like" aria-label={story.emoji ? 'Remove like' : 'Like'} aria-pressed={Boolean(story.emoji)} onClick={event => onReact(story.emoji ?? heart, event.currentTarget)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={24} strokeWidth={1.75} />}</button>}
+      <button type="button" className="st-icon" aria-label="Save and options" aria-expanded={menu} onClick={onMenu}><Send size={22} strokeWidth={1.75} /></button>
+      {feed.can.reply && <button type="button" className="st-blue" onClick={() => { haptic(); field.current?.focus({ preventScroll: true }); }}>Reply</button>}</div>
   </>;
 }
 

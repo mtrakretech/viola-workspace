@@ -49,7 +49,7 @@ async function picture(story: Story, stage: HTMLElement): Promise<Blob> {
   const context = canvas.getContext('2d')!;
   const media = stage.querySelector<HTMLElement>('.st-media')!;
   if (story.kind === 'text') {
-    const [from, to] = [...getComputedStyle(media).backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map(match => match[0]);
+    const [from, to] = [...getComputedStyle(stage.querySelector('.st-frame')!).backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map(match => match[0]);
     // The same slanted gradient as on screen (145 degrees).
     const angle = 145 * Math.PI / 180; const x = Math.sin(angle); const y = -Math.cos(angle); const reach = (Math.abs(WIDTH * x) + Math.abs(HEIGHT * y)) / 2;
     const paint = context.createLinearGradient(WIDTH / 2 - x * reach, HEIGHT / 2 - y * reach, WIDTH / 2 + x * reach, HEIGHT / 2 + y * reach);

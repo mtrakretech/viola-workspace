@@ -1,37 +1,70 @@
-import { Camera, Eye, Heart, MoreHorizontal, Music, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Eye, Heart, MoreHorizontal, Music, Send, X } from 'lucide-react';
 import { Face } from './StoryShare';
 import { Drawing, Stickers } from './StoryStickers';
 import { StoryWords } from './StoryWords';
 import { ago, gradient, mediaUrl, type Person, type Story } from './stories';
 import { readWords } from './words';
 
-/** The name with the time right after it; where it came from and its song stand below. */
-export function StoryTitle({ person, story, when, onSong }: { person: Person; story: Story; when?: string; onSong?: () => void }) {
-  const notes = [story.extras?.from && <>from <bdi>{story.extras.from.name}</bdi></>, story.clients && 'Clients', story.hidden && 'Hidden'].filter(Boolean);
-  const song = story.extras?.song;
-  const tune = song && <><Music size={12} /><bdi>{song.title}</bdi><span>· <bdi>{song.artist}</bdi></span></>;
-  return <div>
-    <div className="st-name"><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong><small>{when ?? ago(story.created_at)}</small></div>
-    {notes.length > 0 && <small>{notes.map((note, index) => <span key={index}>{index > 0 && ' · '}{note}</span>)}</small>}
-    {song && (onSong ? <button type="button" className="st-tune" aria-label={`Song: ${song.title} by ${song.artist}`} onClick={onSong}>{tune}</button> : <span className="st-tune">{tune}</span>)}
+const KINDS = { photo: 'Photo', video: 'Reel', text: 'Text' };
+
+/** One line for each story: watched ones are white, the one on screen is blue. */
+export function StoryLines({ person, at, line }: { person: Person; at: number; line?: React.Ref<HTMLElement> }) {
+  return <div className="st-glass st-lines" aria-hidden="true">{person.stories.map((item, index) => <span key={item.id} className={index === at ? 'is-on' : undefined}><i key={index === at ? `on-${item.id}` : 'off'} ref={index === at ? line : undefined} style={{ transform: `scaleX(${index < at ? 1 : 0})` }} /></span>)}</div>;
+}
+
+/** Whose story it is: the name with the time right after it, and below what it is and where it came from. */
+export function StoryTitle({ person, story, when }: { person: Person; story: Story; when?: string }) {
+  const notes = [when, story.extras?.from && <>from <bdi>{story.extras.from.name}</bdi></>, story.clients && 'Clients', story.hidden && 'Hidden'].filter(Boolean);
+  return <div className="st-title">
+    <div className="st-name"><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong>{!when && <small>{ago(story.created_at)}</small>}</div>
+    <div className="st-notes"><b>{KINDS[story.kind]}</b>{notes.length > 0 && <small>{notes.map((note, index) => <span key={index}>{index > 0 && ' · '}{note}</span>)}</small>}</div>
   </div>;
 }
 
+export function StoryTune({ story, onSong }: { story: Story; onSong?: () => void }) {
+  const song = story.extras?.song;
+  if (!song) return null;
+  const tune = <><Music size={13} /><bdi>{song.title}</bdi><span>· <bdi>{song.artist}</bdi></span></>;
+  return onSong ? <button type="button" className="st-glass st-tune" aria-label={`Song: ${song.title} by ${song.artist}`} onClick={onSong}>{tune}</button> : <span className="st-glass st-tune">{tune}</span>;
+}
+
+/**
+ * Screens are taller than a story. The colours at the top and bottom edge of the picture go on into the rest: drawn once
+ * in a few pixels and stretched, which is as soft as a blur but costs nothing while the story plays.
+ */
+export function StoryGlow({ source }: { source?: string | null }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const paint = canvas.current?.getContext('2d');
+    if (!paint) return;
+    if (!source) { paint.clearRect(0, 0, 9, 16); return; }
+    let active = true; const image = new Image();
+    image.onload = () => { if (!active) return; paint.imageSmoothingQuality = 'high'; paint.clearRect(0, 0, 9, 16); const edge = image.naturalHeight * .06; paint.drawImage(image, 0, 0, image.naturalWidth, edge, 0, 0, 9, 8); paint.drawImage(image, 0, image.naturalHeight - edge, image.naturalWidth, edge, 0, 8, 9, 8); };
+    image.src = source;
+    return () => { active = false; };
+  }, [source]);
+  return <canvas ref={canvas} className="st-glow" width={9} height={16} aria-hidden="true" />;
+}
+
 /** The neighbour on the other side of the cube: the same picture as the player, without anything that runs. */
-export function StoryFace({ person, story, picture, when, canReply, ref }: { person: Person; story: Story; picture?: { url?: string; fit?: 'cover' | 'contain' }; when?: string; canReply: boolean; ref: React.Ref<HTMLDivElement> }) {
+export function StoryFace({ person, story, picture, when, canReply, canReact, ref }: { person: Person; story: Story; picture?: { url?: string; fit?: 'cover' | 'contain' }; when?: string; canReply: boolean; canReact: boolean; ref: React.Ref<HTMLDivElement> }) {
   const words = readWords(story.background);
   const source = picture?.url ?? (story.status === 'ready' ? (story.kind === 'photo' ? story.media : story.poster) : null);
-  const at = person.stories.indexOf(story);
+  const address = source && (picture?.url ?? mediaUrl(source));
+  const back = story.kind === 'text' ? { background: gradient(story.background) } : undefined;
   return <div ref={ref} className="st-stage st-beside" aria-hidden="true" inert>
-    <div className="st-frame"><div className="st-media" style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
-      {story.kind !== 'text' && source && <img src={picture?.url ?? mediaUrl(source)} alt="" decoding="sync" draggable={false} style={{ objectFit: picture?.fit ?? 'cover' }} />}
-      {words && story.caption && <StoryWords text={story.caption} words={words} tags={story.extras?.tags} />}
-      <Drawing lines={story.extras?.lines} /><Stickers stickers={story.extras?.stickers} />
-      {!words && story.caption && <p dir="auto" className={story.kind === 'text' ? 'st-text' : 'st-caption'}>{story.caption}</p>}
-    </div>
-      <div className="st-top"><div className="st-lines">{person.stories.map((item, index) => <span key={item.id}><i style={{ transform: `scaleX(${index < at ? 1 : 0})` }} /></span>)}</div>
-        <div className="st-person"><Face person={person} size={36} /><StoryTitle person={person} story={story} when={when} /><span className="st-icon"><X size={28} strokeWidth={1.75} /></span></div></div></div>
-    <footer className="st-bar">{person.mine ? <><span className="st-action"><Eye size={24} />Activity</span><span className="st-space" />{!when && <span className="st-action"><Camera size={24} />Add</span>}<span className="st-action"><MoreHorizontal size={24} />More</span></>
-      : canReply && <><span className="st-reply"><span>Comment on story…</span></span><span className="st-icon st-like" aria-pressed={Boolean(story.emoji)}>{story.emoji && story.emoji !== '❤️' ? <span>{story.emoji}</span> : <Heart size={28} strokeWidth={1.75} />}</span></>}</footer>
+    <div className="st-frame" style={back}>{story.kind !== 'text' && <StoryGlow source={address} />}
+      <div className="st-canvas"><div className="st-media">
+        {story.kind !== 'text' && address && <img src={address} alt="" decoding="sync" draggable={false} style={{ objectFit: picture?.fit ?? 'cover' }} />}
+        {words && story.caption && <StoryWords text={story.caption} words={words} tags={story.extras?.tags} />}
+        <Drawing lines={story.extras?.lines} /><Stickers stickers={story.extras?.stickers} />
+        {!words && story.caption && <p dir="auto" className={story.kind === 'text' ? 'st-text' : 'st-caption'}>{story.caption}</p>}
+      </div></div>
+      <div className="st-top"><StoryLines person={person} at={person.stories.indexOf(story)} /><span className="st-glass st-round"><X size={22} strokeWidth={1.75} /></span></div>
+      <StoryTune story={story} /></div>
+    <footer className="st-bar"><div className="st-glass st-who"><Face person={person} size={36} /><StoryTitle person={person} story={story} when={when} /></div>
+      {person.mine ? <div className="st-glass st-acts"><span className="st-icon"><Eye size={24} strokeWidth={1.75} /></span><span className="st-icon"><MoreHorizontal size={24} /></span></div>
+        : <div className="st-glass st-acts">{canReact && <span className="st-icon st-like" aria-pressed={Boolean(story.emoji)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={24} strokeWidth={1.75} />}</span>}<span className="st-icon"><Send size={22} strokeWidth={1.75} /></span>{canReply && <span className="st-blue">Reply</span>}</div>}</footer>
   </div>;
 }

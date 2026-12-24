@@ -17,10 +17,8 @@
 .st-lines { display:flex; gap:4px; }
 .st-lines span { flex:1; height:3px; overflow:hidden; border-radius:3px; background:#ffffff4d; }
 .st-lines i { display:block; height:100%; background:#fff; transform-origin:left; }
-.st-person { display:flex; align-items:center; gap:2px; margin-top:10px; }
-.st-person > div { flex:1; min-width:0; margin-inline-start:8px; }
-.st-person strong, .st-person small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; line-height:1.3; }
-.st-person small { font-size:12px; color:#d4d4d8; }
+.st-title strong, .st-title small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; line-height:1.3; }
+.st-title small { font-size:12px; color:#d4d4d8; }
 .st-name { display:flex; align-items:baseline; gap:7px; }
 /* A long name gets shorter; the time always stays readable. */
 .st-name strong { min-width:0; }
@@ -130,7 +128,6 @@
 .st-me svg { position:absolute; right:-4px; bottom:-3px; box-sizing:content-box; padding:2px; border:2px solid #0b0f12; border-radius:50%; background:#fff; color:#000; }
 .st-bar { position:relative; display:flex; flex:none; align-items:center; gap:8px; height:72px; padding:0 12px; }
 .st-space { flex:1; }
-.st-action { display:grid; justify-items:center; align-content:center; gap:4px; min-width:58px; height:56px; padding:0 6px; border:0; background:none; font-size:11px !important; }
 .st-faces { display:flex; align-items:center; height:26px; }
 .st-faces .st-face { border:2px solid #0b0f12; box-sizing:content-box; }
 .st-faces .st-face + .st-face { margin-left:-12px; }
@@ -540,3 +537,66 @@ button.st-tune::after { content:''; position:absolute; inset:-4px 0 -18px; }
 @keyframes st-off { to { opacity:0; } }
 @keyframes st-menu { from { opacity:0; transform:scale(.9); } }
 @media (prefers-reduced-motion:reduce) { .st-shade, .st-menu, .st-pick, .st-frame > .st-tools, .st-viewer.st-archive { animation:none; } }
+
+/* Watching: the story fills the screen and everything else floats on it in glass. The glass is one flat see-through
+   colour: a real blur is drawn again for every step of a video and is far too slow without graphics acceleration. */
+.st-watch { --st-blue:#1d5cf5; --st-glass:#5a555240; --st-safe:env(safe-area-inset-bottom,0px); }
+.st-watch .st-stage { --st-low:calc(14px + var(--st-safe)); width:calc(var(--st-h) * 9 / 16); border-radius:28px; }
+.st-watch .st-frame { flex:1; aspect-ratio:auto; border-radius:0; }
+.st-glow { position:absolute; inset:0; width:100%; height:100%; }
+.st-canvas { position:absolute; inset:0; display:grid; place-items:center; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; container-type:size; }
+.st-watch .st-media { position:relative; inset:auto; width:min(100cqw,100cqh * 9 / 16); aspect-ratio:9/16; container-type:inline-size; }
+.st-glass { border:1px solid #ffffff40; background:var(--st-glass); color:#fff; text-shadow:0 1px 3px #000a; }
+.st-glass svg { filter:drop-shadow(0 1px 2px #0008); }
+.st-watch .st-top { display:flex; align-items:flex-start; gap:10px; padding:14px 14px 0; background:none; }
+.st-watch .st-lines { flex:1; align-items:center; gap:5px; min-width:0; height:40px; padding:0 14px; border-radius:20px; }
+.st-watch .st-lines span { min-width:0; height:3px; background:#ffffff52; }
+.st-watch .st-lines .is-on i { background:var(--st-blue); }
+.st-corner { display:grid; gap:8px; }
+.st-round { display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:50%; }
+.st-watch .st-notice { position:absolute; top:64px; left:50%; width:max-content; max-width:70%; margin:0; transform:translateX(-50%); }
+.st-watch .st-bar { position:absolute; inset:auto 0 0; z-index:2; justify-content:space-between; gap:10px; height:auto; padding:0 14px var(--st-low); pointer-events:none; }
+.st-bar > :is(.st-glass,.st-reply) { pointer-events:auto; }
+.st-who, .st-acts { display:flex; align-items:center; height:56px; border-radius:28px; }
+.st-who { flex:0 1 auto; gap:8px; min-width:0; padding:0 15px 0 9px; }
+.st-title { min-width:0; }
+.st-notes { display:flex; align-items:center; gap:6px; margin-top:3px; }
+.st-notes b { flex:none; padding:1px 6px; border-radius:5px; background:var(--st-blue); font-size:11px; font-weight:600; line-height:1.4; }
+.st-notes small { min-width:0; }
+.st-acts { flex:none; padding:0 7px; }
+.st-acts .st-icon { width:39px; height:42px; }
+.st-acts .st-views { display:flex; align-items:center; justify-content:center; gap:4px; width:auto; min-width:39px; padding:0 6px; border-radius:21px; }
+.st-views small { font-size:13px; font-weight:600; }
+.st-blue { display:grid; place-items:center; height:40px; margin-inline-start:4px; padding:0 14px; border:0; border-radius:20px; background:var(--st-blue); color:#fff !important; font-size:15px !important; font-weight:600 !important; white-space:nowrap; }
+.st-watch .st-me svg { border-color:#4a4542; }
+.st-watch .st-tune { position:absolute; bottom:calc(var(--st-low) + 64px); left:14px; z-index:2; max-width:calc(100% - 28px); height:32px; padding:0 13px; border:1px solid #ffffff40; border-radius:16px; background:var(--st-glass); }
+.st-watch .st-comments { bottom:calc(var(--st-low) + 64px); }
+.st-watch .st-reshare { bottom:calc(var(--st-low) + 72px); }
+.st-watch .st-frame:has(> .st-tune) :is(.st-comments,.st-reshare) { bottom:calc(var(--st-low) + 104px); }
+/* A caption stays above the glass, also where the picture ends higher than the screen. */
+.st-watch .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 74px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
+.st-watch .st-frame:has(> .st-tune) .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 114px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
+.st-watch .st-menu { top:auto; right:14px; bottom:calc(var(--st-low) + 66px); transform-origin:100% 100%; }
+/* No dark strip behind captions or the message box: the story shows through down to the edge of the screen. */
+.st-watch .st-caption { background:none; text-shadow:0 1px 4px #000,0 0 14px #000a; }
+.st-watch .st-bar.is-raised { background:none; }
+.st-watch .st-bar .st-reply { border-color:#ffffff66; background:#2b2826a6; }
+/* Writing: the message box takes the place of both glass parts. */
+.st-watch .st-reply { position:absolute; inset:auto 14px var(--st-low); width:auto; height:48px; }
+.st-watch :is(.st-reply,.st-acts).is-away { opacity:0; pointer-events:none; }
+.st-watch .is-raised { padding-top:12px; }
+.st-watch .is-raised > .st-who { visibility:hidden; }
+.st-watch .st-stage:has(> .is-raised) .st-caption { visibility:hidden; }
+@media (max-width:640px) {
+  .st-watch { padding-top:0; }
+  .st-watch .st-name { gap:5px; }
+  .st-watch .st-desktop { display:none; }
+  .st-watch .st-stage { --st-h:var(--st-screen,100dvh); width:100vw; border-radius:0; }
+  .st-watch .st-top { padding-top:max(14px,calc(env(safe-area-inset-top) + 6px)); }
+  .st-watch .st-notice { top:max(64px,calc(env(safe-area-inset-top) + 56px)); }
+  .st-watch .st-activity { padding-top:env(safe-area-inset-top); }
+}
+/* On tall phones the picture melts into its own colours above and below instead of ending in a line. */
+@media (max-width:640px) and (max-aspect-ratio:9/17) {
+  .st-watch .st-media > :is(img,video) { -webkit-mask-image:linear-gradient(transparent,#000 56px,#000 calc(100% - 56px),transparent); mask-image:linear-gradient(transparent,#000 56px,#000 calc(100% - 56px),transparent); }
+}
