@@ -367,7 +367,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
       {/* One player for all stories: phones let it go on by itself once it was started by a touch. */}
       <audio ref={audio} src={story.audio ? mediaUrl(story.audio) : undefined} muted={muted} preload="auto" onError={() => { if (story.audio) soundless.current = story.id; }} />
       <div className="st-frame" style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
-        {story.kind !== 'text' && <StoryGlow source={shown.url ?? (pictureOf(story) ? mediaUrl(pictureOf(story)!) : null)} />}
+        {story.kind !== 'text' && <StoryGlow source={shown.url ?? (pictureOf(story) ? mediaUrl(pictureOf(story)!) : null)} film={story.kind === 'video' ? video : undefined} />}
         <div className="st-canvas" onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={event => event.preventDefault()}><div className="st-media">
           {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} tags={story.extras?.tags} />}
           <Drawing key={`lines-${story.id}`} lines={story.extras?.lines} />
@@ -399,7 +399,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}${typing ? ' is-raised' : ''}`}>
-        <div className="st-glass st-who">{person.mine && canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={36} /><Plus size={10} strokeWidth={4} /></button> : <Face person={person} size={36} />}
+        <div className="st-glass st-who">{person.mine && canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={30} /><Plus size={10} strokeWidth={4} /></button> : <Face person={person} size={30} />}
           <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} /></div>
         {person.mine && <div className="st-glass st-acts"><button type="button" className="st-icon st-views" aria-label={`Activity${story.views ? `, ${story.views} views` : ''}`} onClick={() => { haptic(); open('seen'); }}><Eye size={24} strokeWidth={1.75} />{Boolean(story.views) && <small>{story.views}</small>}</button>
           <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={24} /></button>
