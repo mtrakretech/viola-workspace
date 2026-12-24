@@ -2,7 +2,7 @@ import { onLive } from './live';
 import { workspaceRequest } from './workspace-request';
 
 /** From the iPhone app's native/bridge.js. Undefined in browsers, on Android and in older app versions. */
-type Phone = { token?: string; local?: boolean; shown?: string[] };
+type Phone = { token?: string; before?: string; local?: boolean; shown?: string[] };
 type Native = {
   opened: string | null; token: () => Promise<string | undefined>; keep: (ids: string[]) => Promise<void>;
   /** From build 24. "local": iOS 16.2 to 17.1, where Apple lets only the open app start them. */
@@ -19,9 +19,9 @@ export function startLiveReminders(): () => void {
     if (!phone || busy || stopped || document.hidden) return;
     busy = true;
     try {
-      const { token, local, shown }: Phone = phone.phone ? await phone.phone() : { token: await phone.token() };
+      const { token, before, local, shown }: Phone = phone.phone ? await phone.phone() : { token: await phone.token() };
       if (!token) return;
-      const { keep, start } = await workspaceRequest('live-activities/device', local ? { token, local, shown } : { token }) as { keep: string[]; start?: unknown[] };
+      const { keep, start } = await workspaceRequest('live-activities/device', local ? { token, local, shown } : { token, before }) as { keep: string[]; start?: unknown[] };
       if (stopped) return;
       if (start?.length) await phone.start?.(start);
       await phone.keep(keep);

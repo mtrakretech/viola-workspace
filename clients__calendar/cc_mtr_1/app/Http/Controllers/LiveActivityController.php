@@ -15,7 +15,7 @@ class LiveActivityController extends Controller
         $user = $request->user();
         abort_unless($user->is_active, 403);
         // "local" (iOS 16.2 to 17.1): not a push token but a number the app made for this phone; "shown" is what is on it now.
-        $data = $request->validate(['token' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64,400}$/D'], 'local' => ['sometimes', 'boolean'], 'shown' => ['sometimes', 'array', 'max:20'], 'shown.*' => ['string', 'regex:/^\d{1,18}$/D']]);
+        $data = $request->validate(['token' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64,400}$/D'], 'before' => ['nullable', 'string', 'regex:/^[0-9a-fA-F]{64,400}$/D'], 'local' => ['sometimes', 'boolean'], 'shown' => ['sometimes', 'array', 'max:20'], 'shown.*' => ['string', 'regex:/^\d{1,18}$/D']]);
         $token = strtolower($data['token']);
         $local = (bool) ($data['local'] ?? false);
         $hash = hash('sha256', $token);
@@ -25,10 +25,14 @@ class LiveActivityController extends Controller
             $device = DB::table('live_activity_devices')->where('token_hash', $hash)->first();
         }
         // iOS replaces the token now and then: the old one of this same phone must not stay.
+        // The session knows it, and from build 24 the phone also says it, because a new sign-in starts a new session.
         $before = $request->session()->get('live_activity_device');
-        if ($before && $before !== $device->id) DB::table('live_activity_devices')->where('id', $before)->where('user_id', $user->id)->delete();
+        $same = array_diff(array_filter([$before, ($data['before'] ?? null) ? DB::table('live_activity_devices')->where('token_hash', hash('sha256', strtolower($data['before'])))->value('id') : null]), [$device->id]);
+        if ($same) {
+            DB::table('live_activity_devices')->whereIn('id', $same)->delete();   // also when someone else was signed in on this phone before
+            DB::table('live_activities')->whereIn('device_id', $same)->where('user_id', $user->id)->update(['device_id' => $device->id]);
+        }
         if ($before !== $device->id) {
-            DB::table('live_activities')->where('device_id', $before ?? 0)->where('user_id', $user->id)->update(['device_id' => $device->id]);
             $request->session()->put('live_activity_device', $device->id);
         }
         $start = $local ? LiveActivities::local($device, $data['shown'] ?? []) : null;

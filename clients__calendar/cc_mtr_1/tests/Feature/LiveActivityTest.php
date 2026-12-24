@@ -334,6 +334,18 @@ class LiveActivityTest extends TestCase
         $this->assertSame([], $this->run10s());
     }
 
+    public function test_a_new_token_after_a_new_sign_in_is_still_the_same_phone(): void
+    {
+        $staff = $this->staff();
+        $this->remind($staff, '2026-12-15 10:00');
+        $this->actingAs($staff)->postJson('/workspace/live-activities/device', ['token' => str_repeat('a', 128), 'before' => ''])->assertOk();
+        $this->assertCount(1, $this->run10s());
+        $this->flushSession();
+        $this->actingAs($staff)->postJson('/workspace/live-activities/device', ['token' => str_repeat('b', 128), 'before' => str_repeat('a', 128)])->assertOk()->assertJsonCount(1, 'keep');
+        $this->assertDatabaseCount('live_activity_devices', 1);
+        $this->assertSame([], $this->run10s());
+    }
+
     public function test_a_false_ticket_is_refused(): void
     {
         $staff = $this->staff();
