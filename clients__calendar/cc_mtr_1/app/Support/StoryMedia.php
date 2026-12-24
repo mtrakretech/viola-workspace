@@ -11,7 +11,9 @@ final class StoryMedia
 {
     public const PHOTO_SIDE = 1920;
     public const POSTER_SIDE = 480;
+    /** How long a photo with a song stays when nothing else was chosen, and at most. */
     public const SOUND_SECONDS = 15;
+    public const SOUND_MAX = 30;
     public const SOUND_MB = 20;
 
     public static function part(int $userId, string $upload): string
@@ -90,11 +92,23 @@ final class StoryMedia
         abort_unless($probe->isSuccessful() && $container && collect($data['streams'] ?? [])->contains('codec_type', 'audio'), 422, 'This sound could not be read. Try an MP3 or M4A file.');
     }
 
+    /** How loud a song is, two values from 0 to 100 for each second. */
+    public static function wave(string $source): array
+    {
+        $read = new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-t', '900', '-i', $source, '-map', '0:a:0', '-ac', '1', '-ar', '4000', '-f', 's16le', '-']);
+        $read->setTimeout(30)->run();
+        if (!$read->isSuccessful() || $read->getOutput() === '') return [];
+        $loud = array_map(fn ($part) => strlen($part) < 2 ? 0 : array_sum(array_map('abs', unpack('s*', $part))) / (strlen($part) / 2), str_split($read->getOutput(), 4000));
+        $top = max($loud) ?: 1;
+        return array_map(fn ($value) => (int) round(($value / $top) ** 1.4 * 100), $loud);
+    }
+
     /** Sound beside a photo or text: the chosen part only, without the file's hidden data. */
     public static function saveSound(Story $story, string $source, float $start, float $volume, float $seconds = self::SOUND_SECONDS): void
     {
+        $seconds = min(self::SOUND_MAX, $seconds);
         $target = self::directory($story).'/audio.m4a';
-        (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-ss', (string) $start, '-i', $source, '-t', (string) min(self::SOUND_SECONDS, $seconds), '-map', '0:a:0', '-vn', '-map_metadata', '-1', '-map_chapters', '-1',
+        (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-ss', (string) $start, '-i', $source, '-t', (string) $seconds, '-map', '0:a:0', '-vn', '-map_metadata', '-1', '-map_chapters', '-1',
             '-af', "aresample=48000,volume={$volume}", '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-y', $target]))->setTimeout(60)->run();
         $probe = new Process([self::tool('ffprobe'), '-v', 'error', '-show_entries', 'stream=codec_type:format=format_name,duration', '-of', 'json', $target]);
         $probe->run();

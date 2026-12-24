@@ -257,9 +257,6 @@ html body .st-viewer.st-viewer.st-viewer :is(.st-words, .st-words *, .st-type, .
 .st-sound { display:flex; align-items:center; gap:12px; min-height:56px; padding:0 6px 0 14px; border-radius:14px; background:#27272a; }
 .st-sound > span { color:#f4e8be; }
 .st-sound strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
-.st-slider { display:grid; gap:8px; font-size:14px; }
-.st-slider > span { display:flex; justify-content:space-between; }
-.st-slider input { width:100%; height:28px; accent-color:#f4e8be; }
 @keyframes st-fill { from { transform:scaleX(0); } }
 
 /* Camera */
@@ -689,3 +686,35 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-chips.st-moves { flex-wrap:nowrap; gap:5px; }
 .st-viewer .st-moves.st-moves .st-chip { position:relative; flex:1 1 auto; min-width:0; height:30px; min-height:0; padding:0 3px; border-radius:15px; font-size:clamp(11px,3.4vw,13px) !important; }
 .st-moves .st-chip::after { content:''; position:absolute; inset:-7px -2px; }
+
+/* Audio Editor: the song, the part that plays and its length; loudness only for videos. */
+.st-tuner .st-head { padding:12px 20px 12px; }
+.st-tuner .st-head h2 { font-size:20px; }
+.st-tuner .st-head .st-icon { width:36px; min-width:36px; height:36px; min-height:0; background:#ffffff1f; }
+.st-tuner .st-sheet-body { gap:18px; padding-inline:20px; scrollbar-width:none; }
+.st-tuner .st-sound { min-height:68px; padding:9px 6px 9px 10px; border-radius:16px; }
+.st-tuner h3 { display:flex; justify-content:space-between; gap:10px; margin:0 0 9px; font-size:14px; font-weight:400; color:#ffffffa6; }
+.st-tuner h3 b { font-weight:400; color:#ffffffd9; font-variant-numeric:tabular-nums; }
+.st-level h3 { justify-content:flex-start; gap:6px; }
+.st-strip { overflow:hidden; border-radius:12px; background:linear-gradient(#ffffff14,#ffffff14) 0 0/100% 46px no-repeat; }
+.st-tuner .st-sheet-body::-webkit-scrollbar { display:none; }
+.st-strip > div { position:relative; height:68px; min-width:100%; }
+.st-strip svg { position:absolute; top:2px; left:0; fill:none; stroke:#ffffff59; stroke-width:2; stroke-linecap:round; pointer-events:none; }
+.st-strip svg.is-chosen { z-index:1; stroke:var(--st-main); }
+.st-strip small { position:absolute; top:50px; padding-left:5px; border-left:1px solid #ffffff40; font-size:12px; line-height:14px; color:#ffffff8c; pointer-events:none; }
+.st-part { position:absolute; top:0; height:46px; border-radius:10px; background:#f4e8be24; box-shadow:inset 0 0 0 2px var(--st-main); cursor:grab; touch-action:none; }
+.st-part:active { cursor:grabbing; }
+.st-part i { position:absolute; z-index:2; top:0; bottom:0; width:13px; background:var(--st-main); }
+.st-part i:first-child { left:0; border-radius:10px 0 0 10px; }
+.st-part i:last-child { right:0; border-radius:0 10px 10px 0; }
+.st-part i::before { content:''; position:absolute; top:15px; bottom:15px; left:4px; width:5px; border:solid var(--st-on); border-width:0 1.5px; }
+.st-part:focus-visible { outline:2px solid #fff; outline-offset:1px; }
+.st-segments { display:flex; height:44px; padding:3px; border-radius:22px; background:var(--st-pane); box-shadow:var(--st-edge); }
+.st-viewer .st-segments button { flex:1; min-width:0; height:38px; min-height:0; padding:0; border:0; border-radius:19px; background:none; font-size:15px !important; }
+.st-viewer .st-segments button[aria-pressed=true] { background:linear-gradient(170deg,#fffbe9,var(--st-main) 55%); color:var(--st-on) !important; font-weight:600 !important; }
+.st-level > div { display:flex; align-items:center; gap:10px; }
+.st-level svg { flex:none; }
+.st-viewer .st-level input { flex:1; min-width:0; height:36px; margin:0; appearance:none; background:linear-gradient(90deg,var(--st-main) calc(var(--level) * 100%),#ffffff33 0) center/100% 4px no-repeat; cursor:pointer; }
+.st-level input::-webkit-slider-thumb { appearance:none; width:22px; height:22px; border-radius:50%; background:var(--st-main); box-shadow:0 2px 6px #0008; }
+.st-level input::-moz-range-thumb { width:22px; height:22px; border:0; border-radius:50%; background:var(--st-main); }
+.st-tuner .st-primary { min-height:50px; border-radius:25px; }

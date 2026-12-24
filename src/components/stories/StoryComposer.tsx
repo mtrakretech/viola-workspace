@@ -6,7 +6,7 @@ import { Camera, toJpeg } from './StoryCamera';
 import { isVideo, remember, SeveralFiles } from './StoryPicker';
 import { collage, layoutFor } from './collage';
 import { Drawing, MovableSticker, StickerTray } from './StoryStickers';
-import { SOUND_SECONDS, SoundSheet, useSoundPreview, type Sound } from './StorySound';
+import { SOUND_MAX, SoundSheet, useSoundPreview, type Sound } from './StorySound';
 import { DrawingPad } from './StoryDrawing';
 import { findTags, MAX_STICKERS, MOVES, type Extras, type Line, type Member, type Sticker } from './extras';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -121,7 +121,7 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const [clip, setClip] = useState(0);
   const player = useRef<HTMLVideoElement>(null);
   const setSound = (next: Sound | null) => { if (sound && sound.url !== next?.url) URL.revokeObjectURL(sound.url); setSoundNow(next); };
-  const soundLength = kind === 'video' ? Math.min(can.video_seconds, clip || can.video_seconds) : SOUND_SECONDS;
+  const soundLength = kind === 'video' ? Math.min(can.video_seconds, clip || can.video_seconds) : SOUND_MAX;
   useSoundPreview(kind ? sound : null, player, soundLength, silent);
   const heard = useRef(sound); heard.current = sound;
   const count = useRef(0);

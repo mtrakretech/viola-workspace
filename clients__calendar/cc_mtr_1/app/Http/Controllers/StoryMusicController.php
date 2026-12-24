@@ -41,12 +41,11 @@ class StoryMusicController extends Controller
         return response()->json(['saved' => (bool) $data['saved']]);
     }
 
-    /** Brings the chosen song to this server, so posting is quick. */
+    /** Brings the chosen song to this server, so posting is quick, and answers with its sound wave. */
     public function prepare(Request $request, StoryTrack $track)
     {
         $this->poster($request);
-        StoryMusic::file($track);
-        return response()->json(['ok' => true]);
+        return response()->json(['wave' => StoryMusic::wave($track)]);
     }
 
     /** While listening through the list the song comes straight from its source; a chosen one comes from here. */

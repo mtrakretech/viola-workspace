@@ -266,6 +266,18 @@ class StoryToolsTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('stories'));
     }
 
+    public function test_a_clip_can_last_30_seconds_and_a_song_has_a_wave(): void
+    {
+        $tone = $this->ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=40'], 'mp3');
+        $id = $this->text([], ['sound' => ['upload' => $this->upload('audio', $tone), 'start' => 3, 'seconds' => 60, 'volume' => 100, 'original' => 0]])->assertCreated()->json('id');
+        $this->assertEqualsWithDelta(30000, Story::find($id)->duration_ms, 150);
+
+        $file = tempnam(sys_get_temp_dir(), 'wave'); file_put_contents($file, $tone);
+        $wave = StoryMedia::wave($file); unlink($file);
+        $this->assertEqualsWithDelta(80, count($wave), 2);
+        $this->assertSame(100, max($wave));
+    }
+
     public function test_sound_plays_beside_a_photo_and_is_mixed_into_a_video(): void
     {
         $tone = $this->ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=880:duration=20', '-metadata', 'title=hidden'], 'mp3');

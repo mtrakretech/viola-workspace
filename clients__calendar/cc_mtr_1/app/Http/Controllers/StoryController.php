@@ -114,7 +114,7 @@ class StoryController extends Controller
         };
         $probe = null;
         $source = $data['kind'] === 'text' ? null : $uploaded($data['upload']);
-        $sound = null; $length = (float) ($data['sound']['seconds'] ?? 3600);
+        $sound = null; $length = (float) ($data['sound']['seconds'] ?? ($data['kind'] === 'video' ? 3600 : StoryMedia::SOUND_SECONDS));
         if (!empty($data['sound']['track'])) {
             // A copy: the song stays in the library when the story is done with it.
             $track = \App\Models\StoryTrack::findOrFail($data['sound']['track']);

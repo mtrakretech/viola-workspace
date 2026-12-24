@@ -93,6 +93,16 @@ final class StoryMusic
         return self::keep("story-music/{$track->id}.mp3", $track->audio_url, self::allowed($track->audio_url), StoryMedia::SOUND_MB, 'audio/', 'This song cannot be loaded now. Try another one.');
     }
 
+    public static function wave(StoryTrack $track): array
+    {
+        $file = self::file($track); $cache = Cache::store('file'); $key = 'story-wave:'.$track->id;
+        if ($known = $cache->get($key)) return $known;
+        // Only a drawing: the song can be used without it.
+        $wave = rescue(fn () => StoryMedia::wave($file), []);
+        if ($wave) $cache->put($key, $wave, now()->addDays(30));
+        return $wave;
+    }
+
     public static function saved(StoryTrack $track): bool
     {
         return Storage::disk('local')->exists("story-music/{$track->id}.mp3");
