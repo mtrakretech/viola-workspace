@@ -222,9 +222,7 @@ class StoryToolsTest extends TestCase
 
     private function tone(): string
     {
-        $file = tempnam(sys_get_temp_dir(), 'tone').'.mp3';
-        (new Process([config('services.client_assets.video_tools').'/ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=12', $file]))->mustRun();
-        try { return file_get_contents($file); } finally { unlink($file); }
+        return $this->ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=12'], 'mp3');
     }
 
     public function test_notices_are_grouped_private_and_carry_no_words(): void
