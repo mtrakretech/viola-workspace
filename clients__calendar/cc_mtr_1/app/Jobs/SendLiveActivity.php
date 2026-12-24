@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Services\WorkspaceApnsPush;
 use App\Support\LiveActivities;
-use App\Support\TinyLogo;
+use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Crypt;
@@ -47,7 +47,8 @@ class SendLiveActivity implements ShouldQueue
         $status = $report->getResponse()?->getStatusCode();
         if ($status === 410 || in_array($report->getReason(), ['BadDeviceToken', 'ExpiredToken'], true)) {
             // The app was removed, or the person closed this reminder on the phone.
-            LiveActivities::ended($row->id);
+            // After eight hours iOS ends one by itself; that is nobody's choice.
+            LiveActivities::ended($row->id, !$start && Carbon::parse($row->started_at)->addHours(8)->isFuture());
             if ($start) DB::table('live_activity_devices')->where('id', $row->device_id)->where('token', $token)->delete();
             return;
         }
@@ -62,7 +63,7 @@ class SendLiveActivity implements ShouldQueue
     /** Never shown, so it must not take a place on that phone. */
     public function failed(?\Throwable $error): void
     {
-        if ($this->event === 'start') LiveActivities::ended($this->activity);
+        if ($this->event === 'start') LiveActivities::ended($this->activity, true);
     }
 
     private function message(object $row): string
@@ -79,27 +80,19 @@ class SendLiveActivity implements ShouldQueue
         // At its time the phone turns the card into "overdue" by itself, even without a connection.
         if ($content['due'] > now()->timestamp) $aps['stale-date'] = $content['due'];
         // The one that comes next takes the Dynamic Island.
-        $aps['relevance-score'] = $content['late'] ? 10 : max(20, 100 - intdiv($content['due'] - now()->timestamp, 120));
+        $aps['relevance-score'] = LiveActivities::score($content);
         if ($this->event === 'update') return self::json(['aps' => $aps]);
 
         $aps += [
             'input-push-token' => 1,
             'attributes-type' => 'ViolaReminderAttributes',
-            'attributes' => ['ticket' => LiveActivities::ticket($row->id), 'reminder' => $row->reminder, 'logo' => TinyLogo::base64($this->client($row->reminder)) ?? ''],
+            'attributes' => LiveActivities::attributes($row->id, $row->reminder),
             // Apple requires an alert to start one. No sound: the normal reminder notification has it.
             'alert' => ['title' => $content['name'], 'body' => $content['note'] ?: 'Reminder'],
         ];
         if (strlen(self::json(['aps' => $aps])) > self::BYTES) $aps['alert']['body'] = mb_strimwidth($aps['alert']['body'], 0, 40, '…');
         if (strlen(self::json(['aps' => $aps])) > self::BYTES) $aps['attributes']['logo'] = '';
         return self::json(['aps' => $aps]);
-    }
-
-    private function client(string $reminder): ?\App\Models\Client
-    {
-        $id = (int) substr($reminder, 1);
-        return \App\Models\Client::find($reminder[0] === 'r'
-            ? DB::table('calendar_reminders')->where('id', $id)->value('client_id')
-            : DB::table('task_reminders')->join('tasks', 'tasks.id', '=', 'task_reminders.task_id')->where('task_reminders.id', $id)->value('tasks.client_id'));
     }
 
     private static function json(array $message): string

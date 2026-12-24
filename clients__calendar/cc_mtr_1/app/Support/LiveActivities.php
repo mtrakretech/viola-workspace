@@ -17,19 +17,25 @@ use Illuminate\Support\Facades\DB;
  *
  * sync() compares what every iPhone should show with what it was told, and sends only the difference. Done,
  * removed, moved and reassigned reminders therefore need no code of their own. The countdown runs on the phone.
+ *
+ * iOS 17.2 and later: started by push, the app may be closed. iOS 16.2 to 17.1 ("local" devices): Apple lets only
+ * the open app start one, so the app does it when it is opened (local()); changes and the end still come by push.
  */
 final class LiveActivities
 {
-    /** Shown from two hours before its time until four hours after it. iOS stops any activity after eight hours. */
+    /** All of today's reminders are shown from this hour on; earlier ones from two hours before their time. */
+    public const DAY_STARTS = 7;
     public const HOURS_BEFORE = 2;
+    /** Missed ones stay until the day ends, and at least this long. */
     public const HOURS_AFTER = 4;
-    private const HOURS_ALLOWED = 8;
-    /** iOS shows only a few at once. */
-    private const PER_DEVICE = 4;
+    /** iOS stops any activity after eight hours. Ours is replaced by a new one just before that. */
+    private const MINUTES_ALLOWED = 470;
+    /** iOS allows an app only a few at once. The card of the next reminder says how many more there are today. */
+    private const PER_DEVICE = 5;
 
     public static function sync(): void
     {
-        $devices = DB::table('live_activity_devices')->get(['id', 'user_id'])->keyBy('id');
+        $devices = DB::table('live_activity_devices')->get(['id', 'user_id', 'local'])->keyBy('id');
         $open = DB::table('live_activities')->whereNull('ended_at')->orderBy('id')->get();
         if ($devices->isEmpty() && $open->isEmpty()) return;
         $wanted = self::wanted($devices->pluck('user_id')->unique());
@@ -37,7 +43,7 @@ final class LiveActivities
         foreach ($open as $row) {
             $device = $devices->get($row->device_id);
             $content = $device && $device->user_id === $row->user_id ? $wanted->get($row->user_id)?->get($row->reminder) : null;
-            $expired = Carbon::parse($row->started_at)->addHours(self::HOURS_ALLOWED)->isPast();
+            $expired = Carbon::parse($row->started_at)->addMinutes(self::MINUTES_ALLOWED)->isPast();
             if (!$row->token) {
                 // The phone has not answered yet; without its token nothing can be changed there.
                 if ($expired) self::ended($row->id);
@@ -50,24 +56,75 @@ final class LiveActivities
             }
         }
 
-        // Same rules as reminder notifications: a switch for all of them, nothing new on Fridays, never from a developer's computer.
-        if (now('Asia/Baghdad')->isFriday() || app()->environment('local') || !filter_var(Setting::get('reminder_notification_push', '1'), FILTER_VALIDATE_BOOLEAN)) return;
-        foreach ($devices as $device) {
-            $rows = DB::table('live_activities')->where('device_id', $device->id)->where('user_id', $device->user_id)->get(['reminder', 'remind_at', 'ended_at']);
-            $room = self::PER_DEVICE - $rows->whereNull('ended_at')->count();
-            foreach ($wanted->get($device->user_id, collect()) as $reminder => $content) {
-                if ($room <= 0) break;
-                // Shown before for this same time: the person closed it, or it ran out.
-                if ($rows->contains(fn ($row) => $row->reminder === $reminder && (!$row->ended_at || Carbon::parse($row->remind_at)->timestamp === $content['due']))) continue;
-                $id = DB::table('live_activities')->insertGetId([
-                    'device_id' => $device->id, 'user_id' => $device->user_id, 'reminder' => $reminder, 'remind_at' => Carbon::createFromTimestamp($content['due'], 'Asia/Baghdad'),
-                    'content' => json_encode($content), 'started_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-                ]);
-                SendLiveActivity::dispatch($id, 'start');
-                $room--;
+        if (self::quiet()) return;
+        foreach ($devices->where('local', 0) as $device) {
+            foreach (self::missing($device, $wanted->get($device->user_id, collect())) as $reminder => $content) {
+                SendLiveActivity::dispatch(self::add($device, $reminder, $content), 'start');
             }
         }
         DB::table('live_activities')->where('ended_at', '<', now()->subDays(2))->delete();
+    }
+
+    /** Reminders this iPhone should show and does not, as far as it has room. */
+    private static function missing(object $device, Collection $wanted): Collection
+    {
+        $rows = DB::table('live_activities')->where('device_id', $device->id)->where('user_id', $device->user_id)->get(['reminder', 'remind_at', 'ended_at', 'closed']);
+        return $wanted->reject(fn ($content, $reminder) => $rows->contains(fn ($row) => $row->reminder === $reminder && (
+            !$row->ended_at
+            // The person closed it on the phone: only a new time brings it back.
+            || ($row->closed ? Carbon::parse($row->remind_at)->timestamp === $content['due']
+                // Ended a moment ago: wait for the phone's answer, it may say that the person had closed it.
+                : Carbon::parse($row->ended_at)->gt(now()->subMinute()))
+        )))->take(max(0, self::PER_DEVICE - $rows->whereNull('ended_at')->count()));
+    }
+
+    private static function add(object $device, string $reminder, array $content): int
+    {
+        return DB::table('live_activities')->insertGetId([
+            'device_id' => $device->id, 'user_id' => $device->user_id, 'reminder' => $reminder, 'remind_at' => Carbon::createFromTimestamp($content['due'], 'Asia/Baghdad'),
+            'content' => json_encode($content), 'started_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /** Nothing new on Fridays, when reminder push is off, or from a developer's computer: the same rules as reminder notifications. */
+    private static function quiet(): bool
+    {
+        return now('Asia/Baghdad')->isFriday() || app()->environment('local') || !filter_var(Setting::get('reminder_notification_push', '1'), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * iOS 16.2 to 17.1, while the app is open: what it must start now by itself.
+     * @param string[] $shown the numbers of the activities on that phone
+     */
+    public static function local(object $device, array $shown): array
+    {
+        foreach (DB::table('live_activities')->where('device_id', $device->id)->whereNull('ended_at')->whereNotIn('id', array_map('intval', $shown))->get(['id', 'token']) as $row) {
+            // It answered once, so it was on screen and the person closed it. Without an answer it never appeared: try again.
+            self::ended($row->id, (bool) $row->token);
+            if (!$row->token) DB::table('live_activities')->where('id', $row->id)->delete();
+        }
+        if (self::quiet()) return [];
+        $start = [];
+        foreach (self::missing($device, self::wanted(collect([$device->user_id]))->get($device->user_id, collect())) as $reminder => $content) {
+            $start[] = ['attributes' => self::attributes(self::add($device, $reminder, $content), $reminder), 'state' => $content, 'score' => self::score($content)];
+        }
+        return $start;
+    }
+
+    /** The highest one takes the Dynamic Island: the next reminder. Made from its time alone, so cards started at different moments compare well. */
+    public static function score(array $content): float
+    {
+        return $content['late'] ? 10 : round(100 - 80 * ($content['due'] % 604800) / 604800, 3);
+    }
+
+    /** The part of an activity that never changes: ViolaReminderAttributes in the iPhone app. */
+    public static function attributes(int $id, string $reminder): array
+    {
+        $number = (int) substr($reminder, 1);
+        $client = Client::find($reminder[0] === 'r'
+            ? DB::table('calendar_reminders')->where('id', $number)->value('client_id')
+            : DB::table('task_reminders')->join('tasks', 'tasks.id', '=', 'task_reminders.task_id')->where('task_reminders.id', $number)->value('tasks.client_id'));
+        return ['ticket' => self::ticket($id), 'reminder' => $reminder, 'logo' => TinyLogo::base64($client) ?? '', 'colors' => implode(',', ClientColors::for($client))];
     }
 
     /** What this iPhone may keep on screen. It closes everything else itself when the app opens. */
@@ -78,9 +135,10 @@ final class LiveActivities
             ->filter(fn ($row) => $wanted->has($row->reminder))->pluck('id')->map(fn ($id) => (string) $id)->values()->all();
     }
 
-    public static function ended(int $id): void
+    /** Closed: the person removed it on the phone, or it can never be shown. It does not come back for the same time. */
+    public static function ended(int $id, bool $closed = false): void
     {
-        DB::table('live_activities')->where('id', $id)->update(['ended_at' => now(), 'updated_at' => now()]);
+        DB::table('live_activities')->where('id', $id)->update(['ended_at' => now(), 'updated_at' => now()] + ($closed ? ['closed' => true] : []));
     }
 
     /** The phone proves with this that it holds this activity: it is sent only inside the start message. */
@@ -91,7 +149,8 @@ final class LiveActivities
 
     public static function storeToken(string $ticket, string $token): bool
     {
-        $id = (int) $ticket;
+        // Not a plain (int): PHP reads "12.3e4..." as 123000.
+        $id = (int) strstr($ticket, '.', true);
         if (!hash_equals(self::ticket($id), $ticket)) return false;
         return DB::table('live_activities')->where('id', $id)->whereNull('ended_at')->update(['token' => Crypt::encryptString($token), 'updated_at' => now()]) > 0;
     }
@@ -99,7 +158,9 @@ final class LiveActivities
     /** @return Collection<int, Collection<string, array>> user id → reminder → what the phone shows, the next one first */
     private static function wanted(Collection $users): Collection
     {
-        $window = [now()->subHours(self::HOURS_AFTER), now()->addHours(self::HOURS_BEFORE)];
+        $day = now('Asia/Baghdad');
+        $window = [min($day->copy()->startOfDay(), $day->copy()->subHours(self::HOURS_AFTER)), $day->copy()->addHours(self::HOURS_BEFORE)];
+        if ($day->hour >= self::DAY_STARTS) $window[1] = max($window[1], $day->copy()->endOfDay());
         $users = User::whereIn('id', $users)->where('is_active', true)->get()->reject(fn (User $user) => $user->isClient())->keyBy('id');
         if ($users->isEmpty()) return collect();
         $rows = DB::table('calendar_reminders')->whereIn('user_id', $users->keys())->whereBetween('remind_at', $window)->get()
@@ -117,13 +178,13 @@ final class LiveActivities
         return $rows->reject(fn ($row) => $row->client && !$clients->get($row->client)?->is_active)
             // What comes next matters most, then what was missed last.
             ->sortBy(fn ($row) => ($late = Carbon::parse($row->at)->timestamp - now()->timestamp) >= 0 ? $late : 1e6 - $late)
-            ->groupBy('user')->map(fn ($mine) => $mine->mapWithKeys(fn ($row) => [$row->key => [
+            ->groupBy('user')->map(fn ($mine) => $mine->take(self::PER_DEVICE)->values()->mapWithKeys(fn ($row, $place) => [$row->key => [
                 'name' => mb_strimwidth($clients->get($row->client)?->name ?? $row->name ?? 'Reminder', 0, 60, '…'),
                 'note' => mb_strimwidth(trim(preg_replace('/\s+/u', ' ', (string) $row->note)), 0, 160, '…'),
                 'due' => Carbon::parse($row->at)->timestamp,
                 'by' => $row->by == $row->user ? '' : mb_strimwidth($first($names->get($row->by)), 0, 24, '…'),
                 'others' => max(0, (int) $groups->get($row->group, 1) - 1),
                 'late' => Carbon::parse($row->at)->isPast(),
-            ]]));
+            ] + ($place === 0 && $mine->count() > self::PER_DEVICE ? ['more' => $mine->count() - self::PER_DEVICE] : [])]));
     }
 }

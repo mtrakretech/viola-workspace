@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\{Client, Role, Setting, User};
 use App\Services\WorkspaceApnsPush;
-use App\Support\LiveActivities;
+use App\Support\{ClientColors, LiveActivities};
 use Carbon\Carbon;
 use GuzzleHttp\Psr7\{Request, Response};
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,27 +69,108 @@ class LiveActivityTest extends TestCase
         $this->postJson('/workspace/live-activities/ticket', ['ticket' => $start['aps']['attributes']['ticket'], 'token' => $token])->assertOk();
     }
 
-    public function test_only_assigned_people_get_it_two_hours_before_and_only_once(): void
+    public function test_assigned_people_get_every_reminder_of_the_day_from_the_morning_and_only_once(): void
     {
         $admin = $this->staff('super-admin');
         [$staff, $other, $client] = [$this->staff(), $this->staff(), $this->staff('client')];
         $phone = $this->phone($staff, 'a');
         foreach (['b' => $admin, 'c' => $other, 'd' => $client] as $letter => $user) $this->phone($user, $letter);
-        $id = $this->remind($staff, '2026-12-15 11:30', ['created_by' => $admin->id]);
+        $id = $this->remind($staff, '2026-12-15 21:30', ['created_by' => $admin->id]);
+        $this->remind($staff, '2026-12-16 09:00');
         $this->remind($client, '2026-12-15 10:00');
 
+        $this->at('06:59');
         $this->assertSame([], $this->run10s());
-        $this->at('09:30');
+        $this->at('07:00');
         $sent = $this->run10s();
         $this->assertSame([$phone], array_column($sent, 'token'));
         $aps = $sent[0]['aps'];
-        $due = Carbon::parse('2026-12-15 11:30', 'Asia/Baghdad')->timestamp;
+        $due = Carbon::parse('2026-12-15 21:30', 'Asia/Baghdad')->timestamp;
         $this->assertSame(['start', 'ViolaReminderAttributes', 1, $due], [$aps['event'], $aps['attributes-type'], $aps['input-push-token'], $aps['stale-date']]);
-        $this->assertSame(['ticket', 'reminder', 'logo'], array_keys($aps['attributes']));
+        $this->assertSame(['ticket', 'reminder', 'logo', 'colors'], array_keys($aps['attributes']));
+        $this->assertMatchesRegularExpression('/^[0-9A-F]{6}(,[0-9A-F]{6}){3}$/', $aps['attributes']['colors']);
         $this->assertSame('r'.$id, $aps['attributes']['reminder']);
         $this->assertSame(['name' => 'Zak Music', 'note' => 'Send the video', 'due' => $due, 'by' => explode(' ', $admin->name)[0], 'others' => 0, 'late' => false], $aps['content-state']);
         $this->assertArrayNotHasKey('sound', $aps['alert']);
         $this->assertSame([], $this->run10s());
+    }
+
+    public function test_an_early_reminder_comes_two_hours_before(): void
+    {
+        $staff = $this->staff();
+        $this->phone($staff, 'a');
+        $this->remind($staff, '2026-12-15 06:00');
+        $this->at('03:59');
+        $this->assertSame([], $this->run10s());
+        $this->at('04:00');
+        $this->assertCount(1, $this->run10s());
+    }
+
+    public function test_a_card_is_replaced_before_ios_stops_it_but_not_when_the_person_closed_it(): void
+    {
+        $staff = $this->staff();
+        $this->phone($staff, 'a');
+        [$kept, $closed] = [$this->remind($staff, '2026-12-15 20:00'), $this->remind($staff, '2026-12-15 21:00')];
+        $this->at('07:00');
+        foreach ($this->run10s() as $i => $start) $this->answers($start, str_repeat((string) $i, 64));
+        DB::table('live_activities')->where('reminder', 'r'.$closed)->update(['closed' => true, 'ended_at' => now()]);
+        $this->at('14:51');
+        $this->assertSame(['end'], array_map(fn ($one) => $one['aps']['event'], $this->run10s()));
+        $this->at('14:52:30');
+        $sent = $this->run10s();
+        $this->assertSame([['start', 'r'.$kept]], array_map(fn ($one) => [$one['aps']['event'], $one['aps']['attributes']['reminder']], $sent));
+    }
+
+    public function test_more_than_five_show_the_next_five_and_say_how_many_more(): void
+    {
+        $staff = $this->staff();
+        $this->phone($staff, 'a');
+        $ids = array_map(fn ($hour) => $this->remind($staff, "2026-12-15 $hour:00"), range(10, 16));
+        $sent = $this->run10s();
+        $this->assertSame(array_map(fn ($id) => 'r'.$id, array_slice($ids, 0, 5)), array_map(fn ($one) => $one['aps']['attributes']['reminder'], $sent));
+        $this->assertSame([2, null, null, null, null], array_map(fn ($one) => $one['aps']['content-state']['more'] ?? null, $sent));
+        $scores = array_map(fn ($one) => $one['aps']['relevance-score'], $sent);
+        $this->assertSame($scores, collect($scores)->sortDesc()->values()->all());
+        foreach ($sent as $i => $start) $this->answers($start, str_repeat((string) $i, 64));
+        DB::table('calendar_reminders')->where('id', $ids[0])->delete();
+        $events = array_map(fn ($one) => $one['aps']['event'], $this->run10s());
+        $this->assertSame(['end', 'update', 'start'], $events);
+    }
+
+    public function test_an_older_iphone_starts_them_itself_when_the_app_opens(): void
+    {
+        $staff = $this->staff();
+        $this->actingAs($staff);
+        $id = $this->remind($staff, '2026-12-15 18:00');
+        $report = fn (array $shown) => $this->postJson('/workspace/live-activities/device', ['token' => str_repeat('a', 64), 'local' => true, 'shown' => $shown])->assertOk()->json();
+        $first = $report([]);
+        $this->assertSame(['r'.$id, 'Zak Music'], [$first['start'][0]['attributes']['reminder'], $first['start'][0]['state']['name']]);
+        $this->assertCount(1, $first['keep']);
+        $this->assertSame([], $this->run10s(), 'Apple does not allow a start by push there');
+        $again = $report([]);
+        $this->assertCount(1, $again['start'], 'It never appeared: try again');
+        $number = $again['keep'][0];
+        $this->assertSame([], $report([$number])['start']);
+        $this->answers(['aps' => ['attributes' => $again['start'][0]['attributes']]], str_repeat('e', 64));
+        DB::table('calendar_reminders')->where('id', $id)->update(['note' => 'Changed']);
+        $this->assertSame([['update', str_repeat('e', 64)]], array_map(fn ($one) => [$one['aps']['event'], $one['token']], $this->run10s()));
+        $this->assertSame([], $report([])['start'], 'The person closed it');
+        DB::table('calendar_reminders')->where('id', $id)->update(['remind_at' => '2026-12-15 19:00:00']);
+        $this->assertCount(1, $report([])['start']);
+        $this->at('09:00', '2026-12-18');
+        $this->remind($staff, '2026-12-18 10:00');
+        $this->assertSame([], $report([])['start'], 'Nothing new on Fridays');
+    }
+
+    public function test_client_colors_can_always_be_read(): void
+    {
+        foreach ([['#28ABE0', '#EDD638'], ['#003122', '#E1A378'], ['#FFFFFF', '#FFD22E'], ['#000000', '#FFD22E'], ['#5FACA4', '#000000'], ['#808080', '#7F7F7F'], ['#DF1111', '#E4E1D8'], ['#0F3F35', '#FFD22E'], ['bad', '']] as [$main, $accent]) {
+            $colors = ClientColors::for(new Client(['name' => 'Test', 'print_primary_color' => $main, 'print_accent_color' => $accent]));
+            [$from, $to, $ink] = array_map(ClientColors::rgb(...), [$colors['from'], $colors['to'], $colors['ink']]);
+            foreach ([0, 0.25, 0.5, 0.75, 1] as $part) $this->assertGreaterThanOrEqual(4.3, ClientColors::contrast(ClientColors::mix($from, $to, $part), $ink), "$main $accent at $part");
+            $this->assertGreaterThanOrEqual(7, ClientColors::contrast(ClientColors::rgb($colors['accent']), [0, 0, 0]));
+            $this->assertNotSame($colors['from'], $colors['to']);
+        }
     }
 
     public function test_change_overdue_and_done_reach_the_phone(): void
@@ -144,18 +225,21 @@ class LiveActivityTest extends TestCase
         $this->assertSame('end', $this->run10s()[0]['aps']['event']);
     }
 
-    public function test_overdue_leaves_after_four_hours_and_does_not_return_unless_moved(): void
+    public function test_overdue_stays_until_the_day_ends(): void
     {
         $staff = $this->staff();
         $this->phone($staff, 'a');
-        $id = $this->remind($staff, '2026-12-15 10:00');
+        $id = $this->remind($staff, '2026-12-15 17:00');
         $this->answers($this->run10s()[0], str_repeat('e', 64));
-        $this->at('10:01'); $this->run10s();
-        $this->at('14:00:01');
-        $this->assertSame('end', $this->run10s()[0]['aps']['event']);
+        $this->at('16:51'); $this->run10s(); $this->at('16:53');
+        $this->answers(collect($this->run10s())->firstWhere('aps.event', 'start') ?? $this->fail('Not replaced'), str_repeat('e', 64));
+        $this->at('17:01'); $this->run10s();
+        $this->at('23:59');
         $this->assertSame([], $this->run10s());
-        DB::table('calendar_reminders')->where('id', $id)->update(['remind_at' => '2026-12-15 15:00:00']);
-        $this->assertSame('start', $this->run10s()[0]['aps']['event']);
+        $this->at('00:00:05', '2026-12-16');
+        $this->assertSame(['end'], array_map(fn ($one) => $one['aps']['event'], $this->run10s()));
+        $this->assertSame([], $this->run10s());
+        $this->assertDatabaseHas('calendar_reminders', ['id' => $id]);
     }
 
     public function test_closed_on_the_phone_stays_closed_and_a_removed_app_is_forgotten(): void
@@ -256,7 +340,12 @@ class LiveActivityTest extends TestCase
         $this->phone($staff, 'a');
         $this->remind($staff, '2026-12-15 10:00');
         $ticket = $this->run10s()[0]['aps']['attributes']['ticket'];
-        $this->postJson('/workspace/live-activities/ticket', ['ticket' => ((int) $ticket + 1).strstr($ticket, '.'), 'token' => str_repeat('e', 64)])->assertNotFound();
+        $row = explode('.', $ticket)[0];
+        foreach (range(1, 60) as $more) {   // some proofs look like a number with an exponent
+            DB::table('live_activities')->insertOrIgnore(['id' => $row + $more, 'device_id' => 1, 'user_id' => $staff->id, 'reminder' => 'r1', 'remind_at' => now(), 'content' => '{}', 'started_at' => now()]);
+            $this->assertTrue(LiveActivities::storeToken(LiveActivities::ticket($row + $more), str_repeat('e', 64)));
+        }
+        $this->postJson('/workspace/live-activities/ticket', ['ticket' => ((int) $row + 1).strstr($ticket, '.'), 'token' => str_repeat('e', 64)])->assertNotFound();
         $this->postJson('/workspace/live-activities/ticket', ['ticket' => $ticket, 'token' => str_repeat('e', 64)])->assertOk();
     }
 }

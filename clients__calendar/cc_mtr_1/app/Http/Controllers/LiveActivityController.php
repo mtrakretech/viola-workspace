@@ -14,11 +14,14 @@ class LiveActivityController extends Controller
     {
         $user = $request->user();
         abort_unless($user->is_active, 403);
-        $token = strtolower($request->validate(['token' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64,400}$/D']])['token']);
+        // "local" (iOS 16.2 to 17.1): not a push token but a number the app made for this phone; "shown" is what is on it now.
+        $data = $request->validate(['token' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64,400}$/D'], 'local' => ['sometimes', 'boolean'], 'shown' => ['sometimes', 'array', 'max:20'], 'shown.*' => ['string', 'regex:/^\d{1,18}$/D']]);
+        $token = strtolower($data['token']);
+        $local = (bool) ($data['local'] ?? false);
         $hash = hash('sha256', $token);
         $device = DB::table('live_activity_devices')->where('token_hash', $hash)->first();
         if (!$device || $device->user_id !== $user->id) {
-            DB::table('live_activity_devices')->upsert([['token_hash' => $hash, 'user_id' => $user->id, 'token' => Crypt::encryptString($token), 'created_at' => now(), 'updated_at' => now()]], ['token_hash'], ['user_id', 'updated_at']);
+            DB::table('live_activity_devices')->upsert([['token_hash' => $hash, 'user_id' => $user->id, 'token' => Crypt::encryptString($token), 'local' => $local, 'created_at' => now(), 'updated_at' => now()]], ['token_hash'], ['user_id', 'updated_at']);
             $device = DB::table('live_activity_devices')->where('token_hash', $hash)->first();
         }
         // iOS replaces the token now and then: the old one of this same phone must not stay.
@@ -28,7 +31,8 @@ class LiveActivityController extends Controller
             DB::table('live_activities')->where('device_id', $before ?? 0)->where('user_id', $user->id)->update(['device_id' => $device->id]);
             $request->session()->put('live_activity_device', $device->id);
         }
-        return response()->json(['keep' => LiveActivities::keep($device->id, $user->id)])->header('Cache-Control', 'no-store, private');
+        $start = $local ? LiveActivities::local($device, $data['shown'] ?? []) : null;
+        return response()->json(($start === null ? [] : ['start' => $start]) + ['keep' => LiveActivities::keep($device->id, $user->id)])->header('Cache-Control', 'no-store, private');
     }
 
     /** iOS wakes the app in the background to hand over the token for one activity. Nobody is signed in there; the ticket is the proof. */
