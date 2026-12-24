@@ -452,6 +452,7 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 /* As high as the blue button, with the same space on every side; the part that takes a touch is larger. */
 .st-watch .st-acts .st-icon { position:relative; width:32px; min-width:32px; height:32px; min-height:0; }
 .st-acts .st-icon::after { content:''; position:absolute; inset:-6px -2px -6px -6px; }
+.st-acts .st-icon:last-child::after { right:-6px; }
 @media (hover:none) { .st-acts .st-icon:hover { background:none; } }
 .st-acts .st-icon svg { width:20px; height:20px; }
 .st-acts .st-like span { font-size:20px; }
@@ -678,6 +679,7 @@ button.st-who:disabled { opacity:1; }
 .st-insights .st-list li > div { align-self:stretch; display:grid; align-content:center; gap:3px; }
 .st-insights .st-list li + li { background:linear-gradient(#ffffff1f 0 0) 62px 0/100% 1px no-repeat; }
 .st-insights .st-list strong { font-size:15px; }
-.st-insights .st-list span { font-size:18px; line-height:1.15; color:#a1a1aa; }
+.st-liked { position:relative; flex:none; }
+.st-liked i { position:absolute; right:-5px; bottom:-4px; display:grid; place-items:center; width:24px; height:24px; line-height:1; font-style:normal; }
 .st-insights .st-list small { flex:none; font-size:13px; }
 @media (prefers-reduced-motion:reduce) { .st-player.is-playing .st-disc > i { animation:none; } }

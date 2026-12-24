@@ -410,15 +410,14 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
           <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} /></div>
           : <button type="button" className="st-glass st-who" aria-label={`Options for the story of ${person.name}`} aria-expanded={sheet === 'menu'} disabled={story.status !== 'ready' && !story.can_manage} onClick={() => { haptic(); open('menu'); }}><Face person={person} size={30} /><StoryTitle person={person} story={story} /></button>}
         {person.mine && <div className="st-glass st-acts"><button type="button" className="st-icon st-views" aria-label={`Activity${story.views ? `, ${story.views} views` : ''}`} onClick={() => { haptic(); open('seen'); }}><Eye size={24} strokeWidth={1.75} />{Boolean(story.views) && <small>{story.views}</small>}</button>
-          <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={24} /></button>
           {archive && feed.can.post && <button type="button" className="st-blue" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
         {!person.mine && (story.status === 'ready' ? <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onPicking={setPicking} onNotice={setNotice} />
           : story.can_manage && <div className="st-glass st-acts"><button type="button" className="st-icon" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} /></button></div>)}
       </footer>
       <Leaving on={leaving}>
-      {page === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className={`st-menu${person.mine ? '' : ' is-start'}`}>
+      {page === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu is-start">
         {!archive && story.can_manage && <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>}
-        {!person.mine && story.can_manage && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
+        {story.can_manage && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
         {story.status === 'ready' && <button type="button" disabled={saving} onClick={() => { setSheet(null); void save(); }}><Download size={17} /> Save to device</button>}
         {story.can_manage && <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button>}</div></>}
       {page === 'seen' && person.mine && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={archive ? undefined : () => setSheet('edit')} onDelete={remove} onSave={story.status === 'ready' && !saving ? () => { setSheet(null); void save(); } : undefined} onClose={() => setSheet(null)} />}
@@ -514,7 +513,7 @@ function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete
         {!data && !seen?.error && <p className="st-hint">Loading…</p>}
         {data && story.extras?.stickers?.filter(sticker => sticker.id).map(sticker => <Results key={sticker.id} sticker={sticker} answers={data.answers.filter(item => item.sticker === sticker.id)} />)}
         {data && data.replies.length > 0 && <section><h3>Replies</h3><ul className="st-list">{data.replies.map(reply => <li key={reply.key}><Face person={reply} size={48} /><div><strong dir="auto">{reply.name}</strong><p dir="auto">{reply.body}</p></div><small>{past(reply.at)}</small></li>)}</ul></section>}
-        {viewers && <section><h3>Viewers • {viewers.length.toLocaleString('en-US')}</h3>{viewers.length ? <ul className="st-list">{[...viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><Face person={viewer} size={48} /><div><strong dir="auto">{viewer.name}</strong>{viewer.emoji && <span>{viewer.emoji}</span>}</div><small>{past(viewer.at)}</small></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
+        {viewers && <section><h3>Viewers • {viewers.length.toLocaleString('en-US')}</h3>{viewers.length ? <ul className="st-list">{[...viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><span className="st-liked"><Face person={viewer} size={48} />{viewer.emoji && <i style={{ fontSize: `${20 * evenSize(viewer.emoji)}px` }}>{viewer.emoji}</i>}</span><div><strong dir="auto">{viewer.name}</strong></div><small>{past(viewer.at)}</small></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
       </div>
     </div>
   </div>;
