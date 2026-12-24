@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
+import { Bookmark, Camera, ChevronLeft, Download, ChevronRight, Eye, Heart, MessageSquare, Plus, Send, Trash2, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -14,13 +14,14 @@ import { useCube, type Turn } from './useCube';
 import { usePullDown } from './usePullDown';
 import { useStillStage } from './useStillStage';
 import { giveFile, storyFile } from './saveStory';
+import { askSongs, markSong, SAVED, songList, type SongList } from './songLists';
 import type { Sticker } from './extras';
 import { readWords } from './words';
-import { Face, ShareFields } from './StoryShare';
+import { Face } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
 import { loadFilm, loadPicture, pictureOf, readyFilm, readyPicture } from './storyMedia';
 import { Leaving, useLeaving } from './useLeaving';
-import { ago, burst, calm, cheer, evenSize, fitMedia, reactMove, gradient, mediaUrl, message, type Audience, type Feed, type Person, type Story } from './stories';
+import { ago, burst, calm, cheer, evenSize, fitMedia, reactMove, gradient, mediaUrl, message, type Feed, type Person, type Story } from './stories';
 import { useCloser } from './zoom';
 import { Cover, type Song } from './StoryMusic';
 
@@ -52,7 +53,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
   const [stopped, setStopped] = useState(false);
   const [typing, setTyping] = useState(false);
   const [picking, setPicking] = useState(false); // the emojis of the heart are open
-  const [sheet, setSheet] = useState<'menu' | 'seen' | 'edit' | 'answer' | 'song' | 'place' | null>(null);
+  const [sheet, setSheet] = useState<'seen' | 'answer' | 'song' | 'place' | null>(null);
   const [page, leaving] = useLeaving(sheet);
   const [dragging, setDragging] = useState(false);
   const [asked, setAsked] = useState<Sticker | null>(null);
@@ -377,11 +378,6 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
       patch(target.id, null); setAt({ person: position.person, story: Math.min(position.story, left - 1) });
     } catch (error) { setSheet(null); setNotice(message(error)); }
   };
-  const hide = async () => {
-    try { await workspaceRequest(`stories/${story!.id}`, { hidden: !story!.hidden }); patch(story!.id, { hidden: !story!.hidden }); setNotice(story!.hidden ? 'The story is visible again.' : 'The story is hidden from others.'); } catch (error) { setNotice(message(error)); }
-    setSheet(null);
-  };
-
   const words = readWords(story?.background);
   if (!person || !story) return null;
   return <div ref={panel} tabIndex={-1} className="st-viewer st-watch" role="dialog" aria-modal="true" aria-label={`Story by ${person.name}`} data-no-swipe-back
@@ -421,25 +417,16 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}${typing ? ' is-raised' : ''}`}>
-        {person.mine ? <div className="st-glass st-who"><Face person={person} size={36} />
-          <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} /></div>
-          : <button type="button" className="st-glass st-who" aria-label={`Options for the story of ${person.name}`} aria-expanded={sheet === 'menu'} disabled={story.status !== 'ready' && !story.can_manage} onClick={() => { haptic(); open('menu'); }}><Face person={person} size={36} /><StoryTitle person={person} story={story} /></button>}
+        <div className="st-glass st-who"><Face person={person} size={36} /><StoryTitle person={person} story={story} when={archive && person.mine ? whenPosted(story.created_at) : undefined} /></div>
         {person.mine && <div className="st-glass st-acts"><button type="button" className="st-icon st-views" aria-label={`Activity${story.views ? `, ${story.views} views` : ''}`} onClick={() => { haptic(); open('seen'); }}><Eye size={24} strokeWidth={1.75} />{Boolean(story.views) && <small>{story.views}</small>}</button>
           {archive && feed.can.post && <button type="button" className="st-main" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
-        {!person.mine && (story.status === 'ready' ? <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onPicking={setPicking} onNotice={setNotice} />
-          : story.can_manage && <div className="st-glass st-acts"><button type="button" className="st-icon" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} /></button></div>)}
+        {!person.mine && story.status === 'ready' && <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onPicking={setPicking} onNotice={setNotice} />}
       </footer>
       <Leaving on={leaving}>
-      {page === 'menu' && <><button type="button" className="st-shade" aria-label="Close options" onClick={() => setSheet(null)} /><div className="st-menu is-start">
-        {!archive && story.can_manage && <button type="button" onClick={() => setSheet('edit')}><Pencil size={17} /> Edit</button>}
-        {story.can_manage && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
-        {story.status === 'ready' && <button type="button" disabled={saving} onClick={() => { setSheet(null); void save(); }}><Download size={17} /> Save to device</button>}
-        {story.can_manage && <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button>}</div></>}
       {page === 'seen' && person.mine && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onDelete={remove} onSave={story.status === 'ready' && !saving ? () => { setSheet(null); void save(); } : undefined} onClose={() => setSheet(null)} />}
-      {page === 'song' && story.extras?.song && <SongSheet song={story.extras.song} onClose={() => setSheet(null)} />}
+      {page === 'song' && story.extras?.song && <SongSheet song={story.extras.song} canSave={feed.can.post} onClose={() => setSheet(null)} />}
       {page === 'place' && asked && <PlaceSheet place={asked} onClose={() => setSheet(null)} />}
       {page === 'answer' && asked && <AnswerSheet key={asked.id} question={asked.text} onClose={() => setSheet(null)} onSend={body => { setSheet(null); void answer(asked.id!, { body }).then(sent => { if (sent) setNotice('Sent'); }); }} />}
-      {page === 'edit' && <EditSheet feed={feed} story={story} onClose={() => setSheet(null)} onSaved={change => { patch(story.id, change); setSheet(null); setNotice('Saved.'); tell({ type: 'viola:stories-changed' }); }} />}
       </Leaving>
     </div>
     {cube.turn && people[cube.turn.person]?.stories[cube.turn.story] && <StoryFace key={cube.turn.person} ref={cube.beside} person={people[cube.turn.person]} story={people[cube.turn.person].stories[cube.turn.story]} picture={readyPicture(people[cube.turn.person].stories[cube.turn.story])} when={archive ? whenPosted(people[cube.turn.person].stories[cube.turn.story].created_at) : undefined} canReply={feed.can.reply} canReact={feed.can.react} />}
@@ -500,11 +487,22 @@ function Comments({ replies }: { replies: Seen['replies'] }) {
 
 const whenPosted = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-function SongSheet({ song, onClose }: { song: Song; onClose: () => void }) {
+function SongSheet({ song, canSave, onClose }: { song: Song; canSave: boolean; onClose: () => void }) {
+  const inside = (list?: SongList) => list?.tracks.some(track => track.id === song.id);
+  const [saved, setSaved] = useState(() => inside(songList(SAVED)));
+  const [error, setError] = useState('');
+  const touched = useRef(false);
+  useEffect(() => { if (canSave) askSongs(SAVED).then(list => { if (!touched.current) setSaved(inside(list)); }).catch(() => {}); }, [song.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keep = async () => {
+    haptic(); const next = !saved; touched.current = true; setSaved(next); setError('');
+    try { await workspaceRequest(`stories/music/${song.id}/favorite`, { saved: next }); markSong(song.id, next); void askSongs(SAVED).catch(() => {}); } catch (reason) { setSaved(!next); setError(message(reason)); }
+  };
   const card = <><Cover src={song.cover ? mediaUrl(`stories/music/${song.id}/cover`) : null} size={56} /><strong dir="auto">{song.title}<small dir="auto">{song.artist}</small></strong></>;
   return <><button type="button" className="st-shade" aria-label="Close song" onClick={onClose} /><div className="st-sheet"><header className="st-head"><h2>Song</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header><div className="st-sheet-body">
     {/* The songs are free to use as long as the artist is named and the source, with its licence, can be reached: the card opens it. */}
     {song.page ? <a className="st-sound" href={song.page} target="_blank" rel="noopener noreferrer" title={song.license ? `Licence: ${song.license}` : undefined} aria-label={`${song.title} by ${song.artist}. Opens the song's page`}>{card}</a> : <div className="st-sound">{card}</div>}
+    {canSave && <button type="button" className="st-keep" aria-pressed={Boolean(saved)} onClick={() => void keep()}><Bookmark size={19} fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved in your collection' : 'Save to collection'}</button>}
+    {error && <p className="st-error" role="alert">{error}</p>}
   </div></div></>;
 }
 
@@ -546,29 +544,6 @@ function AnswerSheet({ question, onSend, onClose }: { question: string; onSend: 
   const [body, setBody] = useState('');
   return <Sheet title={question} onClose={onClose}><form className="st-form" onSubmit={event => { event.preventDefault(); if (body.trim()) onSend(body.trim()); }}>
     <input dir="auto" autoFocus value={body} maxLength={300} placeholder="Type something…" aria-label="Your answer" enterKeyHint="send" onChange={event => setBody(event.target.value)} /><button type="submit" className="st-primary" disabled={!body.trim()}>Send</button></form></Sheet>;
-}
-
-function EditSheet({ feed, story, onClose, onSaved }: { feed: Feed; story: Story; onClose: () => void; onSaved: (change: Partial<Story>) => void }) {
-  const [caption, setCaption] = useState(story.caption ?? '');
-  const [audience, setAudience] = useState<Audience>({ team: false, clients: false, roles: [], users: [], ...story.audience });
-  const [hours, setHours] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const changedAudience = useMemo(() => JSON.stringify(audience) !== JSON.stringify({ team: false, clients: false, roles: [], users: [], ...story.audience }), [audience, story.audience]);
-  const left = Math.max(1, Math.round((Date.parse(story.expires_at) - Date.now()) / 3600000));
-  const save = async () => {
-    setSaving(true); setError('');
-    try {
-      await workspaceRequest(`stories/${story.id}`, { caption: caption.trim(), ...(hours ? { hours } : {}), ...(changedAudience ? { audience } : {}) });
-      onSaved({ caption: caption.trim() || null, ...(changedAudience ? { audience, clients: audience.clients } : {}), ...(hours ? { expires_at: new Date(Date.now() + hours * 3600000).toISOString() } : {}) });
-    } catch (reason) { setError(message(reason)); setSaving(false); }
-  };
-  return <Sheet title="Edit story" onClose={onClose}>
-    <div className="st-field"><h3>{story.kind === 'text' ? 'Your words' : 'Caption'}</h3><textarea dir="auto" rows={3} maxLength={700} value={caption} onChange={event => setCaption(event.target.value)} aria-label="Caption" /></div>
-    <ShareFields feed={feed} audience={audience} onAudience={setAudience} hours={hours} onHours={setHours} keepTime={`Keep (about ${left}h left)`} />
-    {error && <p className="st-error" role="alert">{error}</p>}
-    <button type="button" className="st-primary" disabled={saving || hours === 0} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
-  </Sheet>;
 }
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
