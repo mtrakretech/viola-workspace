@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { appKeyboard, keepWhole } from './appKeyboard';
 
 const WRITES = 'textarea,[contenteditable=true],input:not([type=range],[type=checkbox],[type=color],[type=file])';
 
@@ -22,7 +23,7 @@ export function useStillStage(stage: React.RefObject<HTMLElement | null>) {
     const cover = () => {
       const bottom = item.offsetTop + item.offsetHeight;
       const top = view?.offsetTop ?? 0;
-      const gap = bottom - (view?.height ?? window.innerHeight);
+      const gap = Math.max(bottom - (view?.height ?? window.innerHeight), appKeyboard());
       const real = writing() && gap > 60 && (view?.scale ?? 1) < 1.05 ? Math.round(gap) : 0;
       // On its way: the place it had last time is made free at once, not after it has arrived. It also keeps the
       // browser from sliding the page up to look for the field. It is held until the keyboard stands still.
@@ -51,10 +52,11 @@ export function useStillStage(stage: React.RefObject<HTMLElement | null>) {
     const expect = () => { if (!touch || !writing()) return; window.clearTimeout(coming); coming = window.setTimeout(settled, 900); cover(); };
     const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); };
     measure();
+    const release = keepWhole(cover);
     window.addEventListener('resize', measure); view?.addEventListener('resize', measure); view?.addEventListener('scroll', measure);
     item.addEventListener('focusin', expect); item.addEventListener('focusin', soon); item.addEventListener('focusout', soon);
     return () => {
-      item.style.translate = ''; window.clearTimeout(timer); window.clearTimeout(coming); cancelAnimationFrame(frame);
+      release(); item.style.translate = ''; window.clearTimeout(timer); window.clearTimeout(coming); cancelAnimationFrame(frame);
       item.removeEventListener('focusin', expect);
       window.removeEventListener('resize', measure); view?.removeEventListener('resize', measure); view?.removeEventListener('scroll', measure);
       item.removeEventListener('focusin', soon); item.removeEventListener('focusout', soon);

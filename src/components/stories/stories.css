@@ -488,6 +488,8 @@ button.st-who:disabled { opacity:1; }
 .st-watch .st-reply { position:absolute; inset:auto var(--st-side) var(--st-low); width:auto; height:50px; border-radius:25px; }
 .st-watch :is(.st-reply,.st-acts).is-away { opacity:0; pointer-events:none; }
 .st-watch .is-raised { padding-top:12px; }
+/* The keyboard covers the home bar, so the message box needs no room for it. */
+.st-watch .st-stage:has(> .is-raised) { --st-low:12px; }
 .st-watch .is-raised > .st-who { visibility:hidden; }
 .st-watch .st-stage:has(> .is-raised) .st-caption { visibility:hidden; }
 @media (max-width:640px) {
