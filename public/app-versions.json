@@ -1,4 +1,9 @@
 {
-  "ios": { "oldest": 24 },
-  "android": { "oldest": 16, "file": "/downloads/Viola-1.0.16.apk" }
+  "ios": {
+    "oldest": 26
+  },
+  "android": {
+    "oldest": 16,
+    "file": "/downloads/Viola-1.0.16.apk"
+  }
 }
