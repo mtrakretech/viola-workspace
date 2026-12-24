@@ -41,7 +41,7 @@ export function StoryFace({ person, story, picture, when, canReply, canReact, re
       </div></div>
       <div className="st-top"><StoryLines person={person} at={person.stories.indexOf(story)} /></div>
       <StoryTune story={story} /></div>
-    <footer className="st-bar"><div className="st-glass st-who"><Face person={person} size={30} /><StoryTitle person={person} story={story} when={when} /></div>
+    <footer className="st-bar"><div className="st-glass st-who"><Face person={person} size={36} /><StoryTitle person={person} story={story} when={when} /></div>
       {person.mine ? <div className="st-glass st-acts"><span className="st-icon"><Eye size={24} strokeWidth={1.75} /></span><span className="st-icon"><MoreHorizontal size={24} /></span></div>
         : <div className="st-glass st-acts">{canReact && <span className="st-icon st-like" aria-pressed={Boolean(story.emoji)}>{story.emoji && !story.emoji.startsWith('❤') ? <span>{story.emoji}</span> : <Heart size={24} strokeWidth={1.75} />}</span>}{canReply && <span className="st-main">Reply</span>}</div>}</footer>
   </div>;

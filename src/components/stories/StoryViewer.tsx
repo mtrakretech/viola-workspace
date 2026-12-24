@@ -421,9 +421,9 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}${typing ? ' is-raised' : ''}`}>
-        {person.mine ? <div className="st-glass st-who"><Face person={person} size={30} />
+        {person.mine ? <div className="st-glass st-who"><Face person={person} size={36} />
           <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} /></div>
-          : <button type="button" className="st-glass st-who" aria-label={`Options for the story of ${person.name}`} aria-expanded={sheet === 'menu'} disabled={story.status !== 'ready' && !story.can_manage} onClick={() => { haptic(); open('menu'); }}><Face person={person} size={30} /><StoryTitle person={person} story={story} /></button>}
+          : <button type="button" className="st-glass st-who" aria-label={`Options for the story of ${person.name}`} aria-expanded={sheet === 'menu'} disabled={story.status !== 'ready' && !story.can_manage} onClick={() => { haptic(); open('menu'); }}><Face person={person} size={36} /><StoryTitle person={person} story={story} /></button>}
         {person.mine && <div className="st-glass st-acts"><button type="button" className="st-icon st-views" aria-label={`Activity${story.views ? `, ${story.views} views` : ''}`} onClick={() => { haptic(); open('seen'); }}><Eye size={24} strokeWidth={1.75} />{Boolean(story.views) && <small>{story.views}</small>}</button>
           {archive && feed.can.post && <button type="button" className="st-main" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
         {!person.mine && (story.status === 'ready' ? <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onPicking={setPicking} onNotice={setNotice} />

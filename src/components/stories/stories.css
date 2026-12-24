@@ -424,6 +424,8 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
    colour: a real blur is drawn again for every step of a video and is far too slow without graphics acceleration. */
 :is(.st-watch,.st-make) { --st-main:var(--color-primary,#f4e8be); --st-on:var(--primary-foreground,#12100e); --st-glass:#5a555240; --st-sheet:#111; --st-safe:env(safe-area-inset-bottom,0px); --st-roof:0px; }
 :is(.st-watch,.st-make) .st-stage { --st-low:calc(12px + var(--st-safe)); width:calc(var(--st-h) * 9 / 16); border-radius:28px; }
+/* The bottom cards stand in line with the story lines at the top, clear of the edges on every phone. */
+.st-watch .st-stage { --st-side:20px; --st-low:max(20px,calc(14px + var(--st-safe))); }
 :is(.st-watch,.st-make) .st-frame { flex:1; aspect-ratio:auto; border-radius:0; }
 .st-canvas { position:absolute; inset:0; display:grid; place-items:center; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; container-type:size; }
 :is(.st-watch,.st-make) .st-media { position:relative; inset:auto; width:min(100cqw,100cqh * 9 / 16); aspect-ratio:9/16; container-type:inline-size; }
@@ -433,38 +435,39 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-watch .st-lines span { min-width:0; height:2px; background:#ffffff59; box-shadow:0 0 3px #0006; }
 .st-round { display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:50%; }
 .st-watch .st-notice { position:absolute; top:28px; left:50%; width:max-content; max-width:70%; margin:0; transform:translateX(-50%); }
-.st-watch .st-bar { position:absolute; inset:auto 0 0; z-index:2; justify-content:space-between; gap:10px; height:auto; padding:0 14px var(--st-low); pointer-events:none; }
+.st-watch .st-bar { position:absolute; inset:auto 0 0; z-index:2; justify-content:space-between; gap:10px; height:auto; padding:0 var(--st-side) var(--st-low); pointer-events:none; }
 .st-bar > :is(.st-glass,.st-reply) { pointer-events:auto; }
-.st-who, .st-acts { display:flex; align-items:center; height:44px; border-radius:22px; }
-.st-who { flex:0 1 auto; gap:7px; min-width:0; padding:0 13px 0 7px; }
+.st-who, .st-acts { display:flex; align-items:center; height:50px; border-radius:25px; }
+.st-who { flex:0 1 auto; gap:8px; min-width:0; padding:0 16px 0 7px; }
 .st-title { min-width:0; }
 .st-watch .st-title :is(strong,small) { line-height:1.2; }
-.st-watch .st-title strong { font-size:13px; }
-.st-watch .st-title small { margin-top:2px; color:#fff; font-size:11px; }
+.st-watch .st-title strong { font-size:14px; }
+.st-watch .st-title small { margin-top:2px; color:#fff; font-size:12px; }
 .st-acts { flex:none; gap:4px; padding:0 5px; }
 /* Small to look at, but still as tall as the card for a finger. */
 /* As high as the main button, with the same space on every side; the part that takes a touch is larger. */
-.st-watch .st-acts .st-icon { position:relative; width:32px; min-width:32px; height:32px; min-height:0; }
+.st-watch .st-acts .st-icon { position:relative; width:38px; min-width:38px; height:38px; min-height:0; }
 .st-acts .st-icon::after { content:''; position:absolute; inset:-6px -2px -6px -6px; }
 .st-acts .st-icon:last-child::after { right:-6px; }
 @media (hover:none) { .st-acts .st-icon:hover { background:none; } }
-.st-acts .st-icon svg { width:20px; height:20px; }
-.st-acts .st-like span { font-size:20px; }
-.st-watch .st-acts .st-views { display:flex; align-items:center; justify-content:center; gap:4px; width:auto; padding:0 6px; border-radius:16px; }
-.st-views small { font-size:12px; font-weight:600; }
+.st-acts .st-icon svg { width:23px; height:23px; }
+.st-acts .st-like span { font-size:23px; }
+.st-watch .st-acts .st-views { display:flex; align-items:center; justify-content:center; gap:4px; width:auto; padding:0 8px; border-radius:19px; }
+.st-views small { font-size:13px; font-weight:600; }
 .st-main { display:grid; place-items:center; position:relative; height:32px; padding:0 12px; border:0; border-radius:16px; background:var(--st-main); color:var(--st-on) !important; font-size:13px !important; font-weight:600 !important; white-space:nowrap; }
+.st-acts .st-main { height:38px; padding:0 16px; border-radius:19px; font-size:14px !important; }
 .st-main::after { content:''; position:absolute; inset:-6px 0; }
-.st-watch .st-tune { position:absolute; bottom:calc(var(--st-low) + 51px); left:14px; z-index:2; max-width:calc(100% - 28px); height:32px; padding:0 13px; border:1px solid #ffffff40; border-radius:16px; background:var(--st-glass); }
-.st-watch .st-comments { bottom:calc(var(--st-low) + 51px); }
-.st-watch .st-reshare { bottom:calc(var(--st-low) + 58px); }
-.st-watch .st-frame:has(> .st-tune) :is(.st-comments,.st-reshare) { bottom:calc(var(--st-low) + 90px); }
+.st-watch .st-tune { position:absolute; bottom:calc(var(--st-low) + 58px); left:var(--st-side); z-index:2; max-width:calc(100% - 2 * var(--st-side)); height:34px; padding:0 13px; border:1px solid #ffffff40; border-radius:16px; background:var(--st-glass); }
+.st-watch .st-comments { left:calc(var(--st-side) - 4px); bottom:calc(var(--st-low) + 58px); }
+.st-watch .st-reshare { bottom:calc(var(--st-low) + 64px); }
+.st-watch .st-frame:has(> .st-tune) :is(.st-comments,.st-reshare) { bottom:calc(var(--st-low) + 100px); }
 /* A caption stays above the glass, also where the picture ends higher than the screen. */
-.st-watch .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 61px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
-.st-watch .st-frame:has(> .st-tune) .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 101px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
-.st-watch .st-menu { top:auto; right:14px; bottom:calc(var(--st-low) + 53px); transform-origin:100% 100%; }
-.st-watch .st-menu.is-start { right:auto; left:14px; transform-origin:0 100%; }
+.st-watch .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 68px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
+.st-watch .st-frame:has(> .st-tune) .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 111px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
+.st-watch .st-menu { top:auto; right:var(--st-side); bottom:calc(var(--st-low) + 60px); transform-origin:100% 100%; }
+.st-watch .st-menu.is-start { right:auto; left:var(--st-side); transform-origin:0 100%; }
 /* The emojis of the heart: tap one, or slide to it from the heart. */
-.st-choices { position:absolute; right:14px; bottom:calc(100% + 8px); z-index:3; display:flex; max-width:calc(100% - 28px); height:56px; padding:0 6px; border:1px solid #ffffff40; border-radius:28px; background:#161616e6; transform-origin:70% 100%; animation:st-menu .18s cubic-bezier(.2,.8,.2,1); }
+.st-choices { position:absolute; right:var(--st-side); bottom:calc(100% + 8px); z-index:3; display:flex; max-width:calc(100% - 2 * var(--st-side)); height:56px; padding:0 6px; border:1px solid #ffffff40; border-radius:28px; background:#161616e6; transform-origin:70% 100%; animation:st-menu .18s cubic-bezier(.2,.8,.2,1); }
 .st-choices.is-gone { animation:st-off .16s forwards; }
 .st-watch .st-choices .st-choice { position:relative; display:grid; flex:0 1 48px; place-items:center; width:48px; min-width:0; height:54px; padding:0; border:0; background:none; font-size:29px !important; line-height:1; touch-action:manipulation; animation:st-pop .3s cubic-bezier(.3,1.5,.5,1) backwards; }
 .st-choice::before { content:''; position:absolute; inset:5px 2px; border-radius:22px; }
@@ -482,7 +485,7 @@ button.st-who:disabled { opacity:1; }
 .st-watch .st-bar.is-raised { background:none; }
 .st-watch .st-bar .st-reply { border-color:#ffffff66; background:#2b2826a6; }
 /* Writing: the message box takes the place of both glass parts. */
-.st-watch .st-reply { position:absolute; inset:auto 14px var(--st-low); width:auto; height:44px; }
+.st-watch .st-reply { position:absolute; inset:auto var(--st-side) var(--st-low); width:auto; height:50px; border-radius:25px; }
 .st-watch :is(.st-reply,.st-acts).is-away { opacity:0; pointer-events:none; }
 .st-watch .is-raised { padding-top:12px; }
 .st-watch .is-raised > .st-who { visibility:hidden; }
