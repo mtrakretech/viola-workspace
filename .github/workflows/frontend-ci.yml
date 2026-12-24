@@ -25,11 +25,13 @@ jobs:
       - run: npm run build:web
       - run: python3 scripts/frontend-release/release.py pack dist frontend.tar.gz
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        # Only for looking at the build; a full GitHub storage must not fail the check.
+        continue-on-error: true
         with:
           name: workspace-frontend-${{ github.sha }}
           path: frontend.tar.gz
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
   calendar-tests:
     name: Calendar backend tests
     runs-on: ubuntu-24.04
