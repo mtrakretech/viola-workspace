@@ -120,7 +120,7 @@ export function StickerTray({ people, edit, full, onAdd, onClose }: { people: Me
   const shownWidgets = widgets.filter(([name]) => fits(name)); const shownBadges = BADGES.filter(badge => fits(badge.text));
   const back = !edit && page !== 'all';
   return <><button type="button" className="st-shade" aria-label="Close stickers" onClick={onClose} />
-    <div className="st-sheet st-tray">{page === 'all' ? <div className="st-parts st-tabs" role="tablist">{TABS.map(name => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => { haptic(); setTab(name); setQuery(''); }}>{name}</button>)}</div>
+    <div className="st-sheet st-tray st-liquid">{page === 'all' ? <div className="st-parts st-tabs" role="tablist">{TABS.map(name => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => { haptic(); setTab(name); setQuery(''); }}>{name}</button>)}</div>
       : <header className="st-head">{back && <button type="button" className="st-icon" aria-label="Back to widgets" onClick={() => { setPage('all'); setWrong(''); }}><ChevronLeft size={24} /></button>}<h2>{TITLES[page]}</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header>}
       <div className="st-sheet-body">
       {full && !edit ? <p className="st-warn">This story already has 20 stickers. Remove one first.</p> : <>

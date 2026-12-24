@@ -605,7 +605,7 @@ button.st-who:disabled { opacity:1; }
 .st-make .st-audio-page { inset:0; max-height:none; padding-top:var(--st-roof); border:0; border-radius:0; background:radial-gradient(130% 46% at 12% 0,#f4e8be3d,transparent 70%),radial-gradient(110% 40% at 100% 30%,#ffffff1f,transparent 70%),#050505; }
 .st-audio-page::before { display:none; }
 /* Glass without a blur (a blur is slow without graphics acceleration): see-through layers, a light upper edge, a dark lower one. */
-.st-audio { --st-pane:linear-gradient(160deg,#ffffff2e,#ffffff12 45%,#ffffff1c); --st-edge:inset 0 1px 0 #ffffff59,inset 0 0 0 1px #ffffff1f,inset 0 -1px 0 #0000004d; }
+:is(.st-audio,.st-liquid) { --st-pane:linear-gradient(160deg,#ffffff2e,#ffffff12 45%,#ffffff1c); --st-edge:inset 0 1px 0 #ffffff59,inset 0 0 0 1px #ffffff1f,inset 0 -1px 0 #0000004d; }
 .st-audio :is(.st-find,.st-round:not([aria-pressed=true]),.st-moods button:not([aria-pressed=true]),.st-player,.st-add.st-add,.st-songs li.is-current) { border:0; background:var(--st-pane); box-shadow:var(--st-edge); }
 .st-audio .st-player { box-shadow:var(--st-edge),0 10px 24px #0006; }
 .st-audio :is(.st-moods [aria-pressed=true],.st-use.st-main,.st-toggle,.st-round[aria-pressed=true]) { background:linear-gradient(170deg,#fffbe9,var(--st-main) 55%); box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #0000002e,0 3px 10px #0005; }
@@ -648,6 +648,14 @@ button.st-who:disabled { opacity:1; }
 .st-wave svg { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:#ffffff40; stroke-width:2; }
 .st-wave svg + svg { stroke:var(--st-main); clip-path:inset(0 100% 0 0); }
 .is-current .st-wave svg + svg { clip-path:inset(0 calc(100% - var(--at,0) * 100%) 0 0); }
+
+/* The same glass on the stickers, sound and effects panels. */
+.st-make .st-sheet.st-liquid { border:0; background:radial-gradient(120% 60% at 10% 0,#f4e8be33,transparent 70%),radial-gradient(90% 60% at 100% 20%,#ffffff1c,transparent 70%),#0b0b0b; box-shadow:inset 0 1px 0 #ffffff59,0 -10px 30px #0006; }
+.st-make .st-looks.st-liquid { border:0; background:var(--st-pane),#121212d1; box-shadow:var(--st-edge),0 8px 22px #0005; }
+.st-liquid :is(.st-tabs,.st-find,.st-kinds button,.st-sound,.st-chip:not([aria-pressed=true]),.st-form input,.st-other input,.st-search input) { border:0; background:var(--st-pane); box-shadow:var(--st-edge); }
+.st-make .st-liquid :is(.st-tabs [aria-selected=true],.st-chip[aria-pressed=true],.st-primary:not(:disabled)) { border:0; background:linear-gradient(170deg,#fffbe9,var(--st-main) 55%) !important; box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #0000002e,0 3px 10px #0005; }
+.st-liquid .st-kinds button { border-radius:20px; }
+.st-liquid .st-find:focus-within, .st-liquid :is(.st-form,.st-other,.st-search) input:focus { outline:0; box-shadow:var(--st-edge),0 0 0 2px var(--st-main); }
 
 /* Insights */
 .st-activity { padding-top:var(--st-roof); background:#000; }
