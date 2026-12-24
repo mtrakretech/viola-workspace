@@ -432,9 +432,9 @@ html body .st-viewer.st-viewer.st-viewer :is(.st-words, .st-words *, .st-type, .
 .st-sound small { display:block; overflow:hidden; text-overflow:ellipsis; }
 .st-sheet a { color:#f4e8be; text-decoration:underline; }
 .st-tune { display:flex; align-items:center; gap:5px; max-width:100%; min-height:0 !important; height:20px; padding:0; border:0; background:none; font-size:12px !important; }
-/* Easy to tap, without moving the name away from its song. */
+/* Easy to tap, without covering the card below it. */
 button.st-tune { position:relative; }
-button.st-tune::after { content:''; position:absolute; inset:-4px 0 -18px; }
+button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-tune > * { flex:none; }
 .st-tune > :is(bdi,span) { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 

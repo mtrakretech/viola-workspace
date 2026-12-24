@@ -18,10 +18,11 @@ export function StoryTitle({ person, story, when }: { person: Person; story: Sto
     <small>{notes.map((note, index) => <span key={index}>{index > 0 && ' · '}{note}</span>)}</small></div>;
 }
 
+/** Only the name of the song; a tap opens who made it and its licence, which must stay one tap away (CC BY). */
 export function StoryTune({ story, onSong }: { story: Story; onSong?: () => void }) {
   const song = story.extras?.song;
   if (!song) return null;
-  const tune = <><Music size={13} /><bdi>{song.title}</bdi><span>· <bdi>{song.artist}</bdi></span></>;
+  const tune = <><Music size={13} /><bdi>{song.title}</bdi></>;
   return onSong ? <button type="button" className="st-glass st-tune" aria-label={`Song: ${song.title} by ${song.artist}`} onClick={onSong}>{tune}</button> : <span className="st-glass st-tune">{tune}</span>;
 }
 
