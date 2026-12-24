@@ -50,6 +50,8 @@ export default defineConfig(() => {
         });
       },
     }],
+    // src/lib/appVersion.ts: which phone apps are too old, known without asking the server.
+    define: { __APP_VERSIONS__: readFileSync(path.resolve('public/app-versions.json'), 'utf8') },
     resolve: {
       alias: {
           '@': import.meta.dirname,

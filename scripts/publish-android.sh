@@ -4,8 +4,7 @@
 #
 #   scripts/publish-android.sh 1.0.14
 #
-# Afterwards raise "oldest" and "file" in public/app-versions.json, commit, and run scripts/deploy-live.sh shell:
-# from then on older apps show only the update screen.
+# Use scripts/release-app.sh android <build> for a release: it runs this and then turns on the update screen.
 set -euo pipefail
 VERSION=${1:?version, for example 1.0.14}
 NAME=Viola-$VERSION.apk

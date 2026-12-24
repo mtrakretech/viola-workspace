@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 
 /**
  * The phone apps: an app older than "oldest" in public/app-versions.json shows only the update screen (0 = all may go on).
- * With every new app version raise it, but only AFTER the new one can really be installed, or nobody can get in:
- * iPhone = the build is ready for the testers in TestFlight, Android = scripts/publish-android.sh has put the APK on the site.
+ * Every new app version must raise it; scripts/release-app.sh does that, after checking that the new one can be installed.
+ * The numbers are also built into this page (vite.config.ts), so a failed request lets no old app in.
  */
+declare const __APP_VERSIONS__: Versions;
 type Versions = { ios?: { oldest?: number }; android?: { oldest?: number; file?: string } };
 export type AppUpdate = { system: 'ios' | 'android'; link: string };
 
@@ -19,24 +20,38 @@ export function androidBuild(agent: string): number | null {
   return found ? Number(found[1] ?? 0) : null;
 }
 
-/** The update this app must have before it may be used. Browsers and unclear answers go on as usual. */
-export async function neededUpdate(): Promise<AppUpdate | null> {
-  const capacitor = (window as Window & { Capacitor?: Capacitor }).Capacitor;
-  const iphone = capacitor?.getPlatform?.() === 'ios';
-  const build = androidBuild(navigator.userAgent);
-  if (!iphone && build === null) return null;
+const iphone = () => (window as Window & { Capacitor?: Capacitor }).Capacitor?.getPlatform?.() === 'ios';
+export const isPhoneApp = () => iphone() || androidBuild(navigator.userAgent) !== null;
+
+const within = <T,>(wait: number, answer: Promise<T> | undefined) => Promise.race([answer, new Promise<undefined>(done => setTimeout(done, wait))]);
+let iphoneBuild = 0;
+async function ownBuild(): Promise<number | null> {
+  if (!iphone()) return androidBuild(navigator.userAgent);
+  if (!iphoneBuild) iphoneBuild = Number((await within(3000, (window as Window & { Capacitor?: Capacitor }).Capacitor?.Plugins?.App?.getInfo?.()).catch(() => undefined))?.build) || 0;
+  return iphoneBuild || null;
+}
+
+function updateFor(build: number, versions: Versions): AppUpdate | null {
+  if (iphone()) return build < (versions.ios?.oldest ?? 0) ? { system: 'ios', link: `itms-beta://beta.itunes.apple.com/v1/app/${TESTFLIGHT_APP}` } : null;
+  const { oldest = 0, file } = versions.android ?? {};
+  return file && build < oldest ? { system: 'android', link: new URL(file, location.origin).href } : null;
+}
+
+/** The update this app must have before it may be used, by what this page knows. "unknown" = the iPhone did not say its version. */
+export async function neededUpdate(): Promise<AppUpdate | null | 'unknown'> {
+  const build = await ownBuild();
+  return build === null ? 'unknown' : updateFor(build, __APP_VERSIONS__);
+}
+
+/** The same by the numbers on the site now, for an app that has been open since before a release. */
+export async function neededUpdateNow(): Promise<AppUpdate | null | 'unknown'> {
+  const build = await ownBuild();
+  if (build === null) return 'unknown';
   try {
     const answer = await fetch('/app-versions.json', { cache: 'no-cache' });
-    if (!answer.ok) return null;
-    const versions = await answer.json() as Versions;
-    if (iphone) {
-      const oldest = versions.ios?.oldest ?? 0;
-      const mine = oldest ? Number((await capacitor?.Plugins?.App?.getInfo?.())?.build) : 0;
-      return mine > 0 && mine < oldest ? { system: 'ios', link: `itms-beta://beta.itunes.apple.com/v1/app/${TESTFLIGHT_APP}` } : null;
-    }
-    const { oldest = 0, file } = versions.android ?? {};
-    return file && build! < oldest ? { system: 'android', link: new URL(file, location.origin).href } : null;
-  } catch { return null; }
+    if (answer.ok) return updateFor(build, await answer.json() as Versions) ?? updateFor(build, __APP_VERSIONS__);
+  } catch { /* No connection: go by this page. */ }
+  return updateFor(build, __APP_VERSIONS__);
 }
 
 /** What the Android app says while it downloads and installs its own update: a percentage, or a word. */

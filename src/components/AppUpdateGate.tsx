@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
-import { neededUpdate, useAndroidInstall, type AppUpdate, type InstallStep } from '../lib/appVersion';
+import { isPhoneApp, neededUpdate, neededUpdateNow, useAndroidInstall, type AppUpdate, type InstallStep } from '../lib/appVersion';
 
 const buttonText = (update: AppUpdate, step: InstallStep) => {
   if (update.system === 'ios') return 'Update in TestFlight';
@@ -8,18 +8,29 @@ const buttonText = (update: AppUpdate, step: InstallStep) => {
   return step === 'failed' ? 'Try again' : 'Update Now';
 };
 
-/** An old phone app shows only this until it is updated. Checked again whenever the app comes back to the front. */
+/** An old phone app shows only this until it is updated. Nothing of the app shows before its version is known. */
 export function AppUpdateGate({ children }: { children: React.ReactNode }) {
+  const [phoneApp] = useState(isPhoneApp);
+  const [checked, setChecked] = useState(!phoneApp);
   const [update, setUpdate] = useState<AppUpdate | null>(null);
   const { step, start } = useAndroidInstall();
   useEffect(() => {
-    const check = () => { if (!document.hidden) void neededUpdate().then(setUpdate); };
-    check();
+    if (!phoneApp) return;
+    let ended = false; let retry = 0;
+    const take = (answer: AppUpdate | null | 'unknown') => {
+      if (ended) return;
+      setChecked(true);
+      // An iPhone that did not say its version may go on, but is asked again soon.
+      if (answer === 'unknown') { clearTimeout(retry); retry = window.setTimeout(check, 10_000); } else setUpdate(answer);
+    };
+    const check = () => { if (!document.hidden) void neededUpdateNow().then(take); };
+    void neededUpdate().then(take).then(check);
+    // Again whenever the app comes back to the front, and for one that stays open all day.
     document.addEventListener('visibilitychange', check);
-    // An app that stays open all day must hear of it too.
-    const timer = setInterval(check, 15 * 60_000);
-    return () => { document.removeEventListener('visibilitychange', check); clearInterval(timer); };
-  }, []);
+    const timer = setInterval(check, 5 * 60_000);
+    return () => { ended = true; clearTimeout(retry); document.removeEventListener('visibilitychange', check); clearInterval(timer); };
+  }, [phoneApp]);
+  if (!checked) return null;
   if (!update) return <>{children}</>;
   const text = buttonText(update, step);
   const downloading = typeof step === 'number';
