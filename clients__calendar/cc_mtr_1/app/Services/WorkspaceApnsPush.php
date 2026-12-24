@@ -41,6 +41,12 @@ class WorkspaceApnsPush
         return $this->deliver($token, $body, 'alert');
     }
 
+    /** Shows nothing: only lets the closed app run for some seconds. iOS decides when, and not at all after a force-quit. */
+    public function wake(string $endpoint): MessageSentReport
+    {
+        return $this->deliver(ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/'), '{"aps":{"content-available":1}}', 'background');
+    }
+
     /** Starts, changes or ends one Live Activity. The message is ready-made JSON of at most 4 KB. */
     public function liveActivity(string $token, string $body): MessageSentReport
     {
@@ -56,7 +62,7 @@ class WorkspaceApnsPush
             'authorization: bearer '.$this->jwt($cfg),
             'apns-topic: '.$cfg['topic'].$topic,
             'apns-push-type: '.$type,
-            'apns-priority: 10',
+            'apns-priority: '.($type === 'background' ? 5 : 10),   // Apple refuses 10 for silent ones
             'apns-expiration: '.(time() + ($type === 'alert' ? 86400 : 3600)),
             'content-type: application/json',
         ];

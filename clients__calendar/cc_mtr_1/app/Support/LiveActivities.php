@@ -2,13 +2,14 @@
 
 namespace App\Support;
 
-use App\Jobs\SendLiveActivity;
+use App\Jobs\{SendLiveActivity, WakeIPhones};
 use App\Models\Client;
 use App\Models\Setting;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
@@ -54,6 +55,11 @@ final class LiveActivities
                 DB::table('live_activities')->where('id', $row->id)->update(['content' => json_encode($content), 'remind_at' => Carbon::createFromTimestamp($content['due'], 'Asia/Baghdad'), 'updated_at' => now()]);
                 SendLiveActivity::dispatch($row->id, 'update');
             }
+        }
+
+        // Shown, but the phone has not said how to reach it: wake the app, at most every 20 minutes (iOS allows few of these).
+        foreach ($open->filter(fn ($row) => !$row->token && Carbon::parse($row->started_at)->lt(now()->subSeconds(40)))->pluck('user_id')->unique() as $user) {
+            if (Cache::add('live-activity-wake:'.$user, 1, now()->addMinutes(20))) WakeIPhones::dispatch($user);
         }
 
         if (self::quiet()) return;

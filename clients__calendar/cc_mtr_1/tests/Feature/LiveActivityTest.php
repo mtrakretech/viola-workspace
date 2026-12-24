@@ -18,13 +18,19 @@ class LiveActivityTest extends TestCase
 
     /** @var array<int, array{token: string, aps: array, bytes: int}> */
     private array $sent = [];
+    private array $woken = [];
     private array $answer = [200, 'OK'];
 
     protected function setUp(): void
     {
         parent::setUp();
         config(['queue.connections.workspace-push.driver' => 'sync']);
-        $this->mock(WorkspaceApnsPush::class)->shouldReceive('liveActivity')->andReturnUsing(function (string $token, string $body) {
+        $apple = $this->mock(WorkspaceApnsPush::class);
+        $apple->shouldReceive('wake')->andReturnUsing(function (string $endpoint) {
+            $this->woken[] = basename($endpoint);
+            return new MessageSentReport(new Request('POST', 'https://api.push.apple.com'), new Response(200));
+        });
+        $apple->shouldReceive('liveActivity')->andReturnUsing(function (string $token, string $body) {
             $this->sent[] = ['token' => $token, 'aps' => json_decode($body, true)['aps'], 'bytes' => strlen($body)];
             [$status, $reason] = $this->answer;
             return new MessageSentReport(new Request('POST', 'https://api.push.apple.com'), new Response($status), $status === 200, $reason);
@@ -344,6 +350,25 @@ class LiveActivityTest extends TestCase
         $this->actingAs($staff)->postJson('/workspace/live-activities/device', ['token' => str_repeat('b', 128), 'before' => str_repeat('a', 128)])->assertOk()->assertJsonCount(1, 'keep');
         $this->assertDatabaseCount('live_activity_devices', 1);
         $this->assertSame([], $this->run10s());
+    }
+
+    public function test_a_phone_that_does_not_answer_is_woken_now_and_then(): void
+    {
+        $staff = $this->staff();
+        $this->phone($staff, 'a');
+        foreach (['https://apns.violakrd.app/'.str_repeat('f', 64), 'https://fcm.googleapis.com/fcm/send/x'] as $i => $endpoint) {
+            DB::table('workspace_push_subscriptions')->insert(['user_id' => $staff->id, 'endpoint_hash' => hash('sha256', $endpoint), 'subscription' => Crypt::encryptString(json_encode(['endpoint' => $endpoint]))]);
+        }
+        $this->remind($staff, '2026-12-15 20:00');
+        $start = $this->run10s()[0];
+        $this->assertSame([], $this->woken);
+        $this->at('09:01'); $this->run10s(); $this->run10s();
+        $this->assertSame([str_repeat('f', 64)], $this->woken);
+        $this->at('09:22'); $this->run10s();
+        $this->assertCount(2, $this->woken);
+        $this->answers($start, str_repeat('e', 64));
+        $this->at('10:00'); $this->run10s();
+        $this->assertCount(2, $this->woken);
     }
 
     public function test_a_false_ticket_is_refused(): void
