@@ -36,4 +36,6 @@ git add "$FILE"
 git -c user.name="$(git log -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit -qm "Update screen: $SYSTEM below build $BUILD must update"
 git push -q origin main
 scripts/deploy-live.sh shell
+# Apps that are open right now ask for these marks every 3 seconds (src/lib/live.ts): the screen appears in them at once.
+ssh viola 'date +%s > ~/.viola-workspace/code/clients__calendar/cc_mtr_1/storage/app/live/app'
 curl -fsS https://workspace.violakrd.com/app-versions.json
