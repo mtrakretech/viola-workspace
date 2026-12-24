@@ -202,3 +202,16 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 
 /* The reminder that was tapped in the iPhone's Dynamic Island or on its Lock Screen. */
 .reminders-v2 .rmd-row.is-opened { outline:2px solid #f4e8be; outline-offset:-2px; }
+
+/* Edit: only the person who added the reminder has it. Computers: before Done. Phones: a small button at the end of the note's line. */
+.reminders-v2 .rmd-row:has(> .rmd-edit) { grid-template-columns:72px 40px minmax(0,1fr) auto auto auto; }
+.reminders-v2 .rmd-edit { display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid #363636; border-radius:10px; background:#242424; color:#d8d2c0; cursor:pointer; }
+.reminders-v2 .rmd-edit:hover:not(:disabled) { border-color:#4a4a4a; background:#2d2d2d; color:#fff; }
+.reminders-v2 .rmd-edit:disabled { opacity:.5; }
+.reminders-v2 .rmd-edit:focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
+@media (max-width: 560px) {
+  .reminders-v2 .rmd-row:has(> .rmd-edit) { grid-template-columns:48px 44px minmax(0,1fr) auto; }
+  html body .reminders-v2 .rmd-row > .rmd-edit { grid-column:4; grid-row:2; justify-self:end; align-self:start; box-sizing:border-box; width:40px; min-width:40px; height:40px; min-height:40px; border-radius:50%; }
+  .reminders-v2 .rmd-row:has(> .rmd-edit) .rmd-text > strong { grid-column:3; }
+  .reminders-v2 .rmd-row:has(> .rmd-edit):has(> .rmd-done) > .rmd-edit { margin-right:46px; }
+}

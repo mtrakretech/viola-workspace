@@ -122,4 +122,67 @@ class CalendarReminderTest extends TestCase
         $this->actingAs($admin)->postJson("/calendar/reminders/{$own}/complete")->assertRedirect();
         $this->assertSame([$b->id], DB::table('calendar_reminders')->pluck('user_id')->all());
     }
+
+    public function test_only_the_person_who_added_a_reminder_can_edit_it(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-01 12:00:00', 'Asia/Baghdad'));
+        $people = collect(['manager', 'super-admin', 'editor', 'editor', 'editor'])->map(function ($slug) {
+            $user = User::factory()->create(['is_active' => true]);
+            $user->roles()->attach(Role::firstOrCreate(['slug' => $slug], ['name' => $slug]));
+            return $user;
+        });
+        [$creator, $admin, $stays, $leaves, $joins] = $people;
+        $client = Client::create(['name' => 'First client', 'is_active' => true]);
+        $second = Client::create(['name' => 'Second client', 'is_active' => true]);
+        $payload = ['client_id' => $client->id, 'user_ids' => [$stays->id, $leaves->id], 'note' => 'Opening', 'date' => '2026-12-01', 'time' => '16:00'];
+        $this->actingAs($creator)->postJson('/calendar/reminders', $payload)->assertRedirect();
+        $id = DB::table('calendar_reminders')->where('user_id', $stays->id)->value('id');
+        $visible = fn ($user) => \App\Http\Controllers\CalendarReminderController::visible($user, now(), now(), true)->first();
+
+        foreach ([$admin, $stays] as $other) {
+            $this->assertFalse($visible($other)->can_edit);
+            $this->actingAs($other)->getJson("/calendar/reminders/{$id}")->assertForbidden();
+            $this->actingAs($other)->putJson("/calendar/reminders/{$id}", $payload)->assertForbidden();
+        }
+        $this->assertTrue($visible($creator)->can_edit);
+        $this->assertObjectNotHasProperty('created_by', $visible($creator));
+        $this->actingAs($creator)->getJson("/calendar/reminders/{$id}")->assertOk()->assertJsonPath('reminder.time', '16:00')->assertJsonPath('reminder.user_ids', [$stays->id, $leaves->id])->assertJsonPath('can_assign', true);
+
+        // Note only: same time, so nobody is asked again. The new person gets the usual notice.
+        DB::table('calendar_reminders')->update(['delivered_at' => now()]);
+        $notices = DB::table('workspace_announcements')->count();
+        $this->putJson("/calendar/reminders/{$id}", ['note' => 'Opening day', 'user_ids' => [$stays->id, $joins->id]] + $payload)->assertRedirect();
+        $this->assertDatabaseHas('calendar_reminders', ['id' => $id, 'note' => 'Opening day', 'delivered_at' => now()]);
+        $this->assertDatabaseHas('calendar_reminders', ['user_id' => $joins->id, 'note' => 'Opening day', 'delivered_at' => null]);
+        $this->assertDatabaseMissing('calendar_reminders', ['user_id' => $leaves->id]);
+        $this->assertDatabaseHas('reminder_history', ['user_id' => $leaves->id, 'status' => 'removed', 'closed_by' => $creator->id]);
+        $this->assertSame($notices + 1, DB::table('workspace_announcements')->count());
+        $this->assertSame(1, DB::table('calendar_reminders')->distinct()->count('group_id'));
+
+        // A new time is asked again, but it must be in the future.
+        $both = ['user_ids' => [$stays->id, $joins->id]] + $payload;
+        $this->putJson("/calendar/reminders/{$id}", ['time' => '11:00'] + $both)->assertJsonValidationErrors('time');
+        $this->putJson("/calendar/reminders/{$id}", ['time' => '18:00'] + $both)->assertRedirect();
+        $this->assertDatabaseHas('calendar_reminders', ['id' => $id, 'remind_at' => '2026-12-01 18:00:00', 'delivered_at' => null]);
+
+        // Its text can still be corrected after its time. Another client gives the iPhone a new card (new id).
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-01 19:00:00', 'Asia/Baghdad'));
+        $this->putJson("/calendar/reminders/{$id}", ['time' => '18:00', 'client_id' => $second->id] + $both)->assertRedirect();
+        $this->assertDatabaseMissing('calendar_reminders', ['id' => $id]);
+        $this->assertSame(2, DB::table('calendar_reminders')->where('client_id', $second->id)->where('remind_at', '2026-12-01 18:00:00')->count());
+    }
+
+    public function test_staff_who_cannot_assign_edit_their_own_reminder(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-01 12:00:00', 'Asia/Baghdad'));
+        $staff = User::factory()->create(['is_active' => true]);
+        $other = User::factory()->create(['is_active' => true]);
+        $payload = ['subject_name' => 'Bank', 'note' => 'Call', 'date' => '2026-12-01', 'time' => '16:00'];
+        $this->actingAs($staff)->postJson('/calendar/reminders', $payload)->assertRedirect();
+        $id = DB::table('calendar_reminders')->value('id');
+        $this->getJson("/calendar/reminders/{$id}")->assertOk()->assertJsonPath('employees', []);
+        $this->putJson("/calendar/reminders/{$id}", ['note' => 'Call again', 'user_ids' => [$other->id]] + $payload)->assertRedirect();
+        $this->assertDatabaseCount('calendar_reminders', 1);
+        $this->assertDatabaseHas('calendar_reminders', ['id' => $id, 'user_id' => $staff->id, 'note' => 'Call again', 'subject_name' => 'Bank']);
+    }
 }

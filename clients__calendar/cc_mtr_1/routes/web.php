@@ -53,6 +53,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/tasks/{task}/reminder', [\App\Http\Controllers\TaskReminderController::class, 'store'])->middleware('throttle:30,1');
     Route::post('/calendar/reminders/{reminder}/complete', [\App\Http\Controllers\CalendarReminderController::class, 'complete']);
+    Route::get('/calendar/reminders/{reminder}', [\App\Http\Controllers\CalendarReminderController::class, 'edit'])->middleware('throttle:60,1,reminder-edit:');
+    Route::put('/calendar/reminders/{reminder}', [\App\Http\Controllers\CalendarReminderController::class, 'update'])->middleware('throttle:30,1,reminder-update:');
     Route::delete('/calendar/reminders/{reminder}', [\App\Http\Controllers\CalendarReminderController::class, 'destroy']);
     Route::post('/calendar/reminders', [\App\Http\Controllers\CalendarReminderController::class, 'store'])->middleware('throttle:30,1');
 

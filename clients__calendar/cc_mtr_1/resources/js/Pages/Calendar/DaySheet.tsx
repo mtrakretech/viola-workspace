@@ -1,17 +1,13 @@
-import ReminderTimePicker from '@/Components/ReminderTimePicker';
 import { workTypeAccent } from '@/lib/workTypeAccent';
-import ReminderEmployees from '@/Components/ReminderEmployees';
-import { GlassButton } from '../../../../../../src/components/ui/glass-button';
-import { createPortal } from 'react-dom';
+import ReminderForm from '@/Components/ReminderForm';
 import { getClientPhaseLogoUrl } from '@/lib/clientLogos';
 import Icon from '@/Components/Icon';
-import { AlarmClock, CalendarPlus, CalendarDays, UserRoundPen, Building2 } from 'lucide-react';
+import { AlarmClock, CalendarPlus } from 'lucide-react';
 import { getTaskPhaseStatus, TaskActionType } from '@/lib/taskMode';
 import { Task } from '@/types';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarPhase, CalendarSettings, formatDateNice, getPhaseColor } from './calendarConfig';
 import { CalendarReminders, type CalendarReminder } from '@/Components/CalendarReminders';
-import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
 import { orderTasksForViewer } from '@/lib/taskOrder';
 import type { PageProps } from '@/types';
 import { router, usePage } from '@inertiajs/react';
@@ -56,53 +52,8 @@ export function DaySheet({
     employees: { id: number; name: string; avatar_url?: string }[];
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
-    const reminderViewportRef = useRef<HTMLDivElement>(null);
     const clientAccount = usePage<PageProps>().props.auth.isClient;
     const [addingReminder, setAddingReminder] = useState(false);
-    const [reminderClient, setReminderClient] = useState(clients.length === 1 ? String(clients[0].id) : '');
-    const [reminderUsers, setReminderUsers] = useState<string[]>(employees.length === 1 ? [String(employees[0].id)] : []);
-    const [customSubject, setCustomSubject] = useState(false);
-    const [subjectName, setSubjectName] = useState('');
-    const [reminderNote, setReminderNote] = useState('');
-    const [reminderDate, setReminderDate] = useState(dateKey);
-    const [reminderTime, setReminderTime] = useState('');
-    const [reminderError, setReminderError] = useState('');
-    const [savingReminder, setSavingReminder] = useState(false);
-    useEffect(() => {
-        if (!addingReminder) return;
-        // A nested iframe does not receive Safari's keyboard visualViewport resize.
-        // Intersect the parent visual viewport with this frame in frame coordinates.
-        let host: Window = window;
-        let frame: Element | null = null;
-        try {
-            if (window.parent !== window && window.parent.location.origin === window.location.origin) {
-                host = window.parent;
-                frame = window.frameElement;
-            }
-        } catch { /* Standalone/cross-origin use keeps its own viewport. */ }
-        const viewport = host.visualViewport;
-        const resize = () => {
-            const frameTop = frame?.getBoundingClientRect().top ?? 0;
-            const top = Math.max(0, (viewport?.offsetTop ?? 0) - frameTop);
-            const bottom = Math.min(window.innerHeight, (viewport?.offsetTop ?? 0) + (viewport?.height ?? host.innerHeight) - frameTop);
-            const height = Math.max(0, bottom - top);
-            const backdrop = reminderViewportRef.current;
-            backdrop?.style.setProperty('--reminder-visible-height', height + 'px');
-            backdrop?.style.setProperty('--reminder-visible-top', top + 'px');
-            backdrop?.classList.toggle('reminder-compact-viewport', height < 580);
-        };
-        resize();
-        viewport?.addEventListener('resize', resize);
-        viewport?.addEventListener('scroll', resize);
-        host.addEventListener('resize', resize);
-        host.addEventListener('scroll', resize, true);
-        return () => {
-            viewport?.removeEventListener('resize', resize);
-            viewport?.removeEventListener('scroll', resize);
-            host.removeEventListener('resize', resize);
-            host.removeEventListener('scroll', resize, true);
-        };
-    }, [addingReminder]);
     useEffect(() => {
         window.parent.postMessage({type:'viola:day-sheet',open:true}, window.location.origin);
         const previous = document.activeElement as HTMLElement | null;
@@ -135,31 +86,7 @@ export function DaySheet({
                 </div>
 
                 <div className={`calendar-day-sheet-sections${sections.length === 1 ? ' calendar-day-sheet-sections-single' : ''}`}>
-                    {addingReminder && createPortal(<div ref={reminderViewportRef} className="calendar-reminder-sheet-backdrop" onClick={() => setAddingReminder(false)}><form role="dialog" aria-modal="true" aria-label="Add reminder" onClick={event => event.stopPropagation()} className="calendar-reminder-form calendar-action-sheet attendance-panel glass-surface RESTYLE2026" onSubmit={event => {
-                        event.preventDefault();
-                        setReminderError(''); setSavingReminder(true);
-                        router.post('/clients-calendar/calendar/reminders', { client_id: customSubject ? null : reminderClient, subject_name: customSubject ? subjectName : null, ...(canCreateTasks ? { user_ids: reminderUsers } : {}), note: reminderNote, date: reminderDate, time: reminderTime }, {
-                            preserveScroll: true,
-                            onSuccess: () => { setAddingReminder(false); setReminderNote(''); setReminderTime(''); },
-                            onError: errors => setReminderError(Object.values(errors)[0] || 'Could not save reminder.'),
-                            onFinish: () => setSavingReminder(false),
-                        });
-                    }}>
-                        <div className="calendar-action-heading"><strong>Add Reminder</strong><GlassButton size="icon" aria-label="Close reminder" onClick={() => setAddingReminder(false)}>×</GlassButton></div>
-                        <div className="reminder-form-fields"><div className="reminder-subject-row">
-                            {customSubject ? <label>Person or place name<input required maxLength={200} value={subjectName} onChange={event => setSubjectName(event.target.value)} placeholder="Type a name or place" /></label> : <CalendarPersonPicker label="Client" value={reminderClient} onChange={setReminderClient} options={[{ id: '', name: 'Select client' }, ...clients.map(c => ({ id: String(c.id), name: c.name, image: c.main_logo_url }))]} />}
-                            <button type="button" className="reminder-subject-toggle" aria-pressed={customSubject} aria-label={customSubject ? 'Choose a client' : 'Other person or place'} title={customSubject ? 'Choose a client' : 'Other person or place'} onClick={() => setCustomSubject(!customSubject)}>{customSubject ? <Building2 size={20} /> : <UserRoundPen size={20} />}</button>
-                        </div>
-                        <div className="reminder-employee-date-row">
-                            {canCreateTasks && <div className="reminder-assignees-field"><span className="reminder-field-label">Employees</span><ReminderEmployees value={reminderUsers} onChange={setReminderUsers} employees={employees} /></div>}
-                            <label>Date<span className="reminder-date-control"><span className="reminder-date-value">{reminderDate ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(reminderDate + 'T12:00:00')) : 'Select date'}</span><CalendarDays size={18} aria-hidden="true" /><input aria-label="Reminder date" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} type="date" required value={reminderDate} onChange={event => setReminderDate(event.target.value)} /></span></label>
-                        </div>
-                        <label>Note<input required maxLength={1000} value={reminderNote} onChange={event => setReminderNote(event.target.value)} placeholder="" /></label>
-                        <label>Time<ReminderTimePicker value={reminderTime} onChange={setReminderTime} /></label>
-
-                        {reminderError && <p role="alert">{reminderError}</p>}</div>
-                        <GlassButton type="submit" className="attendance-panel-submit" disabled={savingReminder}>{savingReminder ? 'Saving…' : 'Schedule Reminder'}</GlassButton>
-                    </form></div>, document.body)}
+                    {addingReminder && <ReminderForm clients={clients} employees={employees} canAssign={canCreateTasks} date={dateKey} onClose={() => setAddingReminder(false)} />}
                     <CalendarReminders reminders={reminders} canDelete />
                     {sections.map(section => (
                         <DayPhaseSection

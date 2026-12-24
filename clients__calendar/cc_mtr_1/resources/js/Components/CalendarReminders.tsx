@@ -4,9 +4,10 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import ConfirmModal from '@/Components/ConfirmModal';
 import { router, usePage } from '@inertiajs/react';
-import { AlarmClock, Check } from 'lucide-react';
+import ReminderForm, { type EditableReminder } from '@/Components/ReminderForm';
+import { AlarmClock, Check, Pencil } from 'lucide-react';
 
-export type CalendarReminder = { id: number; can_complete?: boolean; employees?: { id: number; name: string; avatar: string | null }[]; user_id?: number; note: string; remind_at: string; employee: string; client: string; client_logo: string | null; client_primary_color?: string | null; employee_avatar: string | null };
+export type CalendarReminder = { id: number; can_complete?: boolean; can_edit?: boolean; employees?: { id: number; name: string; avatar: string | null }[]; user_id?: number; note: string; remind_at: string; employee: string; client: string; client_logo: string | null; client_primary_color?: string | null; employee_avatar: string | null };
 
 const ZONE = 'Asia/Baghdad';
 const MAX_FACES = 3;
@@ -144,6 +145,18 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
     const [saving, setSaving] = useState<number | null>(null);
     const [error, setError] = useState('');
     const [confirming, setConfirming] = useState<CalendarReminder | null>(null);
+    const [editing, setEditing] = useState<Omit<React.ComponentProps<typeof ReminderForm>, 'onClose' | 'reminder'> & { reminder: EditableReminder } | null>(null);
+    const [opening, setOpening] = useState<number | null>(null);
+    const edit = async (id: number) => {
+        setOpening(id); setError('');
+        try {
+            const response = await fetch(`/clients-calendar/calendar/reminders/${id}`, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error();
+            const { can_assign: canAssign, ...data } = await response.json();
+            setEditing({ ...data, canAssign });
+        } catch { setError('Could not open this reminder. Please try again.'); }
+        finally { setOpening(null); }
+    };
     // Only decides which reminders are due; re-rendering the list every second was wasted work.
     const [now, setNow] = useState(Date.now());
     useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(timer); }, []);
@@ -166,7 +179,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
         return result;
     }, [reminders, now]);
 
-    if (!reminders.length && !showEmpty) return null;
+    if (!reminders.length && !showEmpty && !editing) return null;
     const due = reminders.filter(reminder => new Date(reminder.remind_at.replace(' ', 'T') + '+03:00').getTime() < now).length;
 
     return <section className={'calendar-reminders reminders-v2' + (withClock ? ' has-clock' : '')} aria-label="Reminders" tabIndex={-1}>
@@ -199,6 +212,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                                     <strong dir="auto" title={reminder.note}>{reminder.note}</strong>
                                 </div>
                                 <Faces reminder={reminder} />
+                                {reminder.can_edit && <button type="button" className="rmd-edit" title="Edit reminder" disabled={opening !== null} aria-busy={opening === reminder.id} aria-label={`Edit ${reminder.note}`} onClick={() => edit(reminder.id)}><Pencil size={16} aria-hidden="true" /></button>}
                                 {canComplete && <button type="button" className="rmd-done" disabled={saving !== null} aria-label={`Mark ${reminder.note} done`} onClick={() => setConfirming(reminder)}><Check size={16} strokeWidth={2.5} aria-hidden="true" /><span>{saving === reminder.id ? 'Saving…' : 'Done'}</span></button>}
                             </li>;
                         })}
@@ -206,6 +220,7 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                 </section>)}
             </div> : <div className="reminders-empty">No reminders yet. Add one from a day in the calendar.</div>}
         </div>
+        {editing && <ReminderForm {...editing} onClose={() => setEditing(null)} />}
         <ConfirmModal
             isOpen={confirming !== null}
             type="primary"
