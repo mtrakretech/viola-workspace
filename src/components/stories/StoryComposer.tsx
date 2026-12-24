@@ -132,7 +132,7 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => () => { if (posted.current) return; if (latest.current) URL.revokeObjectURL(latest.current.url); if (heard.current) URL.revokeObjectURL(heard.current.url); }, []);
 
-  // Who sees it and for how long come from the Stories settings. Both can be changed after posting.
+  // Who sees it and for how long come from the Stories settings. Nothing here changes them for one story (the owner removed that).
   const [audience] = useState<Audience>(() => draft?.audience ?? { team: can.share.includes('team') && can.share_default.includes('team'), clients: can.share.includes('clients') && can.share_default.includes('clients'), roles: [], users: [] });
   const [hours] = useState(draft?.hours ?? (can.hours.includes(24) ? 24 : can.hours[0] ?? 24));
   const chosen = audience.users.length + audience.roles.length;

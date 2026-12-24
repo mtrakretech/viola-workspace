@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Settings, Trash2, X } from 'lucide-react';
+import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -420,7 +420,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
         {story.can_manage && <button type="button" onClick={hide}>{story.hidden ? <Eye size={17} /> : <EyeOff size={17} />} {story.hidden ? 'Show again' : 'Hide from others'}</button>}
         {story.status === 'ready' && <button type="button" disabled={saving} onClick={() => { setSheet(null); void save(); }}><Download size={17} /> Save to device</button>}
         {story.can_manage && <button type="button" className="st-danger" onClick={remove}><Trash2 size={17} /> Delete</button>}</div></>}
-      {page === 'seen' && person.mine && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onEdit={archive ? undefined : () => setSheet('edit')} onDelete={remove} onSave={story.status === 'ready' && !saving ? () => { setSheet(null); void save(); } : undefined} onClose={() => setSheet(null)} />}
+      {page === 'seen' && person.mine && <Activity person={person} story={story} seen={seen} canAdd={canAdd} onPick={index => setAt({ person: at.person, story: index })} onAdd={onAdd} onDelete={remove} onSave={story.status === 'ready' && !saving ? () => { setSheet(null); void save(); } : undefined} onClose={() => setSheet(null)} />}
       {page === 'song' && story.extras?.song && <SongSheet song={story.extras.song} onClose={() => setSheet(null)} />}
       {page === 'place' && asked && <PlaceSheet place={asked} onClose={() => setSheet(null)} />}
       {page === 'answer' && asked && <AnswerSheet key={asked.id} question={asked.text} onClose={() => setSheet(null)} onSend={body => { setSheet(null); void answer(asked.id!, { body }).then(sent => { if (sent) setNotice('Sent'); }); }} />}
@@ -493,7 +493,7 @@ function SongSheet({ song, onClose }: { song: Song; onClose: () => void }) {
   </div></div></>;
 }
 
-function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete, onSave, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onEdit?: () => void; onDelete: () => void; onSave?: () => void; onClose: () => void }) {
+function Activity({ person, story, seen, canAdd, onPick, onAdd, onDelete, onSave, onClose }: { person: Person; story: Story; seen: { data?: Seen; error?: string } | null; canAdd: boolean; onPick: (index: number) => void; onAdd: () => void; onDelete: () => void; onSave?: () => void; onClose: () => void }) {
   const data = seen?.data;
   const page = useRef<HTMLDivElement>(null);
   usePullDown(page, onClose);
@@ -506,7 +506,7 @@ function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete
       {item.poster ? <img src={mediaUrl(item.poster)} alt="" /> : <i dir="auto">{item.caption}</i>}</button>)}
       {person.mine && canAdd && <button type="button" className="st-thumb-add" aria-label="Add a story" onClick={onAdd}><Camera size={22} /></button>}</div>
     <div className="st-insights">
-      <header><h2>Story insights</h2>{onSave && <button type="button" className="st-icon" aria-label="Save to device" onClick={onSave}><Download size={20} /></button>}{story.can_manage && onEdit && <button type="button" className="st-icon" aria-label="Audience and time" onClick={onEdit}><Settings size={20} /></button>}{story.can_manage && <button type="button" className="st-icon" aria-label="Delete story" onClick={onDelete}><Trash2 size={20} /></button>}<button type="button" className="st-icon st-off" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header>
+      <header><h2>Story insights</h2>{onSave && <button type="button" className="st-icon" aria-label="Save to device" onClick={onSave}><Download size={20} /></button>}{story.can_manage && <button type="button" className="st-icon" aria-label="Delete story" onClick={onDelete}><Trash2 size={20} /></button>}<button type="button" className="st-icon st-off" aria-label="Close panel" onClick={onClose}><X size={16} strokeWidth={2.25} /></button></header>
       <div className="st-sheet-body">
         <div className="st-counts">{count(viewers?.length ?? story.views, 'Views', <Eye />)}{count(data?.replies.length ?? story.replies, 'Replies', <MessageSquare />)}{count(viewers?.filter(viewer => viewer.emoji).length, 'Likes', <Heart />)}</div>
         {seen?.error && <p className="st-error" role="alert">{seen.error}</p>}
