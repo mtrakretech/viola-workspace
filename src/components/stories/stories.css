@@ -439,7 +439,7 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 :is(.st-watch,.st-make) .st-media { position:relative; inset:auto; width:min(100cqw,100cqh * 9 / 16); aspect-ratio:9/16; container-type:inline-size; }
 .st-glass { border:1px solid #ffffff40; background:var(--st-glass); color:#fff; text-shadow:0 1px 3px #000a; }
 .st-glass svg { filter:drop-shadow(0 1px 2px #0008); }
-.st-watch .st-top { padding:9px 10px 0; background:none; }
+.st-watch .st-top { padding:14px 20px 0; background:none; }
 .st-watch .st-lines span { min-width:0; height:2px; background:#ffffff59; box-shadow:0 0 3px #0006; }
 .st-round { display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:50%; }
 .st-watch .st-notice { position:absolute; top:28px; left:50%; width:max-content; max-width:70%; margin:0; transform:translateX(-50%); }
@@ -485,7 +485,7 @@ button.st-who:disabled { opacity:1; }
 @media (max-width:640px) {
   :is(.st-watch,.st-make) { --st-roof:env(safe-area-inset-top,0px); padding-top:0; }
   :is(.st-watch,.st-make) .st-stage { --st-h:var(--st-screen,100dvh); width:100vw; border-radius:0; }
-  .st-watch .st-top { padding-top:calc(var(--st-roof) + 9px); }
+  .st-watch .st-top { padding-top:calc(var(--st-roof) + 14px); }
   .st-watch .st-notice { top:calc(var(--st-roof) + 28px); }
 }
 /* Screens are taller than 9:16: the picture itself fills them, sharp and without strips. Words, stickers and drawings
