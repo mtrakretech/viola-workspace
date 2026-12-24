@@ -473,6 +473,18 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-watch .st-frame:has(> .st-tune) .st-caption { padding-bottom:max(26px,calc(var(--st-low) + 101px - (var(--st-h) - min(var(--st-h),100vw * 16 / 9)) / 2)); }
 .st-watch .st-menu { top:auto; right:14px; bottom:calc(var(--st-low) + 53px); transform-origin:100% 100%; }
 .st-watch .st-menu.is-start { right:auto; left:14px; transform-origin:0 100%; }
+/* The emojis of the heart: tap one, or slide to it from the heart. */
+.st-choices { position:absolute; right:14px; bottom:calc(100% + 8px); z-index:3; display:flex; max-width:calc(100% - 28px); height:56px; padding:0 6px; border:1px solid #ffffff40; border-radius:28px; background:#2a2725e6; transform-origin:70% 100%; animation:st-menu .18s cubic-bezier(.2,.8,.2,1); }
+.st-choices.is-gone { animation:st-off .16s forwards; }
+.st-watch .st-choices .st-choice { position:relative; display:grid; flex:0 1 48px; place-items:center; width:48px; min-width:0; height:54px; padding:0; border:0; background:none; font-size:29px !important; line-height:1; touch-action:manipulation; animation:st-pop .3s cubic-bezier(.3,1.5,.5,1) backwards; }
+.st-choice::before { content:''; position:absolute; inset:5px 2px; border-radius:22px; }
+.st-choice[aria-pressed=true]::before { background:#ffffff2e; }
+.st-choice i { position:relative; font-style:normal; transform-origin:50% 90%; transition:transform .16s cubic-bezier(.3,1.5,.5,1); }
+.st-choice.is-over i { transform:translateY(-16px) scale(1.6); }
+.st-choice:active i { transform:scale(1.25); }
+@media (hover:hover) { .st-choice:hover i { transform:translateY(-6px) scale(1.25); } }
+.st-like { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+@media (prefers-reduced-motion:reduce) { .st-choices, .st-watch .st-choices .st-choice { animation:none; } .st-choice i { transition:none; } }
 button.st-who { text-align:start; }
 button.st-who:disabled { opacity:1; }
 /* No dark strip behind captions or the message box: the story shows through down to the edge of the screen. */
