@@ -113,7 +113,7 @@
 .st-viewer { perspective:1400px; background:#0b0f12; }
 .st-camera-in { animation:st-slide .28s cubic-bezier(.2,.8,.2,1); }
 .st-stage { --st-h:min(calc(var(--st-screen,100dvh) - 40px),1100px); display:flex; flex-direction:column; width:calc((var(--st-h) - 72px) * 9 / 16); height:var(--st-h); aspect-ratio:auto; border-radius:16px; background:#0b0f12; }
-.st-frame { position:relative; flex:0 1 auto; width:100%; aspect-ratio:9/16; min-height:0; overflow:hidden; border-radius:16px; background:#18181b; }
+.st-frame { position:relative; flex:0 1 auto; width:100%; aspect-ratio:9/16; min-height:0; overflow:hidden; border-radius:16px; background:#000; }
 .st-frame > :is(img,video) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .st-frame > .st-status { position:absolute; top:42%; left:50%; width:80%; transform:translateX(-50%); }
 .st-camera { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
@@ -422,7 +422,7 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 
 /* Watching: the story fills the screen and everything else floats on it in glass. The glass is one flat see-through
    colour: a real blur is drawn again for every step of a video and is far too slow without graphics acceleration. */
-:is(.st-watch,.st-make) { --st-main:var(--color-primary,#f4e8be); --st-on:var(--primary-foreground,#12100e); --st-glass:#5a555240; --st-sheet:#2a2725; --st-safe:env(safe-area-inset-bottom,0px); --st-roof:0px; }
+:is(.st-watch,.st-make) { --st-main:var(--color-primary,#f4e8be); --st-on:var(--primary-foreground,#12100e); --st-glass:#5a555240; --st-sheet:#111; --st-safe:env(safe-area-inset-bottom,0px); --st-roof:0px; }
 :is(.st-watch,.st-make) .st-stage { --st-low:calc(12px + var(--st-safe)); width:calc(var(--st-h) * 9 / 16); border-radius:28px; }
 :is(.st-watch,.st-make) .st-frame { flex:1; aspect-ratio:auto; border-radius:0; }
 .st-canvas { position:absolute; inset:0; display:grid; place-items:center; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; container-type:size; }
@@ -464,7 +464,7 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-watch .st-menu { top:auto; right:14px; bottom:calc(var(--st-low) + 53px); transform-origin:100% 100%; }
 .st-watch .st-menu.is-start { right:auto; left:14px; transform-origin:0 100%; }
 /* The emojis of the heart: tap one, or slide to it from the heart. */
-.st-choices { position:absolute; right:14px; bottom:calc(100% + 8px); z-index:3; display:flex; max-width:calc(100% - 28px); height:56px; padding:0 6px; border:1px solid #ffffff40; border-radius:28px; background:#2a2725e6; transform-origin:70% 100%; animation:st-menu .18s cubic-bezier(.2,.8,.2,1); }
+.st-choices { position:absolute; right:14px; bottom:calc(100% + 8px); z-index:3; display:flex; max-width:calc(100% - 28px); height:56px; padding:0 6px; border:1px solid #ffffff40; border-radius:28px; background:#161616e6; transform-origin:70% 100%; animation:st-menu .18s cubic-bezier(.2,.8,.2,1); }
 .st-choices.is-gone { animation:st-off .16s forwards; }
 .st-watch .st-choices .st-choice { position:relative; display:grid; flex:0 1 48px; place-items:center; width:48px; min-width:0; height:54px; padding:0; border:0; background:none; font-size:29px !important; line-height:1; touch-action:manipulation; animation:st-pop .3s cubic-bezier(.3,1.5,.5,1) backwards; }
 .st-choice::before { content:''; position:absolute; inset:5px 2px; border-radius:22px; }
@@ -501,7 +501,7 @@ button.st-who:disabled { opacity:1; }
 /* Making a story: the camera and the editor fill the whole screen, their tools float on the picture. */
 .st-make .st-frame { container-type:size; }
 .st-make .st-camera-in { background:#000; }
-.st-glass.st-toolbar, .st-glass.st-looks, .st-glass.st-parts { background:#2a272599; }
+.st-glass.st-toolbar, .st-glass.st-looks, .st-glass.st-parts { background:#16161699; }
 .st-toolbar { display:flex; align-items:center; justify-content:space-around; width:100%; max-width:420px; margin-inline:auto; padding:5px 6px; border-radius:24px; pointer-events:auto; }
 .st-toolbar button { display:grid; flex:1 1 0; justify-items:center; align-content:center; gap:3px; min-width:0; height:52px; padding:0; border:0; border-radius:18px; background:none; font-size:12px !important; }
 .st-toolbar i { display:grid; place-items:center; height:26px; font-style:normal; }
@@ -535,9 +535,9 @@ button.st-who:disabled { opacity:1; }
 .st-dock-row { display:flex; align-items:center; justify-content:space-between; padding:0 10px; }
 .st-dock-row > button { pointer-events:auto; }
 .st-zoom { justify-self:center; min-width:52px; padding:6px 14px; border-radius:16px; background:#0009; font-size:14px; font-weight:600; text-align:center; opacity:0; transition:opacity .2s; }
-.st-gallery { display:grid; place-items:center; width:48px; height:48px; padding:0; overflow:hidden; border:2px solid #fff; border-radius:14px; background:#2a272599; }
+.st-gallery { display:grid; place-items:center; width:48px; height:48px; padding:0; overflow:hidden; border:2px solid #fff; border-radius:14px; background:#16161699; }
 .st-gallery img { width:100%; height:100%; object-fit:cover; }
-.st-dock .st-flip { width:48px; height:48px; background:#2a272599; }
+.st-dock .st-flip { width:48px; height:48px; background:#16161699; }
 .st-shutter { position:relative; display:grid; place-items:center; width:78px; height:78px; padding:0; border:4px solid var(--st-main); border-radius:50%; background:#0006; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .st-shutter > * { grid-area:1/1; }
 .st-shutter > i { width:62px; height:62px; border-radius:50%; background:#fff; transition:transform .15s; }
@@ -552,7 +552,7 @@ button.st-who:disabled { opacity:1; }
 
 .st-editor-top { padding:calc(14px + var(--st-roof)) 14px 0; }
 .st-post { position:relative; height:36px; padding:0 16px; border:0; border-radius:18px; background:var(--st-main); font-size:15px !important; font-weight:600 !important; }
-.st-make .st-editor-top > .st-glass { position:relative; width:36px; min-width:36px; height:36px; min-height:0; background:#2a272599; }
+.st-make .st-editor-top > .st-glass { position:relative; width:36px; min-width:36px; height:36px; min-height:0; background:#16161699; }
 .st-editor-top > button::after { content:''; position:absolute; inset:-6px; }
 .st-make .st-editor-bar { position:absolute; inset:auto 0 0; z-index:2; display:grid; gap:10px; height:auto; padding:0 14px calc(14px + var(--st-safe)); pointer-events:none; }
 .st-stage:has(.st-bin) > .st-editor-bar { visibility:hidden; }
@@ -648,13 +648,13 @@ button.st-who:disabled { opacity:1; }
 .is-current .st-wave svg + svg { clip-path:inset(0 calc(100% - var(--at,0) * 100%) 0 0); }
 
 /* Insights */
-.st-activity { padding-top:var(--st-roof); background:#0d1016; }
+.st-activity { padding-top:var(--st-roof); background:#000; }
 .st-thumbs { position:relative; display:flex; flex:none; align-items:center; gap:10px; height:176px; padding:0 max(16px,calc(50% - 46px)); overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
 .st-thumbs button { position:relative; display:grid; flex:none; place-items:center; width:64px; height:114px; padding:0; overflow:hidden; border:0; border-radius:12px; background:#1f1f23; }
 .st-thumbs button[aria-pressed=true] { width:92px; height:152px; border:3px solid var(--st-main); border-radius:16px; }
 .st-thumbs img { width:100%; height:100%; object-fit:cover; }
 .st-thumbs i { padding:5px; overflow:hidden; font-size:9px; font-style:normal; text-align:center; }
-.st-insights { position:relative; display:flex; flex:1; flex-direction:column; min-height:0; padding-top:20px; border-top:1px solid #ffffff24; border-radius:28px 28px 0 0; background:#1a1d24; }
+.st-insights { position:relative; display:flex; flex:1; flex-direction:column; min-height:0; padding-top:20px; border-top:1px solid #ffffff24; border-radius:28px 28px 0 0; background:#111; }
 .st-insights > header { display:flex; flex:none; align-items:center; gap:4px; padding:4px 20px 14px; }
 .st-insights h2 { flex:1; min-width:0; margin:0; font-size:21px; font-weight:700; white-space:nowrap; }
 .st-activity .st-insights > header .st-icon { position:relative; width:36px; min-width:36px; height:36px; min-height:0; }
@@ -663,11 +663,11 @@ button.st-who:disabled { opacity:1; }
 .st-insights > header .st-off::after { inset:-8px -8px -8px -4px; }
 .st-insights .st-sheet-body { flex:1; align-content:start; gap:22px; padding-inline:20px; }
 .st-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); height:44px; border-radius:14px; background:#ffffff0d; }
-.st-counts div { display:flex; align-items:center; justify-content:center; gap:5px; min-width:0; }
+/* Icon, number and name are one line of one size, which follows the width of the screen. */
+.st-counts div { display:flex; align-items:center; justify-content:center; gap:.4em; min-width:0; font-size:clamp(12px,3.7vw,14px); }
 .st-counts div + div { background:linear-gradient(#ffffff1f 0 0) 0 50%/1px 18px no-repeat; }
-.st-counts svg { flex:none; width:15px; height:15px; }
-.st-counts b { font-size:14px; font-weight:600; line-height:15px; }
-.st-counts span { font-size:14px; line-height:15px; }
+.st-counts svg { flex:none; width:1.1em; height:1.1em; }
+.st-counts span { font-size:1em; font-weight:500; line-height:1.1; white-space:nowrap; }
 .st-insights h3 { margin:0 0 4px; font-size:17px; font-weight:600; }
 .st-insights .st-list { gap:0; }
 .st-insights .st-list li { gap:14px; padding:11px 0; }
@@ -678,3 +678,8 @@ button.st-who:disabled { opacity:1; }
 .st-liked i { position:absolute; right:-5px; bottom:-4px; display:grid; place-items:center; width:24px; height:24px; line-height:1; font-style:normal; }
 .st-insights .st-list small { flex:none; font-size:13px; }
 @media (prefers-reduced-motion:reduce) { .st-player.is-playing .st-disc > i { animation:none; } }
+
+/* How emojis move: seven small chips on one line, on every width. */
+.st-chips.st-moves { flex-wrap:nowrap; gap:5px; }
+.st-viewer .st-moves.st-moves .st-chip { position:relative; flex:1 1 auto; min-width:0; height:30px; min-height:0; padding:0 3px; border-radius:15px; font-size:clamp(11px,3.4vw,13px) !important; }
+.st-moves .st-chip::after { content:''; position:absolute; inset:-7px -2px; }

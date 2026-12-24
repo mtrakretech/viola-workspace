@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowUp, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 
 type Story = { id: number; status: 'ready' | 'preparing' | 'failed'; seen: boolean; clients: boolean; unread?: number };
 type Person = { id: number; name: string; avatar: string | null; mine: boolean; ring: [string, string] | null; stories: Story[] };
@@ -75,10 +76,37 @@ function useMouseScroll(bar: React.RefObject<HTMLElement | null>, count: number)
     return { more, go };
 }
 
+/** Further down the page: a small pill with the people whose stories are still unwatched. It leads back up to the circles. */
+function NewStories({ wrap, people }: { wrap: React.RefObject<HTMLElement | null>; people: Person[] }) {
+    const [away, setAway] = useState(false);
+    const [top, setTop] = useState(70);
+    const any = people.length > 0;
+    useEffect(() => {
+        const el = wrap.current;
+        if (!el || !any) { setAway(false); return; }
+        // The header lies over this page, which leaves room for it at its top.
+        const room = parseFloat(getComputedStyle(el.closest('main') ?? el).paddingTop) || 96;
+        setTop(room - 26);
+        const watch = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting && entry.boundingClientRect.bottom < room), { rootMargin: `-${Math.round(room - 32)}px 0px 0px` });
+        watch.observe(el);
+        return () => watch.disconnect();
+    }, [wrap, any]);
+    if (!any) return null;
+    const up = () => {
+        window.parent.postMessage({ type: 'viola:haptic' }, window.location.origin);
+        window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    return createPortal(<button type="button" className="stories-new" data-shown={away || undefined} style={{ top }} tabIndex={away ? 0 : -1} aria-hidden={!away} aria-label={`New stories from ${people.map(person => person.name).join(', ')}. Go up`} onClick={up}>
+        <ArrowUp size={18} strokeWidth={2.25} aria-hidden="true" />
+        <span>{people.slice(0, 3).map(person => <i key={person.id}>{person.avatar ? <img src={person.avatar} alt="" decoding="async" /> : person.name.slice(0, 1).toUpperCase()}</i>)}</span>
+    </button>, document.body);
+}
+
 export default function StoriesBar({ initial }: { initial: StoriesFeed | null }) {
     const [feed, setFeed] = useState(initial);
     const [progress, setProgress] = useState<number | null>(null);
     const bar = useRef<HTMLElement>(null);
+    const wrap = useRef<HTMLDivElement>(null);
     const { more, go } = useMouseScroll(bar, feed ? feed.people.length + 1 : 0);
     useEffect(() => setFeed(initial), [initial]);
 
@@ -139,7 +167,8 @@ export default function StoriesBar({ initial }: { initial: StoriesFeed | null })
     const face = (name: string, avatar: string | null) => <span className="story-face">{avatar ? <img src={avatar} alt="" loading="lazy" decoding="async" /> : name.slice(0, 1).toUpperCase()}</span>;
     const unread = unreadTotal;
 
-    return <div className="stories-wrap">
+    return <div ref={wrap} className="stories-wrap">
+    <NewStories wrap={wrap} people={others.filter(person => person.stories.some(story => story.status === 'ready' && !story.seen))} />
     {more.left && <button type="button" className="stories-arrow is-left" aria-label="Earlier stories" onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>}
     {more.right && <button type="button" className="stories-arrow is-right" aria-label="More stories" onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button>}
     <section ref={bar} className="stories-bar" aria-label="Stories">

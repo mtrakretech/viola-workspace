@@ -515,7 +515,7 @@ function Activity({ person, story, seen, canAdd, onPick, onAdd, onDelete, onSave
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => { const row = strip.current; const chosen = row?.querySelector<HTMLElement>('[aria-pressed=true]'); if (row && chosen) row.scrollTo({ left: chosen.offsetLeft + chosen.offsetWidth / 2 - row.clientWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); }, [story.id]);
   const viewers = data?.viewers; const past = (iso: string) => { const time = ago(iso); return time === 'now' ? time : `${time} ago`; };
-  const count = (value: number | undefined, name: string, icon: React.ReactNode) => <div>{icon}<b>{value === undefined ? '–' : value.toLocaleString('en-US')}</b><span>{name}</span></div>;
+  const count = (value: number | undefined, name: string, icon: React.ReactNode) => <div>{icon}<span>{value === undefined ? '–' : value.toLocaleString('en-US')} {name}</span></div>;
   return <div ref={page} className="st-activity">
     <div ref={strip} className="st-thumbs">{person.stories.map((item, index) => <button key={item.id} type="button" aria-label={`Story ${index + 1}, ${item.views ?? 0} views`} aria-pressed={item.id === story.id} style={item.kind === 'text' ? { background: gradient(item.background) } : undefined} onClick={() => { haptic(); onPick(index); }}>
       {item.poster ? <img src={mediaUrl(item.poster)} alt="" /> : <i dir="auto">{item.caption}</i>}</button>)}
@@ -528,7 +528,7 @@ function Activity({ person, story, seen, canAdd, onPick, onAdd, onDelete, onSave
         {!data && !seen?.error && <p className="st-hint">Loading…</p>}
         {data && story.extras?.stickers?.filter(sticker => sticker.id).map(sticker => <Results key={sticker.id} sticker={sticker} answers={data.answers.filter(item => item.sticker === sticker.id)} />)}
         {data && data.replies.length > 0 && <section><h3>Replies</h3><ul className="st-list">{data.replies.map(reply => <li key={reply.key}><Face person={reply} size={48} /><div><strong dir="auto">{reply.name}</strong><p dir="auto">{reply.body}</p></div><small>{past(reply.at)}</small></li>)}</ul></section>}
-        {viewers && <section><h3>Viewers • {viewers.length.toLocaleString('en-US')}</h3>{viewers.length ? <ul className="st-list">{[...viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><span className="st-liked"><Face person={viewer} size={48} />{viewer.emoji && <i style={{ fontSize: `${20 * evenSize(viewer.emoji)}px` }}>{viewer.emoji}</i>}</span><div><strong dir="auto">{viewer.name}</strong></div><small>{past(viewer.at)}</small></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
+        {viewers && <section aria-label="Viewers">{viewers.length ? <ul className="st-list">{[...viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><span className="st-liked"><Face person={viewer} size={48} />{viewer.emoji && <i style={{ fontSize: `${20 * evenSize(viewer.emoji)}px` }}>{viewer.emoji}</i>}</span><div><strong dir="auto">{viewer.name}</strong></div><small>{past(viewer.at)}</small></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
       </div>
     </div>
   </div>;

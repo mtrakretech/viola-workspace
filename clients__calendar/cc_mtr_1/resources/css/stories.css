@@ -31,3 +31,15 @@
   .stories-wrap > .stories-arrow.is-left { left:-6px; }
   .stories-wrap > .stories-arrow.is-right { right:-6px; }
 }
+
+/* New stories, while the circles are out of sight. The look stands on two classes to beat the shared button rules. */
+.stories-new.stories-new { position:fixed; left:50%; z-index:30; display:flex; align-items:center; gap:7px; width:auto; min-width:0; height:36px; min-height:0; margin:0; padding:0 6px 0 11px; border:0; border-radius:18px; background:var(--color-primary,#f4e8be); color:#12100e; box-shadow:0 4px 14px #0000008c; cursor:pointer; opacity:0; visibility:hidden; transform:translate(-50%,-14px) scale(.9); transition:transform .22s cubic-bezier(.2,.8,.2,1), opacity .16s, visibility 0s .22s; -webkit-tap-highlight-color:transparent; }
+.stories-new.stories-new[data-shown] { opacity:1; visibility:visible; transform:translate(-50%,0); transition-delay:0s; }
+.stories-new.stories-new[data-shown]:active { transform:translate(-50%,0) scale(.95); }
+.stories-new::after { content:''; position:absolute; inset:-5px; }
+.stories-new:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.stories-new span { display:flex; }
+.stories-new i { display:grid; place-items:center; box-sizing:border-box; width:26px; height:26px; overflow:hidden; border:2px solid var(--color-primary,#f4e8be); border-radius:50%; background:#2a2a2e; color:#f4e8be; font-size:11px; font-style:normal; font-weight:700; }
+.stories-new i + i { margin-left:-8px; }
+.stories-new img { width:100%; height:100%; object-fit:cover; }
+@media (prefers-reduced-motion:reduce) { .stories-new.stories-new { transition:none; } }

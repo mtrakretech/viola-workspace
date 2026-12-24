@@ -54,7 +54,7 @@ async function picture(kind: Story['kind'], address: string | null, stage: HTMLE
     const angle = 145 * Math.PI / 180; const x = Math.sin(angle); const y = -Math.cos(angle); const reach = (Math.abs(WIDTH * x) + Math.abs(HEIGHT * y)) / 2;
     const paint = context.createLinearGradient(WIDTH / 2 - x * reach, HEIGHT / 2 - y * reach, WIDTH / 2 + x * reach, HEIGHT / 2 + y * reach);
     paint.addColorStop(0, from ?? '#111'); paint.addColorStop(1, to ?? from ?? '#111'); context.fillStyle = paint;
-  } else context.fillStyle = '#18181b';
+  } else context.fillStyle = '#000';
   context.fillRect(0, 0, WIDTH, HEIGHT);
   if (kind === 'photo') {
     const response = await fetch(address!);

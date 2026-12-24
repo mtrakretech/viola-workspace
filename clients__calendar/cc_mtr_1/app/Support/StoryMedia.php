@@ -153,7 +153,7 @@ final class StoryMedia
             $source = Storage::disk('local')->path($story->media);
             // Turned phone videos are upright by the time the filter sees them. Tall ones fill the picture, wide ones are shown whole.
             [$w, $h] = [1080, 1920]; $tall = 'lt(iw/ih,0.8)';
-            $filter = "[0:v]scale=w='2*ceil(if({$tall},max({$w},{$h}*iw/ih),min({$w},{$h}*iw/ih))/2)':h='2*ceil(if({$tall},max({$h},{$w}*ih/iw),min({$h},{$w}*ih/iw))/2)',crop='min(iw,{$w})':'min(ih,{$h})',pad={$w}:{$h}:(ow-iw)/2:(oh-ih)/2:color=0x18181b,setsar=1[v];[v][1:v]overlay=0:0,format=yuv420p[out]";
+            $filter = "[0:v]scale=w='2*ceil(if({$tall},max({$w},{$h}*iw/ih),min({$w},{$h}*iw/ih))/2)':h='2*ceil(if({$tall},max({$h},{$w}*ih/iw),min({$h},{$w}*ih/iw))/2)',crop='min(iw,{$w})':'min(ih,{$h})',pad={$w}:{$h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1[v];[v][1:v]overlay=0:0,format=yuv420p[out]";
             (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-i', $source, '-i', $dir."/film-{$userId}.png", '-filter_complex_threads', '1', '-filter_complex', $filter, '-map', '[out]', '-map', '0:a:0?', '-map_metadata', '-1',
                 '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '22', '-c:a', 'copy', '-movflags', '+faststart', '-y', $temporary]))->setTimeout(230)->mustRun();
             rename($temporary, $dir."/film-{$userId}.mp4");
