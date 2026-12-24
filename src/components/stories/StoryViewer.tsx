@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MessageSquare, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, ChevronLeft, Download, ChevronRight, Eye, EyeOff, Heart, MessageSquare, MoreHorizontal, Pause, Pencil, Play, Plus, Send, Settings, Trash2, X } from 'lucide-react';
 import { onLive } from '../../lib/live';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
@@ -361,6 +361,8 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
   const words = readWords(story?.background);
   if (!person || !story) return null;
   return <div ref={panel} tabIndex={-1} className="st-viewer st-watch" role="dialog" aria-modal="true" aria-label={`Story by ${person.name}`} data-no-swipe-back
+    // A phone may refuse sound until the first touch; that touch turns it on.
+    onClickCapture={() => { if (!muted) return; setMuted(false); const media = player(); if (media) media.muted = false; }}
     onPointerDown={event => { background.current = event.target === event.currentTarget && !cube.isMoving() && !dragging; }} onClick={event => { if (event.target === event.currentTarget && background.current) close(); }}>
     <button type="button" className="st-side st-side-prev" aria-label="Previous story" onClick={() => move(-1)}><ChevronLeft size={26} /></button>
     <div ref={stage} className="st-stage">
@@ -387,9 +389,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
         </div></div>
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
           <StoryLines person={person} at={at.story} line={line} />
-          <div className="st-corner"><button type="button" className="st-glass st-round" aria-label="Close" onClick={close}><X size={22} strokeWidth={1.75} /></button>
-            <button type="button" className="st-glass st-round st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={18} /> : <Pause size={18} />}</button>
-            {(story.kind === 'video' || story.audio) && <button type="button" className="st-glass st-round" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}</div>
+          <button type="button" className="st-glass st-round st-desktop" aria-label={stopped ? 'Play' : 'Pause'} onClick={() => setStopped(!stopped)}>{stopped ? <Play size={18} /> : <Pause size={18} />}</button>
           {notice && <p className="st-notice" role="status">{notice}</p>}
         </div>
         {!held && !typing && <StoryTune story={story} onSong={() => { haptic(); open('song'); }} />}

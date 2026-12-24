@@ -1,4 +1,4 @@
-import { Eye, Heart, MoreHorizontal, Music, X } from 'lucide-react';
+import { Eye, Heart, MoreHorizontal, Music } from 'lucide-react';
 import { Face } from './StoryShare';
 import { Drawing, Stickers } from './StoryStickers';
 import { StoryWords } from './StoryWords';
@@ -39,7 +39,7 @@ export function StoryFace({ person, story, picture, when, canReply, canReact, re
         <Drawing lines={story.extras?.lines} /><Stickers stickers={story.extras?.stickers} />
         {!words && story.caption && <p dir="auto" className={story.kind === 'text' ? 'st-text' : 'st-caption'}>{story.caption}</p>}
       </div></div>
-      <div className="st-top"><StoryLines person={person} at={person.stories.indexOf(story)} /><span className="st-glass st-round"><X size={22} strokeWidth={1.75} /></span></div>
+      <div className="st-top"><StoryLines person={person} at={person.stories.indexOf(story)} /></div>
       <StoryTune story={story} /></div>
     <footer className="st-bar"><div className="st-glass st-who"><Face person={person} size={30} /><StoryTitle person={person} story={story} when={when} /></div>
       {person.mine ? <div className="st-glass st-acts"><span className="st-icon"><Eye size={24} strokeWidth={1.75} /></span><span className="st-icon"><MoreHorizontal size={24} /></span></div>

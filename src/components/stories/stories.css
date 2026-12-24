@@ -443,7 +443,6 @@ button.st-tune::after { content:''; position:absolute; inset:-9px 0 -3px; }
 .st-watch .st-lines { flex:1; align-items:center; gap:5px; min-width:0; height:40px; padding:0 14px; border-radius:20px; }
 .st-watch .st-lines span { min-width:0; height:3px; background:#ffffff52; }
 .st-watch .st-lines .is-on i { background:var(--st-blue); }
-.st-corner { display:grid; gap:8px; }
 .st-round { display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:50%; }
 .st-watch .st-notice { position:absolute; top:64px; left:50%; width:max-content; max-width:70%; margin:0; transform:translateX(-50%); }
 .st-watch .st-bar { position:absolute; inset:auto 0 0; z-index:2; justify-content:space-between; gap:10px; height:auto; padding:0 14px var(--st-low); pointer-events:none; }
