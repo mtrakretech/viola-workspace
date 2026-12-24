@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image as ImageIcon, Infinity as Loop, LayoutPanelLeft, RefreshCw, Settings, Sparkles, Undo2, X, Zap, ZapOff } from 'lucide-react';
+import { Image as ImageIcon, Infinity as Loop, LayoutPanelLeft, RefreshCw, Sparkles, Undo2, X, Zap, ZapOff } from 'lucide-react';
 import { haptic } from '../../lib/navigationHaptics';
 import { CAN_MIX, CameraFeed, RECORD_TYPE, type Facing } from './cameraFeed';
 import { cells, collage, LAYOUTS } from './collage';
@@ -15,11 +15,10 @@ export async function toJpeg(canvas: HTMLCanvasElement) {
 }
 
 const LAST = 'viola.story-camera';
-export const START_WITH = 'viola.story-camera-start';
 type Mode = 'normal' | 'boomerang' | 'layout';
 type Flash = 'off' | 'on' | 'auto';
 
-export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSettings, onClose }: { feed: Feed; busy: boolean; onTake: (file: Blob, kind: 'photo' | 'video', plays?: boolean, still?: HTMLCanvasElement) => void; onError: (text: string) => void; onText: () => void; onGallery: () => void; onSettings: () => void; onClose: () => void }) {
+export function Camera({ feed, busy, onTake, onError, onGallery, onClose }: { feed: Feed; busy: boolean; onTake: (file: Blob, kind: 'photo' | 'video', plays?: boolean, still?: HTMLCanvasElement) => void; onError: (text: string) => void; onGallery: () => void; onClose: () => void }) {
   const { can } = feed;
   const view = useRef<HTMLVideoElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
@@ -30,7 +29,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
   const limit = useRef(0);
   const fade = useRef(0);
   const switching = useRef(false);
-  const [first] = useState<Facing>(() => ((localStorage.getItem(START_WITH) || localStorage.getItem(LAST)) === 'environment' ? 'environment' : 'user'));
+  const [first] = useState<Facing>(() => (localStorage.getItem(LAST) === 'environment' ? 'environment' : 'user'));
   const [flash, setFlash] = useState<Flash>('off');
   const [lit, setLit] = useState(false);
   const [mode, setModeNow] = useState<Mode>('normal');
@@ -78,7 +77,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     const feedNow = camera.current;
     if (!feedNow || switching.current) return;
     const before = feedNow.zoom; const now = feedNow.setZoom(value);
-    if (Math.floor(before) !== Math.floor(now)) haptic();
+    if (!recording && Math.floor(before) !== Math.floor(now)) haptic();
     showZoom();
   };
 
@@ -108,7 +107,7 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
   const flip = async () => {
     const feedNow = camera.current; const cover = still.current;
     if (!feedNow || !cover || switching.current || !canFlip) return;
-    haptic();
+    if (!recording) haptic(); // The microphone would hear the buzz.
     // The last picture, soft and still filling the whole screen, stays until the other camera shows its first one.
     // Drawn tiny and stretched it is soft by itself: a blur filter would be slow.
     cover.width = 36; cover.height = Math.max(1, Math.round(36 * screen.current!.height / screen.current!.width));
@@ -151,13 +150,13 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     try {
       let last: HTMLCanvasElement | undefined;
       const started = feedNow.record(video => {
-        setRecording(false); haptic();
+        setRecording(false); setNote(''); haptic();
         last = freeze(); void shine(false);
         if (video) { feedNow.hold(true); onTake(video, 'video', true, last); }
       }, () => switching.current);
       if (!started) return;
-      void shine(true);
-      haptic(); setRecording(true);
+      void shine(true); setRecording(true);
+      if (!feedNow.hasSound) setNote('No sound: allow the microphone in your settings.');
       limit.current = window.setTimeout(stop, can.video_seconds * 1000);
     } catch { setProblem('Recording is not available here. Choose a video from your photos.'); }
   };
@@ -186,7 +185,8 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
     slide.current = { y: event.clientY, zoom: camera.current?.zoom ?? 1 };
     if (toggles) return;
     pressed.current = true;
-    hold.current = window.setTimeout(() => { hold.current = 0; start(); }, 260);
+    // The buzz comes first and is over when the microphone starts to listen.
+    hold.current = window.setTimeout(() => { haptic(); hold.current = window.setTimeout(() => { hold.current = 0; start(); }, 90); }, 200);
   };
   const drag = (event: React.PointerEvent) => {
     if (!slide.current || (!toggles && hold.current)) return;
@@ -249,16 +249,14 @@ export function Camera({ feed, busy, onTake, onError, onText, onGallery, onSetti
       {looping === 'making' && <p className="st-status">Making your boomerang…</p>}
     </div>
     <div className="st-tools st-camera-top"><div>
-      <button type="button" className="st-icon" aria-label="Close" onClick={onClose}><X size={27} /></button>
-      <button type="button" className="st-icon st-flash" aria-label={`Flash ${flash}`} onClick={nextFlash}>{flash === 'off' ? <ZapOff size={24} /> : <Zap size={24} fill="currentColor" />}{flash === 'auto' && <b>A</b>}</button></div>
-      <div><button type="button" className="st-icon" aria-label="Story settings" disabled={quiet} onClick={onSettings}><Settings size={25} /></button></div></div>
+      <button type="button" className="st-icon" aria-label="Close" onClick={onClose}><X size={27} /></button></div>
+      <div><button type="button" className="st-icon st-flash" aria-label={`Flash ${flash}`} onClick={nextFlash}>{flash === 'off' ? <ZapOff size={24} /> : <Zap size={24} fill="currentColor" />}{flash === 'auto' && <b>A</b>}</button></div></div>
     {mode === 'layout' && !quiet && <div className="st-layouts"><b>{Math.min(shots.length + 1, layoutCells.length)} / {layoutCells.length}</b>{shots.length ? <button type="button" aria-label="Take the last photo again" onClick={() => { haptic(); setShots(shots.slice(0, -1)); }}><Undo2 size={22} /></button>
       : LAYOUTS.map((option, index) => <button key={index} type="button" aria-label={`Layout with ${cells(option).length} photos, ${option.length} ${option.length === 1 ? 'row' : 'rows'}`} aria-pressed={layout === index} onClick={() => { haptic(); setLayout(index); }}><i>{cells(option).map((area, at) => <u key={at} style={box(area)} />)}</i></button>)}</div>}
     <footer className="st-dock">
       <span ref={label} className="st-zoom" aria-hidden="true" />
       {looks && !quiet && <Looks options={FILTERS} chosen={filter} onChoose={choose} />}
       {!quiet && <div className="st-glass st-toolbar">
-        {can.text && tool('Text', <b className="st-aa">Aa</b>, onText)}
         {can.photo && tool('Layout', <LayoutPanelLeft size={24} strokeWidth={1.75} />, () => setMode('layout'), mode === 'layout')}
         {canRecord && CAN_MIX && tool('Loop', <Loop size={26} strokeWidth={1.75} />, () => setMode('boomerang'), mode === 'boomerang')}
         {CAN_MIX && tool('Effects', <Sparkles size={24} strokeWidth={1.75} />, () => { haptic(); setLooks(!looks); }, looks || filter > 0)}

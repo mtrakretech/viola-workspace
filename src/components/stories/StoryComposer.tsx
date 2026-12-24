@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MovableWords, WordsEditor } from './StoryWords';
 import { BACKS, packWords, readWords, START } from './words';
-import { ChevronDown, Globe, X } from 'lucide-react';
-import { Camera, START_WITH, toJpeg } from './StoryCamera';
+import { X } from 'lucide-react';
+import { Camera, toJpeg } from './StoryCamera';
 import { isVideo, remember, SeveralFiles } from './StoryPicker';
 import { collage, layoutFor } from './collage';
 import { Drawing, MovableSticker, StickerTray } from './StoryStickers';
@@ -15,8 +15,6 @@ import { nativePicker } from '../../lib/nativeMedia';
 import { useWorkspaceDialog } from '../../lib/useWorkspaceDialog';
 import { Leaving, useLeaving } from './useLeaving';
 import { useStillStage } from './useStillStage';
-import { StoryArchive } from './StoryArchive';
-import { ShareFields } from './StoryShare';
 import { Looks } from './StoryLooks';
 import { ToolBar, ToolTray, type Tool } from './StoryTools';
 import { FILTERS } from './filters';
@@ -92,9 +90,8 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const [typing, setTyping] = useState(onlyText && !draft);
   const [stickers, setStickers] = useState<Sticker[]>(() => (draft?.extras?.stickers ?? []).map((sticker, index) => ({ ...sticker, key: -1 - index })));
   const [lines, setLines] = useState<Line[]>(draft?.extras?.lines ?? []);
-  const [tray, setTray] = useState<{ edit?: Sticker; page?: 'mention' } | null>(null);
+  const [tray, setTray] = useState<{ edit?: Sticker } | null>(null);
   const [tools, setTools] = useState(false);
-  const [sharing, setSharing] = useState(false);
   const [looks, setLooks] = useState(false);
   const [look, setLook] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -121,16 +118,12 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const kindNow = useRef(kind); kindNow.current = kind;
   const [several, setSeveral] = useState<File[] | null>(null);
   const [shownSeveral, severalLeave] = useLeaving(several);
-  const [options, setOptions] = useState(false);
-  const [archive, setArchive] = useState(false);
-  const [shownOptions, optionsLeave] = useLeaving(options);
   const [shownTray, trayLeave] = useLeaving(tray);
   const [shownTools, toolsLeave] = useLeaving(tools);
-  const [shownSharing, sharingLeave] = useLeaving(sharing);
   const [shownTuning, tuningLeave] = useLeaving(tuning);
   const back = () => { if (media) URL.revokeObjectURL(media.url); setMedia(null); setError(''); setCaption(''); setWords(START); setTyping(false); setStickers([]); setLines([]); setSound(null); setLooks(false); setLook(0); setNote(''); if (kind && !onlyText) setKind(null); else onClose(); };
   // Back closes the open tool first, so nothing made so far is lost by accident.
-  const escape = () => { if (options) setOptions(false); else if (tools) setTools(false); else if (sharing) setSharing(false); else if (tray) setTray(null); else if (tuning) { setSilent(false); setTuning(false); } else if (drawing) setDrawing(false); else if (several) { if (!reading) setSeveral(null); } else back(); };
+  const escape = () => { if (tools) setTools(false); else if (tray) setTray(null); else if (tuning) { setSilent(false); setTuning(false); } else if (drawing) setDrawing(false); else if (several) { if (!reading) setSeveral(null); } else back(); };
   useWorkspaceDialog(panel, true, escape);
   useStillStage(panel);
   const posted = useRef(false);
@@ -139,9 +132,9 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => () => { if (posted.current) return; if (latest.current) URL.revokeObjectURL(latest.current.url); if (heard.current) URL.revokeObjectURL(heard.current.url); }, []);
 
-  // Who sees it and for how long come from the Stories settings; the button at the top changes both for this story.
-  const [audience, setAudience] = useState<Audience>(() => draft?.audience ?? { team: can.share.includes('team') && can.share_default.includes('team'), clients: can.share.includes('clients') && can.share_default.includes('clients'), roles: [], users: [] });
-  const [hours, setHours] = useState(draft?.hours ?? (can.hours.includes(24) ? 24 : can.hours[0] ?? 24));
+  // Who sees it and for how long come from the Stories settings. Both can be changed after posting.
+  const [audience] = useState<Audience>(() => draft?.audience ?? { team: can.share.includes('team') && can.share_default.includes('team'), clients: can.share.includes('clients') && can.share_default.includes('clients'), roles: [], users: [] });
+  const [hours] = useState(draft?.hours ?? (can.hours.includes(24) ? 24 : can.hours[0] ?? 24));
   const chosen = audience.users.length + audience.roles.length;
   const reach = [audience.team && 'Team', audience.clients && 'Clients', chosen > 0 && (audience.team || audience.clients ? 'more' : 'Chosen people')].filter(Boolean).join(' and ');
 
@@ -228,23 +221,19 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
     if (tool === 'save') { setTools(false); void save(); return; }
     setTools(false); setLooks(false);
     if (tool === 'text') setTyping(true);
-    // The same words, low on the picture on a dark strip.
-    else if (tool === 'caption') { setWords({ ...words, x: 50, y: 82, size: 18, turn: 0, fill: 2, align: 0, font: 0, color: '#ffffff' }); setTyping(true); }
-    else if (tool === 'stickers') setTray({}); else if (tool === 'mention') setTray({ page: 'mention' }); else if (tool === 'audio') setTuning(true); else setDrawing(true);
+    else if (tool === 'stickers') setTray({}); else if (tool === 'audio') setTuning(true); else setDrawing(true);
   };
   const canTint = kind === 'photo' || kind === 'text';
-  const every = (['text', 'stickers', 'audio', 'effects', 'mention', 'draw', 'save', 'caption'] as Tool[]).filter(tool => tool !== 'effects' || canTint);
+  const every = (['text', 'stickers', 'audio', 'effects', 'draw', 'save'] as Tool[]).filter(tool => tool !== 'effects' || canTint);
   const inUse = [sound && 'audio', (looks || (kind === 'photo' && look > 0)) && 'effects'].filter(Boolean) as Tool[];
-  const post = () => { haptic(); posted.current = true; const ready: Draft = { kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras, sound: sound ?? undefined }; leave(() => onPost(ready), true); };
+  const post = () => { if (!reach || !hours) { setError('No default audience is set in Stories settings.'); return; } haptic(); posted.current = true; const ready: Draft = { kind: kind!, file: media?.file, url: media?.url, caption: caption.trim(), background: packWords(words), hours, audience, extras, sound: sound ?? undefined }; leave(() => onPost(ready), true); };
 
   return <div className="st-viewer st-make" data-no-swipe-back>
     <div ref={panel} className="st-stage st-camera-in" role="dialog" aria-modal="true" aria-label="Add a story">
       <input ref={picker} type="file" accept={[can.photo && 'image/*', can.video && 'video/*'].filter(Boolean).join(',')} multiple hidden onChange={event => choose([...event.target.files ?? []])} />
-      {!kind && <Camera feed={feed} busy={reading || fetching} onTake={take} onError={setError} onText={() => { setKind('text'); setTyping(true); setError(''); }} onSettings={() => setOptions(true)} onGallery={() => { setError(''); void browse(); }} onClose={onClose} />}
+      {!kind && <Camera feed={feed} busy={reading || fetching} onTake={take} onError={setError} onGallery={() => { setError(''); void browse(); }} onClose={onClose} />}
       {!kind && error && !several && <p className="st-notice st-camera-note" role="alert">{error}</p>}
       {!kind && shownSeveral && <Leaving on={severalLeave}><SeveralFiles files={shownSeveral} busy={reading} error={error} canPhoto={can.photo} onCollage={() => void join(shownSeveral)} onShare={() => void shareAll(shownSeveral)} onClose={() => { setSeveral(null); setError(''); }} /></Leaving>}
-      {shownOptions && <Leaving on={optionsLeave}><Options onArchive={() => { setOptions(false); setArchive(true); }} summary={reach ? `${reach} · ${hoursLabel(hours)}` : 'Nobody yet'} onClose={() => setOptions(false)} /></Leaving>}
-      {archive && <StoryArchive onClose={() => setArchive(false)} />}
       {kind && <>
         <div className="st-frame" style={kind === 'text' ? { background: gradient(BACKS[words.back]) } : undefined}>
           <div className="st-canvas" onClick={() => { if (looks) setLooks(false); else if (!drawing) setTyping(true); }}><div className="st-media">
@@ -260,27 +249,16 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
             colours={kind === 'text' && <button type="button" className="st-colour" aria-label="Change background" style={{ background: gradient(BACKS[words.back]) }} onClick={() => { haptic(); setWords({ ...words, back: (words.back + 1) % BACKS.length }); }} />} />}
           {drawing && <DrawingPad lines={lines} onLines={setLines} onDone={() => setDrawing(false)} />}
           {!typing && !drawing && <div className="st-tools st-editor-top"><button type="button" className="st-glass st-round" aria-label="Back" onClick={back}><X size={22} strokeWidth={1.75} /></button>
-            <button type="button" className="st-glass st-audience" aria-label={`Who can see it: ${reach || 'nobody yet'}, ${hoursLabel(hours)}`} onClick={() => { haptic(); setSharing(true); }}><Globe size={18} /><span>{reach || 'Choose people'}</span><ChevronDown size={18} /></button>
-            <button type="button" className="st-post" disabled={!reach || !hours || tinting || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}>Post</button></div>}
+            <button type="button" className="st-post" disabled={tinting || (kind === 'text' ? !caption.trim() && !extras : !media)} onClick={post}>Post</button></div>}
           {(error || note) && <p className="st-notice st-camera-note" role={error ? 'alert' : 'status'}>{error || note}</p>}
         </div>
         {!typing && !drawing && <footer className="st-bar st-editor-bar">
           {looks && (kind === 'text' ? <Looks options={BACKGROUNDS} chosen={words.back} onChoose={back => setWords({ ...words, back })} /> : <Looks options={FILTERS} chosen={look} onChoose={next => void setPhotoLook(next)} />)}
           <ToolBar tools={every.filter(tool => ['text', 'stickers', 'audio', 'effects', 'draw'].includes(tool))} on={inUse} onTool={use} onMore={() => { haptic(); setTools(true); }} /></footer>}
         {shownTools && <Leaving on={toolsLeave}><ToolTray tools={every} on={inUse} busy={saving ? 'save' : undefined} onTool={use} onClose={() => setTools(false)} /></Leaving>}
-        {shownSharing && <Leaving on={sharingLeave}><button type="button" className="st-shade" aria-label="Close sharing" onClick={() => setSharing(false)} /><div className="st-sheet"><header className="st-head"><h2>Share with</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={() => setSharing(false)}><X size={20} /></button></header><div className="st-sheet-body">
-          <ShareFields feed={feed} audience={audience} onAudience={setAudience} hours={hours} onHours={value => setHours(value ?? 0)} /><button type="button" className="st-primary" disabled={!reach || !hours} onClick={() => setSharing(false)}>Done</button></div></div></Leaving>}
         {shownTuning && <Leaving on={tuningLeave}><SoundSheet silent={silent} sound={sound} length={soundLength} hasVideo={kind === 'video'} onSound={setSound} onSilent={setSilent} onRestart={() => { if (player.current) { player.current.currentTime = 0; void player.current.play().catch(() => {}); } }} onClose={() => { setSilent(false); setTuning(false); }} /></Leaving>}
-        {shownTray && <Leaving on={trayLeave}><StickerTray people={people} edit={shownTray.edit} start={shownTray.page} full={stickers.length >= MAX_STICKERS} onClose={() => setTray(null)} onAdd={sticker => { if (shownTray.edit) change({ ...sticker, key: shownTray.edit.key }); else setStickers(all => [...all, { ...sticker, y: sticker.y + all.length % 5 * 7, key: ++count.current }]); setTray(null); }} /></Leaving>}
+        {shownTray && <Leaving on={trayLeave}><StickerTray people={people} edit={shownTray.edit} full={stickers.length >= MAX_STICKERS} onClose={() => setTray(null)} onAdd={sticker => { if (shownTray.edit) change({ ...sticker, key: shownTray.edit.key }); else setStickers(all => [...all, { ...sticker, y: sticker.y + all.length % 5 * 7, key: ++count.current }]); setTray(null); }} /></Leaving>}
       </>}
     </div>
   </div>;
-}
-
-function Options({ summary, onArchive, onClose }: { summary: string; onArchive: () => void; onClose: () => void }) {
-  const [start, setStart] = useState(() => localStorage.getItem(START_WITH) ?? '');
-  return <><button type="button" className="st-shade" aria-label="Close settings" onClick={onClose} /><div className="st-sheet"><header className="st-head"><h2>Story settings</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header><div className="st-sheet-body">
-    <div className="st-field"><h3>Open the camera with</h3><div className="st-chips">{[['', 'Last used'], ['user', 'Front'], ['environment', 'Back']].map(([value, name]) => <button key={value} type="button" className="st-chip" aria-pressed={start === value} onClick={() => { haptic(); setStart(value); if (value) localStorage.setItem(START_WITH, value); else localStorage.removeItem(START_WITH); }}>{name}</button>)}</div></div>
-    <div className="st-field"><h3>Older stories</h3><button type="button" className="st-chip" onClick={onArchive}>Open stories archive</button></div>
-    <div className="st-field"><h3>Who sees your stories</h3><p className="st-hint">{summary}. You can change it for one story with the button at the top, before posting.</p></div></div></div></>;
 }

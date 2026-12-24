@@ -115,7 +115,7 @@ final class StoryMedia
             @set_time_limit(0);
             $convert = $copy
                 ? ['-c', 'copy']
-                : ['-vf', "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac'];
+                : ['-vf', "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k'];
             $inputs = ['-i', $source]; $maps = ['-map', '0:v:0', '-map', '0:a:0?'];
             if ($sound) {
                 $inputs = [...$inputs, '-ss', (string) $sound['start'], '-i', $dir.'/sound'];

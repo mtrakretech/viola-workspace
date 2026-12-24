@@ -146,6 +146,13 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
   const [, setPrepared] = useState(0);
   // Decided once per story, so a late local copy does not swap the picture on screen.
   const shown = useMemo(() => ({ ...readyPicture(story), film: readyFilm(story) }) as { url?: string; fit?: 'cover' | 'contain'; film?: string }, [story?.id, story?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A video that is ready very fast tells so before this page listens, and would stay small with dark bars.
+  useEffect(() => {
+    const item = video.current; if (!item) return;
+    const fit = () => { if (item.videoWidth) { fitMedia({ currentTarget: item }); setLoaded(story.id); } };
+    fit(); item.addEventListener('timeupdate', fit, { once: true });
+    return () => item.removeEventListener('timeupdate', fit);
+  }, [story?.id, story?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const isLoaded = story ? story.kind === 'text' || loaded === story.id || (story.kind === 'photo' && Boolean(shown.url)) : false;
 
   const ended = useRef(0);
@@ -399,12 +406,12 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
         {person.mine && !held && seen?.data && seen.data.replies.length > 0 && <Comments key={story.id} replies={seen.data.replies} />}
       </div>
       <footer ref={bar} className={`st-bar${held ? ' st-quiet' : ''}${typing ? ' is-raised' : ''}`}>
-        {person.mine ? <div className="st-glass st-who">{canAdd ? <button type="button" className="st-me" aria-label="Add another story" onClick={onAdd}><Face person={person} size={30} /><Plus size={10} strokeWidth={4} /></button> : <Face person={person} size={30} />}
+        {person.mine ? <div className="st-glass st-who"><Face person={person} size={30} />
           <StoryTitle person={person} story={story} when={archive ? whenPosted(story.created_at) : undefined} /></div>
           : <button type="button" className="st-glass st-who" aria-label={`Options for the story of ${person.name}`} aria-expanded={sheet === 'menu'} disabled={story.status !== 'ready' && !story.can_manage} onClick={() => { haptic(); open('menu'); }}><Face person={person} size={30} /><StoryTitle person={person} story={story} /></button>}
         {person.mine && <div className="st-glass st-acts"><button type="button" className="st-icon st-views" aria-label={`Activity${story.views ? `, ${story.views} views` : ''}`} onClick={() => { haptic(); open('seen'); }}><Eye size={24} strokeWidth={1.75} />{Boolean(story.views) && <small>{story.views}</small>}</button>
           <button type="button" className="st-icon" aria-label="Story options" aria-expanded={sheet === 'menu'} onClick={() => open('menu')}><MoreHorizontal size={24} /></button>
-          {canAdd && <button type="button" className="st-blue" onClick={onAdd}>Add</button>}{archive && feed.can.post && <button type="button" className="st-blue" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
+          {archive && feed.can.post && <button type="button" className="st-blue" disabled={sharing} onClick={() => void shareAgain()}>Share again</button>}</div>}
         {!person.mine && (story.status === 'ready' ? <Respond key={story.id} person={person} feed={feed} story={story} onReact={react} onTyping={setTyping} onPicking={setPicking} onNotice={setNotice} />
           : story.can_manage && <div className="st-glass st-acts"><button type="button" className="st-icon" aria-label="Story options" onClick={() => open('menu')}><MoreHorizontal size={24} /></button></div>)}
       </footer>
@@ -507,7 +514,7 @@ function Activity({ person, story, seen, canAdd, onPick, onAdd, onEdit, onDelete
         {!data && !seen?.error && <p className="st-hint">Loading…</p>}
         {data && story.extras?.stickers?.filter(sticker => sticker.id).map(sticker => <Results key={sticker.id} sticker={sticker} answers={data.answers.filter(item => item.sticker === sticker.id)} />)}
         {data && data.replies.length > 0 && <section><h3>Replies</h3><ul className="st-list">{data.replies.map(reply => <li key={reply.key}><Face person={reply} size={48} /><div><strong dir="auto">{reply.name}</strong><p dir="auto">{reply.body}</p></div><small>{past(reply.at)}</small></li>)}</ul></section>}
-        {viewers && <section><h3>Viewers • {viewers.length.toLocaleString('en-US')}</h3>{viewers.length ? <ul className="st-list">{[...viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><Face person={viewer} size={48} /><div><strong dir="auto">{viewer.name}</strong><span>{viewer.emoji ?? <Eye size={17} aria-label="Viewed" />}</span></div><small>{past(viewer.at)}</small></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
+        {viewers && <section><h3>Viewers • {viewers.length.toLocaleString('en-US')}</h3>{viewers.length ? <ul className="st-list">{[...viewers].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji))).map(viewer => <li key={viewer.id}><Face person={viewer} size={48} /><div><strong dir="auto">{viewer.name}</strong>{viewer.emoji && <span>{viewer.emoji}</span>}</div><small>{past(viewer.at)}</small></li>)}</ul> : <p className="st-hint">No views yet.</p>}</section>}
       </div>
     </div>
   </div>;

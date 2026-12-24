@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Mic, Music, Pause, Play, Plus, Search, X } from 'lucide-react';
+import { Bookmark, Music, Pause, Play, Plus, Search, X } from 'lucide-react';
 import { haptic } from '../../lib/navigationHaptics';
 import { workspaceRequest } from '../../lib/workspace-request';
 import { calm, mediaUrl, message } from './stories';
@@ -9,7 +9,7 @@ export type Song = { id: number; title: string; artist: string; cover: boolean; 
 export type Track = Song & { seconds: number; image: string | null; saved: boolean };
 
 /** Two rows, so each pair stands one above the other. The number is the hue of the button. */
-const SHELVES: [string, string, number][] = [['Cozy', '❄️', 210], ['Lofi', '🎧', 268], ['Chill', '☕', 200], ['Midnight', '🌙', 232], ['Acoustic', '🎸', 24], ['Ambient', '✨', 155], ['Pop', '🎤', 330], ['Oriental', '🪕', 40], ['Happy', '😊', 48], ['Dance', '💃', 350], ['Cinematic', '🎬', 190], ['Hip hop', '🔥', 12]];
+const SHELVES: [string, number][] = [['Cozy', 210], ['Lofi', 268], ['Chill', 200], ['Midnight', 232], ['Acoustic', 24], ['Ambient', 155], ['Pop', 330], ['Oriental', 40], ['Happy', 48], ['Dance', 350], ['Cinematic', 190], ['Hip hop', 12]];
 const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 const kept = new Map<string, { tracks: Track[]; limited: boolean }>();
 let lastShelf = 'Chill';
@@ -30,7 +30,7 @@ export function Cover({ src, size }: { src: string | null; size: number }) {
   return <span className="st-cover" style={{ width: size, height: size }}>{src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} /> : <Music size={size * .45} />}</span>;
 }
 
-export function MusicList({ busy, voice, onFile, onVoice, onPick, onListening, onClose, children }: { children?: React.ReactNode; onClose: () => void; busy: boolean; voice: boolean; onFile: () => void; onVoice: () => void; onPick: (track: Track) => void; onListening: (value: boolean) => void }) {
+export function MusicList({ onPick, onListening, onClose, children }: { children?: React.ReactNode; onClose: () => void; onPick: (track: Track) => void; onListening: (value: boolean) => void }) {
   const [shelf, setShelf] = useState(lastShelf);
   const [words, setWords] = useState('');
   const [tracks, setTracks] = useState<Track[] | null>(null);
@@ -98,12 +98,12 @@ export function MusicList({ busy, voice, onFile, onVoice, onPick, onListening, o
       <button type="button" className="st-glass st-round" aria-label="Saved songs" aria-pressed={shelf === 'Saved'} onClick={() => { haptic(); setWords(''); setShelf('Saved'); }}><Bookmark size={19} fill={shelf === 'Saved' ? 'currentColor' : 'none'} /></button>
       <button type="button" className="st-glass st-round" aria-label="Close audio" onClick={onClose}><X size={22} strokeWidth={1.75} /></button></header>
     <div className="st-sheet-body">
-      <div className="st-moods">{SHELVES.map(([name, emoji, hue]) => <button key={name} type="button" style={{ '--hue': hue } as React.CSSProperties} aria-pressed={shelf === name} onClick={() => { haptic(); setWords(''); setShelf(name); }}>{name} <span aria-hidden="true">{emoji}</span></button>)}</div>
+      <div className="st-moods">{SHELVES.map(([name, hue]) => <button key={name} type="button" style={{ '--hue': hue } as React.CSSProperties} aria-pressed={shelf === name} onClick={() => { haptic(); setWords(''); setShelf(name); }}>{name}</button>)}</div>
       {children}
       {error && <p className="st-error" role="alert">{error}</p>}
       {limited && shelf !== 'Saved' && tracks && <p className="st-hint">The song service has reached its search limit for now. These songs come from your own library.</p>}
       {tracks && tracks.length > 0 && <div ref={cards} className="st-players">{tracks.map(track => <article key={track.id} className={`st-player${first === track.id ? ' is-current' : ''}${playing === track.id ? ' is-playing' : ''}`}>
-        <button type="button" className="st-blue st-add" aria-label={`Use ${track.title}`} disabled={busy} onClick={() => pick(track)}><Plus size={20} /></button>
+        <button type="button" className="st-blue st-add" aria-label={`Use ${track.title}`} onClick={() => pick(track)}><Plus size={18} /></button>
         <div className="st-disc"><i aria-hidden="true" /><Cover src={track.image} size={104} /><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" /><circle cx="50" cy="50" r="48" pathLength="1" /></svg><i aria-hidden="true" /></div>
         <strong dir="auto">{track.title}</strong><small dir="auto">{track.artist}</small>
         <div className="st-seek">{button(track)}{current === track.id ? <><input ref={slider} type="range" min={0} max={track.seconds} step={.1} defaultValue={0} aria-label="Place in the song" onChange={event => { const audio = player.current; if (audio) { audio.currentTime = Number(event.target.value); show(audio.currentTime, Number(event.target.max)); } }} /><span ref={passed}>0:00</span></> : <><span className="st-rail" /><span>{time(track.seconds)}</span></>}</div>
@@ -112,10 +112,8 @@ export function MusicList({ busy, voice, onFile, onVoice, onPick, onListening, o
         <button type="button" className="st-listen" aria-label={`${playing === track.id ? 'Pause' : 'Listen to'} ${track.title}`} onClick={() => listen(track)}><Cover src={track.image} size={56} />{playing === track.id ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
         <button type="button" className="st-song" onClick={() => listen(track)}><strong dir="auto">{track.title}</strong><small><bdi>{track.artist}</bdi> • {time(track.seconds)}</small><Wave id={track.id} /></button>
         <button type="button" className="st-icon" aria-label={track.saved ? `Remove ${track.title} from saved` : `Save ${track.title}`} aria-pressed={track.saved} onClick={() => void save(track)}><Bookmark size={20} fill={track.saved ? 'currentColor' : 'none'} /></button>
-        <button type="button" className="st-blue st-add" aria-label={`Use ${track.title}`} disabled={busy} onClick={() => pick(track)}><Plus size={22} /></button></li>)}</ul>
+        <button type="button" className="st-blue st-add" aria-label={`Use ${track.title}`} onClick={() => pick(track)}><Plus size={18} /></button></li>)}</ul>
       {tracks && !tracks.length && !error && <p className="st-hint">{shelf === 'Saved' ? 'Tap the bookmark on a song to keep it here.' : 'No songs found. Try another word.'}</p>}
-      {tracks && tracks.length > 0 && <p className="st-hint">These songs are free to use. People can tap the song on your story to see the artist.</p>}
     </div>
-    <footer className="st-kinds"><button type="button" disabled={busy} onClick={() => { quiet(); onFile(); }}><Music />{busy ? 'Opening…' : 'My music file'}</button>{voice && <button type="button" disabled={busy} onClick={() => { quiet(); onVoice(); }}><Mic />Voice-over</button>}</footer>
   </div>;
 }

@@ -13,6 +13,8 @@ export const RECORD_TYPE = typeof MediaRecorder === 'undefined' ? undefined : TY
 export const CAN_MIX = typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype;
 /** Does the browser announce each new picture? */
 const TELLS = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+/** Browsers record like a phone call unless told otherwise: echo removal makes voices thin and hollow. Noise is still taken out. */
+const MICROPHONE: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: true, autoGainControl: true, sampleRate: { ideal: 48_000 } };
 const WIDTH = 720; const HEIGHT = 1280; const FRAME = 1000 / 30;
 
 export class CameraFeed {
@@ -63,6 +65,7 @@ export class CameraFeed {
   }
   /** The last picture stays, while a photo is being saved for example. */
   hold(on: boolean) { this.held = on; }
+  get hasSound() { return this.sound?.readyState === 'live' && !this.sound.muted; }
   get live() { return this.picture?.readyState === 'live'; }
   wake() { void this.view.play().catch(() => {}); this.listen(); }
 
@@ -74,7 +77,7 @@ export class CameraFeed {
     const video = { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
     const needsSound = this.wantsSound && this.sound?.readyState !== 'live';
     let stream: MediaStream | undefined;
-    if (needsSound) stream = await navigator.mediaDevices.getUserMedia({ video, audio: true }).catch(() => undefined); // Without the microphone, then.
+    if (needsSound) stream = await navigator.mediaDevices.getUserMedia({ video, audio: MICROPHONE }).catch(() => undefined); // Without the microphone, then.
     stream ??= await navigator.mediaDevices.getUserMedia({ video });
     if (this.closed || turn !== this.asked) { stream.getTracks().forEach(track => track.stop()); return false; }
     this.picture = stream.getVideoTracks()[0];
@@ -165,7 +168,7 @@ export class CameraFeed {
     } else stream = new MediaStream([this.picture]);
     if (this.sound?.readyState === 'live') stream.addTrack(this.sound);
     const parts: Blob[] = []; const began = Date.now();
-    const recorder = new MediaRecorder(stream, { mimeType: RECORD_TYPE, videoBitsPerSecond: 5_000_000 });
+    const recorder = new MediaRecorder(stream, { mimeType: RECORD_TYPE, videoBitsPerSecond: 5_000_000, audioBitsPerSecond: 192_000 });
     recorder.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
     recorder.onstop = () => {
       cancelAnimationFrame(this.frame); this.recorder = undefined;

@@ -94,8 +94,8 @@ const TITLES: Record<Page, string> = { all: 'Stickers', mention: 'Mention', poll
 const TABS = ['Widgets', 'Stickers', 'Emojis'] as const;
 
 /** The sticker page: widgets, badges and emojis. Also used to change a poll, question, countdown, place or link. */
-export function StickerTray({ people, edit, start, full, onAdd, onClose }: { people: Member[] | null; edit?: Sticker; start?: Page; full: boolean; onAdd: (sticker: Sticker) => void; onClose: () => void }) {
-  const [page, setPage] = useState<Page>(edit && edit.type in TITLES ? edit.type as Page : start ?? 'all');
+export function StickerTray({ people, edit, full, onAdd, onClose }: { people: Member[] | null; edit?: Sticker; full: boolean; onAdd: (sticker: Sticker) => void; onClose: () => void }) {
+  const [page, setPage] = useState<Page>(edit && edit.type in TITLES ? edit.type as Page : 'all');
   const [tab, setTab] = useState<typeof TABS[number]>('Widgets');
   const [query, setQuery] = useState('');
   const [move, setMove] = useState<Move | ''>('beat');
@@ -118,7 +118,7 @@ export function StickerTray({ people, edit, start, full, onAdd, onClose }: { peo
     [`Time ${time}`, <Clock3 />, () => add('time', time)]];
   const wanted = query.trim().toLowerCase(); const fits = (name: string) => name.toLowerCase().includes(wanted);
   const shownWidgets = widgets.filter(([name]) => fits(name)); const shownBadges = BADGES.filter(badge => fits(badge.text));
-  const back = !edit && !start && page !== 'all';
+  const back = !edit && page !== 'all';
   return <><button type="button" className="st-shade" aria-label="Close stickers" onClick={onClose} />
     <div className="st-sheet st-tray">{page === 'all' ? <div className="st-parts st-tabs" role="tablist">{TABS.map(name => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => { haptic(); setTab(name); setQuery(''); }}>{name}</button>)}</div>
       : <header className="st-head">{back && <button type="button" className="st-icon" aria-label="Back to widgets" onClick={() => { setPage('all'); setWrong(''); }}><ChevronLeft size={24} /></button>}<h2>{TITLES[page]}</h2><button type="button" className="st-icon" aria-label="Close panel" onClick={onClose}><X size={20} /></button></header>}

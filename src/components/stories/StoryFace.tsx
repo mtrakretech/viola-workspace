@@ -13,7 +13,7 @@ export function StoryLines({ person, at, line }: { person: Person; at: number; l
 /** Whose story it is, and below the name how old it is and where it came from. */
 export function StoryTitle({ person, story, when }: { person: Person; story: Story; when?: string }) {
   const notes = [when ?? ago(story.created_at), story.extras?.from && <>from <bdi>{story.extras.from.name}</bdi></>, story.clients && 'Clients', story.hidden && 'Hidden'].filter(Boolean);
-  return <div className="st-title"><strong dir="auto">{person.mine ? 'Your story' : person.name}</strong>
+  return <div className="st-title"><strong dir="auto">{person.name}</strong>
     <small>{notes.map((note, index) => <span key={index}>{index > 0 && ' · '}{note}</span>)}</small></div>;
 }
 

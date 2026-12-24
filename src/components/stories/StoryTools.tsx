@@ -1,9 +1,9 @@
-import { AtSign, ChevronUp, Download, MessageSquareText, Music, PenLine, Smile, Sparkles } from 'lucide-react';
+import { ChevronUp, Download, Music, PenLine, Smile, Sparkles } from 'lucide-react';
 
-export type Tool = 'text' | 'stickers' | 'audio' | 'effects' | 'mention' | 'draw' | 'save' | 'caption';
+export type Tool = 'text' | 'stickers' | 'audio' | 'effects' | 'draw' | 'save';
 const TOOLS: Record<Tool, [string, React.ReactNode]> = {
   text: ['Text', <b key="text" className="st-aa">Aa</b>], stickers: ['Stickers', <Smile key="stickers" />], audio: ['Audio', <Music key="audio" />], effects: ['Effects', <Sparkles key="effects" />],
-  mention: ['Mention', <AtSign key="mention" />], draw: ['Draw', <PenLine key="draw" />], save: ['Save', <Download key="save" />], caption: ['Caption', <MessageSquareText key="caption" />],
+  draw: ['Draw', <PenLine key="draw" />], save: ['Save', <Download key="save" />],
 };
 type Props = { tools: Tool[]; on: Tool[]; busy?: Tool; onTool: (tool: Tool) => void };
 const Buttons = ({ tools, on, busy, onTool }: Props) => <>{tools.map(tool => <button key={tool} type="button" disabled={busy === tool} aria-pressed={on.includes(tool) || undefined} onClick={() => onTool(tool)}><i>{TOOLS[tool][1]}</i><span>{busy === tool ? 'Saving…' : TOOLS[tool][0]}</span></button>)}</>;
