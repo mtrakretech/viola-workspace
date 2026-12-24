@@ -59,6 +59,9 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
   const [asked, setAsked] = useState<Sticker | null>(null);
   const [loaded, setLoaded] = useState(0);
   const [broken, setBroken] = useState(0);
+  const [again, setAgain] = useState(0); // the story whose file is asked for a second time
+  const failed = (id: number) => { if (again === id) setBroken(id); else window.setTimeout(() => { if (alive.current) setAgain(id); }, 500); };
+  const fileOf = (path: string, id: number) => mediaUrl(path) + (again === id ? '?again=1' : '');
   const [muted, setMuted] = useState(false);
   const [notice, setNotice] = useState('');
   const bar = useRef<HTMLElement>(null);
@@ -213,7 +216,9 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
   const next = person?.stories[at.story + 1] ?? people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
   const nextPerson = people[at.person + 1]?.stories[firstUnseen(people[at.person + 1])];
   const lastPerson = people[at.person - 1]?.stories[firstUnseen(people[at.person - 1])];
-  useEffect(() => { if (isLoaded) void prepare(next).then(() => { if (alive.current) void prepare(nextPerson).then(() => { if (alive.current) void prepare(lastPerson); }).then(async () => { if (archive) return; for (const item of [next, nextPerson]) if (alive.current) await loadFilm(item).catch(() => {}); }); }); }, [isLoaded, next?.id, nextPerson?.id, lastPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Someone who taps quickly is a few stories ahead of the picture on screen.
+  const ahead = useMemo(() => people.slice(at.person, at.person + 4).flatMap((item, index) => item.stories.slice(index ? firstUnseen(item) : at.story + 1)).slice(0, 5), [people, at]);
+  useEffect(() => { if (isLoaded) void Promise.all([next, ...ahead].map(item => prepare(item))).then(() => { if (alive.current) void prepare(nextPerson).then(() => { if (alive.current) void prepare(lastPerson); }).then(async () => { if (archive) return; for (const item of [next, nextPerson]) if (alive.current) await loadFilm(item).catch(() => {}); }); }); }, [isLoaded, next?.id, nextPerson?.id, lastPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
@@ -228,9 +233,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
 
   // One finger: a tap goes on, a hold pauses, sideways turns the cube, down closes, up opens Activity or the message box.
   const touch = useRef<{ id: number; x: number; y: number; nowX: number; nowY: number; time: number; timer: number; way?: 'turn' | 'close' | 'up'; speed: number; last: number; lastTime: number } | null>(null);
-  const tapped = useRef<{ x: number; y: number; time: number; timer: number } | null>(null);
-  const current = useRef(0); current.current = story?.id ?? 0;
-  useEffect(() => () => { window.clearTimeout(tapped.current?.timer); window.clearTimeout(touch.current?.timer); }, []);
+  useEffect(() => () => { window.clearTimeout(touch.current?.timer); }, []);
   const canvas = useRef<HTMLDivElement>(null);
   const closer = useCloser(canvas, story?.id, setHeld);
   const down = (event: React.PointerEvent) => {
@@ -240,7 +243,6 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     if (first ? !first.way && event.pointerId !== first.id : closer.isOn()) {
       event.currentTarget.setPointerCapture(event.pointerId); turnId.current++;
       if (first) { window.clearTimeout(first.timer); touch.current = null; }
-      if (tapped.current) { window.clearTimeout(tapped.current.timer); tapped.current = null; }
       closer.begin(...(first ? [{ id: first.id, x: first.nowX, y: first.nowY }] : []), { id: event.pointerId, x: event.clientX, y: event.clientY });
       return;
     }
@@ -258,7 +260,6 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     if (!start.way) {
       if (Math.hypot(dx, dy) < 10) return;
       window.clearTimeout(start.timer); setHeld(false); turnId.current++;
-      if (tapped.current) { window.clearTimeout(tapped.current.timer); tapped.current = null; }
       start.way = Math.abs(dx) > Math.abs(dy) ? 'turn' : dy > 0 ? 'close' : 'up';
       if (start.way !== 'up') setDragging(true);
     }
@@ -299,15 +300,9 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     // Phones show the keyboard only when the finger is lifted.
     if (start.way === 'up' && !lost && dy < -50 && !person.mine) { haptic(); stage.current?.querySelector<HTMLElement>('.st-reply input')?.focus({ preventScroll: true }); return; }
     if (lost || start.way || Date.now() - start.time > 250) return;
-    const area = event.currentTarget.getBoundingClientRect(); const now = Date.now(); const before = tapped.current;
-    if (before && now - before.time < 300 && Math.hypot(event.clientX - before.x, event.clientY - before.y) < 60) {
-      window.clearTimeout(before.timer); tapped.current = null; like({ x: event.clientX, y: event.clientY }); return;
-    }
-    if (event.clientX - area.left < area.width / 3) { move(-1); return; }
-    if (person.mine || !feed.can.react || story.status !== 'ready') { move(1); return; }
-    // A second tap likes the story, so "next" waits a moment for it.
-    const id = story.id;
-    tapped.current = { x: event.clientX, y: event.clientY, time: now, timer: window.setTimeout(() => { tapped.current = null; if (current.current === id && !state.current.paused) advance.current(1); }, 220) };
+    // Every tap moves at once. A second tap is never waited for: the heart likes a story.
+    const area = event.currentTarget.getBoundingClientRect();
+    move(event.clientX - area.left < area.width / 3 ? -1 : 1);
   };
 
   const patch = (id: number, change: Partial<Story> | null) => setPeople(current => current.map(item => ({ ...item, stories: change ? item.stories.map(entry => (entry.id === id ? { ...entry, ...change } : entry)) : item.stories.filter(entry => entry.id !== id) })));
@@ -318,15 +313,6 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     if (value === before) return;
     patch(story!.id, { emoji: value });
     try { await workspaceRequest(`stories/${story!.id}/react`, { emoji: value }); } catch (error) { patch(story!.id, { emoji: before }); setNotice(message(error)); }
-  };
-  /** Double tap only ever adds a like, as on Instagram. */
-  const like = (point: { x: number; y: number }) => {
-    const target = story!; const emoji = target.emoji ?? feed.settings.emojis.find(item => item.startsWith('❤')) ?? feed.settings.emojis[0];
-    if (!emoji) return;
-    haptic('success'); cheer(stage.current, emoji, point);
-    if (target.emoji) return;
-    patch(target.id, { emoji });
-    workspaceRequest(`stories/${target.id}/react`, { emoji }).catch(error => { patch(target.id, { emoji: null }); setNotice(message(error)); });
   };
   const answer = async (sticker: string, value: { choice?: number; body?: string }) => {
     const target = story!; const before = target.answers;
@@ -397,14 +383,14 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
           {/* Neighbours wait here unseen and already drawn, so a change needs no loading. */}
           {[story, person.stories[at.story - 1], next, nextPerson, lastPerson].filter((item, index, all): item is Story => Boolean(item && item.kind === 'photo' && item.media && all.indexOf(item) === index && (item === story || readyPicture(item)))).sort((a, b) => a.id - b.id).map(item => {
             const current = item === story; const copy = current ? shown : readyPicture(item)!;
-            return <img key={item.id} decoding="sync" style={{ objectFit: copy.fit, opacity: current ? 1 : 0 }} src={copy.url ?? mediaUrl(item.media!)} alt={current ? item.caption || `Photo by ${person.name}` : ''} aria-hidden={!current} draggable={false}
-              onLoad={event => { fitMedia(event); if (current) setLoaded(item.id); }} onError={() => { if (current) setBroken(item.id); }} />;
+            return <img key={item.id} decoding="sync" style={{ objectFit: copy.fit, opacity: current ? 1 : 0 }} src={(again === item.id ? undefined : copy.url) ?? fileOf(item.media!, item.id)} alt={current ? item.caption || `Photo by ${person.name}` : ''} aria-hidden={!current} draggable={false}
+              onLoad={event => { fitMedia(event); if (current) setLoaded(item.id); }} onError={() => { if (current) failed(item.id); }} />;
           })}
-          {story.kind === 'video' && story.media && <video key={story.id} ref={video} style={{ objectFit: shown.fit }} src={shown.film ?? mediaUrl(story.media)} poster={shown.url ?? (story.poster ? mediaUrl(story.poster) : undefined)} playsInline autoPlay muted={muted} preload="auto" onLoadedMetadata={fitMedia} onLoadedData={() => setLoaded(story.id)} onError={() => setBroken(story.id)} />}
+          {story.kind === 'video' && story.media && <video key={story.id} ref={video} style={{ objectFit: shown.fit }} src={(again === story.id ? undefined : shown.film) ?? fileOf(story.media, story.id)} poster={shown.url ?? (story.poster ? mediaUrl(story.poster) : undefined)} playsInline autoPlay muted={muted} preload="auto" onLoadedMetadata={fitMedia} onLoadedData={() => setLoaded(story.id)} onError={() => failed(story.id)} />}
           {story.status === 'preparing' && <p className="st-status">Preparing your video. It appears for others when it is ready.</p>}
           {story.status === 'failed' && <p className="st-status">This video could not be converted. Delete it and try another file.</p>}
           {broken === story.id && <p className="st-status">This story could not be loaded.</p>}
-          {story.status === 'ready' && !isLoaded && broken !== story.id && story.kind !== 'video' && <p className="st-status">Loading…</p>}
+          {story.status === 'ready' && !isLoaded && broken !== story.id && story.kind !== 'video' && <p className="st-status is-late">Loading…</p>}
           {story.kind !== 'text' && !words && story.caption && <p dir="auto" className="st-caption">{story.caption}</p>}
         </div></div>
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
