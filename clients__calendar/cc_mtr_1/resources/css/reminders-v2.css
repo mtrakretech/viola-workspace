@@ -41,7 +41,7 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 
 .reminders-v2 .rmd-text { display:grid; gap:3px; min-width:0; }
 .reminders-v2 .rmd-text small { display:flex; align-items:center; gap:8px; font-size:11px; color:#9a968c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.reminders-v2 .rmd-text strong { font-size:14px; font-weight:650; color:#f5f5f5; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.reminders-v2 .rmd-text strong { font-size:13px; font-weight:400; color:#f5f5f5; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
 .reminders-v2 .rmd-due { font-style:normal; padding:1px 7px; border-radius:99px; background:#401f22; color:#ffb4b4; font-size:10px; font-weight:700; }
 
 /* Assignees overlap in one row, never a tall column. */
@@ -100,13 +100,6 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 /* The reminder that was tapped in the iPhone's Dynamic Island or on its Lock Screen. */
 .reminders-v2 .rmd-item.is-opened > .rmd-row { outline:2px solid #f4e8be; outline-offset:-2px; }
 
-/* Edit: the person who added the reminder and super admins have it. It stands before Done. */
-.reminders-v2 .rmd-buttons { display:flex; align-items:center; gap:8px; }
-.reminders-v2 .rmd-edit.is-delete:hover:not(:disabled) { border-color:#7a3436; background:#401f22; color:#ffb4b4; }
-.reminders-v2 .rmd-edit { display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid #363636; border-radius:10px; background:#242424; color:#d8d2c0; cursor:pointer; }
-.reminders-v2 .rmd-edit:hover:not(:disabled) { border-color:#4a4a4a; background:#2d2d2d; color:#fff; }
-.reminders-v2 .rmd-edit:disabled { opacity:.5; }
-.reminders-v2 .rmd-edit:focus-visible { outline:2px solid #efe7bc; outline-offset:2px; }
 /* The day name stays in view only where the list scrolls inside its own card. */
 @media (min-width: 901px) { .reminders-v2.has-clock .rmd-day { position:sticky; top:0; z-index:1; background:#121212; } }
 
@@ -115,7 +108,7 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
   html body .calendar-reminders.reminders-v2, html body .workspace-dashboard .calendar-reminders.reminders-v2.has-clock { padding:14px; border-radius:18px; }
   html body .calendar-day-sheet .calendar-reminders.reminders-v2 { padding:12px 10px; }
   .reminders-v2 .rmd-row { grid-template-columns:50px 44px minmax(0,1fr) auto; gap:2px 10px; min-height:76px; padding:12px 12px 12px 0; align-content:center; }
-  .reminders-v2 .rmd-buttons { display:none; }
+  .reminders-v2 .rmd-row > .rmd-done { display:none; }
   .reminders-v2 .rmd-time { grid-column:1; grid-row:1 / span 2; margin:-12px 0; }
   .reminders-v2 .rmd-time strong { font-size:14px; }
   .reminders-v2 .rmd-logo { grid-column:2; grid-row:1 / span 2; width:44px; height:44px; }
@@ -131,7 +124,8 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 @property --swipe { syntax:'<number>'; inherits:true; initial-value:0; }
 .reminders-v2 .rmd-item { --swipe:0; position:relative; border-radius:14px; transition:--swipe .32s cubic-bezier(.22,1,.36,1); }
 .reminders-v2 .rmd-item[data-sliding] { transition:none; }
-.reminders-v2 .rmd-item > .rmd-row { position:relative; touch-action:pan-y; transform:translateX(calc(var(--swipe) * -66px)); }
+.reminders-v2 .rmd-item:has(> .rmd-actions) > .rmd-row { cursor:pointer; }
+.reminders-v2 .rmd-item > .rmd-row { position:relative; -webkit-tap-highlight-color:transparent; touch-action:pan-y; transform:translateX(calc(var(--swipe) * -66px)); }
 .reminders-v2 .rmd-item:is([data-sliding],[data-swipe]) > .rmd-row { user-select:none; -webkit-user-select:none; border-color:#3a3a3a; background-color:#222; }
 .reminders-v2 .rmd-group ul { overflow-x:clip; border-radius:14px; }
 .reminders-v2 .rmd-actions { position:absolute; inset:0 0 0 auto; display:flex; align-items:center; }
@@ -145,9 +139,5 @@ html body .reminders-v2 .rmd-clock .reminder-track-stage { width:100%; max-width
 .reminders-v2 .rmd-action:focus-visible { outline:none; }
 .reminders-v2 .rmd-action:focus-visible .rmd-action-circle { outline:2px solid #efe7bc; outline-offset:2px; }
 @media (min-width: 561px) { .reminders-v2 .rmd-item:not([data-sliding],[data-swipe]) > .rmd-actions { visibility:hidden; } }
+.reminders-v2 .rmd-item[data-swipe] > .rmd-row > .rmd-done { visibility:hidden; }
 @media (prefers-reduced-motion: reduce) { .reminders-v2 .rmd-item { transition:none; } }
-
-/* Delete, at the bottom of the edit window. */
-html body form.calendar-reminder-form > button.reminder-delete { position:static!important; inset:auto; width:auto!important; height:auto!important; display:flex; align-items:center; justify-content:center; gap:7px; flex-shrink:0; align-self:center; justify-self:center; min-height:40px; padding:0 16px; border:0; border-radius:12px; background:transparent; color:#ff8f8f; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
-html body form.calendar-reminder-form > .reminder-delete:hover { background:#f0717118; }
-html body form.calendar-reminder-form > .reminder-delete:focus-visible { outline:2px solid #ff8f8f; outline-offset:2px; }

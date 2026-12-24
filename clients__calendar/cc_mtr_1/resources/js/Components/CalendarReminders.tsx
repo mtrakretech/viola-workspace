@@ -72,7 +72,7 @@ function Faces({ reminder }: { reminder: CalendarReminder }) {
         // Scrolling inside the list must not close it; scrolling the page moves it with its
         // button, and it only closes once the button has left the screen.
         const follow = (event: Event) => {
-            if (pos.sheet || document.getElementById(`rmd-people-${reminder.id}`)?.contains(event.target as Node)) return;
+            if (pos.sheet || (event.target instanceof Node && document.getElementById(`rmd-people-${reminder.id}`)?.contains(event.target))) return;
             const box = trigger.current?.getBoundingClientRect();
             if (!box || box.bottom < 0 || box.top > window.innerHeight) close(); else open();
         };
@@ -221,12 +221,8 @@ export function CalendarReminders({ reminders, showEmpty = false, canDelete = fa
                                     <strong dir="auto" title={reminder.note}>{reminder.note}</strong>
                                 </div>
                                 <Faces reminder={reminder} />
-                                {/* Computers and tablets; phones slide the row instead. */}
-                                {(reminder.can_edit || canComplete) && <div className="rmd-buttons">
-                                    {reminder.can_edit && <button type="button" className="rmd-edit" title="Edit reminder" disabled={opening !== null} aria-busy={opening === reminder.id} aria-label={`Edit ${reminder.note}`} onClick={() => edit(reminder.id)}><Pencil size={16} aria-hidden="true" /></button>}
-                                    {reminder.can_edit && <button type="button" className="rmd-edit is-delete" title="Delete reminder" disabled={saving !== null} aria-label={`Delete ${reminder.note}`} onClick={() => setDeleting(reminder)}><Trash2 size={16} aria-hidden="true" /></button>}
-                                    {canComplete && <button type="button" className="rmd-done" disabled={saving !== null} aria-label={`Mark ${reminder.note} done`} onClick={() => setConfirming(reminder)}><Check size={16} strokeWidth={2.5} aria-hidden="true" /><span>{saving === reminder.id ? 'Saving…' : 'Done'}</span></button>}
-                                </div>}
+                                {/* Computers and tablets; everything else comes by sliding or tapping the row. */}
+                                {canComplete && <button type="button" className="rmd-done" disabled={saving !== null} aria-label={`Mark ${reminder.note} done`} onClick={() => setConfirming(reminder)}><Check size={16} strokeWidth={2.5} aria-hidden="true" /><span>{saving === reminder.id ? 'Saving…' : 'Done'}</span></button>}
                             </SwipeRow>;
                         })}
                     </ul>

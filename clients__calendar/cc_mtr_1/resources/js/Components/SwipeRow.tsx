@@ -68,12 +68,13 @@ export default function SwipeRow({ id, actions, className, children }: { id: num
             sliding = false;
             finish(event.type === 'pointercancel' ? from > 0 : Math.abs(speed) > .35 ? speed < 0 : at > count.current / 2);
         };
-        // The end of a slide is not a tap, and a tap on an open row only closes it.
+        // The end of a slide is not a tap. A tap slides the row open, or closed again; faces and buttons keep their own job.
         const click = (event: MouseEvent) => {
-            if (!moved && !isOpen()) return;
-            event.preventDefault(); event.stopPropagation();
-            if (!moved) finish(false);
+            const slid = moved, open = isOpen();
             moved = false;
+            if (!slid && !open && (!count.current || (event.target as Element).closest('button, a'))) return;
+            event.preventDefault(); event.stopPropagation();
+            if (!slid) finish(!open);
         };
         const outside = (event: PointerEvent) => { if (isOpen() && !el.contains(event.target as Node)) finish(false); };
         const other = (event: Event) => { if ((event as CustomEvent).detail !== el && isOpen()) finish(false); };

@@ -14,7 +14,9 @@ UI=domains/violakrd.com/workspace/hbuilds/current/nodejs/workspace-ui
 DIR=$(mktemp -d); trap 'rm -rf "$DIR"' EXIT
 gh release download "v$VERSION" -R mtrakretech/viola-workspace-apk -p "$NAME" -D "$DIR"
 TOOLS=$(ls -d ~/Android/Sdk/build-tools/* | sort -V | tail -1)
-"$TOOLS/aapt2" dump badging "$DIR/$NAME" | grep -q "package: name='com.violakrd.workspace' .*versionName='$VERSION'" || { echo "Not Viola $VERSION"; exit 1; }
+# Read whole first: with pipefail, "| grep -q" fails when grep stops reading early.
+ABOUT=$("$TOOLS/aapt2" dump badging "$DIR/$NAME")
+grep -q "package: name='com.violakrd.workspace' .*versionName='$VERSION'" <<<"$ABOUT" || { echo "Not Viola $VERSION"; exit 1; }
 SIGNED=$("$TOOLS/apksigner" verify --print-certs "$DIR/$NAME" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
 [ -n "$SIGNED" ] || { echo "Not signed"; exit 1; }
 [ "$CERT" = "$SIGNED" ] || { echo "Signed with another key: phones would refuse it"; exit 1; }
