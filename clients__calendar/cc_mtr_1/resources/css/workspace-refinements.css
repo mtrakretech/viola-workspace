@@ -1141,9 +1141,9 @@ select.form-select:not([multiple]):not([size]) {
 
 /* Shared delete/cancel dialogs use consistent, full-width action controls. */
 .workspace-confirm-modal > div:last-child { align-items: stretch; }
-.workspace-confirm-modal > div:last-child > .btn,
+.workspace-confirm-modal > div:last-child:not(.workspace-confirm-actions) > .btn,
 .workspace-confirm-modal .calendar-delete-wrap { flex: 1 1 0; min-width: 0; width: 0; height: 44px; box-sizing: border-box; }
-.workspace-confirm-modal > div:last-child > .btn { border-radius: 12px; padding: 10px 12px !important; }
+.workspace-confirm-modal > div:last-child:not(.workspace-confirm-actions) > .btn { border-radius: 12px; padding: 10px 12px !important; }
 .workspace-confirm-modal .calendar-delete-wrap { display: flex; justify-content: flex-end; }
 .workspace-confirm-modal .calendar-delete-animated { height: 44px !important; flex: 0 0 auto; }
 
@@ -1155,7 +1155,7 @@ html, body, body :is(button,input,select,textarea) { font-family:'Viola Krd','Vi
 
 /* Match the space-delete action's pill curve, retaining equal responsive widths. */
 body:has(.spaces-page) .workspace-confirm-modal > div:last-child { width:min(324px,100%) !important; }
-body:has(.spaces-page) .workspace-confirm-modal > div:last-child > .btn { flex:1 1 0; width:0; height:44px; border-radius:9999px; }
+body:has(.spaces-page) .workspace-confirm-modal > div:last-child:not(.workspace-confirm-actions) > .btn { flex:1 1 0; width:0; height:44px; border-radius:9999px; }
 .spaces-client-card .space-delete { color:#d89b9b; border-color:rgba(196,108,108,.22); background:linear-gradient(145deg,#4b282d,#291b1e) !important; }
 .spaces-client-card .space-delete:hover { color:#ffc0c0; border-color:rgba(224,135,135,.5); background:linear-gradient(145deg,#683238,#391f23) !important; }
 /* Spaces index: remove the redundant header while keeping responsive breathing room. */

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { router } from '@inertiajs/react';
-import { Building2, CalendarDays, UserRoundPen } from 'lucide-react';
+import { Building2, CalendarDays, Trash2, UserRoundPen } from 'lucide-react';
 import { GlassButton } from '../../../../../src/components/ui/glass-button';
 import CalendarPersonPicker from '@/Components/CalendarPersonPicker';
+import ConfirmModal from '@/Components/ConfirmModal';
 import ReminderEmployees from '@/Components/ReminderEmployees';
 import ReminderTimePicker from '@/Components/ReminderTimePicker';
 
@@ -29,6 +30,7 @@ export default function ReminderForm({ clients, employees, canAssign, date = '',
     const [time, setTime] = useState(reminder?.time ?? '');
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     useEffect(() => {
         // A nested iframe does not receive Safari's keyboard visualViewport resize.
         // Intersect the parent visual viewport with this frame in frame coordinates.
@@ -74,6 +76,16 @@ export default function ReminderForm({ clients, employees, canAssign, date = '',
             onFinish: () => setSaving(false),
         });
     };
+    const remove = () => {
+        setError(''); setSaving(true);
+        router.delete(`/clients-calendar/calendar/reminders/${reminder!.id}`, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: onClose,
+            onError: () => setError('Could not delete reminder. Please try again.'),
+            onFinish: () => { setSaving(false); setDeleting(false); },
+        });
+    };
     const title = reminder ? 'Edit Reminder' : 'Add Reminder';
 
     return createPortal(<div ref={viewportRef} className="calendar-reminder-sheet-backdrop" onClick={onClose}>
@@ -93,6 +105,9 @@ export default function ReminderForm({ clients, employees, canAssign, date = '',
                 {error && <p role="alert">{error}</p>}
             </div>
             <GlassButton type="submit" className="attendance-panel-submit" disabled={saving}>{saving ? 'Saving…' : reminder ? 'Save changes' : 'Schedule Reminder'}</GlassButton>
+            {reminder && <button type="button" className="reminder-delete" disabled={saving} onClick={() => setDeleting(true)}><Trash2 size={15} aria-hidden="true" /> Delete reminder</button>}
         </form>
+        {/* Inside this layer, so it stands above the window. */}
+        <div onClick={event => event.stopPropagation()}><ConfirmModal isOpen={deleting} type="danger" title="Delete this reminder?" message={reminder && reminder.user_ids.length > 1 ? `It is deleted for all ${reminder.user_ids.length} people. It can't be undone.` : "It can't be undone."} confirmText="Delete" isProcessing={saving} onCancel={() => setDeleting(false)} onConfirm={remove} /></div>
     </div>, document.body);
 }
