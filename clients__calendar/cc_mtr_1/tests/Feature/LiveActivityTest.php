@@ -165,7 +165,7 @@ class LiveActivityTest extends TestCase
         $this->assertCount(1, $report([])['start']);
         $this->at('09:00', '2026-12-18');
         $this->remind($staff, '2026-12-18 10:00');
-        $this->assertSame([], $report([])['start'], 'Nothing new on Fridays');
+        $this->assertCount(1, $report([])['start']);
     }
 
     public function test_client_colors_can_always_be_read(): void
@@ -264,7 +264,7 @@ class LiveActivityTest extends TestCase
         $this->assertDatabaseCount('live_activity_devices', 0);
     }
 
-    public function test_nothing_starts_on_friday_or_when_reminder_push_is_off_or_the_client_is_inactive(): void
+    public function test_friday_starts_assigned_reminders_but_respects_push_settings_and_inactive_clients(): void
     {
         $staff = $this->staff();
         $this->phone($staff, 'a');
@@ -277,7 +277,7 @@ class LiveActivityTest extends TestCase
         Setting::set('reminder_notification_push', '1');
         $this->at('09:00', '2026-12-18');
         $this->remind($staff, '2026-12-18 10:00');
-        $this->assertSame([], $this->run10s());
+        $this->assertSame(['start'], array_column(array_column($this->run10s(), 'aps'), 'event'));
     }
 
     public function test_message_fits_apples_limit_with_logo_and_long_kurdish_text(): void

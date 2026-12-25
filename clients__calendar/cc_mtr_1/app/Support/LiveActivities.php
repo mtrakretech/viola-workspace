@@ -92,10 +92,10 @@ final class LiveActivities
         ]);
     }
 
-    /** Nothing new on Fridays, when reminder push is off, or from a developer's computer: the same rules as reminder notifications. */
+    /** Assigned reminders run every day, including Fridays. */
     public static function quiet(): bool
     {
-        return now('Asia/Baghdad')->isFriday() || app()->environment('local') || !filter_var(Setting::get('reminder_notification_push', '1'), FILTER_VALIDATE_BOOLEAN);
+        return app()->environment('local') || !filter_var(Setting::get('reminder_notification_push', '1'), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
