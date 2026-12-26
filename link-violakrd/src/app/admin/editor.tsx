@@ -145,9 +145,9 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
     return { ...p, links };
   });
 
-  const addLink = () => {
+  const addLink = (start: Partial<ProfileLink> = {}) => {
     const id = crypto.randomUUID();
-    changeProfile(p => ({ ...p, links: [...p.links, { id, title: "New link", kind: "link", value: "", url: "", icon: "website", enabled: true, place: "button" }] }));
+    changeProfile(p => ({ ...p, links: [...p.links, { id, title: "New link", kind: "link", value: "", url: "", icon: "website", enabled: true, place: "button", ...start }] }));
     return id;
   };
   const removeLink = (index: number) => changeProfile(p => ({ ...p, links: p.links.filter((_, i) => i !== index) }));
@@ -195,7 +195,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
             </div>
 
             {section === "overview" && <Overview profile={profile} visibleCount={visibleCount} hiddenCount={hiddenCount} onSelect={next => setSection(next as Section)} />}
-            {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateSeo={updateSeo} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
+            {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateHours={hours => changeProfile(p => ({ ...p, hours }))} updateSeo={updateSeo} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
             {section === "links" && <LinksSettings links={profile.links} update={updateLink} add={addLink} remove={removeLink} move={moveLink} upload={uploadAsset} uploads={uploads} dots={profile.theme.linkAction === "menu"} setDots={show => updateTheme("linkAction", show ? "menu" : "none")} />}
             {section === "insights" && <AnalyticsPanel profile={profile} slug={slug} />}
             {section === "tools" && <Tools profile={profile} replace={next => changeProfile(() => next)} />}

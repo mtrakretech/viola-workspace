@@ -5,6 +5,7 @@ import type { Profile } from "@/lib/defaults";
 import { ImageField, type UploadAsset } from "./image-field";
 import { TabIconField } from "./tab-icon";
 import { Field, PanelHeading } from "./controls";
+import { HoursSettings } from "./hours";
 
 export function Overview({
   profile, visibleCount, hiddenCount, onSelect,
@@ -56,10 +57,11 @@ const pageParts: Part[] = [
 ];
 
 export function ProfileSettings({
-  profile, update, updateSeo, updateCopy, updateVisibility, upload, uploads,
+  profile, update, updateHours, updateSeo, updateCopy, updateVisibility, upload, uploads,
 }: {
   profile: Profile;
   update: (key: "title" | "description" | "avatar", value: string) => void;
+  updateHours: (hours: Profile["hours"]) => void;
   updateSeo: (key: keyof Profile["seo"], value: string) => void;
   updateCopy: (key: keyof Profile["copy"], value: string) => void;
   updateVisibility: (key: keyof Profile["visibility"], value: boolean) => void;
@@ -98,6 +100,8 @@ export function ProfileSettings({
       <Field label="Bottom line" hint="Shown at the bottom of the card, like opening hours or a phone number. Phone numbers can be tapped to call. Leave blank to hide it.">
         <textarea className="text-input" rows={2} maxLength={160} value={profile.copy.bottomLine} onChange={event => updateCopy("bottomLine", event.target.value)} placeholder={"Open daily 9:00 – 23:00\n0750 000 0000"} />
       </Field>
+
+      <HoursSettings hours={profile.hours} onChange={updateHours} />
 
       <div className="profile-copy-settings">
         <PanelHeading title="What shows on the page" description="Switch any part on or off, and write its text." data-ui-title="copy-a9d5c3c77c95" />

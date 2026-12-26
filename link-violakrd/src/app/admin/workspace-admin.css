@@ -341,3 +341,24 @@ body:has(.dashboard) { color-scheme:dark; background:#080808; }
   .dashboard.clients-dashboard .dashboard-topbar { justify-content:space-between; }
   .dashboard.clients-dashboard .topbar-actions { flex:none; width:auto; margin-left:auto; }
 }
+
+/* Quick Call and WhatsApp buttons, and opening hours. */
+.links-add { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.dashboard .links-add button { min-height:44px; padding:0 14px; font-size:14px; cursor:pointer; }
+.hours-settings { margin:4px 0 24px; }
+.hours-days { display:grid; gap:8px; margin-top:12px; }
+.hours-day { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:46px; }
+.hours-times { display:flex; align-items:center; gap:8px; }
+.dashboard .hours-times select { width:92px; min-height:44px; margin:0; }
+.hours-days { grid-template-columns:minmax(0,1fr); }
+.hours-closed { color:#b3b0ab; font-size:14px; }
+.hours-days .built-in-button { justify-self:start; }
+@media (max-width:640px) {
+  .links-editor .links-intro { flex-wrap:wrap; }
+  .links-editor .links-intro p { max-width:none; }
+  .links-add { width:100%; }
+  .dashboard .links-add button { flex:1 1 auto; justify-content:center; padding:0 10px; }
+  .hours-day { gap:6px; }
+  .hours-times { gap:5px; }
+  .dashboard .hours-times select { width:80px; padding:0 6px; }
+}

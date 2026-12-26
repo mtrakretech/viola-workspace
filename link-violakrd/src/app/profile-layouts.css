@@ -14,10 +14,13 @@
 
 /* ---- Page background and card ---- */
 .profile-page.no-glow{background:var(--page)}
-.profile-page.is-sheet{place-items:start center;padding:40px 20px}
+.profile-page.is-sheet{place-items:center;padding:40px 20px}
 /* On computers the card is as tall as its links; phones fill the screen (below). */
 .profile-page.is-sheet .profile-card{min-height:0;padding:28px 28px 32px;border:0;border-radius:var(--radius);box-shadow:0 24px 32px rgb(0 0 0/calc(var(--shadow) * .0036))}
 .profile-page.is-sheet .profile-card:before{display:none}
+.profile-page .profile-heading .open-now{display:inline-flex;align-items:center;gap:8px;margin:12px 0 0;color:var(--text);font-size:13px;line-height:1.4}
+.open-now i{flex:none;width:8px;height:8px;border-radius:50%;background:#d8574a}
+.open-now.is-open i{background:#23a55a}
 .profile-footer .bottom-line{margin:0;color:var(--text);font-size:14px;line-height:1.6;text-align:center;white-space:pre-line;overflow-wrap:anywhere}
 .profile-footer .bottom-line a{display:inline-block;padding:6px 0;color:inherit;text-decoration:underline;text-underline-offset:3px;unicode-bidi:isolate}
 .profile-page.is-sheet .card-top{height:40px}

@@ -14,8 +14,8 @@ export function LinksSettings({
 }: {
   links: ProfileLink[];
   update: (index: number, change: Partial<ProfileLink>) => void;
-  /** Adds an empty link and returns its id. */
-  add: () => string;
+  /** Adds a link, empty unless given a start, and returns its id. */
+  add: (start?: Partial<ProfileLink>) => string;
   remove: (index: number) => void;
   move: (from: number, to: number) => void;
   upload: UploadAsset;
@@ -27,8 +27,8 @@ export function LinksSettings({
   const [open, setOpen] = useState<string | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
 
-  const addAndOpen = () => {
-    const id = add();
+  const addAndOpen = (start?: Partial<ProfileLink>) => {
+    const id = add(start);
     setOpen(id);
     requestAnimationFrame(() => document.getElementById(`link-value-${id}`)?.focus());
   };
@@ -49,7 +49,12 @@ export function LinksSettings({
     <div className="links-editor">
       <div className="panel links-intro">
         <div><strong data-ui-copy="copy-bf8483c140d2">Your destinations</strong><p>Tap a link to edit it. Drag it, or use the arrows, to change the order.</p></div>
-        <button className="save-button" onClick={addAndOpen} data-ui-copy="copy-7832ba922dee">＋ Add a link</button>
+        <div className="links-add">
+          <button className="save-button" onClick={() => addAndOpen()} data-ui-copy="copy-7832ba922dee">＋ Add a link</button>
+          {/* These two only need a number. */}
+          <button className="view-profile-button" onClick={() => addAndOpen({ title: "Call us", kind: "phone", icon: "phone" })}>＋ Call</button>
+          <button className="view-profile-button" onClick={() => addAndOpen({ title: "WhatsApp", kind: "whatsapp", icon: "whatsapp" })}>＋ WhatsApp</button>
+        </div>
       </div>
       {links.length > 0 && <div className="links-dots"><ToggleField label="Show the 3 dots on each link" description="They open a window to copy or share that one link." checked={dots} onChange={setDots} /></div>}
 
@@ -136,7 +141,7 @@ export function LinksSettings({
           <span aria-hidden="true">＋</span>
           <strong data-ui-copy="copy-edea74207647">Your page is ready for its first link</strong>
           <p data-ui-copy="copy-b1241fa545ad">Add your socials, store, booking page, or anything you want people to find.</p>
-          <button className="save-button" onClick={addAndOpen} data-ui-copy="copy-1555fbd6af89">＋ Add your first link</button>
+          <button className="save-button" onClick={() => addAndOpen()} data-ui-copy="copy-1555fbd6af89">＋ Add your first link</button>
         </div>
       )}
     </div>

@@ -36,7 +36,7 @@ export default function LinkIcon({ name, className }: { name: string; className?
     case "google": return <svg {...common} strokeWidth="0"><path fill="#4285F4" d="M28 16.3c0-1-.1-2-.2-2.9H16v5.5h6.7a5.7 5.7 0 0 1-2.5 3.8v3.1h4a12 12 0 0 0 3.8-9.5Z" /><path fill="#34A853" d="M16 28.5c2.7 0 5-.9 6.6-2.4l-4-3.1a7.4 7.4 0 0 1-11-3.9H4v3.2A12.5 12.5 0 0 0 16 28.5Z" /><path fill="#FBBC05" d="M7.6 19a7.5 7.5 0 0 1 0-4.8V11H4a12.5 12.5 0 0 0 0 11.2L7.6 19Z" /><path fill="#EA4335" d="M16 6.6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A12.3 12.3 0 0 0 4 11l3.6 3.1A7.4 7.4 0 0 1 16 6.6Z" /></svg>;
     case "website": return <svg {...common}><circle cx="16" cy="16" r="12" /><path d="M4 16h24M16 4a18 18 0 0 1 0 24M16 4a18 18 0 0 0 0 24" /></svg>;
     case "mail": return <svg {...common}><rect x="3" y="6" width="26" height="20" rx="3" /><path d="m4 8 12 9 12-9" /></svg>;
-    case "phone": return <svg {...common}><path d="M8 4H5a2 2 0 0 0-2 2c0 8 9 17 17 17a2 2 0 0 0 2-2v-3l-6-3-2 3c-3-1-5-3-6-6l3-2-3-6Z" /></svg>;
+    case "phone": return <svg {...common}><path transform="translate(3.5 2.5)" d="M8 4H5a2 2 0 0 0-2 2c0 8 9 17 17 17a2 2 0 0 0 2-2v-3l-6-3-2 3c-3-1-5-3-6-6l3-2-3-6Z" /></svg>;
     case "link": return <svg {...common}><path d="M13.5 18.5a5 5 0 0 0 7.1 0l4-4a5 5 0 1 0-7.1-7.1l-2 2" /><path d="M18.5 13.5a5 5 0 0 0-7.1 0l-4 4a5 5 0 1 0 7.1 7.1l2-2" /></svg>;
     case "star": return <svg {...common} fill="currentColor" stroke="none"><path d="M16 2.5l4.3 8.8 9.7 1.4-7 6.8 1.7 9.6-8.7-4.5-8.7 4.5 1.7-9.6-7-6.8 9.7-1.4L16 2.5Z" /></svg>;
     case "heart": return <svg {...common} fill="currentColor" stroke="none"><path d="M16 29S3 21.3 3 13.2A7.2 7.2 0 0 1 16 9a7.2 7.2 0 0 1 13 4.2C29 21.3 16 29 16 29Z" /></svg>;

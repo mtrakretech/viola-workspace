@@ -1,3 +1,4 @@
+import type { Hours } from "./hours";
 /**
  * Profile shape, defaults and the labels used by the admin editor.
  * Client-safe: no database, no `server-only`.
@@ -141,6 +142,8 @@ export type Profile = {
   language?: "en" | "ckb" | "ar";
   /** The Workspace client this page was made for. */
   clientId?: string;
+  /** Opening hours for the "Open now" line; missing when it is off. */
+  hours?: Hours;
   title: string; description: string; avatar: string;
   copy: {
     brandName: string; brandTag: string; kicker: string; sectionTitle: string;

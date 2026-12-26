@@ -1,9 +1,10 @@
 import { bioPath, bioMedia } from "@/lib/base-path";
 import { safeImageSource, type Profile } from "@/lib/profile";
-import { isRasterImage } from "@/lib/media";
+import { isRasterImage, latinDigits } from "@/lib/media";
 import { builtInFonts, textElements, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 import type { Metadata, Viewport } from "next";
 import LinkIcon from "@/components/link-icon";
+import OpenNow from "./open-now";
 import ShareButton from "./share-button";
 import ClickTracker from "./click-tracker";
 
@@ -181,7 +182,8 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
         {p.visibility.kicker && p.copy.kicker && <span className="profile-kicker"><span className="status-dot" />{p.copy.kicker}</span>}
         {p.visibility.title && <h1>{p.title}</h1>}
         {p.visibility.bio && p.description && <p>{p.description}</p>}
-        {iconLinks.length > 0 && <nav className="icon-links" aria-label="Social links">{iconLinks.map(link => <a className="profile-link-icon" data-track-key={`id-${link.id}`} href={link.url} key={link.id} title={link.title} aria-label={link.title} target="_blank" rel="noopener noreferrer nofollow"><LinkIcon name={link.icon} /></a>)}</nav>}
+        {p.hours && <OpenNow hours={p.hours} at={Date.now()} language={p.language} />}
+        {iconLinks.length > 0 && <nav className="icon-links" aria-label="Social links">{iconLinks.map(link => <a className="profile-link-icon" data-track-key={`id-${link.id}`} href={link.url} key={link.id} title={link.title} aria-label={link.title} {...linkTarget(link.url)}><LinkIcon name={link.icon} /></a>)}</nav>}
       </div>
 
       {p.visibility.linksHeading && (p.copy.sectionTitle || p.visibility.linkCount) && <div className="links-heading">
@@ -192,7 +194,7 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
       {allLinks.length === 0
         ? p.visibility.emptyLinks && p.copy.emptyLinks ? <p className="links-empty">{p.copy.emptyLinks}</p> : null
         : <nav className="link-list" aria-label="Explore our links">
-          {links.map((link, i) => <div className="link-row" key={link.id || i}><a className="profile-link" data-track-key={`id-${link.id}`} href={link.url} target="_blank" rel="noopener noreferrer nofollow">
+          {links.map((link, i) => <div className="link-row" key={link.id || i}><a className="profile-link" data-track-key={`id-${link.id}`} href={link.url} {...linkTarget(link.url)}>
             {t.linkLayout !== "text" && <span className="link-icon"><LinkIcon name={link.icon} /></span>}
             <span className="link-copy">
               <span className="link-title">{link.title}</span>
@@ -212,10 +214,13 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
   </main>;
 }
 
+/** Calls, messages and mail open their app; a new tab would only stay behind empty. */
+const linkTarget = (url: string) => /^https?:/i.test(url) ? { target: "_blank", rel: "noopener noreferrer nofollow" } : { rel: "nofollow" };
+
 /** The text with its phone numbers (also in Arabic and Kurdish digits) as links that call. */
 function BottomLine({ text }: { text: string }) {
   return text.split(/(\+?[\d٠-٩۰-۹][\d٠-٩۰-۹ ()-]{8,}[\d٠-٩۰-۹])/).map((part, i) => {
-    const digits = part.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0)).replace(/\D/g, "");
+    const digits = latinDigits(part).replace(/\D/g, "");
     // Fewer than 10 digits is a time or a date, not a phone number.
     if (i % 2 === 0 || digits.length < 10 || digits.length > 15) return part;
     return <a key={i} href={`tel:${part.startsWith("+") ? "+" : ""}${digits}`} dir="ltr">{part}</a>;

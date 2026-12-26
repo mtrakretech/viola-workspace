@@ -105,10 +105,10 @@ export function shareImageWarning(value: string): string | null {
  */
 export const linkKinds = [
   { id: "link", label: "Website or link", placeholder: "https://example.com", icon: "website", valueLabel: "Link or URL", hint: "Any web address, including deep links." },
-  { id: "phone", label: "Phone number", placeholder: "+1 202 555 0147", icon: "phone", valueLabel: "Phone number", hint: "Tapping the card starts a phone call. Include the country code." },
-  { id: "whatsapp", label: "WhatsApp", placeholder: "+1 202 555 0147", icon: "whatsapp", valueLabel: "WhatsApp number", hint: "Opens a chat with this number. Include the country code — wa.me needs it." },
+  { id: "phone", label: "Phone number", placeholder: "0750 123 4567", icon: "phone", valueLabel: "Phone number", hint: "Tapping the card starts a phone call. Include the country code if visitors call from abroad." },
+  { id: "whatsapp", label: "WhatsApp", placeholder: "0750 123 4567", icon: "whatsapp", valueLabel: "WhatsApp number", hint: "Opens a chat with this number. A number starting with 07 is taken as Iraqi; for other countries include the country code." },
   { id: "email", label: "Email address", placeholder: "hello@example.com", icon: "mail", valueLabel: "Email address", hint: "Opens the visitor's mail app." },
-  { id: "sms", label: "Text message (SMS)", placeholder: "+1 202 555 0147", icon: "chat", valueLabel: "Mobile number", hint: "Opens a new text message." },
+  { id: "sms", label: "Text message (SMS)", placeholder: "0750 123 4567", icon: "chat", valueLabel: "Mobile number", hint: "Opens a new text message." },
   { id: "telegram", label: "Telegram", placeholder: "yourhandle", icon: "telegram", valueLabel: "Telegram username", hint: "With or without the leading @." },
   { id: "maps", label: "Map location", placeholder: "Business name, street, city", icon: "location", valueLabel: "Address or place", hint: "Paste a Google Maps link, or write the place and we search for it." },
 ] as const;
@@ -119,6 +119,10 @@ export const linkKindMeta = (kind: string) => linkKinds.find(k => k.id === kind)
 
 export const isLinkKind = (value: unknown): value is LinkKind =>
   linkKinds.some(k => k.id === value);
+
+const isNumberKind = (kind: string) => ["phone", "sms", "whatsapp"].includes(kind);
+/** Arabic and Kurdish digits as 0-9, so a number can be typed on any keyboard. */
+export const latinDigits = (value: string) => value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
 
 /** Strips everything except digits and a single leading plus. */
 function phoneDigits(value: string) {
@@ -140,7 +144,7 @@ const telegramPattern = /^[A-Za-z0-9_]{4,32}$/;
  * rendering a dead card.
  */
 export function buildLinkUrl(kind: string, value: string): string {
-  const raw = typeof value === "string" ? value.trim() : "";
+  const raw = typeof value === "string" ? (isNumberKind(kind) ? latinDigits(value) : value).trim() : "";
   if (!raw) return "";
 
   switch (kind) {
@@ -154,7 +158,8 @@ export function buildLinkUrl(kind: string, value: string): string {
     }
     case "whatsapp": {
       // wa.me requires a full international number with no + or separators.
-      const digits = digitsOnly(raw);
+      // An Iraqi mobile written the local way (0750…, 750…, +964 0750…) gets 964 in front.
+      const digits = digitsOnly(raw).replace(/^00/, "").replace(/^(?:964)?0?(7[3-9]\d{8})$/, "964$1");
       return digits.length >= 8 ? `https://wa.me/${digits}` : "";
     }
     case "email": {

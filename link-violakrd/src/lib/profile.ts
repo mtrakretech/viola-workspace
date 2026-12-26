@@ -2,6 +2,7 @@ import "server-only";
 import { getPool } from "@/lib/db";
 import { randomUUID } from "node:crypto";
 import { buildLinkUrl, isIconPreset, isLinkKind, linkKindMeta, safeImageSource, safeLinkUrl } from "@/lib/media";
+import { normalizeHours } from "@/lib/hours";
 import { pageStyles, builtInFonts, defaultAvatarFit, layoutChoices, emptyTextStyle, legacyRoleFor, legacyRoleFont, textElements, initial, type CustomFont, type FontFormat, type LegacyRole, type Link, type Profile, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 
 export type { CustomFont, FontFormat, Link, Profile, ProfileTheme, TextStyle, Typography } from "@/lib/defaults";
@@ -216,6 +217,7 @@ export function normalizeProfile(input: unknown): Profile {
     typography: normalizeTypography(rawTheme.typography, families),
   };
 
+  const hours = normalizeHours(raw.hours);
   return {
     language: raw.language === "ar" || raw.language === "ckb" ? raw.language : "en",
     title: str(raw.title, 120).trim() || initial.title,
@@ -257,6 +259,7 @@ export function normalizeProfile(input: unknown): Profile {
       keywords: str(rawSeo.keywords, 400),
     },
     ...(/^\d{1,20}$/.test(String(raw.clientId ?? "")) ? { clientId: String(raw.clientId) } : {}),
+    ...(hours ? { hours } : {}),
     links: normalizeLinks(raw.links),
   };
 }
@@ -449,6 +452,7 @@ export async function createProfile(slug: string, title: string, start: ClientSt
     title: name,
     description: "",
     avatar: "",
+    hours: undefined,
     copy: { ...base.copy, brandName: name, brandTag: "", kicker: "", footerText: "", bottomLine: "", sectionTitle: `Connect with ${name}`, footerBrand: name },
     seo: { ...base.seo, title: name, description: "", image: "", favicon: "", keywords: "" },
     links: [],
