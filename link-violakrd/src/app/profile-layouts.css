@@ -14,8 +14,8 @@
 
 /* ---- Page background and card ---- */
 .profile-page.no-glow{background:var(--page)}
-.profile-page.is-sheet{place-items:start center;padding:40px 20px 0}
-.profile-page.is-sheet .profile-card{min-height:calc(100svh - 40px);padding:28px 28px 32px;border:0;border-radius:var(--radius) var(--radius) 0 0;box-shadow:0 24px 32px rgb(0 0 0/calc(var(--shadow) * .0036))}
+.profile-page.is-sheet{place-items:start center;padding:40px 20px}
+.profile-page.is-sheet .profile-card{min-height:calc(100svh - 80px);padding:28px 28px 32px;border:0;border-radius:var(--radius);box-shadow:0 24px 32px rgb(0 0 0/calc(var(--shadow) * .0036))}
 .profile-page.is-sheet .profile-card:before{display:none}
 .profile-page.is-sheet .card-top{height:40px}
 .profile-page.is-sheet .profile-heading{padding:36px 0 37px}
