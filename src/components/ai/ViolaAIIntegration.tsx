@@ -181,7 +181,7 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
   const refreshConversations = async () => setConversations((await api('/api/conversations')).conversations);
   const refreshAlternatives = async (id: string) => setAlternatives((await api(`/api/conversations/${encodeURIComponent(id)}/alternatives`)).alternatives || []);
   const refreshMemory = async () => { if (memoryClientId.startsWith('workspace:')) { const prefix = '/clients/' + memoryClientId.slice(10) + '/'; const result = await api('/api/memory'); setMemories((result.files || []).filter((file: Memory) => file.path.startsWith(prefix))); } else if (memoryClientId) { const result = await api('/api/clients/' + encodeURIComponent(memoryClientId)); setMemories(result.client.files || []); } else setMemories((await api('/api/memory')).files || []); };
-  const refreshClients = async () => { const version = clientsVersion.current; const data = await api('/clients-calendar/workspace/clients'); if (version === clientsVersion.current) { setWorkspaceClients(data.clients || []); setClientId(current => data.clients.some((client: Client) => 'workspace:' + client.id === current) ? current : ''); } };
+  const refreshClients = async () => { const version = ++clientsVersion.current; const data = await api('/clients-calendar/workspace/clients'); if (version === clientsVersion.current) { setWorkspaceClients(data.clients || []); setClientId(current => data.clients.some((client: Client) => 'workspace:' + client.id === current) ? current : ''); } };
   const addClientToContext = (client: Client) => { clientsVersion.current++; setClients(current => [...current.filter(item => item.id !== client.id), client].sort((a, b) => a.name.localeCompare(b.name))); setClientId(client.id); };
   useEffect(() => { refreshSession().catch(e => { setSession(null); setError(e.message); }); }, []);
   useEffect(() => {
@@ -254,7 +254,6 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
       } finally { pending = false; }
     };
     void loadModels();
-    refreshClients().catch(e => { if (!cancelled) setError(e.message); });
     document.addEventListener('visibilitychange', loadModels);
     window.addEventListener('online', loadModels);
     return () => {
@@ -358,7 +357,29 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     resume();
     return () => { stopLive(); document.removeEventListener('visibilitychange', resume); };
   }, [active, busy, session?.user?.email]);
-  useEffect(() => onLive(['clients'], () => { if (session?.user) refreshClients().catch(() => {}); }), [session?.user?.email]);
+  // The list is asked for again when Work opens, when the page comes back, and when clients, tasks or people change
+  // (staff see the clients of their own tasks). A failed load is repeated, so the list never stays empty or old.
+  useEffect(() => {
+    if (!active || section !== 'chat' || !session?.user) return;
+    let cancelled = false;
+    let shown: string | null = null;
+    let retry: ReturnType<typeof setTimeout>;
+    const load = () => {
+      clearTimeout(retry);
+      if (cancelled || document.hidden) return;
+      refreshClients().then(() => { if (!cancelled && shown) { const old = shown; shown = null; setError(current => current === old ? '' : current); } }).catch(e => {
+        if (cancelled) return;
+        shown = e instanceof Error ? e.message : 'Unable to load clients.';
+        setError(shown);
+        retry = setTimeout(load, 10000);
+      });
+    };
+    load();
+    const stopLive = onLive(['clients', 'tasks', 'people'], load);
+    document.addEventListener('visibilitychange', load);
+    window.addEventListener('online', load);
+    return () => { cancelled = true; clearTimeout(retry); stopLive(); document.removeEventListener('visibilitychange', load); window.removeEventListener('online', load); };
+  }, [active, section, workMode, session?.user?.email]);
   const loadOlder = async () => {
     if (busy || !conversationId || !historyBefore) return;
     setBusy(true); setError('');
