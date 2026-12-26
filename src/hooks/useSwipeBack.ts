@@ -29,9 +29,50 @@ function onEdgeSwipe(doc: Document, goBack: () => void) {
   };
 }
 
-export function useSwipeBack(goBack: (frame?: HTMLIFrameElement) => void) {
+declare global { interface Window { violaBack?: () => boolean } }
+
+/** A tool that is already closing is still on the page for its animation. */
+const closing = (element: Element) => Boolean(element.closest('.tool-motion-layer') && element.ownerDocument.querySelector('.workspace-tools-content:not([inert])'));
+const shown = (element: Element) => element.getClientRects().length > 0 && !closing(element);
+const DIALOGS = '[role="dialog"][aria-modal="true"], dialog[open], .modal, .calendar-day-sheet, #ai-chat-settings';
+/** A window that would not close must not catch every Back for ever. */
+let stuck: Element | undefined;
+
+/** The first visible Back, Close or Exit button. */
+export function backButton(root: ParentNode) {
+  return Array.from(root.querySelectorAll<HTMLButtonElement>('[data-workspace-back], button[aria-label^="Back"], button[aria-label^="Close"], button[aria-label^="Exit"]'))
+    .find(button => !button.disabled && shown(button));
+}
+
+/** Closes the window on top of a page through its own button or its Escape handler. False: no window is open. */
+export function closeTopWindow(doc: Document): boolean {
+  const dialog = Array.from(doc.querySelectorAll(DIALOGS)).filter(shown).at(-1);
+  if (!dialog) return false;
+  const escape = () => {
+    const View = doc.defaultView as (Window & typeof globalThis) | null;
+    if (!View) return;
+    const from = dialog.contains(doc.activeElement) ? doc.activeElement! : dialog;
+    from.dispatchEvent(new View.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  };
+  // Stories close one page at a time: the open sheet first, then the player or camera.
+  if (dialog.closest('.st-viewer, .st-stage')) { escape(); return true; }
+  if (dialog.id === 'ai-chat-settings') { doc.querySelector<HTMLButtonElement>('[aria-controls="ai-chat-settings"][aria-expanded="true"]')?.click(); return true; }
+  const button = backButton(dialog);
+  if (button) { button.click(); return true; }
+  if (stuck === dialog) return false;
+  stuck = dialog; escape();
+  return true;
+}
+
+/** One step back, for a swipe from the edge and for Android's Back (the app calls window.violaBack). False: already at the start. */
+export function useSwipeBack(goBack: (frame?: HTMLIFrameElement) => boolean) {
   const callback = useRef(goBack);
   callback.current = goBack;
+  useEffect(() => {
+    const back = () => callback.current(Array.from(document.querySelectorAll<HTMLIFrameElement>('main iframe')).filter(frame => shown(frame) && !frame.closest('[inert]')).at(-1));
+    window.violaBack = back;
+    return () => { if (window.violaBack === back) delete window.violaBack; };
+  }, []);
   useEffect(() => {
     const cleanup = onEdgeSwipe(document, () => callback.current());
     const frames = new Map<HTMLIFrameElement, () => void>();

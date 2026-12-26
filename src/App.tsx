@@ -11,7 +11,7 @@ import { ClientsCalendarIntegration } from './components/calendar/ClientsCalenda
 import { retryTransient } from './lib/retryTransient';
 import { WorkspaceAuth, workspaceRequest } from './components/calendar/WorkspaceAuth';
 import React, { Suspense, useState, useEffect, useRef } from 'react';
-import { useSwipeBack } from './hooks/useSwipeBack';
+import { backButton, closeTopWindow, useSwipeBack } from './hooks/useSwipeBack';
 import { useSessionNavigation } from './hooks/useSessionNavigation';
 import { 
   TabType, 
@@ -476,36 +476,38 @@ export default function App() {
   }, [focusedPage, activeTab]);
   const [showSocialModal, setShowSocialModal] = useState(false);
   useSwipeBack(frame => {
-    const dialog = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], dialog[open], #ai-chat-settings'))
-      .filter(element => element.getClientRects().length).at(-1);
-    const buttons = (root: ParentNode) => Array.from(root.querySelectorAll<HTMLButtonElement>('[data-workspace-back], button[aria-label^="Back"], button[aria-label^="Close"], button[aria-label^="Exit"]'))
-      .find(button => !button.disabled && button.getClientRects().length);
-    if (dialog) {
-      if (dialog.id === 'ai-chat-settings') document.querySelector<HTMLButtonElement>('[aria-controls="ai-chat-settings"][aria-expanded="true"]')?.click();
-      else buttons(dialog)?.click();
-      return;
-    }
-    if (showUniversalSearch) { closeSearch(); return; }
-    if (showCalendarModal) { setShowCalendarModal(false); return; }
+    if (closeTopWindow(document)) return true;
+    if (showUniversalSearch) { closeSearch(); return true; }
+    if (showCalendarModal) { setShowCalendarModal(false); return true; }
     if (frame) {
-      const back = frame.contentDocument && buttons(frame.contentDocument);
-      if (back) { back.click(); return; }
+      try {
+        const page = frame.contentDocument;
+        if (page && closeTopWindow(page)) return true;
+        const back = page && backButton(page);
+        if (back) { back.click(); return true; }
+        // A page that was opened from Home, inside Home's own frame.
+        if (activeTab === 'feed' && page && frame.contentWindow?.location.pathname.startsWith('/clients-calendar/') && !/^\/clients-calendar\/(dashboard\/?)?$/.test(frame.contentWindow.location.pathname)) { resetSection('feed'); return true; }
+      } catch { /* Return through the workspace for external frames. */ }
     }
     if (activeTab === 'calendar' && frame) {
       try {
         const pathname = frame.contentWindow?.location.pathname.replace(/\/$/, '');
         const root = '/clients-calendar/' + ({ production: 'production-team' }[calendarView] || calendarView);
-        if (pathname?.startsWith(root + '/')) { resetSection('calendar', calendarView); return; }
+        if (pathname?.startsWith(root + '/')) { resetSection('calendar', calendarView); return true; }
       } catch { /* Return through the workspace for external frames. */ }
     }
-    const main = document.querySelector('#root > div > main');
-    const back = main && buttons(main);
-    if (back) { back.click(); return; }
+    const main = document.querySelector('main[data-appearance-section]');
+    const back = main && backButton(main);
+    if (back) { back.click(); return true; }
+    // A tool that is still loading has no button yet.
+    if (activeTab === 'viola' && !main?.querySelector('.workspace-tools-content:not([inert])')) { resetSection('viola'); return true; }
     if (activeTab === 'calendar' && calendarView !== 'calendar') setCalendarSection('calendar');
     else if (['users', 'roles', 'telegram-settings', 'calendar-settings', 'activity-log', 'story-settings'].includes(activeTab)) setActiveTab('profile');
     else if (activeTab === 'notifications-dashboard') setActiveTab(announcementsReturn);
     else if (['font-studio', 'notes', 'logo-brief', 'social-brief', 'branding-presentation', 'monthly-report', 'google-maps-review', 'bio-link', 'assets', 'inspiration', 'notifications-dashboard'].includes(activeTab)) setActiveTab('viola');
     else if (activeTab !== 'feed') setActiveTab('feed');
+    else return false;
+    return true;
   });
 
 
