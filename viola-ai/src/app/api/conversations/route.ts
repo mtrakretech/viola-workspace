@@ -42,25 +42,20 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-  const { title = 'New Conversation', modelId, workspaceClientId } = body;
+  const { title = 'New Conversation', modelId: requested, workspaceClientId } = body;
     if (workspaceClientId != null) {
       const allowed = await getWorkspaceClientDirectory(req.headers.get('cookie') || '').catch(() => []);
       if (typeof workspaceClientId !== 'string' || !allowed.some(client => String(client.id) === workspaceClientId)) return NextResponse.json({ error: 'Select an assigned Workspace client.' }, { status: 403 });
-    }
-
-    if (!modelId) {
-      return NextResponse.json({ error: 'modelId is required' }, { status: 400 });
     }
 
     if (typeof title !== 'string' || !title.trim() || title.length > 200) {
       return NextResponse.json({ error: 'Title must be 1-200 characters.' }, { status: 400 });
     }
 
-    const model = await prisma.model.findUnique({ where: { id: modelId } });
-    const grant = await prisma.modelGrant.findUnique({ where: { userId_modelId: { userId: user.id, modelId } } });
-    if (!model?.isActive || (user.role !== 'SUPER_ADMIN' && !grant && (await getDefaultModel(user))?.id !== modelId)) {
-      return NextResponse.json({ error: 'You do not have access to this active model.' }, { status: 403 });
-    }
+    // The admin decides the model; only an administrator can ask for another one.
+    const chosen = user.role === 'SUPER_ADMIN' && typeof requested === 'string' && requested ? await prisma.model.findFirst({ where: { id: requested, isActive: true } }) : null;
+    const modelId = (chosen || await getDefaultModel(user, workspaceClientId ? 'work' : 'chat'))?.id;
+    if (!modelId) return NextResponse.json({ error: 'No AI model is switched on. Ask your admin.' }, { status: 503 });
 
     const conversation = await prisma.conversation.create({
       data: {

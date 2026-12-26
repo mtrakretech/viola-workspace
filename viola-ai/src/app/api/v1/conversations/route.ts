@@ -28,14 +28,14 @@ export async function POST(request: Request) {
     const clients = await getWorkspaceClientDirectory(request.headers.get('cookie') || '').catch(() => []);
     if (!clients.some(client => String(client.id) === parsed.data.workspaceClientId)) return NextResponse.json({ error: 'Select an assigned Workspace client.' }, { status: 403 });
   }
-  const model = await prisma.model.findUnique({ where: { id: parsed.data.modelId } });
-  const grant = await prisma.modelGrant.findUnique({ where: { userId_modelId: { userId: principal.user.id, modelId: parsed.data.modelId } } });
-  const defaultModel = await getDefaultModel(principal.user);
-  if (!model?.isActive || (!grant && principal.user.role !== 'SUPER_ADMIN' && defaultModel?.id !== model.id)) {
+  // The admin decides the model; only an administrator can ask for another one.
+  const asked = principal.user.role === 'SUPER_ADMIN' ? await prisma.model.findFirst({ where: { id: parsed.data.modelId, isActive: true } }) : null;
+  const model = asked || await getDefaultModel(principal.user, parsed.data.workspaceClientId ? 'work' : 'chat');
+  if (!model) {
     await auditApiAccess(principal, 'conversations.create', false);
-    return NextResponse.json({ error: 'Model access denied.' }, { status: 403 });
+    return NextResponse.json({ error: 'No AI model is switched on.' }, { status: 503 });
   }
-  const conversation = await prisma.conversation.create({ data: { userId: principal.user.id, ...parsed.data } });
+  const conversation = await prisma.conversation.create({ data: { userId: principal.user.id, ...parsed.data, modelId: model.id } });
   await auditApiAccess(principal, 'conversations.create', true, conversation.id);
   return NextResponse.json({ conversation }, { status: 201 });
 }

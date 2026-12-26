@@ -3,10 +3,13 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { encryptSecret, decryptSecret } from '@/lib/crypto';
+import { modelsInUse, readDefaults } from '@/lib/model-defaults';
 import { z } from 'zod';
 
+const choices = z.record(z.string(), z.string().min(1));
+
 const settingsSchema = z.object({
-  modelDefaults: z.object({ global: z.string().min(1), roles: z.record(z.string(), z.string().min(1)), users: z.record(z.string(), z.string().min(1)) }).optional(),
+  modelDefaults: z.object({ global: z.string().min(1), roles: choices, users: choices, work: z.object({ global: z.string().min(1).optional(), roles: choices, users: choices }).optional(), backup: z.string().min(1).optional() }).optional(),
   ninerouterBaseUrl: z.string().url().optional(),
   ninerouterApiKey: z.string().optional(),
   appName: z.string().min(1).optional(),
@@ -22,7 +25,7 @@ export async function GET() {
   }
 
   try {
-    const defaults = await prisma.systemSetting.findUnique({ where: { key: 'MODEL_DEFAULTS' } });
+    const defaults = await readDefaults();
     const baseUrlSetting = await prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_BASE_URL' } });
     const apiKeySetting = await prisma.systemSetting.findUnique({ where: { key: 'NINEROUTER_API_KEY' } });
     const appNameSetting = await prisma.systemSetting.findUnique({ where: { key: 'APP_NAME' } });
@@ -43,7 +46,7 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      modelDefaults: defaults ? JSON.parse(defaults.value) : { global: 'cx/gpt-6-luna', roles: {}, users: {} },
+      modelDefaults: defaults,
       ninerouterBaseUrl: baseUrl,
       hasApiKey,
       maskedKey,
@@ -74,9 +77,10 @@ export async function POST(req: Request) {
 
     if (parsed.data.modelDefaults) {
       const defaults = parsed.data.modelDefaults;
-      const ids = [...new Set([defaults.global, ...Object.values(defaults.roles), ...Object.values(defaults.users)])];
-      const count = await prisma.model.count({ where: { id: { in: ids }, isActive: true } });
-      if (count !== ids.length) return NextResponse.json({ error: 'Defaults must reference active synced models.' }, { status: 400 });
+      const ids = modelsInUse(defaults);
+      const active = new Set((await prisma.model.findMany({ where: { id: { in: ids }, isActive: true }, select: { id: true } })).map(model => model.id));
+      const off = ids.filter(id => !active.has(id));
+      if (off.length) return NextResponse.json({ error: `Switch this model on first, or choose another one: ${off.join(', ')}` }, { status: 400 });
       await prisma.systemSetting.upsert({ where: { key: 'MODEL_DEFAULTS' }, update: { value: JSON.stringify(defaults) }, create: { key: 'MODEL_DEFAULTS', value: JSON.stringify(defaults) } });
     }
 
@@ -116,7 +120,7 @@ export async function POST(req: Request) {
       data: {
         userId: user.id,
         action: 'UPDATE_SETTINGS',
-        details: 'System settings updated (9router config / branding)',
+        details: parsed.data.modelDefaults ? 'Models for the team: ' + JSON.stringify(parsed.data.modelDefaults) : 'System settings updated (9router config / branding)',
       },
     });
 

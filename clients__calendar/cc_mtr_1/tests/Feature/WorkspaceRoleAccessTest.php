@@ -450,6 +450,21 @@ class WorkspaceRoleAccessTest extends TestCase
         }
     }
 
+    public function test_viola_ai_shows_the_whole_team_every_active_client_and_nobody_else(): void
+    {
+        $own = Client::create(['name' => 'Own business', 'is_active' => true]);
+        Client::create(['name' => 'Other business', 'is_active' => true]);
+        Client::create(['name' => 'Inactive business', 'is_active' => false]);
+        foreach (['designer', 'production-team', 'content-writer', 'viola-staff', 'manager', 'super-admin'] as $slug) {
+            $this->actingAs($this->account($slug))->getJson('/workspace/clients?for=ai')->assertOk()->assertJsonCount(2, 'clients');
+        }
+        $this->actingAs($this->account('designer'))->getJson('/workspace/clients')->assertOk()->assertJsonCount(0, 'clients');
+        $this->actingAs($this->account('client', $own))->getJson('/workspace/clients?for=ai')->assertOk()->assertJsonCount(1, 'clients')->assertJsonPath('clients.0.id', (string) $own->id);
+        $blocked = $this->account('designer');
+        $blocked->roles()->attach(Role::firstOrCreate(['slug' => 'ai-no-client-info'], ['name' => 'AI: no client information']));
+        $this->actingAs($blocked)->getJson('/workspace/clients?for=ai')->assertOk()->assertJsonCount(0, 'clients');
+    }
+
     public function test_every_role_can_manage_only_its_own_notes(): void
     {
         Storage::fake('local');

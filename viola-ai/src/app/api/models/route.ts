@@ -2,13 +2,13 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { listNineRouterModels } from '@/lib/providers/ninerouter';
-import { getDefaultModel } from '@/lib/model-defaults';
+import { getDefaultModel, getModels } from '@/lib/model-defaults';
 
 /**
  * GET /api/models
  * Returns the models available to the current user.
  * - Super admin: returns all active models registered in the system.
- * - Regular approved staff: returns their specific ModelGrant list with custom aliases.
+ * - Regular approved staff: returns the one model the admin decided for them.
  */
 export async function GET(req: Request) {
   const user = await getAuthenticatedUser();
@@ -24,8 +24,8 @@ export async function GET(req: Request) {
     // Reuse the short-lived provider catalogue; user access is checked on every request.
     const liveModels = await listNineRouterModels();
     const liveIds = liveModels.map((model) => model.id.trim());
-    const defaultModel = await getDefaultModel(user);
     if (user.role === 'SUPER_ADMIN') {
+      const defaultModel = await getDefaultModel(user);
       // Keep administrator names and access settings intact while registering new models.
       const registered = await prisma.model.findMany({ where: { id: { in: liveIds } }, select: { id: true } });
       const known = new Set(registered.map(model => model.id));
@@ -46,31 +46,10 @@ export async function GET(req: Request) {
       return NextResponse.json({ models: orderedModels.map((m) => ({ modelId: m.id, displayName: m.name || m.id, contextSize: m.contextSize, supportsTools: m.supportsTools })) });
     }
 
-    // Return staff user's granted models when the designated model is unavailable.
-    const grants = await prisma.modelGrant.findMany({
-      where: {
-        userId: user.id,
-        modelId: { in: liveIds },
-        model: {
-          isActive: true,
-        },
-      },
-      include: {
-        model: true,
-      },
-      orderBy: { displayName: 'asc' },
-    });
-
-    const userModels = grants.map((g) => ({
-      modelId: g.modelId,
-      displayName: g.displayName || g.modelId,
-      contextSize: g.model.contextSize,
-      supportsTools: g.model.supportsTools,
-    }));
-
-    if (defaultModel && liveIds.includes(defaultModel.id) && !userModels.some(model => model.modelId === defaultModel.id)) {
-      userModels.unshift({ modelId: defaultModel.id, displayName: defaultModel.name || defaultModel.id, contextSize: defaultModel.contextSize, supportsTools: defaultModel.supportsTools });
-    }
+    // The admin decides the model, so staff get that one, or the backup while the provider does not offer it.
+    const { model, backup } = await getModels(user);
+    const mine = [model, backup].find(item => item && liveIds.includes(item.id));
+    const userModels = mine ? [{ modelId: mine.id, displayName: mine.name || mine.id, contextSize: mine.contextSize, supportsTools: mine.supportsTools }] : [];
     return NextResponse.json({ models: userModels });
   } catch (err: any) {
     console.error('Error fetching models:', err);

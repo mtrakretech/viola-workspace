@@ -47,20 +47,7 @@ export default async function ConversationPage({
       supportsTools: m.supportsTools,
     }));
   } else {
-    const grants = await prisma.modelGrant.findMany({
-      where: {
-        userId: user.id,
-        model: { isActive: true },
-      },
-      include: { model: true },
-      orderBy: { displayName: 'asc' },
-    });
-    models = grants.map((g) => ({
-      modelId: g.modelId,
-      displayName: g.displayName,
-      contextSize: g.model.contextSize,
-      supportsTools: g.model.supportsTools,
-    }));
+    models = []; // the admin decides: only the default below
   }
 
   const formattedMessages: MessageProps[] = conversation.messages.map((m) => {

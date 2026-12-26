@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (workspaceId) {
     if (!/^[0-9]{1,12}$/.test(workspaceId) || !process.env.WORKSPACE_CALENDAR_URL) return NextResponse.json({ error: 'Workspace client unavailable.' }, { status: 400 });
     try {
-      const response = await fetch(`${process.env.WORKSPACE_CALENDAR_URL}/workspace/clients`, { headers: { cookie: request.headers.get('cookie') || '', accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
+      const response = await fetch(`${process.env.WORKSPACE_CALENDAR_URL}/workspace/clients?for=ai`, { headers: { cookie: request.headers.get('cookie') || '', accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
       const directory = response.ok ? await response.json() : null;
       const found = directory?.clients?.find((entry: { id: string | number }) => String(entry.id) === workspaceId);
       if (found && typeof found.name === 'string') client = { id: requestedId, name: found.name };
@@ -37,10 +37,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const message = await prisma.message.findFirst({ where: { id: messageId, role: 'assistant', conversation: { userId: user.id } }, include: { conversation: { select: { modelId: true, workspaceClientId: true } } } });
   if (!message || !message.content.trim()) return NextResponse.json({ error: 'Response not found.' }, { status: 404 });
   if (shareWork === true && !canShareWork(user, workspaceId, message.conversation.workspaceClientId)) return NextResponse.json({ error: 'Use the selected Work client conversation.' }, { status: 403 });
-  const model = await prisma.model.findUnique({ where: { id: message.conversation.modelId } });
-  const grant = await prisma.modelGrant.findUnique({ where: { userId_modelId: { userId: user.id, modelId: message.conversation.modelId } } });
-  const defaultModel = await getDefaultModel(user);
-  if (!model?.isActive || (user.role !== 'SUPER_ADMIN' && !grant && defaultModel?.id !== model.id)) return NextResponse.json({ error: 'This model is not available to your account.' }, { status: 403 });
+  const model = await getDefaultModel(user, 'work');
+  if (!model) return NextResponse.json({ error: 'No AI model is switched on. Ask your admin.' }, { status: 503 });
   try {
     const secret = process.env.ENCRYPTION_SECRET;
     const sign = (encoded: string) => {

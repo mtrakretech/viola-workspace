@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
-import { resolveDefault } from './model-defaults';
+import { modelsInUse, resolveDefault } from './model-defaults';
 const config={global:'global',roles:{designer:'role'},users:{one:'user'}};
 const user={id:'one',email:'test@example.com',name:'Test',role:'STAFF' as const,status:'APPROVED' as const,workspaceRoles:['designer']};
 assert.equal(resolveDefault(config,user),'user');
 assert.equal(resolveDefault(config,{...user,id:'two'}),'role');
 assert.equal(resolveDefault(config,{...user,id:'new',workspaceRoles:['client']}),'global');
 console.log('Default precedence: 3 checks passed');
+const split = { ...config, work: { global: 'work', roles: { manager: 'work-manager' }, users: { two: 'work-user' } }, backup: 'spare' };
+assert.equal(resolveDefault(split, { ...user, id: 'new', workspaceRoles: ['client'] }, 'work'), 'work');
+assert.equal(resolveDefault(split, { ...user, id: 'new', workspaceRoles: ['client'] }), 'global', 'Work choices never change Chat');
+assert.equal(resolveDefault(split, user, 'work'), 'user', "A person's own model also counts in Work");
+assert.equal(resolveDefault(split, { ...user, id: 'two' }, 'work'), 'work-user');
+assert.equal(resolveDefault(split, { ...user, id: 'new', workspaceRoles: ['designer', 'manager'] }, 'work'), 'work-manager', 'Manager stands above designer');
+assert.equal(resolveDefault(config, { ...user, id: 'new', workspaceRoles: [] }, 'work'), 'global', 'Settings saved before Work existed still work');
+assert.deepEqual(modelsInUse(split).sort(), ['global', 'role', 'spare', 'user', 'work', 'work-manager', 'work-user']);
+console.log('Work models: 7 checks passed');

@@ -29,7 +29,7 @@ export async function ownedConversationScope(user: AuthenticatedUser): Promise<P
 export async function getWorkspaceClientDirectory(cookie: string) {
   const base = process.env.WORKSPACE_CALENDAR_URL;
   if (!base) return [];
-  const response = await fetch(`${base}/workspace/clients`, {
+  const response = await fetch(`${base}/workspace/clients?for=ai`, {
     headers: { cookie, accept: 'application/json' }, cache: 'no-store',
     redirect: 'error', signal: AbortSignal.timeout(5000),
   });

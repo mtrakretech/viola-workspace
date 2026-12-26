@@ -5,7 +5,7 @@ import { attachmentPath } from '@/lib/attachment-path';
 import { ARTIFACT_TOOLS, executeArtifactTool, generateChatFile } from '@/lib/artifact-tools';
 import { PDF_LAYOUT_INSTRUCTIONS } from '@/lib/pdf-document';
 import { compactChatHistory } from '@/lib/chat-context';
-import { getDefaultModel } from '@/lib/model-defaults';
+import { getModels } from '@/lib/model-defaults';
 import { NextRequest } from 'next/server';
 import { readFile, unlink } from 'fs/promises';
 import { getAuthenticatedUser, getWorkspaceClientDirectory, isWorkspaceClient, hasScopedWorkspaceAI } from '@/lib/auth-user';
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   try {
     const socialEnabled = allowedSocial(user, await apifyConfig());
     const body = await req.json();
-    const { conversationId: rawConversationId, message, modelId, attachmentIds = [], clientId, workspaceContext, editMessageId, generateImage = false, generateFile, workMode = false } = body;
+    const { conversationId: rawConversationId, message, modelId: requestedModel, attachmentIds = [], clientId, workspaceContext, editMessageId, generateImage = false, generateFile, workMode = false } = body;
 
     if (typeof workMode !== 'boolean') return Response.json({ error: 'Invalid conversation mode.' }, { status: 400 });
     if (!message || typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE_CHARS) {
@@ -59,12 +59,6 @@ export async function POST(req: NextRequest) {
       return Response.json({ error: 'Choose one valid generation option.' }, { status: 400 });
     }
 
-    if (!modelId) {
-      return new Response(JSON.stringify({ error: 'modelId is required' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
     if (!Array.isArray(attachmentIds) || attachmentIds.length > 5 || attachmentIds.some((id) => typeof id !== 'string')) {
       return new Response(JSON.stringify({ error: 'A maximum of five attachment IDs is allowed.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     }
@@ -91,17 +85,15 @@ export async function POST(req: NextRequest) {
     const restrictedDirectory = hasScopedWorkspaceAI(user);
     if (restrictedDirectory && clientId) return Response.json({ error: 'This client context is unavailable.' }, { status: 403 });
 
-    const [model, grant, defaultModel] = await Promise.all([
-      prisma.model.findUnique({ where: { id: modelId } }),
-      prisma.modelGrant.findUnique({ where: { userId_modelId: { userId: user.id, modelId } } }),
-      getDefaultModel(user),
+    // The admin decides the model; only an administrator can ask for another one.
+    const [chosen, assigned] = await Promise.all([
+      user.role === 'SUPER_ADMIN' && typeof requestedModel === 'string' && requestedModel ? prisma.model.findFirst({ where: { id: requestedModel, isActive: true } }) : null,
+      getModels(user, workMode ? 'work' : 'chat'),
     ]);
-    if (!model || !model.isActive || (user.role !== 'SUPER_ADMIN' && !grant && defaultModel?.id !== modelId)) {
-      return new Response(
-        JSON.stringify({ error: 'You do not have access to this active model.' }),
-        { status: 403, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+    let model = chosen || assigned.model;
+    if (!model) return Response.json({ error: 'No AI model is switched on. Ask your admin.' }, { status: 503 });
+    const modelId = model.id;
+    let backup = assigned.backup?.id === modelId ? null : assigned.backup;
 
     let attachments = attachmentIds.length ? await prisma.attachment.findMany({ where: { id: { in: attachmentIds }, userId: user.id, messageId: null, conversationId: rawConversationId || '' } }) : [];
     if (attachments.length !== attachmentIds.length) {
@@ -247,7 +239,10 @@ Always be accurate, direct, and maintain user context. The following JSON is the
           try {
             let messageId: string;
             if (generateFile) {
-              const file = await generateChatFile(conversationId, user.id, modelId, llmMessages, generateFile, abortController.signal);
+              const file = await generateChatFile(conversationId, user.id, modelId, llmMessages, generateFile, abortController.signal).catch(error => {
+                if (!backup || abortController.signal.aborted) throw error;
+                return generateChatFile(conversationId, user.id, backup.id, llmMessages, generateFile, abortController.signal);
+              });
               const content = `[Download ${file.name}](${file.downloadUrl})`;
               const assistant = await prisma.message.create({ data: { conversationId, role: 'assistant', content, tokenCount: countTokens(content) } });
               messageId = assistant.id;
@@ -299,9 +294,9 @@ Always be accurate, direct, and maintain user context. The following JSON is the
           let response: Response | undefined;
           try {
             response = await createNineRouterChatCompletion({
-              model: modelId,
+              model: model!.id,
               messages: currentTurnMessages,
-              tools: model.supportsTools ? [...(clientAccount ? [] : MEMORY_TOOL_DEFINITIONS), ...ARTIFACT_TOOLS, ...(socialEnabled ? [APIFY_TOOL] : []), IMAGE_TOOL, ...(user.role === 'SUPER_ADMIN' ? [CLIENT_CREATE_TOOL] : [])] : undefined,
+              tools: model!.supportsTools ? [...(clientAccount ? [] : MEMORY_TOOL_DEFINITIONS), ...ARTIFACT_TOOLS, ...(socialEnabled ? [APIFY_TOOL] : []), IMAGE_TOOL, ...(user.role === 'SUPER_ADMIN' ? [CLIENT_CREATE_TOOL] : [])] : undefined,
               stream: true,
             }, abortController.signal);
           } catch (error) {
@@ -309,6 +304,12 @@ Always be accurate, direct, and maintain user context. The following JSON is the
             console.error('Viola AI completion connection failed:', error);
           }
 
+          if ((!response?.ok || !response.body) && backup) {
+            console.error('Viola AI switched to the backup model:', model!.id, response?.status || 'no connection');
+            void response?.body?.cancel().catch(() => {});
+            model = backup; backup = null; maxIterations++;
+            continue;
+          }
           if (!response?.ok || !response.body) {
             // A provider can fail on the follow-up turn after the files have been saved.
             if (generatedFiles.size || generatedAttachmentIds.length) {
@@ -381,6 +382,12 @@ Always be accurate, direct, and maintain user context. The following JSON is the
             }
           }
 
+          // An empty answer is a failure too: nothing was shown yet, so the backup model can still answer.
+          if (pendingToolCalls.size === 0 && !accumulatedAssistantText.trim() && !generatedFiles.size && !generatedAttachmentIds.length && backup) {
+            console.error('Viola AI switched to the backup model after an empty answer:', model!.id);
+            model = backup; backup = null; maxIterations++;
+            continue;
+          }
           // If no tool calls in this turn, completion is finished
           if (pendingToolCalls.size === 0) {
             break;
@@ -487,11 +494,11 @@ Always be accurate, direct, and maintain user context. The following JSON is the
         if (generatedAttachmentIds.length) await prisma.attachment.updateMany({ where: { id: { in: generatedAttachmentIds }, userId: user.id, conversationId }, data: { messageId: assistantMsg.id } });
 
         // Record usage event
-        const costEstimate = estimateCost(modelId, totalPromptTokens, totalCompletionTokens);
+        const costEstimate = estimateCost(model!.id, totalPromptTokens, totalCompletionTokens);
         await prisma.usageEvent.create({
           data: {
             userId: user.id,
-            modelId,
+            modelId: model!.id,
             promptTokens: totalPromptTokens,
             completionTokens: totalCompletionTokens,
             costEstimate,

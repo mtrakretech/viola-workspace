@@ -3,14 +3,25 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { prisma } from '@/lib/prisma';
 import { listNineRouterModels } from '@/lib/providers/ninerouter';
+import { modelsInUse, readDefaults } from '@/lib/model-defaults';
 import { z } from 'zod';
+
+/** The whole list, with how often each model answered in the last 30 days. */
+async function listModels() {
+  const [models, used] = await Promise.all([
+    prisma.model.findMany({ include: { _count: { select: { grants: true } } }, orderBy: { id: 'asc' } }),
+    prisma.usageEvent.groupBy({ by: ['modelId'], where: { createdAt: { gte: new Date(Date.now() - 30 * 86400000) } }, _count: { _all: true } }),
+  ]);
+  const counts = new Map(used.map(row => [row.modelId, row._count._all]));
+  return models.map(model => ({ ...model, used: counts.get(model.id) || 0 }));
+}
 
 const updateModelSchema = z.object({
   modelId: z.string(),
   isActive: z.boolean().optional(),
   contextSize: z.number().nullable().optional(),
   supportsTools: z.boolean().optional(),
-  name: z.string().optional(),
+  name: z.string().trim().min(1).max(100).optional(),
 });
 
 export async function GET(req: Request) {
@@ -21,14 +32,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    const models = await prisma.model.findMany({
-      include: {
-        _count: {
-          select: { grants: true },
-        },
-      },
-      orderBy: { id: 'asc' },
-    });
+    const models = await listModels();
 
     return NextResponse.json({ models });
   } catch (err: any) {
@@ -54,26 +58,24 @@ export async function POST(req: Request) {
     if (action === 'bulk') {
       const parsed = z.object({ modelIds: z.array(z.string().min(1)).min(1).max(1000), isActive: z.boolean() }).safeParse(body);
       if (!parsed.success) return NextResponse.json({ error: 'Select up to 1,000 models and an action.' }, { status: 400 });
-      const updated = await prisma.model.updateMany({ where: { id: { in: parsed.data.modelIds } }, data: { isActive: parsed.data.isActive } });
-      const models = await prisma.model.findMany({ include: { _count: { select: { grants: true } } }, orderBy: { id: 'asc' } });
-      return NextResponse.json({ success: true, message: `Updated ${updated.count} models.`, models });
+      // Models the team is set to use always stay on.
+      const inUse = parsed.data.isActive ? [] : modelsInUse(await readDefaults());
+      const ids = parsed.data.modelIds.filter(id => !inUse.includes(id));
+      const kept = parsed.data.modelIds.length - ids.length;
+      const updated = await prisma.model.updateMany({ where: { id: { in: ids } }, data: { isActive: parsed.data.isActive } });
+      const models = await listModels();
+      return NextResponse.json({ success: true, message: `${updated.count} models switched ${parsed.data.isActive ? 'on' : 'off'}.${kept ? ` ${kept} in use stayed on.` : ''}`, models });
     }
 
     if (action === 'disableAll') {
-      await prisma.model.updateMany({ data: { isActive: false } });
-      const allModels = await prisma.model.findMany({
-        include: { _count: { select: { grants: true } } },
-        orderBy: { id: 'asc' },
-      });
-      return NextResponse.json({ success: true, message: 'All models disabled.', models: allModels });
+      await prisma.model.updateMany({ where: { id: { notIn: modelsInUse(await readDefaults()) } }, data: { isActive: false } });
+      const allModels = await listModels();
+      return NextResponse.json({ success: true, message: 'All models switched off, except those in use.', models: allModels });
     }
 
     if (action === 'enableAll') {
       await prisma.model.updateMany({ data: { isActive: true } });
-      const allModels = await prisma.model.findMany({
-        include: { _count: { select: { grants: true } } },
-        orderBy: { id: 'asc' },
-      });
+      const allModels = await listModels();
       return NextResponse.json({ success: true, message: 'All models enabled.', models: allModels });
     }
 
@@ -112,10 +114,7 @@ export async function POST(req: Request) {
         });
       }
 
-      const allModels = await prisma.model.findMany({
-        include: { _count: { select: { grants: true } } },
-        orderBy: { id: 'asc' },
-      });
+      const allModels = await listModels();
 
       return NextResponse.json({ success: true, message: `Model ${cleanId} added.`, models: allModels });
     }
@@ -156,10 +155,7 @@ export async function POST(req: Request) {
       syncedCount++;
     }
 
-    const allModels = await prisma.model.findMany({
-      include: { _count: { select: { grants: true } } },
-      orderBy: { id: 'asc' },
-    });
+    const allModels = await listModels();
 
     return NextResponse.json({
       success: true,
@@ -190,6 +186,8 @@ export async function PATCH(req: Request) {
     }
 
     const { modelId, isActive, contextSize, supportsTools, name } = parsed.data;
+
+    if (isActive === false && modelsInUse(await readDefaults()).includes(modelId)) return NextResponse.json({ error: 'This model is in use. Choose another one for the team first.' }, { status: 409 });
 
     const updated = await prisma.model.update({
       where: { id: modelId },

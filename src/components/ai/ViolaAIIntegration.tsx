@@ -181,7 +181,7 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
   const refreshConversations = async () => setConversations((await api('/api/conversations')).conversations);
   const refreshAlternatives = async (id: string) => setAlternatives((await api(`/api/conversations/${encodeURIComponent(id)}/alternatives`)).alternatives || []);
   const refreshMemory = async () => { if (memoryClientId.startsWith('workspace:')) { const prefix = '/clients/' + memoryClientId.slice(10) + '/'; const result = await api('/api/memory'); setMemories((result.files || []).filter((file: Memory) => file.path.startsWith(prefix))); } else if (memoryClientId) { const result = await api('/api/clients/' + encodeURIComponent(memoryClientId)); setMemories(result.client.files || []); } else setMemories((await api('/api/memory')).files || []); };
-  const refreshClients = async () => { const version = ++clientsVersion.current; const data = await api('/clients-calendar/workspace/clients'); if (version === clientsVersion.current) { setWorkspaceClients(data.clients || []); setClientId(current => data.clients.some((client: Client) => 'workspace:' + client.id === current) ? current : ''); } };
+  const refreshClients = async () => { const version = ++clientsVersion.current; const data = await api('/clients-calendar/workspace/clients?for=ai'); if (version === clientsVersion.current) { setWorkspaceClients(data.clients || []); setClientId(current => data.clients.some((client: Client) => 'workspace:' + client.id === current) ? current : ''); } };
   const addClientToContext = (client: Client) => { clientsVersion.current++; setClients(current => [...current.filter(item => item.id !== client.id), client].sort((a, b) => a.name.localeCompare(b.name))); setClientId(client.id); };
   useEffect(() => { refreshSession().catch(e => { setSession(null); setError(e.message); }); }, []);
   useEffect(() => {
@@ -417,12 +417,12 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     if (!files?.length) return;
     if (workMode && !workspaceClient) { setError('Choose a client in Work before uploading.'); return; }
     if (busy) { setError('Wait for the current upload or response before attaching files.'); return; }
-    if (!availableModelId) { setError('Select a model before attaching files.'); return; }
+    if (!availableModelId) { setError('No AI model is available. Ask your admin.'); return; }
     if (attachments.length + files.length > 5) { setError('You can attach up to five files.'); return; }
     setBusy(true); setError('');
     try {
       let id = conversationId;
-      if (!id) { const created = await api('/api/conversations', json('POST', { title: 'Attachment workspace', modelId: availableModelId, workspaceClientId: workspaceClient ? String(workspaceClient.id) : undefined })); id = created.conversation.id; setConversationId(id); rememberConversation(id); await refreshConversations(); }
+      if (!id) { const created = await api('/api/conversations', json('POST', { title: 'Attachment workspace', workspaceClientId: workspaceClient ? String(workspaceClient.id) : undefined })); id = created.conversation.id; setConversationId(id); rememberConversation(id); await refreshConversations(); }
       for (const file of Array.from(files)) { const form = new FormData(); form.append('file', file); form.append('conversationId', id!); const result = await api('/api/uploads', { method: 'POST', body: form }); setAttachments(current => [...current, result.attachment]); }
     } catch (e) { setError(e instanceof Error ? e.message : 'Upload failed.'); } finally { setBusy(false); if (fileInput.current) fileInput.current.value = ''; }
   };
@@ -447,7 +447,7 @@ export function ViolaAIIntegration({ active = true, resetVersion = 0, canUseMemo
     setError(''); setBusy(true); setComposerToolsOpen(false); if (!editMessageId) setPrompt(''); const editIndex = editMessageId ? messages.findIndex(item => item.id === editMessageId) : -1; const base = editIndex >= 0 ? [...messages.slice(0, editIndex), { ...messages[editIndex], content: text }] : [...messages, { role: 'user', content: text, attachments }]; const replyKey = crypto.randomUUID(); setMessages([...base, { renderKey: replyKey, role: 'assistant', content: '', activity: mode === 'image' ? 'image' : 'thinking' }]);
     try {
       requestController.current = new AbortController();
-      const response = await aiFetch('/api/chat', { ...json('POST', { workMode, conversationId, message: text, modelId: availableModelId, editMessageId, generateImage: mode === 'image', generateFile: mode === 'pdf' ? mode : undefined, clientId: workspaceClient ? undefined : clientId || undefined, workspaceContext: workspaceClient ? { id: String(workspaceClient.id), name: workspaceClient.name, description: workspaceClient.description, industry: workspaceClient.industry, location: workspaceClient.location, website: workspaceClient.website, social: workspaceClient.social, brief: workspaceClient.brief } : undefined, attachmentIds: editMessageId ? [] : attachments.map(a => a.id) }), signal: requestController.current.signal });
+      const response = await aiFetch('/api/chat', { ...json('POST', { workMode, conversationId, message: text, editMessageId, generateImage: mode === 'image', generateFile: mode === 'pdf' ? mode : undefined, clientId: workspaceClient ? undefined : clientId || undefined, workspaceContext: workspaceClient ? { id: String(workspaceClient.id), name: workspaceClient.name, description: workspaceClient.description, industry: workspaceClient.industry, location: workspaceClient.location, website: workspaceClient.website, social: workspaceClient.social, brief: workspaceClient.brief } : undefined, attachmentIds: editMessageId ? [] : attachments.map(a => a.id) }), signal: requestController.current.signal });
       if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(response.status === 401 ? 'Viola AI could not reconnect. Refresh Workspace and try again.' : data.error || 'Chat request failed.'); }
       if (!response.body) throw new Error('No response stream.');
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = ''; let output = ''; let finished = false; let generatedAttachments: ChatAttachment[] = [];

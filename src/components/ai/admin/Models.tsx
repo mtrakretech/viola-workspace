@@ -1,495 +1,171 @@
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Pencil, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { connectWorkspaceAI } from '../../calendar/WorkspaceAuth';
+import { ChatDialog } from '../ChatDialog';
+import ModelSelect from './ModelSelect';
 
+type Model = { id: string; name: string | null; contextSize: number | null; supportsTools: boolean; isActive: boolean; used?: number };
+type Choices = { roles: Record<string, string>; users: Record<string, string> };
+type Defaults = Choices & { global: string; work: Choices & { global?: string }; backup?: string };
+type Person = { id: string; name: string; email: string; avatar_url?: string | null };
+type Mode = 'chat' | 'work';
 
-import { useState, useEffect } from 'react';
-import {
-  Cpu,
-  RefreshCw,
-  Search,
-  Check,
-  X,
-  AlertCircle,
-  Loader2,
-  CheckCircle2,
-  Terminal,
-  Plus,
-  Ban,
-  Copy,
-  SlidersHorizontal,
-} from 'lucide-react';
+// Same order as ROLE_ORDER on the server: with several roles, the higher one counts.
+const ROLES = ['super-admin', 'manager', 'content-writer', 'designer', 'production-team', 'viola-staff', 'employee', 'client'];
+const PAGE = 40;
+const place = (slug: string) => { const index = ROLES.indexOf(slug); return index < 0 ? ROLES.length : index; };
+const provider = (id: string) => id.includes('/') ? id.split('/')[0] : 'other';
+const tidy = (saved: Partial<Defaults>): Defaults => ({
+  global: saved.global || '', roles: saved.roles || {}, users: saved.users || {}, backup: saved.backup || undefined,
+  work: { global: saved.work?.global || undefined, roles: saved.work?.roles || {}, users: saved.work?.users || {} },
+});
 
-interface ModelItem {
-  id: string;
-  name: string;
-  contextSize: number | null;
-  supportsTools: boolean;
-  isActive: boolean;
-  _count: {
-    grants: number;
-  };
+async function request(path: string, method = 'GET', body?: object) {
+  const response = await fetch('/api/admin/' + path, { cache: 'no-store', method, ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Something went wrong. Try again.');
+  return data;
 }
 
-export default function AdminModelsPage() {
-  const [models, setModels] = useState<ModelItem[]>([]);
+function Row({ title, note, onRemove, children }: { key?: string; title: ReactNode; note?: string; onRemove?: () => void; children: ReactNode }) {
+  return <div className="ai-team-row"><div className="ai-team-who"><span>{title}</span>{note && <small>{note}</small>}{onRemove && <button type="button" onClick={onRemove}>Remove</button>}</div>{children}</div>;
+}
+
+export default function Models() {
+  const [models, setModels] = useState<Model[]>([]);
+  const [saved, setSaved] = useState<Defaults>(tidy({}));
+  const [draft, setDraft] = useState<Defaults>(tidy({}));
+  const [roles, setRoles] = useState<{ slug: string; name: string }[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [added, setAdded] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [notice, setNotice] = useState<{ bad: boolean; text: string } | null>(null);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
-
-  // Add Model Modal State
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [newModelId, setNewModelId] = useState('');
-  const [newModelName, setNewModelName] = useState('');
-  const [newContextSize, setNewContextSize] = useState(128000);
-  const [adding, setAdding] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const fetchModels = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/admin/models');
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to fetch models');
-      setModels(data.models || []);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [from, setFrom] = useState('all');
+  const [status, setStatus] = useState('all');
+  const [shown, setShown] = useState(PAGE);
+  const [editing, setEditing] = useState<{ id: string; name: string; isNew: boolean } | null>(null);
 
   useEffect(() => {
-    fetchModels();
+    let live = true;
+    (async () => {
+      try {
+        await connectWorkspaceAI();
+        const [settings, list, users, directory] = await Promise.all([request('settings'), request('models'), request('users'), fetch('/clients-calendar/workspace/ai-directory', { cache: 'no-store' }).then(response => { if (!response.ok) throw new Error('The team roles could not be loaded.'); return response.json(); })]);
+        if (!live) return;
+        setSaved(tidy(settings.modelDefaults)); setDraft(tidy(settings.modelDefaults)); setModels(list.models);
+        setRoles(directory.roles.filter((role: { slug: string }) => role.slug !== 'ai-no-client-info').sort((a: { slug: string }, b: { slug: string }) => place(a.slug) - place(b.slug)));
+        const faces = new Map<string, string | null>(directory.users.map((user: { email: string; avatar_url: string | null }) => [user.email.toLowerCase(), user.avatar_url]));
+        setPeople(users.users.map((user: { id: string; displayName: string; email: string }) => ({ id: user.id, name: user.displayName, email: user.email, avatar_url: faces.get(user.email.toLowerCase()) })).sort((a: Person, b: Person) => a.name.localeCompare(b.name)));
+        setReady(true);
+      } catch (error) { if (live) setNotice({ bad: true, text: (error as Error).message }); }
+    })();
+    return () => { live = false; };
   }, []);
 
-  const handleSyncNineRouter = async () => {
-    setSyncing(true);
-    setError('');
-    setSuccess('');
-    try {
-      const res = await fetch('/api/admin/models', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sync' }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to sync models from 9router');
-      setSuccess(data.message);
-      setModels(data.models || []);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setSyncing(false);
-    }
+  useEffect(() => {
+    if (!notice || notice.bad) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const names = useMemo(() => new Map(models.map(model => [model.id, model.name || model.id])), [models]);
+  const usable = useMemo(() => models.filter(model => model.isActive).sort((a, b) => (b.used || 0) - (a.used || 0) || (a.name || a.id).localeCompare(b.name || b.id)).map(model => ({ id: model.id, name: model.name || model.id })), [models]);
+  const inUse = useMemo(() => new Set([saved.global, saved.backup, saved.work.global, ...[saved.roles, saved.users, saved.work.roles, saved.work.users].flatMap(entries => Object.values(entries))].filter(Boolean)), [saved]);
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved);
+  const nameOf = (id?: string) => names.get(id || '') || id || '';
+
+  const run = async (label: string, work: () => Promise<string>) => {
+    setBusy(label); setNotice(null);
+    try { setNotice({ bad: false, text: await work() }); return true; } catch (error) { setNotice({ bad: true, text: (error as Error).message }); return false; } finally { setBusy(''); }
+  };
+  const save = () => run('save', async () => { await request('settings', 'POST', { modelDefaults: draft }); setSaved(draft); setAdded([]); return 'Saved. New messages use these models now.'; });
+  const assign = (mode: Mode, kind: 'roles' | 'users', id: string, model: string) => setDraft(current => {
+    const entries = { ...(mode === 'work' ? current.work : current)[kind] };
+    if (model) entries[id] = model; else delete entries[id];
+    return mode === 'work' ? { ...current, work: { ...current.work, [kind]: entries } } : { ...current, [kind]: entries };
+  });
+  const everyoneWork = draft.work.global || draft.global;
+  const cells = (kind: 'roles' | 'users', id: string, who: string, work = true) => <>
+    <ModelSelect label={`${who}, Chat`} value={draft[kind][id] || ''} models={usable} inherit inheritLabel={kind === 'roles' ? `Same as everyone (${nameOf(draft.global)})` : 'Same as their role'} onChange={value => assign('chat', kind, id, value)}/>
+    {work ? <ModelSelect label={`${who}, Work`} value={draft.work[kind][id] || ''} models={usable} inherit inheritLabel={draft[kind][id] ? `Same as Chat (${nameOf(draft[kind][id])})` : kind === 'roles' ? `Same as everyone (${nameOf(everyoneWork)})` : 'Same as their role'} onChange={value => assign('work', kind, id, value)}/> : <p className="ai-team-none">No Work for this role</p>}
+  </>;
+  const special = people.filter(person => added.includes(person.id) || draft.users[person.id] || draft.work.users[person.id]);
+
+  const providers = useMemo(() => { const counts = new Map<string, number>(); models.forEach(model => counts.set(provider(model.id), (counts.get(provider(model.id)) || 0) + 1)); return [...counts].sort((a, b) => b[1] - a[1]); }, [models]);
+  const filtered = useMemo(() => models.filter(model => `${model.name} ${model.id}`.toLowerCase().includes(search.trim().toLowerCase()) && (from === 'all' || provider(model.id) === from)
+    && (status === 'all' || (status === 'on' ? model.isActive : status === 'off' ? !model.isActive : inUse.has(model.id) || Boolean(model.used))))
+    .sort((a, b) => Number(inUse.has(b.id)) - Number(inUse.has(a.id)) || (b.used || 0) - (a.used || 0) || a.id.localeCompare(b.id)), [models, search, from, status, inUse]);
+  useEffect(() => setShown(PAGE), [search, from, status]);
+  const on = models.filter(model => model.isActive).length;
+
+  const toggle = (model: Model) => run(model.id, async () => { await request('models', 'PATCH', { modelId: model.id, isActive: !model.isActive }); setModels(current => current.map(item => item.id === model.id ? { ...item, isActive: !model.isActive } : item)); return `${model.name || model.id} is ${model.isActive ? 'off' : 'on'}.`; });
+  const bulk = (isActive: boolean) => {
+    const modelIds = filtered.filter(model => model.isActive !== isActive && (isActive || !inUse.has(model.id))).map(model => model.id);
+    if (!modelIds.length) { setNotice({ bad: false, text: isActive ? 'These models are already on.' : 'Nothing to switch off: models in use stay on.' }); return; }
+    if (window.confirm(`Switch ${isActive ? 'on' : 'off'} ${modelIds.length} models?${isActive ? '' : ' Models in use stay on.'}`)) void run('bulk', async () => { const data = await request('models', 'POST', { action: 'bulk', modelIds, isActive }); setModels(data.models); return data.message; });
+  };
+  const submitModel = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editing) return;
+    const { id, name, isNew } = editing;
+    const done = await run('edit', async () => {
+      if (isNew) { const data = await request('models', 'POST', { action: 'add', modelId: id.trim(), name: name.trim() }); setModels(data.models); return 'Model added.'; }
+      await request('models', 'PATCH', { modelId: id, name: name.trim() }); setModels(current => current.map(item => item.id === id ? { ...item, name: name.trim() } : item)); return 'Name saved.';
+    });
+    if (done) setEditing(null);
   };
 
-  const handleBulkToggle = async (action: 'enableAll' | 'disableAll') => {
-    if (!window.confirm(`${action === 'enableAll' ? 'Enable' : 'Disable'} all models for staff?`)) return;
-    try {
-      const res = await fetch('/api/admin/models', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Unable to update models.');
-      setModels(data.models || []); setSuccess(data.message);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  };
+  return <div className="ai-models-page">
+    {notice && <p role={notice.bad ? 'alert' : 'status'} className="ai-models-notice" data-bad={notice.bad || undefined}><span>{notice.text}</span><button type="button" aria-label="Close message" onClick={() => setNotice(null)}><X size={15}/></button></p>}
+    {!ready && !notice && <p role="status" className="text-sm text-zinc-400">Loading models…</p>}
+    {ready && <>
+      <section className="ai-models-card" aria-labelledby="ai-team-title">
+        <header><div><h3 id="ai-team-title">Models for the team</h3><p>You decide which model answers. A person's own model counts first, then their role, then everyone.</p></div></header>
+        <div className="ai-team-row ai-team-head" aria-hidden="true"><span/><span>Chat</span><span>Work</span></div>
+        <Row title="Everyone">
+          <ModelSelect label="Everyone, Chat" value={draft.global} models={usable} onChange={value => setDraft(current => ({ ...current, global: value }))}/>
+          <ModelSelect label="Everyone, Work" value={draft.work.global || ''} models={usable} inherit inheritLabel={`Same as Chat (${nameOf(draft.global)})`} onChange={value => setDraft(current => ({ ...current, work: { ...current.work, global: value || undefined } }))}/>
+        </Row>
+        <Row title="Backup" note="Answers when the model above fails">
+          <div className="ai-team-wide"><ModelSelect label="Backup model" value={draft.backup || ''} models={usable} inherit inheritLabel="No backup" onChange={value => setDraft(current => ({ ...current, backup: value || undefined }))}/></div>
+        </Row>
+        <h4>By role</h4>
+        <p className="ai-team-hint">With several roles, the one higher in this list counts.</p>
+        {roles.map(role => <Row key={role.slug} title={role.name}>{cells('roles', role.slug, role.name, role.slug !== 'client')}</Row>)}
+        <h4>By person</h4>
+        {special.map(person => <Row key={person.id} title={person.name} note={person.email} onRemove={() => { assign('chat', 'users', person.id, ''); assign('work', 'users', person.id, ''); setAdded(current => current.filter(id => id !== person.id)); }}>{cells('users', person.id, person.name)}</Row>)}
+        <div className="ai-team-add"><ModelSelect label="Add a person" value="" placeholder="Add a person…" models={people.filter(person => !special.includes(person)).map(person => ({ ...person, note: person.email }))} onChange={id => { if (id) setAdded(current => [...current, id]); }}/></div>
+        {changed && <footer className="ai-team-save"><span>Not saved yet</span><button type="button" disabled={Boolean(busy)} onClick={() => { setDraft(saved); setAdded([]); }}>Cancel</button><button type="button" className="ai-accent-control" disabled={Boolean(busy)} onClick={() => void save()}>{busy === 'save' ? 'Saving…' : 'Save'}</button></footer>}
+      </section>
 
-  const bulkSelected = async (isActive: boolean) => { if (!selectedIds.length || !window.confirm(`${isActive ? 'Enable' : 'Disable'} ${selectedIds.length} selected models?`)) return; try { const res = await fetch('/api/admin/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'bulk', modelIds: selectedIds, isActive }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Unable to update models.'); setModels(data.models); setSelectedIds([]); setSuccess(data.message); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to update models.'); } };
-
-  const handleToggleActive = async (modelId: string, currentActive: boolean) => {
-    try {
-      const res = await fetch('/api/admin/models', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ modelId, isActive: !currentActive }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to update model');
-
-      setModels(models.map((m) => (m.id === modelId ? { ...m, isActive: !currentActive } : m)));
-    } catch (err: any) {
-      setError(err.message);
-    }
-  };
-
-
-  const handleAddModel = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newModelId.trim()) return;
-    setAdding(true);
-    setError('');
-    try {
-      const res = await fetch('/api/admin/models', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'add',
-          modelId: newModelId.trim(),
-          name: newModelName.trim(),
-          contextSize: newContextSize,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to add model');
-
-      setModels(data.models || []);
-      setSuccess(`Model ${newModelId} added successfully.`);
-      setIsAddModalOpen(false);
-      setNewModelId('');
-      setNewModelName('');
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  const handleCopy = (id: string) => {
-    navigator.clipboard.writeText(id);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1500);
-  };
-
-  const filtered = models.filter(
-    (m) => (m.name?.toLowerCase().includes(search.toLowerCase()) || m.id.toLowerCase().includes(search.toLowerCase())) && (statusFilter === 'all' || (statusFilter === 'active' ? m.isActive : !m.isActive))
-  );
-
-  const activeCount = models.filter((m) => m.isActive).length;
-
-  return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--ui-color-99caaa3535,#080808)] font-sans">
-      {/* Header Bar */}
-      <header className="min-h-12 border-b border-white/10 px-4 py-3 flex flex-wrap gap-3 items-center justify-between bg-[var(--ui-color-dfb660dae9,#0e0e0e)] flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-amber-700" />
-          <span className="font-bold text-xs text-white uppercase tracking-wider">
-            <span className="sm:hidden" data-ui-copy="copy-129230c8cd3c">Model control</span><span className="hidden sm:inline" data-ui-copy="copy-9ebd23657fff">9Router live model control</span>
-          </span>
-          <span className="whitespace-nowrap text-[10px] text-zinc-400 px-1.5 py-0.5 border border-white/10 bg-white/5">
-            {activeCount}/{models.length}<span data-ui-copy="copy-56cb9ffb41f4">ACTIVE
-          </span></span>
+      <section className="ai-models-card" aria-labelledby="ai-list-title">
+        <header><div><h3 id="ai-list-title">All models</h3><p>{on} of {models.length} are on. Only these can be chosen above.</p></div>
+          <div className="ai-models-actions"><button type="button" disabled={Boolean(busy)} onClick={() => setEditing({ id: '', name: '', isNew: true })}><Plus size={15}/>Add model</button><button type="button" disabled={Boolean(busy)} onClick={() => void run('sync', async () => { const data = await request('models', 'POST', { action: 'sync' }); setModels(data.models); return data.message; })}><RefreshCw size={15} className={busy === 'sync' ? 'animate-spin' : ''}/>{busy === 'sync' ? 'Getting…' : 'Get new models'}</button></div>
+        </header>
+        <div className="ai-models-filters">
+          <label className="ai-models-search"><Search size={16} aria-hidden="true"/><input aria-label="Search models" placeholder="Search models" value={search} onChange={event => setSearch(event.target.value)}/></label>
+          <select aria-label="Provider" value={from} onChange={event => setFrom(event.target.value)}><option value="all">All providers</option>{providers.map(([id, count]) => <option key={id} value={id}>{id} ({count})</option>)}</select>
+          <select aria-label="Status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">On and off</option><option value="on">On</option><option value="off">Off</option><option value="used">In use</option></select>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleBulkToggle(activeCount > 0 ? 'disableAll' : 'enableAll')}
-            className="px-2.5 py-1 border border-white/15 hover:border-white/30 text-white text-[11px] uppercase flex items-center gap-1 transition"
-          >
-            <Ban className="w-3 h-3 text-red-400" />
-            <span>{activeCount > 0 ? <span data-ui-copy="copy-3e0ea1868503">{"DISABLE ALL"}</span> : <span data-ui-copy="copy-b579993a470f">{"ENABLE ALL"}</span>}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsAddModalOpen(true)}
-            className="px-2.5 py-1 bg-white/5 hover:bg-white/10 border border-white/20 text-white text-[11px] uppercase font-bold flex items-center gap-1 transition"
-          >
-            <Plus className="w-3 h-3 text-[var(--workspace-primary,#f4e8be)]" />
-            <span data-ui-copy="copy-305a6b7a6850">ADD MODEL</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={syncing}
-            onClick={handleSyncNineRouter}
-            className="px-3 py-1 ai-accent-control border border-amber-300 text-white text-[11px] uppercase font-bold flex items-center gap-1.5 transition disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-            <span>{syncing ? <span data-ui-copy="copy-13bc80369fcd">{"SYNCING..."}</span> : <span data-ui-copy="copy-ce58ff07f4c6">{"SYNC 9ROUTER"}</span>}</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
-        {error && (
-          <div className="p-3 bg-red-950/40 border border-red-500/50 flex items-start gap-2 text-xs text-red-300">
-            <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-400 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {success && (
-          <div className="p-3 bg-emerald-950/40 border border-emerald-500/50 flex items-start gap-2 text-xs text-emerald-300">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-400 mt-0.5" />
-            <span>{success}</span>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2"><label className="text-xs text-zinc-400"><span data-ui-copy="copy-e6663821c9ad">Status </span><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="ml-2 rounded-lg border border-white/10 bg-[var(--ui-color-51bf92e542,#1a1a1a)] px-2 py-2 text-white"><option value="all" data-ui-copy="copy-5774ad61d10b">All models</option><option value="active" data-ui-copy="copy-a1817858d906">Enabled</option><option value="inactive" data-ui-copy="copy-c8a2947e420b">Disabled</option></select></label><button type="button" onClick={fetchModels} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200" data-ui-copy="copy-c33d4e3dc40f">Refresh list</button><button type="button" onClick={() => setSelectedIds(current => filtered.every(m => current.includes(m.id)) ? current.filter(id => !filtered.some(m => m.id === id)) : Array.from(new Set([...current, ...filtered.map(m => m.id)])))} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200"><span data-ui-copy="copy-9c6846fca8a6">Select visible (</span>{filtered.length})</button>{selectedIds.length > 0 && <><span className="text-xs text-zinc-400">{selectedIds.length}<span data-ui-copy="copy-d743849e6763">selected</span></span><button onClick={() => bulkSelected(true)} className="rounded-lg border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300" data-ui-copy="copy-8cc37c1d3417">Enable selected</button><button onClick={() => bulkSelected(false)} className="rounded-lg border border-rose-500/30 px-3 py-2 text-xs text-rose-300" data-ui-copy="copy-ec73f8d39e4e">Disable selected</button><button onClick={() => setSelectedIds([])} className="text-xs text-zinc-400" data-ui-copy="copy-87c9034965b3">Clear</button></>}</div>
-        {/* Filter and View Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative min-w-[160px] flex-1 max-w-sm">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="text"
-              placeholder="Search models"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-[var(--ui-color-dfb660dae9,#0e0e0e)] border border-white/15 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-9161688301fe"
-            />
-          </div>
-
-          <div className="flex items-center gap-1 border border-white/10 bg-[var(--ui-color-dfb660dae9,#0e0e0e)] p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode('cards')}
-              className={`px-2 py-1 uppercase text-[10px] font-bold ${
-                viewMode === 'cards' ? 'ai-accent-control' : 'text-zinc-400'
-              }`}
-             data-ui-copy="copy-204bf74b5374">
-              CARDS
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`px-2 py-1 uppercase text-[10px] font-bold ${
-                viewMode === 'table' ? 'ai-accent-control' : 'text-zinc-400'
-              }`}
-             data-ui-copy="copy-ea0a6c1ca409">
-              EXCEL TABLE
-            </button>
-          </div>
-        </div>
-
-        {/* Loading Indicator */}
-        {loading ? (
-          <div className="p-16 text-center text-xs text-zinc-400 flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin text-[var(--workspace-primary,#f4e8be)]" />
-            <span data-ui-copy="copy-eeaf9b296d70">FETCHING LIVE MODELS...</span>
-          </div>
-        ) : viewMode === 'cards' ? (
-          /* Cards Grid View (Inspired by 9router Studio) */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
-            {filtered.map((m) => {
-              const isCopied = copiedId === m.id;
-              return (
-                <div
-                  key={m.id}
-                  className={`p-3 border transition flex flex-col justify-between ${
-                    m.isActive
-                      ? 'bg-[var(--ui-color-d177705cb3,#0f0f0f)] border-white/15 hover:border-amber-500/40'
-                      : 'bg-[var(--ui-color-5053fddbe1,#080808)] border-white/5 opacity-60'
-                  }`}
-                >
-                  <div>
-                    {/* Header with Icon & Copy */}
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <input type="checkbox" aria-label={`Select model ${m.id}`} checked={selectedIds.includes(m.id)} onChange={e => setSelectedIds(current => e.target.checked ? [...current, m.id] : current.filter(id => id !== m.id))} />
-                        <div className="w-6 h-6 ai-accent-control border border-amber-500/30 flex items-center justify-center text-[10px] font-bold" data-ui-copy="copy-916869515391">
-                          AI
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-white truncate">
-                            {m.id}
-                          </div>
-                          <div className="text-[10px] text-zinc-400 truncate">
-                            {m.name}
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(m.id)}
-                        className="p-1 border border-white/10 hover:border-white/30 text-zinc-400 hover:text-white transition"
-                        title="Copy model ID" data-ui-title="copy-8dd6b377e3b2"
-                      >
-                        {isCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                      </button>
-                    </div>
-
-                    {/* Metadata Badges */}
-                    <div className="flex items-center gap-2 text-[10px] text-zinc-400 mt-2">
-                      <span className="px-1 border border-white/10 bg-white/5">
-                        {m.contextSize ? `${Math.round(m.contextSize / 1000)}K` : '128K'}
-                      </span>
-                      {m.supportsTools && (
-                        <span className="text-[var(--workspace-primary,#f4e8be)] font-bold" data-ui-copy="copy-76c1a80750e5">TOOLS</span>
-                      )}
-                      <span>{m._count.grants}<span data-ui-copy="copy-337262dd37ea">user(s)</span></span>
-                    </div>
-                  </div>
-
-                  {/* Toggle Button */}
-                  <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between">
-                    <span className={`text-[10px] font-bold ${m.isActive ? 'text-emerald-400' : 'text-zinc-500'}`}>
-                      {m.isActive ? <span data-ui-copy="copy-770f076fde29">{"● ONLINE"}</span> : <span data-ui-copy="copy-de4f072b4a49">{"○ DISABLED"}</span>}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(m.id, m.isActive)}
-                      className={`px-2 py-0.5 border text-[10px] font-bold uppercase transition ${
-                        m.isActive
-                          ? 'border-red-500/40 text-red-300 hover:bg-red-950/40'
-                          : 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-950/40'
-                      }`}
-                    >
-                      {m.isActive ? <span data-ui-copy="copy-152a5da19393">{"DISABLE"}</span> : <span data-ui-copy="copy-4e5745ee4098">{"ENABLE"}</span>}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Quick Add Model Card */}
-            <button
-              type="button"
-              onClick={() => setIsAddModalOpen(true)}
-              className="p-4 border border-dashed border-white/20 hover:border-amber-500/60 bg-[var(--ui-color-8b969826d8,#0c0c0c)]/50 hover:bg-[var(--ui-color-4da4a75476,#171717)]/60 transition flex flex-col items-center justify-center text-center group min-h-[110px]"
-            >
-              <Plus className="w-5 h-5 text-[var(--workspace-primary,#f4e8be)] mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-bold text-white uppercase" data-ui-copy="copy-b0bdeb7ba672">+ ADD CUSTOM MODEL</span>
-              <span className="text-[10px] text-zinc-400" data-ui-copy="copy-27a074e4d1bf">Specify raw 9router ID</span>
-            </button>
-          </div>
-        ) : (
-          /* Table View */
-          <div className="border border-white/15 bg-[var(--ui-color-8b969826d8,#0c0c0c)] overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-white/10 bg-[var(--ui-color-ff7179d5c2,#101010)] text-[10px] text-zinc-400 uppercase tracking-wider">
-                  <th className="p-2.5 border-r border-white/10 font-bold" data-ui-copy="copy-1a3069c5ab73">MODEL ID</th>
-                  <th className="p-2.5 border-r border-white/10 font-bold" data-ui-copy="copy-f47af4f56682">NAME</th>
-                  <th className="p-2.5 border-r border-white/10 font-bold" data-ui-copy="copy-e7e1a056c817">CONTEXT</th>
-                  <th className="p-2.5 border-r border-white/10 font-bold" data-ui-copy="copy-318757fe5177">GRANTS</th>
-                  <th className="p-2.5 border-r border-white/10 font-bold" data-ui-copy="copy-829036295830">STATUS</th>
-                  <th className="p-2.5 text-right font-bold" data-ui-copy="copy-be95a648562a">TOGGLE</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-[11px]">
-                {filtered.map((m) => (
-                  <tr key={m.id} className="hover:bg-white/[0.02]">
-                    <td className="p-2.5 border-r border-white/10 font-bold text-white flex items-center justify-between">
-                      <span className="flex items-center gap-2"><input type="checkbox" aria-label={`Select model ${m.id}`} checked={selectedIds.includes(m.id)} onChange={e => setSelectedIds(current => e.target.checked ? [...current, m.id] : current.filter(id => id !== m.id))}/>{m.id}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(m.id)}
-                        className="p-1 text-zinc-400 hover:text-white"
-                      >
-                        <Copy className="w-3 h-3" />
-                      </button>
-                    </td>
-                    <td className="p-2.5 border-r border-white/10 text-zinc-400">{m.name}</td>
-                    <td className="p-2.5 border-r border-white/10 text-zinc-400">{m.contextSize ? `${Math.round(m.contextSize / 1000)}K` : '128K'}</td>
-                    <td className="p-2.5 border-r border-white/10 text-[var(--workspace-primary,#f4e8be)]">{m._count.grants}<span data-ui-copy="copy-337262dd37ea">user(s)</span></td>
-                    <td className="p-2.5 border-r border-white/10">
-                      <span className={`px-1.5 py-0.5 text-[10px] border ${
-                        m.isActive ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300' : 'bg-zinc-900 border-zinc-700 text-zinc-400'
-                      }`}>
-                        {m.isActive ? <span data-ui-copy="copy-540670403a26">{"ONLINE"}</span> : <span data-ui-copy="copy-9e2896e74c35">{"DISABLED"}</span>}
-                      </span>
-                    </td>
-                    <td className="p-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleActive(m.id, m.isActive)}
-                        className={`px-2 py-0.5 border text-[10px] font-bold uppercase transition ${
-                          m.isActive
-                            ? 'border-red-500/40 text-red-300 hover:bg-red-950/40'
-                            : 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-950/40'
-                        }`}
-                      >
-                        {m.isActive ? <span data-ui-copy="copy-152a5da19393">{"DISABLE"}</span> : <span data-ui-copy="copy-4e5745ee4098">{"ENABLE"}</span>}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Add Custom Model Modal */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 bg-black/80 z-[1100] flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[var(--ui-color-ff7179d5c2,#101010)] border border-white/20 p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="text-xs font-bold text-white uppercase flex items-center gap-2">
-                <Plus className="w-4 h-4 text-[var(--workspace-primary,#f4e8be)]" />
-                <span data-ui-copy="copy-77e0f6b92409">// REGISTER 9ROUTER MODEL</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(false)}
-                className="p-1 border border-white/10 text-zinc-400 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddModel} className="space-y-3">
-              <div>
-                <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1" data-ui-copy="copy-b45baf9b84bc">
-                  Raw 9router Model Identifier (Required)
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. cx/gpt-5.6-sol"
-                  value={newModelId}
-                  onChange={(e) => setNewModelId(e.target.value)}
-                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#080808)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-88a64c8d3f54"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1" data-ui-copy="copy-ef50719508bc">
-                  Friendly Display Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. GPT 5.6 Sol"
-                  value={newModelName}
-                  onChange={(e) => setNewModelName(e.target.value)}
-                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#080808)] border border-white/15 text-xs text-white placeholder-muted-foreground/40 focus:outline-none focus:border-amber-500" data-ui-placeholder="copy-b3ae966fe8be"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-zinc-400 uppercase mb-1" data-ui-copy="copy-bac139543c1c">
-                  Context Window (Tokens)
-                </label>
-                <input
-                  type="number"
-                  value={newContextSize}
-                  onChange={(e) => setNewContextSize(parseInt(e.target.value) || 128000)}
-                  className="w-full p-2 bg-[var(--ui-color-5053fddbe1,#080808)] border border-white/15 text-xs text-white focus:outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="px-3 py-1.5 border border-white/10 text-xs text-zinc-400 hover:text-white uppercase"
-                 data-ui-copy="copy-4f008304a48a">
-                  CANCEL
-                </button>
-                <button
-                  type="submit"
-                  disabled={adding || !newModelId.trim()}
-                  className="px-4 py-1.5 ai-accent-control border border-amber-300 text-xs font-bold text-white uppercase disabled:opacity-50"
-                >
-                  {adding ? <span data-ui-copy="copy-993837b85195">{"REGISTERING..."}</span> : <span data-ui-copy="copy-992562777714">{"REGISTER MODEL"}</span>}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+        <div className="ai-models-bulk"><span>{filtered.length} {filtered.length === 1 ? 'model' : 'models'}</span><button type="button" disabled={Boolean(busy)} onClick={() => bulk(true)}>Switch all on</button><button type="button" disabled={Boolean(busy)} onClick={() => bulk(false)}>Switch all off</button></div>
+        <ul className="ai-models-list">{filtered.slice(0, shown).map(model => <li key={model.id} data-off={!model.isActive || undefined}>
+          <div><span className="ai-models-name">{model.name || model.id}<button type="button" aria-label={`Rename ${model.name || model.id}`} onClick={() => setEditing({ id: model.id, name: model.name || '', isNew: false })}><Pencil size={13}/></button>{inUse.has(model.id) && <em>In use</em>}</span>
+            <small>{model.id}{model.contextSize ? ` · ${Math.round(model.contextSize / 1000)}K` : ''}{model.used ? ` · ${model.used} answers in 30 days` : ''}</small></div>
+          <button type="button" role="switch" aria-checked={model.isActive} aria-label={`${model.name || model.id} on`} title={inUse.has(model.id) ? 'In use: choose another model for the team first' : undefined} disabled={Boolean(busy) || (model.isActive && inUse.has(model.id))} onClick={() => void toggle(model)} className="ai-models-switch"><span/></button>
+        </li>)}</ul>
+        {!filtered.length && <p className="ai-team-hint">No models match.</p>}
+        {filtered.length > shown && <button type="button" className="ai-models-more" onClick={() => setShown(count => count + PAGE)}>Show more</button>}
+      </section>
+    </>}
+    {editing && <ChatDialog title={editing.isNew ? 'Add model' : 'Rename model'} onClose={() => { if (!busy) setEditing(null); }}>
+      <form className="grid gap-4" onSubmit={event => void submitModel(event)}>
+        {editing.isNew ? <label className="grid gap-2 text-sm">Model ID<input required autoFocus placeholder="cx/gpt-6-luna" className="rounded-xl border border-white/15 bg-zinc-900 p-3" value={editing.id} onChange={event => setEditing({ ...editing, id: event.target.value })}/></label> : <p className="break-all text-xs text-zinc-400">{editing.id}</p>}
+        <label className="grid gap-2 text-sm">Name<input required={!editing.isNew} autoFocus={!editing.isNew} maxLength={100} className="rounded-xl border border-white/15 bg-zinc-900 p-3" value={editing.name} onChange={event => setEditing({ ...editing, name: event.target.value })}/></label>
+        {notice?.bad && <p role="alert" className="text-sm text-rose-300">{notice.text}</p>}
+        <button type="submit" disabled={Boolean(busy)} className="rounded-xl bg-amber-100 p-3 text-black disabled:opacity-50">{busy === 'edit' ? 'Saving…' : 'Save'}</button>
+      </form>
+    </ChatDialog>}
+  </div>;
 }

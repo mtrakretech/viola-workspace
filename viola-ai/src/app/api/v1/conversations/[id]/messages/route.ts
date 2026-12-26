@@ -18,13 +18,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const conversation = await prisma.conversation.findFirst({ where: { id, ...await ownedConversationScope(principal.user) } });
   if (!conversation) return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
-  const model = await prisma.model.findUnique({ where: { id: conversation.modelId } });
-  if (!model?.isActive) return NextResponse.json({ error: 'Conversation model is unavailable.' }, { status: 409 });
-  if (principal.user.role !== 'SUPER_ADMIN') {
-    const grant = await prisma.modelGrant.findUnique({ where: { userId_modelId: { userId: principal.user.id, modelId: model.id } } });
-    const defaultModel = await getDefaultModel(principal.user);
-    if (!grant && defaultModel?.id !== model.id) return NextResponse.json({ error: 'Model access denied.' }, { status: 403 });
-  }
+  // The admin decides the model; an administrator keeps the one the conversation was made with.
+  const kept = principal.user.role === 'SUPER_ADMIN' ? await prisma.model.findFirst({ where: { id: conversation.modelId, isActive: true } }) : null;
+  const model = kept || await getDefaultModel(principal.user, conversation.workspaceClientId ? 'work' : 'chat');
+  if (!model) return NextResponse.json({ error: 'No AI model is switched on.' }, { status: 503 });
 
   await prisma.message.create({ data: { conversationId: id, role: 'user', content: parsed.data.message, tokenCount: countTokens(parsed.data.message) } });
   await prisma.conversation.update({ where: { id }, data: { updatedAt: new Date() } });
@@ -35,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   ];
   const abortController = new AbortController();
   request.signal.addEventListener('abort', () => abortController.abort(), { once: true });
-  const upstream = await createNineRouterChatCompletion({ model: conversation.modelId, messages, stream: true }, abortController.signal);
+  const upstream = await createNineRouterChatCompletion({ model: model.id, messages, stream: true }, abortController.signal);
   if (!upstream.ok || !upstream.body) {
     const detail = await upstream.text();
     await auditApiAccess(principal, 'conversations.messages.create', false, id);
@@ -72,8 +69,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         const completionTokens = countTokens(output);
         const assistant = await prisma.message.create({ data: { conversationId: id, role: 'assistant', content: output, tokenCount: completionTokens } });
         const promptTokens = messages.reduce((total, message) => total + countTokens(typeof message.content === 'string' ? message.content : ''), 0);
-        const cost = estimateCost(conversation.modelId, promptTokens, completionTokens);
-        await prisma.usageEvent.create({ data: { userId: principal.user.id, apiKeyId: principal.apiKeyId, modelId: conversation.modelId, promptTokens, completionTokens, costEstimate: cost } });
+        const cost = estimateCost(model.id, promptTokens, completionTokens);
+        await prisma.usageEvent.create({ data: { userId: principal.user.id, apiKeyId: principal.apiKeyId, modelId: model.id, promptTokens, completionTokens, costEstimate: cost } });
         await auditApiAccess(principal, 'conversations.messages.create', true, id);
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done', messageId: assistant.id, tokens: { prompt: promptTokens, completion: completionTokens, total: promptTokens + completionTokens, cost } })}\n\n`));
       } catch (error) {
