@@ -15,6 +15,8 @@ const BrowserSettings = dynamic(() => import("./browser"), { loading: () => <p r
 const AnalyticsPanel = dynamic(() => import("./analytics"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 import type { UploadAsset } from "./image-field";
 import { PageLook } from "./client-logo";
+import { pageAddress } from "./page-address";
+const QrDialog = dynamic(() => import("./qr-code"));
 const Tools = dynamic(() => import("./tools"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 
 type Section = "overview" | "profile" | "links" | "appearance" | "browser" | "insights" | "tools";
@@ -49,6 +51,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [saveState]);
+  const [qr, setQr] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
   const [uploads, setUploads] = useState<Record<string, string>>({});
   const revision = useRef(0);
@@ -153,7 +156,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
   const hiddenCount = profile.links.length - visibleCount;
   const selected = navigation.find(item => item.id === section)!;
   const { text, panel, button } = profile.theme;
-  const look = useMemo(() => ({ title: profile.title, text, panel, button }), [profile.title, text, panel, button]);
+  const look = useMemo(() => ({ title: profile.title, clientId: profile.clientId, text, panel, button }), [profile.title, profile.clientId, text, panel, button]);
 
   return (
     <PageLook.Provider value={look}>
@@ -176,6 +179,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
           <div className="topbar-actions">
             <span className="save-indicator" role="status"><i className={saveState === "All changes saved" ? "saved" : "pending"} />{saveState}</span>
             <button className="save-button" onClick={saveNow} data-ui-copy="copy-8c0c0b56931a">Save changes</button>
+            <button type="button" className="view-profile-button" aria-haspopup="dialog" onClick={() => setQr(true)}>QR code</button>
             <Link className="view-profile-button" href={publicPath} target="_blank">View profile <span data-ui-copy="copy-625b6ec24ba6">↗</span></Link>
           </div>
         </header>
@@ -192,7 +196,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
 
             {section === "overview" && <Overview profile={profile} visibleCount={visibleCount} hiddenCount={hiddenCount} onSelect={next => setSection(next as Section)} />}
             {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateSeo={updateSeo} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
-            {section === "links" && <LinksSettings links={profile.links} update={updateLink} add={addLink} remove={removeLink} move={moveLink} upload={uploadAsset} uploads={uploads} />}
+            {section === "links" && <LinksSettings links={profile.links} update={updateLink} add={addLink} remove={removeLink} move={moveLink} upload={uploadAsset} uploads={uploads} dots={profile.theme.linkAction === "menu"} setDots={show => updateTheme("linkAction", show ? "menu" : "none")} />}
             {section === "insights" && <AnalyticsPanel profile={profile} slug={slug} />}
             {section === "tools" && <Tools profile={profile} replace={next => changeProfile(() => next)} />}
             {section === "appearance" && <AppearanceSettings profile={profile} update={updateTheme} change={changeProfile} />}
@@ -215,6 +219,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
           </aside>
         </div>
       </section>
+      {qr && <QrDialog title={profile.title} slug={slug} address={pageAddress(slug)} avatar={profile.avatar} text={profile.theme.text} onClose={() => setQr(false)} />}
     </main>
     </PageLook.Provider>
   );

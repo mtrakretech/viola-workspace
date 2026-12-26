@@ -1,10 +1,11 @@
 import { headers } from "next/headers";
+import { brandColors, type BrandColors } from "./brand";
 
 /**
  * The Workspace's own client list, read with the visitor's session, so a page
- * can use a client's logo without anyone uploading it again.
+ * can use a client's name, logo and brand colours without typing them again.
  */
-export type ClientLogo = { id: string; name: string; logo: string };
+export type WorkspaceClient = { id: string; name: string; logo: string; colors: BrandColors | null };
 
 const sessionPath = "/workspace/session";
 const logoPath = /\/storage\/(clients\/(?:display\/)?[a-zA-Z0-9._-]+\.(?:png|jpe?g|webp))$/i;
@@ -16,7 +17,8 @@ function backend() {
   return session.endsWith(sessionPath) ? session.slice(0, -sessionPath.length) : "";
 }
 
-export async function clientLogos(): Promise<ClientLogo[]> {
+type Row = { id: string; name: string; logo: string | null; colors?: { main?: string; accent?: string } };
+export async function workspaceClients(): Promise<WorkspaceClient[]> {
   const base = backend();
   if (!base) return [];
   const response = await fetch(`${base}/workspace/clients`, {
@@ -24,13 +26,17 @@ export async function clientLogos(): Promise<ClientLogo[]> {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error(`Client list answered ${response.status}`);
-  const { clients } = await response.json() as { clients: { id: string; name: string; logo: string | null }[] };
-  return clients.filter(client => client.logo && logoPath.test(client.logo)).map(client => ({ id: client.id, name: client.name, logo: client.logo! }));
+  const { clients } = await response.json() as { clients: Row[] };
+  return clients.map(client => ({
+    id: client.id, name: client.name,
+    logo: client.logo && logoPath.test(client.logo) ? client.logo : "",
+    colors: brandColors(client.colors?.main, client.colors?.accent),
+  }));
 }
 
 /** The logo's file. The list links to a 256px copy; the original is tried first. */
 export async function clientLogoFile(id: string): Promise<{ bytes: ArrayBuffer; type: string } | null> {
-  const logo = (await clientLogos()).find(client => client.id === id)?.logo.match(logoPath)?.[1];
+  const logo = (await workspaceClients()).find(client => client.id === id)?.logo.match(logoPath)?.[1];
   if (!logo) return null;
   const original = logo.replace(/^clients\/display\/(.+)\.png$/i, "clients/$1");
   for (const file of new Set([original, logo])) {

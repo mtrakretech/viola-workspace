@@ -433,7 +433,7 @@ class WorkspaceRoleAccessTest extends TestCase
 
     public function test_explicit_business_assignments_work_without_tasks_and_revocation_is_immediate(): void
     {
-        $one = Client::create(['name' => 'Assigned Alpha', 'is_active' => true]);
+        $one = Client::create(['name' => 'Assigned Alpha', 'is_active' => true, 'print_primary_color' => '#4F3322', 'print_accent_color' => '#FFF2E9']);
         $two = Client::create(['name' => 'Assigned Beta', 'is_active' => true]);
         $inactive = Client::create(['name' => 'Inactive business', 'is_active' => false]);
         foreach (['designer', 'production-team', 'client'] as $slug) {
@@ -441,12 +441,28 @@ class WorkspaceRoleAccessTest extends TestCase
             $user->workspaceClientAssignments()->sync([$one->id, $two->id, $inactive->id]);
             $response = $this->actingAs($user)->getJson('/workspace/clients')->assertOk()->assertJsonCount(2, 'clients');
             $this->assertEqualsCanonicalizing([(string) $one->id, (string) $two->id], array_column($response->json('clients'), 'id'));
+            $this->assertSame(['main' => '#4F3322', 'accent' => '#FFF2E9'], collect($response->json('clients'))->firstWhere('id', (string) $one->id)['colors']);
             $this->get('/clients/'.$one->id)->assertOk();
             $this->get('/clients/'.$inactive->id)->assertForbidden();
             $user->workspaceClientAssignments()->detach($one->id);
             $this->getJson('/workspace/clients')->assertOk()->assertJsonCount(1, 'clients')->assertJsonPath('clients.0.id', (string) $two->id);
             $this->get('/clients/'.$one->id)->assertForbidden();
         }
+    }
+
+    public function test_viola_ai_shows_the_whole_team_every_active_client_and_nobody_else(): void
+    {
+        $own = Client::create(['name' => 'Own business', 'is_active' => true]);
+        Client::create(['name' => 'Other business', 'is_active' => true]);
+        Client::create(['name' => 'Inactive business', 'is_active' => false]);
+        foreach (['designer', 'production-team', 'content-writer', 'viola-staff', 'manager', 'super-admin'] as $slug) {
+            $this->actingAs($this->account($slug))->getJson('/workspace/clients?for=ai')->assertOk()->assertJsonCount(2, 'clients');
+        }
+        $this->actingAs($this->account('designer'))->getJson('/workspace/clients')->assertOk()->assertJsonCount(0, 'clients');
+        $this->actingAs($this->account('client', $own))->getJson('/workspace/clients?for=ai')->assertOk()->assertJsonCount(1, 'clients')->assertJsonPath('clients.0.id', (string) $own->id);
+        $blocked = $this->account('designer');
+        $blocked->roles()->attach(Role::firstOrCreate(['slug' => 'ai-no-client-info'], ['name' => 'AI: no client information']));
+        $this->actingAs($blocked)->getJson('/workspace/clients?for=ai')->assertOk()->assertJsonCount(0, 'clients');
     }
 
     public function test_every_role_can_manage_only_its_own_notes(): void

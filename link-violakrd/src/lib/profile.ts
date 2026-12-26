@@ -2,7 +2,7 @@ import "server-only";
 import { getPool } from "@/lib/db";
 import { randomUUID } from "node:crypto";
 import { buildLinkUrl, isIconPreset, isLinkKind, linkKindMeta, safeImageSource, safeLinkUrl } from "@/lib/media";
-import { builtInFonts, defaultAvatarFit, layoutChoices, emptyTextStyle, legacyRoleFor, legacyRoleFont, textElements, initial, type CustomFont, type FontFormat, type LegacyRole, type Link, type Profile, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
+import { pageStyles, builtInFonts, defaultAvatarFit, layoutChoices, emptyTextStyle, legacyRoleFor, legacyRoleFont, textElements, initial, type CustomFont, type FontFormat, type LegacyRole, type Link, type Profile, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 
 export type { CustomFont, FontFormat, Link, Profile, ProfileTheme, TextStyle, Typography } from "@/lib/defaults";
 export type { ColorKey, TextElementKey } from "@/lib/defaults";
@@ -255,6 +255,7 @@ export function normalizeProfile(input: unknown): Profile {
       favicon: currentAsset(withDefault(rawSeo.favicon, initial.seo.favicon)),
       keywords: str(rawSeo.keywords, 400),
     },
+    ...(/^\d{1,20}$/.test(String(raw.clientId ?? "")) ? { clientId: String(raw.clientId) } : {}),
     links: normalizeLinks(raw.links),
   };
 }
@@ -398,7 +399,7 @@ export async function saveProfile(profile: Profile, key: string = DEFAULT_PROFIL
 }
 
 export type ProfileSummary = {
-  slug: string; title: string; avatar: string; links: number; updatedAt: string; views: number; clicks: number;
+  slug: string; clientId?: string; title: string; avatar: string; links: number; updatedAt: string; views: number; clicks: number;
 };
 
 /** Every page with its last 30 days of views and taps, agency first. */
@@ -420,6 +421,7 @@ export async function listProfiles(): Promise<ProfileSummary[]> {
     const stat = byKey.get(key);
     return {
       slug: key,
+      clientId: profile.clientId,
       title: profile.title,
       avatar: profile.avatar,
       links: profile.links.filter(link => link.url && link.enabled !== false).length,
@@ -434,8 +436,11 @@ export async function profileExists(key: string): Promise<boolean> {
   return (await selectProfile(key)).length > 0;
 }
 
+/** What a Workspace client brings to its new page. */
+export type ClientStart = { clientId?: unknown; avatar?: unknown; favicon?: unknown; theme?: unknown };
+
 /** New client page, starting from the agency page's look but with its own name and no links. */
-export async function createProfile(slug: string, title: string): Promise<Profile> {
+export async function createProfile(slug: string, title: string, start: ClientStart = {}): Promise<Profile> {
   const base = await getProfile();
   const name = title.trim().slice(0, 120) || slug;
   const fresh: Profile = {
@@ -447,9 +452,22 @@ export async function createProfile(slug: string, title: string): Promise<Profil
     seo: { ...base.seo, title: name, description: "", image: "", favicon: "", keywords: "" },
     links: [],
   };
-  const pool = getPool();
-  await pool.execute("INSERT INTO profiles (profile_key, profile_data) VALUES (?, ?)", [slug, JSON.stringify(normalizeProfile(fresh))]);
-  return normalizeProfile(fresh);
+  const modern = pageStyles.find(style => style.id === "modern")!;
+  // normalizeProfile checks every one of these values, like for any saved page.
+  const profile = normalizeProfile(start.clientId ? {
+    ...fresh,
+    clientId: start.clientId,
+    avatar: start.avatar || "",
+    seo: { ...fresh.seo, favicon: start.favicon || "" },
+    visibility: { ...fresh.visibility, ...modern.visibility },
+    theme: {
+      ...fresh.theme, ...modern.theme, avatarFit: "contain",
+      ...(start.theme && typeof start.theme === "object" ? start.theme : {}),
+      typography: Object.fromEntries(Object.entries(fresh.theme.typography).map(([key, text]) => [key, { ...text, font: modern.font }])),
+    },
+  } : fresh);
+  await getPool().execute("INSERT INTO profiles (profile_key, profile_data) VALUES (?, ?)", [slug, JSON.stringify(profile)]);
+  return profile;
 }
 
 /** Moves a page (and its analytics) to a new URL. The old URL stops working. */

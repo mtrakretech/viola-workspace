@@ -1,6 +1,12 @@
 "use client";
 import { colorThemes, pageStyles, type Profile, type ProfileTheme } from "@/lib/defaults";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { bioMedia } from "@/lib/base-path";
+import { brandThemes } from "@/lib/brand";
+import { PageLook } from "./client-logo";
 import { PanelHeading, RangeField, ToggleField } from "./controls";
+import { drawLogo, hardToSee, logoToFile, readPicture, send, type Logo } from "./logo-art";
+import { isPageClient, useClients } from "./workspace-clients";
 
 type Update = <K extends keyof ProfileTheme>(key: K, value: ProfileTheme[K]) => void;
 
@@ -8,6 +14,7 @@ type Update = <K extends keyof ProfileTheme>(key: K, value: ProfileTheme[K]) => 
 export function StyleGallery({ profile, change }: { profile: Profile; change: (update: (profile: Profile) => Profile) => void }) {
   const theme = profile.theme;
   const same = (values: Partial<ProfileTheme>) => (Object.keys(values) as (keyof ProfileTheme)[]).every(key => values[key] === theme[key]);
+  const apply: Apply = colors => change(p => ({ ...p, theme: { ...p.theme, ...colors } }));
   return <>
     <div className="panel settings-panel">
       <PanelHeading title="Page style" description="Pick a starting point. Your links, photo and texts stay as they are." />
@@ -29,16 +36,68 @@ export function StyleGallery({ profile, change }: { profile: Profile; change: (u
     </div>
     <div className="panel settings-panel">
       <PanelHeading title="Colour theme" description="Sets every colour at once. You can still change each one below." />
-      <div className="theme-grid" role="group" aria-label="Colour theme">
-        {colorThemes.map(item => (
-          <button type="button" key={item.id} className={`theme-card${same(item.colors) ? " active" : ""}`} aria-pressed={same(item.colors)} onClick={() => change(p => ({ ...p, theme: { ...p.theme, ...item.colors } }))}>
-            <span className="theme-swatch" style={{ background: item.colors.page }}><span style={{ background: item.colors.panel }}><i style={{ background: item.colors.text }} /><b style={{ background: item.colors.button }} /><b style={{ background: item.colors.button }} /></span></span>
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </div>
+      <PhotoCheck profile={profile} change={change} />
+      <BrandThemes same={same} apply={apply} />
+      <ThemeCards label="Colour theme" items={colorThemes} same={same} apply={apply} />
     </div>
   </>;
+}
+
+type Same = (values: Partial<ProfileTheme>) => boolean;
+type Apply = (colors: Partial<ProfileTheme>) => void;
+function ThemeCards({ label, items, same, apply }: { label: string; items: typeof colorThemes; same: Same; apply: Apply }) {
+  return <div className="theme-grid" role="group" aria-label={label}>
+    {items.map(item => (
+      <button type="button" key={item.id} className={`theme-card${same(item.colors) ? " active" : ""}`} aria-pressed={same(item.colors)} onClick={() => apply(item.colors)}>
+        <span className="theme-swatch" style={{ background: item.colors.page }}><span style={{ background: item.colors.panel }}><i style={{ background: item.colors.text }} /><b style={{ background: item.colors.button }} /><b style={{ background: item.colors.button }} /></span></span>
+        <span>{item.label}</span>
+      </button>
+    ))}
+  </div>;
+}
+
+/** Says when the photo cannot be seen on the chosen colours, and offers to recolour it. */
+function PhotoCheck({ profile, change }: { profile: Profile; change: (update: (profile: Profile) => Profile) => void }) {
+  const { avatar, theme } = profile;
+  const [photo, setPhoto] = useState<{ src: string; logo: Logo } | null>(null);
+  const [state, setState] = useState("");
+  useEffect(() => {
+    let current = true;
+    setState("");
+    if (avatar) readPicture(bioMedia(avatar)).then(logo => { if (current) setPhoto({ src: avatar, logo }); }).catch(() => {});
+    return () => { current = false; };
+  }, [avatar]);
+  if (!photo || photo.src !== avatar || !profile.visibility.avatar || !hardToSee(photo.logo, theme.panel)) return null;
+  const fix = async () => {
+    setState("Changing the photo…");
+    try {
+      const src = await send(await logoToFile(drawLogo(photo.logo, "photo", theme.text, ""), profile.title));
+      change(p => p.avatar === avatar ? { ...p, avatar: src, theme: { ...p.theme, avatarFit: "contain" } } : p);
+    } catch (reason) { setState(reason instanceof Error ? reason.message : "Could not change the photo."); }
+  };
+  return <div className="photo-check" role="status">
+    <p>{state || "The photo is hard to see on these colours."}</p>
+    <button type="button" className="built-in-button" disabled={state.endsWith("…")} onClick={() => void fix()}>Use the text colour for it</button>
+  </div>;
+}
+
+/** Two themes from the brand colours saved with a client. Starts on this page's own client. */
+function BrandThemes({ same, apply }: { same: Same; apply: Apply }) {
+  const look = useContext(PageLook);
+  const { clients } = useClients();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const branded = useMemo(() => (clients ?? []).filter(client => client.colors), [clients]);
+  const client = branded.find(item => chosen === null ? isPageClient(item, look) : item.id === chosen);
+  if (!branded.length) return null;
+  return <div className="brand-themes">
+    <label className="form-field"><span className="field-label">Brand colours of</span>
+      <select className="text-input" value={client?.id ?? ""} onChange={event => setChosen(event.target.value)}>
+        <option value="">Choose a client</option>
+        {branded.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+    </label>
+    {client?.colors && <ThemeCards label={`Brand colours of ${client.name}`} items={brandThemes(client.colors)} same={same} apply={apply} />}
+  </div>;
 }
 
 /** A tiny drawing of the layout in the page's own colours. */
@@ -69,7 +128,7 @@ export function LayoutSettings({ theme, update }: { theme: ProfileTheme; update:
     <div className="panel settings-panel">
       <PanelHeading title="Links" description="How each link looks on the page." />
       <Choice label="Layout" value={theme.linkLayout} options={[["center", "Centred"], ["classic", "Left"], ["grid", "Tiles"], ["text", "Text only"]]} onChange={value => update("linkLayout", value)} />
-      <Choice label="Right side" value={theme.linkAction} options={[["menu", "Share dots"], ["arrow", "Arrow"], ["none", "Nothing"]]} onChange={value => update("linkAction", value)} />
+      <Choice label="Right side of each link" value={theme.linkAction} options={[["menu", "3 dots"], ["arrow", "Arrow"], ["none", "Hidden"]]} onChange={value => update("linkAction", value)} />
       <div className="range-settings">
         <RangeField label="Button height" value={theme.linkHeight} min={44} max={160} suffix="px" onChange={value => update("linkHeight", value)} />
         <RangeField label="Space between" value={theme.linkGap} min={0} max={40} suffix="px" onChange={value => update("linkGap", value)} />

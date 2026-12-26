@@ -3,14 +3,14 @@ import { useState } from "react";
 import LinkIcon from "@/components/link-icon";
 import type { Link as ProfileLink } from "@/lib/defaults";
 import { buildLinkUrl, describeLink, guessFromUrl, linkKindMeta, linkKinds } from "@/lib/media";
-import { Field } from "./controls";
+import { Field, ToggleField } from "./controls";
 import IconPicker from "./icon-picker";
 import type { UploadAsset } from "./image-field";
 
 const NEW_TITLE = "New link";
 
 export function LinksSettings({
-  links, update, add, remove, move, upload, uploads,
+  links, update, add, remove, move, upload, uploads, dots, setDots,
 }: {
   links: ProfileLink[];
   update: (index: number, change: Partial<ProfileLink>) => void;
@@ -20,6 +20,9 @@ export function LinksSettings({
   move: (from: number, to: number) => void;
   upload: UploadAsset;
   uploads: Record<string, string>;
+  /** The 3 dots on the right of each link, which open the share window. */
+  dots: boolean;
+  setDots: (show: boolean) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
@@ -48,6 +51,7 @@ export function LinksSettings({
         <div><strong data-ui-copy="copy-bf8483c140d2">Your destinations</strong><p>Tap a link to edit it. Drag it, or use the arrows, to change the order.</p></div>
         <button className="save-button" onClick={addAndOpen} data-ui-copy="copy-7832ba922dee">＋ Add a link</button>
       </div>
+      {links.length > 0 && <div className="links-dots"><ToggleField label="Show the 3 dots on each link" description="They open a window to copy or share that one link." checked={dots} onChange={setDots} /></div>}
 
       {links.map((link, index) => {
         const id = link.id || String(index);

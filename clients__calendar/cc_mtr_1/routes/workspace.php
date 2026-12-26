@@ -291,10 +291,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/workspace/clients', function (Request $request) {
         $user = $request->user();
         abort_unless($user->is_active, 403);
-        $query = $user->workspaceClients()->orderBy('name');
+        // Viola AI's Work shows the whole team every active client; everywhere else staff keep their own ones.
+        $forAi = $request->query('for') === 'ai';
+        $team = !$user->isClient() && $user->roles()->exists();
+        if ($forAi && !$user->isSuperAdmin() && $user->hasRole('ai-no-client-info')) return response()->json(['clients' => []])->header('Cache-Control', 'no-store');
+        $query = ($forAi && $team ? \App\Models\Client::query()->where('is_active', true) : $user->workspaceClients())->orderBy('name');
         return response()->json(['clients' => $query->get()->map(fn ($client) => [
             'id' => (string) $client->id, 'name' => $client->name,
             'logo' => $client->main_logo_url, 'description' => $client->description,
+            // Bio Link makes page colours from these.
+            'colors' => ['main' => $client->print_primary_color, 'accent' => $client->print_accent_color],
         ])])->header('Cache-Control', 'no-store');
     });
     Route::get('/workspace/report-catalog', function (Request $request) {

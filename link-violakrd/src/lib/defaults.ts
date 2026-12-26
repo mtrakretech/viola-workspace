@@ -139,6 +139,8 @@ export type ProfileTheme = {
 
 export type Profile = {
   language?: "en" | "ckb" | "ar";
+  /** The Workspace client this page was made for. */
+  clientId?: string;
   title: string; description: string; avatar: string;
   copy: {
     brandName: string; brandTag: string; kicker: string; sectionTitle: string;

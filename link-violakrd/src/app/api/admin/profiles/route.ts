@@ -22,7 +22,7 @@ export async function GET() {
   return NextResponse.json({ profiles: await listProfiles() });
 }
 
-/** Creates a client page: { title, slug }. */
+/** Creates a client page: { title, slug }, plus { clientId, avatar, favicon, theme } when made from a Workspace client. */
 export async function POST(request: Request) {
   if (!await adminAuthorized(request)) return unauthorized();
   const input = await body(request);
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   if (problem) return bad(problem);
   if (await profileExists(slug)) return bad("That URL is already used by another page.", 409);
   try {
-    await createProfile(slug, title);
+    await createProfile(slug, title, input);
   } catch (error) {
     return isDuplicate(error) ? bad("That URL is already used by another page.", 409) : bad("Could not create the page.", 503);
   }

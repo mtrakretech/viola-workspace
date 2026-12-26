@@ -311,3 +311,33 @@ body:has(.dashboard) { color-scheme:dark; background:#080808; }
 .logo-swatches i { width:22px; height:22px; border:1px solid #ffffff55; border-radius:50%; }
 .logo-swatches i.none { background:linear-gradient(135deg,transparent 46%,#ff8d9c 46% 54%,transparent 54%); }
 .dashboard .client-logo-save { justify-self:stretch; min-height:48px; }
+
+/* Picking a client for a new page, brand colour themes, and the QR code window. */
+.dashboard .client-logo-grid button.active { border-color:#f4e8be; box-shadow:inset 0 0 0 1px #f4e8be; background:#2b2a25; }
+.client-logo-grid b { color:#fff; font-size:30px; }
+.client-logo-grid em { color:#f4e8be; font-size:12px; font-style:normal; text-align:center; }
+.clients-create-pick { display:grid; gap:12px; margin-bottom:18px; }
+.clients-create-pick .client-logo-grid { max-height:320px; padding:2px; overflow-y:auto; }
+.dashboard .clients-create .clients-create-head p { font-size:13px; }
+.brand-themes { display:grid; gap:12px; margin-bottom:18px; padding-bottom:18px; border-bottom:1px solid var(--dash-line); }
+.brand-themes .form-field { max-width:320px; margin:0; }
+.links-dots { margin:0 0 12px; }
+.client-logo-dialog.qr-dialog { width:min(440px,calc(100vw - 24px)); }
+.qr-preview { display:grid; place-items:center; padding:10px; border-radius:16px; background:#fff; }
+.qr-preview img { display:block; width:min(300px,100%); height:auto; aspect-ratio:1; }
+.client-logo-note.qr-address { padding:0; overflow-wrap:anywhere; }
+.qr-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.dashboard .qr-actions > button { justify-content:center; min-height:48px; }
+.photo-check { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px; padding:12px 14px; border:1px solid #f0b46c66; border-radius:12px; background:#f0b46c14; }
+.dashboard .photo-check p { margin:0; color:#f0c48c; font-size:14px; }
+.dashboard .panel.clients-create { background:#171717; }
+.dashboard .clients-create .clients-icon-button,.dashboard .clients-actions .clients-icon-button { background:#262626; }
+.client-logo-grid button { grid-template-columns:minmax(0,1fr); align-content:start; }
+.client-logo-grid button > span { width:100%; min-width:0; box-sizing:border-box; overflow:hidden; }
+.client-logo-grid img { min-width:0; }
+.clients-create-pick .client-logo-grid { max-height:264px; }
+@media (max-width:640px) {
+  .clients-create-pick .client-logo-grid { grid-template-columns:repeat(3,minmax(0,1fr)); max-height:300px; }
+  .dashboard.clients-dashboard .dashboard-topbar { justify-content:space-between; }
+  .dashboard.clients-dashboard .topbar-actions { flex:none; width:auto; margin-left:auto; }
+}

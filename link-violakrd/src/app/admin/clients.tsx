@@ -4,21 +4,24 @@ import { bioMedia } from "@/lib/base-path";
 import { onLive } from "@/lib/live";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { brandThemes } from "@/lib/brand";
+import { colorThemes } from "@/lib/defaults";
+import { ClientTiles } from "./client-logo";
+import { clientPictures } from "./logo-art";
 import { confirmReplace } from "./confirmReplace";
+import { pageAddress } from "./page-address";
+import { isPageClient, plain, useClients, type Client } from "./workspace-clients";
+const QrDialog = dynamic(() => import("./qr-code"));
 
-export type PageSummary = { slug: string; title: string; avatar: string; links: number; updatedAt: string; views: number; clicks: number };
+export type PageSummary = { slug: string; clientId?: string; title: string; avatar: string; links: number; updatedAt: string; views: number; clicks: number };
 
 /** Same rules as the server's toSlug(), so the address preview matches what gets saved. */
 const toSlug = (value: string) => value.normalize("NFKD").toLowerCase()
   .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
 
 
-/** The public address visitors use: the configured site URL, else this server. */
-function siteBase(site: string) {
-  if (site) return site;
-  return typeof window === "undefined" ? "" : `${window.location.origin}${bioPath("")}`;
-}
-const fullUrl = (site: string, slug: string) => `${siteBase(site)}${slug === "default" ? "" : `/${slug}`}` || "/";
+const fullUrl = (site: string, slug: string) => pageAddress(slug, site);
 const shortUrl = (site: string, slug: string) => fullUrl(site, slug).replace(/^https?:\/\//, "");
 
 async function call(method: string, body: unknown) {
@@ -43,14 +46,12 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
   const [pages, setPages] = useState(initial);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState("");
-  const [slug, setSlug] = useState("");
-  const [slugTouched, setSlugTouched] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [draftSlug, setDraftSlug] = useState("");
   const [copied, setCopied] = useState("");
+  const [qr, setQr] = useState<PageSummary | null>(null);
 
   const reload = async () => {
     const res = await fetch(bioPath("/api/admin/profiles"), { cache: "no-store" });
@@ -65,19 +66,6 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
   }, [pages, query]);
 
   const totals = useMemo(() => pages.reduce((sum, page) => ({ views: sum.views + page.views, clicks: sum.clicks + page.clicks }), { views: 0, clicks: 0 }), [pages]);
-  const shownSlug = slugTouched ? slug : toSlug(title);
-
-  const create = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true); setError("");
-    try {
-      const { slug: created } = await call("POST", { title, slug: shownSlug });
-      window.location.href = bioPath(`/admin?profile=${encodeURIComponent(created)}`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create the page.");
-      setBusy(false);
-    }
-  };
 
   const rename = async (from: string) => {
     setBusy(true); setError("");
@@ -131,23 +119,7 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
             <div className="stat-card"><span className="stat-icon">↗</span><div><small>LINK TAPS</small><strong>{totals.clicks.toLocaleString()}</strong></div></div>
           </div>
 
-          {creating && <form className="panel clients-create" onSubmit={create}>
-            <div className="clients-create-head">
-              <div><h2>New client page</h2><p>It starts with the agency look. Change anything after.</p></div>
-              <button type="button" className="clients-icon-button" aria-label="Close" onClick={() => setCreating(false)}>×</button>
-            </div>
-            <div className="clients-create-fields">
-              <label><span className="field-label">Client name</span>
-                <input className="text-input" autoFocus value={title} maxLength={120} placeholder="Al Farabi Cafe" onChange={e => setTitle(e.target.value)} />
-              </label>
-              <label><span className="field-label">Page address</span>
-                <span className="clients-url-input"><span>{shortUrl(site, "default")}/</span>
-                  <input className="text-input" value={shownSlug} maxLength={40} placeholder="alfarabi" onChange={e => { setSlugTouched(true); setSlug(toSlug(e.target.value)); }} />
-                </span>
-              </label>
-              <button className="save-button" disabled={busy || !title.trim() || !shownSlug}>{busy ? "Creating…" : "Create page"}</button>
-            </div>
-          </form>}
+          {creating && <NewPage pages={pages} site={site} onClose={() => setCreating(false)} />}
 
           {error && <p className="clients-error" role="alert">{error}</p>}
 
@@ -190,6 +162,7 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
                 </dl>
 
                 <div className="clients-actions">
+                  <button type="button" className="view-profile-button" aria-haspopup="dialog" aria-label={`QR code for ${page.title}`} onClick={() => setQr(page)}>QR</button>
                   <Link className="view-profile-button" href={`/admin?profile=${encodeURIComponent(page.slug)}`}>Edit</Link>
                   {!agency && <button type="button" className="clients-icon-button danger" aria-label={`Delete ${page.title}`} onClick={() => void remove(page)} disabled={busy}>🗑</button>}
                 </div>
@@ -199,6 +172,82 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
           </ul>
         </div>
       </section>
+      {qr && <QrDialog title={qr.title} slug={qr.slug} address={fullUrl(site, qr.slug)} avatar={qr.avatar} onClose={() => setQr(null)} />}
     </main>
   );
+}
+
+/** New page: pick a Workspace client to fill everything in, or just type a name. */
+function NewPage({ pages, site, onClose }: { pages: PageSummary[]; site: string; onClose: () => void }) {
+  const { clients, error: listError } = useClients();
+  const [query, setQuery] = useState("");
+  const [client, setClient] = useState<Client | null>(null);
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [step, setStep] = useState("");
+  const [error, setError] = useState("");
+  /** The client whose logo failed: the next try makes the page without it. */
+  const [noLogo, setNoLogo] = useState("");
+  const shownSlug = slugTouched ? slug : toSlug(title);
+  const shown = (clients ?? []).filter(item => plain(item.name).includes(plain(query)));
+  const hasPage = (item: Client) => pages.some(page => page.slug !== "default" && isPageClient(item, page));
+
+  const pick = (item: Client) => {
+    const again = client?.id === item.id;
+    setClient(again ? null : item); setTitle(again ? "" : item.name); setSlugTouched(false); setError("");
+  };
+
+  const create = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(""); setStep("Creating…");
+    try {
+      let start = {};
+      if (client) {
+        const colors = client.colors ? brandThemes(client.colors)[0].colors : colorThemes.find(theme => theme.id === "white")!.colors;
+        let pictures = {};
+        if (client.logo && noLogo !== client.id) {
+          setStep("Preparing the logo…");
+          try { pictures = await clientPictures(client, colors.panel, colors.text); }
+          catch (reason) {
+            setNoLogo(client.id);
+            throw new Error(`${reason instanceof Error ? reason.message : "Could not load the logo."} Press Create page again to continue without it.`);
+          }
+        }
+        start = { clientId: client.id, theme: colors, ...pictures };
+      }
+      const { slug: created } = await call("POST", { title, slug: shownSlug, ...start });
+      window.location.href = bioPath(`/admin?profile=${encodeURIComponent(created)}`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create the page.");
+      setStep("");
+    }
+  };
+
+  return <form className="panel clients-create" onSubmit={create}>
+    <div className="clients-create-head">
+      <div><h2>New client page</h2><p>Pick a client: the name, logo, tab icon and brand colours fill in by themselves.</p></div>
+      <button type="button" className="clients-icon-button" aria-label="Close" onClick={onClose}>×</button>
+    </div>
+    {clients === null && <p role="status" className="client-logo-note">Loading clients…</p>}
+    {listError && <p className="field-warning" role="alert">{listError}</p>}
+    {!!clients?.length && <div className="clients-create-pick">
+      <input className="text-input" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search workspace clients" aria-label="Search workspace clients" />
+      {shown.length
+        ? <ClientTiles clients={shown} picked={client?.id ?? ""} note={item => hasPage(item) ? "Has a page" : ""} onPick={pick} />
+        : <p className="client-logo-note">No client with this name. You can type it below.</p>}
+    </div>}
+    <div className="clients-create-fields">
+      <label><span className="field-label">Client name</span>
+        <input className="text-input" value={title} maxLength={120} placeholder="Or type a name" onChange={event => setTitle(event.target.value)} />
+      </label>
+      <label><span className="field-label">Page address</span>
+        <span className="clients-url-input"><span>{shortUrl(site, "default")}/</span>
+          <input className="text-input" value={shownSlug} maxLength={40} placeholder="alfarabi" onChange={event => { setSlugTouched(true); setSlug(toSlug(event.target.value)); }} />
+        </span>
+      </label>
+      <button className="save-button" disabled={!!step || !title.trim() || !shownSlug}>{step || "Create page"}</button>
+    </div>
+    {error && <p className="clients-error" role="alert">{error}</p>}
+  </form>;
 }
