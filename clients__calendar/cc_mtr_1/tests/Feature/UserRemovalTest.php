@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\ProductionPlan;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\WorkType;
@@ -54,6 +56,47 @@ class UserRemovalTest extends TestCase
         $this->assertSame([$admin->id], DB::table('calendar_reminders')->pluck('created_by')->map(fn ($id) => (int) $id)->all());
         Storage::disk('local')->assertMissing('attendance-proofs/'.$own);
         Storage::disk('local')->assertExists('attendance-proofs/'.$reviewed);
+    }
+
+    public function test_reports_keep_a_deleted_persons_name_on_finished_work(): void
+    {
+        $this->withoutVite();
+        [$admin, $first, $second] = [$this->account('super-admin'), $this->account('designer'), $this->account('designer')];
+        $admin->update(['name' => 'Admin Person']);
+        $first->update(['name' => 'First Person']);
+        $second->update(['name' => 'Second Person']);
+        $done = $this->task($first, $second);
+        $done->markCompleted();
+        $open = $this->task($first, $second);
+        $this->task($second, $admin)->markCompleted();
+        $plan = ProductionPlan::create(['client_id' => $done->client_id, 'month' => now()->format('Y-m'), 'source_count' => 1]);
+        $entry = $plan->entries()->create(['position' => 1, 'recording_name' => 'Reel', 'updated_by' => $first->id]);
+        DB::table('production_entry_changes')->insert(['production_entry_id' => $entry->id, 'actor' => $first->name, 'actor_id' => $first->id, 'changes' => '{}', 'created_at' => now()]);
+
+        $this->actingAs($admin)->delete('/users/'.$first->id)->assertSessionHasNoErrors();
+        $this->assertSame(['First Person' => [1, 0], 'Second Person' => [1, 1]], $this->reported());
+        $this->assertSame('First Person', $entry->fresh()->editorName());
+        $this->assertSame($second->id, (int) $open->fresh()->user_id);
+
+        // The one who took it over leaves too: the finished work keeps its first name.
+        $this->delete('/users/'.$second->id)->assertSessionHasNoErrors();
+        $this->assertSame(['Admin Person' => [0, 1], 'First Person' => [1, 0], 'Second Person' => [1, 0]], $this->reported());
+
+        // Reopened work belongs to its new owner again.
+        $done->fresh()->update(['status' => 'pending']);
+        $this->assertArrayNotHasKey('First Person', $this->reported());
+        $this->assertStringNotContainsString('former_owner', json_encode(Setting::getAllSettings()));
+        $this->get('/settings')->assertDontSee('former_owner');
+    }
+
+    /** @return array<string, array{int, int}> name => [completed, pending] */
+    private function reported(): array
+    {
+        $stats = $this->get('/reports')->assertOk()->viewData('page')['props']['stats'];
+        $this->assertEqualsCanonicalizing(array_column($stats['employees'], 'name'), array_column($stats['completion'], 'name'));
+        $people = collect($stats['completion'])->mapWithKeys(fn ($row) => [$row['name'] => [$row['completed'], $row['pending']]])->all();
+        ksort($people);
+        return $people;
     }
 
     public function test_only_super_admins_delete_users_and_super_admins_are_kept(): void

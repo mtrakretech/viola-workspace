@@ -18,6 +18,7 @@ class UserRemoval
     {
         $requests = DB::transaction(function () use ($user, $by) {
             if ($by) {
+                FormerOwners::remember($user);
                 self::handOverTasks($user->id, $by->id);
                 DB::table('calendar_reminders')->where('created_by', $user->id)->where('user_id', '<>', $user->id)->update(['created_by' => $by->id]);
                 DB::table('workspace_announcements')->where('created_by', $user->id)->update(['created_by' => $by->id]);

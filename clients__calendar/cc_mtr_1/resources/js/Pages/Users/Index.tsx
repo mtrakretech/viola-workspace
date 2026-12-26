@@ -401,7 +401,7 @@ export default function UsersIndex() {
             <ConfirmModal
                 isOpen={confirmDelete !== null}
                 title="Delete User"
-                message="Their account, attendance, own reminders and messages are deleted. Their tasks stay in the calendar and move to a teammate on the task, its creator, or you. This cannot be undone."
+                message="Their account, attendance, own reminders and messages are deleted. Their tasks stay in the calendar and move to a teammate on the task, its creator, or you; reports keep their name on finished work. This cannot be undone."
                 type="danger"
                 onConfirm={executeDelete}
                 onCancel={() => setConfirmDelete(null)} data-ui-title="copy-50ab62ed4bff"

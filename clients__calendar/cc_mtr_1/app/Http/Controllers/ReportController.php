@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Client;
 use App\Models\Task;
 use App\Models\WorkType;
+use App\Support\FormerOwners;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -64,12 +65,16 @@ class ReportController extends Controller
             $tasks = $tasks->reject->isEffectivelyCompleted();
         }
 
-        // 1. Tasks per Employee (Bar Chart)
+        // 1. Tasks per Employee (Bar Chart). Finished work of a deleted person stays under their name.
+        $former = FormerOwners::names();
+        $formerOf = fn (Task $task) => $task->isEffectivelyCompleted() ? ($former[$task->id] ?? null) : null;
+        $byPerson = $tasks->groupBy(fn ($task) => $formerOf($task)['key'] ?? $task->user_id);
         $employeeStats = [];
-        foreach ($tasks->groupBy('user_id') as $userId => $group) {
+        foreach ($byPerson as $group) {
+            $left = $formerOf($group->first());
             $employeeStats[] = [
-                'name' => $group->first()->user->name ?? 'Unassigned',
-                'avatar_url' => $group->first()->user?->avatar_url,
+                'name' => $left['name'] ?? $group->first()->user->name ?? 'Unassigned',
+                'avatar_url' => $left ? null : $group->first()->user?->avatar_url,
                 'count' => $group->count(),
                 'design' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['post', 'over-post', 'story', 'stories'], true))->count(),
                 'video' => $group->filter(fn ($task) => in_array($task->workType?->slug, ['reel', 'over-reel', 'production', 'cgi'], true))->count(),
@@ -116,12 +121,13 @@ class ReportController extends Controller
 
         // 5. Completion Status (Radar Chart)
         $completionStats = [];
-        foreach ($tasks->groupBy('user_id') as $userId => $group) {
+        foreach ($byPerson as $group) {
+            $left = $formerOf($group->first());
             $completedCount = $group->filter->isEffectivelyCompleted()->count();
 
             $completionStats[] = [
-                'name' => $group->first()->user->name ?? 'Unassigned',
-                'avatar_url' => $group->first()->user?->avatar_url,
+                'name' => $left['name'] ?? $group->first()->user->name ?? 'Unassigned',
+                'avatar_url' => $left ? null : $group->first()->user?->avatar_url,
                 'completed' => $completedCount,
                 'pending' => $group->count() - $completedCount,
             ];

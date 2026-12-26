@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Support\FormerOwners;
 use App\Support\CalendarSettings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,7 +13,7 @@ class SettingController extends Controller
 {
     public function index()
     {
-        $settings = Setting::all()->keyBy('key');
+        $settings = Setting::where('key', 'not like', FormerOwners::KEY.'%')->get()->keyBy('key');
 
         return Inertia::render('Settings/Index', [
             'settings' => $settings,

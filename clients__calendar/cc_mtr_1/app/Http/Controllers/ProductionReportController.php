@@ -34,7 +34,7 @@ class ProductionReportController extends Controller
             ->when($filters['client_id'] !== '', fn ($q) => $q->where('clients.id', $filters['client_id']))
             ->select('entries.id', 'clients.id as client_id', 'clients.name as client_name', 'plans.month', 'entries.position',
                 'entries.recording_name', 'entries.recorded_at', 'entries.editing', 'entries.posted', 'entries.notes',
-                'editors.name as editor_name', 'editors.avatar as editor_avatar_path', 'entries.updated_at',
+                DB::raw('COALESCE(editors.name, CASE WHEN entries.updated_by IS NULL THEN (SELECT CASE WHEN actor_id IS NULL THEN actor END FROM production_entry_changes WHERE production_entry_id = entries.id ORDER BY id DESC LIMIT 1) END) AS editor_name'), 'editors.avatar as editor_avatar_path', 'entries.updated_at',
                 DB::raw('CASE WHEN entries.position > COALESCE(plans.override_count, plans.source_count) THEN 1 ELSE 0 END AS archived'));
         if ($filters['status'] === 'archived') {
             $query->whereColumn('entries.position', '>', DB::raw('(COALESCE(plans.override_count, plans.source_count) + COALESCE(plans.extra_count, 0))'));

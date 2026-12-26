@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\CalendarSettings;
+use App\Support\FormerOwners;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -35,7 +36,8 @@ class Setting extends Model
     public static function getAllSettings(): array
     {
         return Cache::rememberForever('all_settings_display_assets_v2', function () {
-            $settings = static::pluck('value', 'key')->toArray();
+            // Names of deleted people are for reports only; every page gets this list.
+            $settings = static::where('key', 'not like', FormerOwners::KEY.'%')->pluck('value', 'key')->toArray();
             foreach (CalendarSettings::legacyKeys() as $legacyKey) {
                 unset($settings[$legacyKey]);
             }

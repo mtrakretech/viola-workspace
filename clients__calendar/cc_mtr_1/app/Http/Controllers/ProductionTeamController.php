@@ -92,7 +92,7 @@ class ProductionTeamController extends Controller
                 return $plan->entries->filter(fn ($entry) => $entry->position <= $rowCount && trim((string) $entry->recording_name) !== '')
                     ->map(fn ($entry) => [
                         'editing' => (bool) $entry->editing,
-                        'editor_name' => $entry->editor?->name, 'editor_avatar' => $entry->editor?->avatar_url,
+                        'editor_name' => $entry->editorName(), 'editor_avatar' => $entry->editor?->avatar_url,
                         'recorded_by' => $recordingCredits[$entry->id] ?? null,
                         'client_id' => $client->id, 'client_name' => $client->name, 'logo_url' => $logoUrls->get($client->id),
                         'month' => $plan->month, 'position' => $entry->position,
@@ -131,7 +131,7 @@ class ProductionTeamController extends Controller
                         'xam_changed_at' => $entry->xam_changed_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
                         'editing_at' => $entry->editing_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
                         'posted_at' => $entry->posted_at?->timezone('Asia/Baghdad')->format('Y-m-d H:i'),
-                        'editor_name' => $entry->editor?->name,
+                        'editor_name' => $entry->editorName(),
                         'recorded_by' => $recordingCredits[$entry->id] ?? null,
                     ]);
             })->sortBy('recorded_at')->values();
@@ -199,7 +199,7 @@ class ProductionTeamController extends Controller
                             'posted' => (bool) $entry->posted,
                             'cancelled' => (bool) $entry->cancelled,
                             'archived' => $entry->position > $rowCount,
-                            'editor_name' => $entry->editor?->name,
+                            'editor_name' => $entry->editorName(),
                             'recorded_by' => $recordingCredits[$entry->id] ?? null,
                         ];
                     });
@@ -251,7 +251,7 @@ class ProductionTeamController extends Controller
                 'notes' => $entry?->notes ?? '', 'version' => $entry?->version ?? 0,
                 'archived' => $position > $count,
                 'extra' => $position > $packageCount && $position <= $count,
-                'editor_name' => $entry?->editor?->name,
+                'editor_name' => $entry?->editorName(),
                 'editor_avatar' => $entry?->editor?->avatar_url,
                 'activity' => $entry ? ($changes->get($entry->id) ?? collect())->map(function ($item) use ($people) {
                     $matches = $item->actor_id ? $people->where('id', $item->actor_id) : $people->where('name', $item->actor);
