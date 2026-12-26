@@ -47,7 +47,12 @@ export function backButton(root: ParentNode) {
 /** Closes the window on top of a page through its own button or its Escape handler. False: no window is open. */
 export function closeTopWindow(doc: Document): boolean {
   const dialog = Array.from(doc.querySelectorAll(DIALOGS)).filter(shown).at(-1);
-  if (!dialog) return false;
+  if (!dialog) {
+    // The small Calendar menu above the navigation bar closes with Escape.
+    if (!doc.querySelector('nav[data-appearance-shell="navigation"][data-menu-open="true"]')) return false;
+    doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    return true;
+  }
   const escape = () => {
     const View = doc.defaultView as (Window & typeof globalThis) | null;
     if (!View) return;
