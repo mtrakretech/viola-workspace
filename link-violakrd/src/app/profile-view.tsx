@@ -202,13 +202,24 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
           </a>{t.linkAction === "menu" && <ShareButton url={link.url} title={link.title} className="link-menu" dots />}</div>)}
         </nav>}
 
-      {p.visibility.footer && (p.visibility.footerRule || p.copy.footerText || p.visibility.footerBrand) && <footer className="profile-footer">
-        {p.visibility.footerRule && <span className="footer-rule" />}
-        {p.copy.footerText && <span className="footer-message">{p.copy.footerText}</span>}
-        {p.visibility.footerBrand && <span className="footer-mark">{p.copy.footerBrand || p.title}</span>}
+      {(p.copy.bottomLine.trim() || (p.visibility.footer && (p.visibility.footerRule || p.copy.footerText || p.visibility.footerBrand))) && <footer className="profile-footer">
+        {p.copy.bottomLine.trim() && <p className="bottom-line" dir="auto"><BottomLine text={p.copy.bottomLine.trim()} /></p>}
+        {p.visibility.footer && p.visibility.footerRule && <span className="footer-rule" />}
+        {p.visibility.footer && p.copy.footerText && <span className="footer-message">{p.copy.footerText}</span>}
+        {p.visibility.footer && p.visibility.footerBrand && <span className="footer-mark">{p.copy.footerBrand || p.title}</span>}
       </footer>}
     </section>
   </main>;
+}
+
+/** The text with its phone numbers (also in Arabic and Kurdish digits) as links that call. */
+function BottomLine({ text }: { text: string }) {
+  return text.split(/(\+?[\d٠-٩۰-۹][\d٠-٩۰-۹ ()-]{8,}[\d٠-٩۰-۹])/).map((part, i) => {
+    const digits = part.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0)).replace(/\D/g, "");
+    // Fewer than 10 digits is a time or a date, not a phone number.
+    if (i % 2 === 0 || digits.length < 10 || digits.length > 15) return part;
+    return <a key={i} href={`tel:${part.startsWith("+") ? "+" : ""}${digits}`} dir="ltr">{part}</a>;
+  });
 }
 
 /** The square button in the top-left corner: the page's own photo, or the Viola mark. */

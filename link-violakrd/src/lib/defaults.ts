@@ -144,7 +144,7 @@ export type Profile = {
   title: string; description: string; avatar: string;
   copy: {
     brandName: string; brandTag: string; kicker: string; sectionTitle: string;
-    linkCountSuffix: string; footerText: string; footerBrand: string; emptyLinks: string;
+    linkCountSuffix: string; footerText: string; footerBrand: string; /** Opening hours, a phone number… at the bottom of the card. */ bottomLine: string; emptyLinks: string;
   };
   visibility: {
     brand: boolean; brandTag: boolean; shareButton: boolean; avatar: boolean; title: boolean;
@@ -178,6 +178,7 @@ export const initial: Profile = {
     linkCountSuffix: "LINKS",
     footerText: "GOOD THINGS START WITH A HELLO",
     footerBrand: "",
+    bottomLine: "",
     emptyLinks: "No links are published yet. Check back soon.",
   },
   visibility: {

@@ -95,6 +95,10 @@ export function ProfileSettings({
         <span className="character-count">{profile.description.length}/180</span>
       </Field>
 
+      <Field label="Bottom line" hint="Shown at the bottom of the card, like opening hours or a phone number. Phone numbers can be tapped to call. Leave blank to hide it.">
+        <textarea className="text-input" rows={2} maxLength={160} value={profile.copy.bottomLine} onChange={event => updateCopy("bottomLine", event.target.value)} placeholder={"Open daily 9:00 – 23:00\n0750 000 0000"} />
+      </Field>
+
       <div className="profile-copy-settings">
         <PanelHeading title="What shows on the page" description="Switch any part on or off, and write its text." data-ui-title="copy-a9d5c3c77c95" />
         <div className="part-list">

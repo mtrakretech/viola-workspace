@@ -229,6 +229,7 @@ export function normalizeProfile(input: unknown): Profile {
       linkCountSuffix: str((raw.copy as Record<string, unknown> | undefined)?.linkCountSuffix ?? initial.copy.linkCountSuffix, 32),
       footerText: str((raw.copy as Record<string, unknown> | undefined)?.footerText ?? initial.copy.footerText, 160),
       footerBrand: str((raw.copy as Record<string, unknown> | undefined)?.footerBrand ?? initial.copy.footerBrand, 120),
+      bottomLine: str((raw.copy as Record<string, unknown> | undefined)?.bottomLine ?? "", 160),
       emptyLinks: str((raw.copy as Record<string, unknown> | undefined)?.emptyLinks ?? initial.copy.emptyLinks, 160),
     },
     visibility: {
@@ -448,7 +449,7 @@ export async function createProfile(slug: string, title: string, start: ClientSt
     title: name,
     description: "",
     avatar: "",
-    copy: { ...base.copy, brandName: name, brandTag: "", kicker: "", footerText: "", sectionTitle: `Connect with ${name}`, footerBrand: name },
+    copy: { ...base.copy, brandName: name, brandTag: "", kicker: "", footerText: "", bottomLine: "", sectionTitle: `Connect with ${name}`, footerBrand: name },
     seo: { ...base.seo, title: name, description: "", image: "", favicon: "", keywords: "" },
     links: [],
   };
