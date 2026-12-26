@@ -1,7 +1,9 @@
 import { bioMedia } from "@/lib/base-path";
 import { safeImageSource, type Profile } from "@/lib/profile";
-import { isRasterImage, latinDigits } from "@/lib/media";
 import { shareVersion } from "@/lib/share-version";
+import { contactKind, isRasterImage, latinDigits } from "@/lib/media";
+import { readable } from "@/lib/brand";
+import { hoursForSearch } from "@/lib/hours";
 import { builtInFonts, textElements, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 import type { Metadata, Viewport } from "next";
 import LinkIcon from "@/components/link-icon";
@@ -133,13 +135,15 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
     "--top-button": t.topButton, "--top-button-text": t.topButtonText,
     "--link-height": `${t.linkHeight}px`, "--link-gap": `${t.linkGap}px`, "--icon-size": `${t.iconSize}px`,
     "--avatar-size": `${t.avatarSize}px`,
+    // The credit stands on the page background, and on phones on the card.
+    "--credit-page": creditColour(t.text, t.page), "--credit-panel": creditColour(t.text, t.panel),
     ...typographyVars(t.typography),
   } as React.CSSProperties;
 
   const pageClass = [
     "profile-page", `is-${t.cardStyle}`, `links-${t.linkLayout}`, `avatar-${t.avatarShape}`, `avatar-${t.avatarFit}`,
     !t.deco && "no-deco", !t.glow && "no-glow", !t.linkBorder && "no-link-border", !t.iconTile && "no-icon-tile", !t.avatarRing && "no-avatar-ring",
-  ].filter(Boolean).join(" ");
+  ].filter(Boolean).join(" ") + (p.visibility.madeBy ? " has-credit" : "");
 
   const allLinks = p.visibility.links ? p.links.filter(link => link.url && link.enabled !== false) : [];
   const links = allLinks.filter(link => link.place !== "icon");
@@ -148,6 +152,8 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
   const sameAs = allLinks
     .filter(link => /^https:\/\//i.test(link.url) && !/wa\.me|t\.me|telegram\.me|maps\./i.test(link.url))
     .map(link => link.url);
+
+  const phone = allLinks.find(link => contactKind(link.url) === "phone")?.url.slice(4).replace(/^0(7[3-9]\d{8})$/, "+964$1");
 
   // JSON-LD lets search engines show the profile as a knowledge panel instead
   // of a bare page of links. Built from the same data as the visible page.
@@ -159,7 +165,10 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
     url: site + (slug === "default" ? "" : `/${slug}`),
     dateModified: undefined,
     mainEntity: {
-      "@type": "Organization",
+      // Opening hours and a phone number tell search engines this is a place to visit.
+      "@type": p.hours || phone ? "LocalBusiness" : "Organization",
+      ...(p.hours ? hoursForSearch(p.hours, p.specialDays ?? []) : {}),
+      ...(phone ? { telephone: phone } : {}),
       name: p.title,
       description: p.description || undefined,
       image: p.avatar ? new URL(bioMedia(p.avatar), site).href : undefined,
@@ -184,7 +193,7 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
         {p.visibility.kicker && p.copy.kicker && <span className="profile-kicker"><span className="status-dot" />{p.copy.kicker}</span>}
         {p.visibility.title && <h1>{p.title}</h1>}
         {p.visibility.bio && p.description && <p>{p.description}</p>}
-        {p.hours && <OpenNow hours={p.hours} at={Date.now()} language={p.language} />}
+        {p.hours && <OpenNow hours={p.hours} special={p.specialDays} week={p.visibility.hoursWeek} at={Date.now()} language={p.language} />}
         {iconLinks.length > 0 && <nav className="icon-links" aria-label="Social links">{iconLinks.map(link => <a className="profile-link-icon" data-track-key={`id-${link.id}`} href={link.url} key={link.id} title={link.title} aria-label={link.title} {...linkTarget(link.url)}><LinkIcon name={link.icon} /></a>)}</nav>}
       </div>
 
@@ -213,8 +222,12 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
         {p.visibility.footer && p.visibility.footerBrand && <span className="footer-mark">{p.copy.footerBrand || p.title}</span>}
       </footer>}
     </section>
+    {p.visibility.madeBy && <a className="made-by" href="https://violakrd.com" target="_blank" rel="noopener" dir="ltr">Developed by <strong>Viola Agency</strong></a>}
   </main>;
 }
+
+const isHex = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
+const creditColour = (text: string, on: string) => isHex(text) && isHex(on) ? readable(text, on, 4.5) : text;
 
 /** Calls, messages and mail open their app; a new tab would only stay behind empty. */
 const linkTarget = (url: string) => /^https?:/i.test(url) ? { target: "_blank", rel: "noopener noreferrer nofollow" } : { rel: "nofollow" };
@@ -225,7 +238,7 @@ function BottomLine({ text }: { text: string }) {
     const digits = latinDigits(part).replace(/\D/g, "");
     // Fewer than 10 digits is a time or a date, not a phone number.
     if (i % 2 === 0 || digits.length < 10 || digits.length > 15) return part;
-    return <a key={i} href={`tel:${part.startsWith("+") ? "+" : ""}${digits}`} dir="ltr">{part}</a>;
+    return <a key={i} data-track-key="bottom-call" href={`tel:${part.startsWith("+") ? "+" : ""}${digits}`} dir="ltr">{part}</a>;
   });
 }
 

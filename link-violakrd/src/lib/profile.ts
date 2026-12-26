@@ -2,7 +2,7 @@ import "server-only";
 import { getPool } from "@/lib/db";
 import { randomUUID } from "node:crypto";
 import { buildLinkUrl, isIconPreset, isLinkKind, linkKindMeta, safeImageSource, safeLinkUrl } from "@/lib/media";
-import { normalizeHours } from "@/lib/hours";
+import { normalizeHours, normalizeSpecialDays } from "@/lib/hours";
 import { pageStyles, builtInFonts, defaultAvatarFit, layoutChoices, emptyTextStyle, legacyRoleFor, legacyRoleFont, textElements, initial, type CustomFont, type FontFormat, type LegacyRole, type Link, type Profile, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 
 export type { CustomFont, FontFormat, Link, Profile, ProfileTheme, TextStyle, Typography } from "@/lib/defaults";
@@ -218,6 +218,7 @@ export function normalizeProfile(input: unknown): Profile {
   };
 
   const hours = normalizeHours(raw.hours);
+  const specialDays = normalizeSpecialDays(raw.specialDays);
   return {
     language: raw.language === "ar" || raw.language === "ckb" ? raw.language : "en",
     title: str(raw.title, 120).trim() || initial.title,
@@ -249,6 +250,9 @@ export function normalizeProfile(input: unknown): Profile {
       footer: (raw.visibility as Record<string, unknown> | undefined)?.footer !== false,
       footerRule: (raw.visibility as Record<string, unknown> | undefined)?.footerRule !== false,
       footerBrand: (raw.visibility as Record<string, unknown> | undefined)?.footerBrand !== false,
+      hoursWeek: (raw.visibility as Record<string, unknown> | undefined)?.hoursWeek !== false,
+      contactStats: (raw.visibility as Record<string, unknown> | undefined)?.contactStats !== false,
+      madeBy: (raw.visibility as Record<string, unknown> | undefined)?.madeBy !== false,
     },
     theme,
     seo: {
@@ -260,6 +264,7 @@ export function normalizeProfile(input: unknown): Profile {
     },
     ...(/^\d{1,20}$/.test(String(raw.clientId ?? "")) ? { clientId: String(raw.clientId) } : {}),
     ...(hours ? { hours } : {}),
+    ...(specialDays.length ? { specialDays } : {}),
     links: normalizeLinks(raw.links),
   };
 }
@@ -453,6 +458,7 @@ export async function createProfile(slug: string, title: string, start: ClientSt
     description: "",
     avatar: "",
     hours: undefined,
+    specialDays: undefined,
     copy: { ...base.copy, brandName: name, brandTag: "", kicker: "", footerText: "", bottomLine: "", sectionTitle: `Connect with ${name}`, footerBrand: name },
     seo: { ...base.seo, title: name, description: "", image: "", favicon: "", keywords: "" },
     links: [],

@@ -2,16 +2,17 @@
 import { bioPath } from "@/lib/base-path";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import LinkIcon from "@/components/link-icon";
 import type { Profile } from "@/lib/defaults";
-import { PanelHeading } from "./controls";
+import { PanelHeading, ToggleField } from "./controls";
 
 type Totals = { views: number; clicks: number };
 type Stat = { key: string; label: string; kind: string; views: number; clicks: number };
-type Payload = { totals: Totals; links: Stat[]; error?: string };
+type Payload = { totals: Totals; contacts?: { calls: number; whatsapp: number }; links: Stat[]; error?: string };
 
 const ranges = [7, 30, 90] as const;
 
-export default function AnalyticsPanel({ profile, slug }: { profile: Profile; slug: string }) {
+export default function AnalyticsPanel({ profile, slug, setContactStats }: { profile: Profile; slug: string; setContactStats: (show: boolean) => void }) {
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,6 +70,12 @@ export default function AnalyticsPanel({ profile, slug }: { profile: Profile; sl
           <div className="stat-card"><span className="stat-icon stat-icon-purple" data-ui-copy="copy-a43a43ff16ae">◉</span><span><small data-ui-copy="copy-154c0a84cca7">PAGE VIEWS</small><strong>{totals.views.toLocaleString()}</strong></span><em>Last {days} days</em></div>
           <div className="stat-card"><span className="stat-icon stat-icon-green" data-ui-copy="copy-cf40f685e2f9">↗</span><span><small data-ui-copy="copy-817f8993ac4e">LINK TAPS</small><strong>{totals.clicks.toLocaleString()}</strong></span><em>Last {days} days</em></div>
         </div>
+
+        {profile.visibility.contactStats && <div className="analytics-stats">
+          <div className="stat-card"><span className="stat-icon stat-icon-green"><LinkIcon name="phone" /></span><span><small>CALL TAPS</small><strong>{(data?.contacts?.calls ?? 0).toLocaleString()}</strong></span><em>Last {days} days</em></div>
+          <div className="stat-card"><span className="stat-icon stat-icon-green"><LinkIcon name="whatsapp" /></span><span><small>WHATSAPP TAPS</small><strong>{(data?.contacts?.whatsapp ?? 0).toLocaleString()}</strong></span><em>Last {days} days</em></div>
+        </div>}
+        <div className="contact-stats-option"><ToggleField label="Show calls and WhatsApp separately" description="How many visitors tapped to call or to open a chat." checked={profile.visibility.contactStats} onChange={setContactStats} /></div>
 
         {data?.error && (
           <p className="field-warning" role="status">{data.error}</p>

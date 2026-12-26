@@ -31,7 +31,7 @@ export async function trackEvent(input: { profileKey?: string; linkKey?: string;
   }
 }
 
-export async function getStats(days: number, profileKey = "default"): Promise<{ totals: { views: number; clicks: number }; links: LinkStat[] }> {
+export async function getStats(days: number, profileKey = "default"): Promise<{ totals: { views: number; clicks: number }; contacts: { calls: number; whatsapp: number }; links: LinkStat[] }> {
   const pool = getPool();
   await ensureEventsProfileColumn();
   const window = Math.min(Math.max(Number(days) || 30, 1), 365);
@@ -46,6 +46,7 @@ export async function getStats(days: number, profileKey = "default"): Promise<{ 
   const byKey = new Map<string, LinkStat>();
   let views = 0;
   let clicks = 0;
+  const contacts = { calls: 0, whatsapp: 0 };
 
   for (const row of rows) {
     const key = String(row.link_key || "");
@@ -57,9 +58,13 @@ export async function getStats(days: number, profileKey = "default"): Promise<{ 
 
     const stat = byKey.get(key) ?? { key, label: String(row.link_title || ""), kind: String(row.kind || "link"), views: 0, clicks: 0 };
     if (event === "view") { stat.views += hits; views += hits; }
-    else { stat.clicks += hits; clicks += hits; }
+    else {
+      stat.clicks += hits; clicks += hits;
+      if (row.kind === "phone") contacts.calls += hits;
+      if (row.kind === "whatsapp") contacts.whatsapp += hits;
+    }
     byKey.set(key, stat);
   }
 
-  return { totals: { views, clicks }, links: [...byKey.values()] };
+  return { totals: { views, clicks }, contacts, links: [...byKey.values()] };
 }

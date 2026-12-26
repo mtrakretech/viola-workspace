@@ -1,4 +1,4 @@
-import type { Hours } from "./hours";
+import type { Hours, SpecialDay } from "./hours";
 /**
  * Profile shape, defaults and the labels used by the admin editor.
  * Client-safe: no database, no `server-only`.
@@ -144,6 +144,8 @@ export type Profile = {
   clientId?: string;
   /** Opening hours for the "Open now" line; missing when it is off. */
   hours?: Hours;
+  /** Dates with other hours, like Eid. */
+  specialDays?: SpecialDay[];
   title: string; description: string; avatar: string;
   copy: {
     brandName: string; brandTag: string; kicker: string; sectionTitle: string;
@@ -153,6 +155,9 @@ export type Profile = {
     brand: boolean; brandTag: boolean; shareButton: boolean; avatar: boolean; title: boolean;
     kicker: boolean; bio: boolean; links: boolean; linksHeading: boolean; linkCount: boolean; emptyLinks: boolean;
     footer: boolean; footerRule: boolean; footerBrand: boolean;
+    /** Tapping "Open now" shows the week. */ hoursWeek: boolean;
+    /** Insights counts calls and WhatsApp on their own. */ contactStats: boolean;
+    /** "Developed by Viola Agency" at the bottom of the page. */ madeBy: boolean;
   };
   theme: ProfileTheme;
   seo: { title: string; description: string; image: string; favicon: string; keywords: string };
@@ -187,7 +192,7 @@ export const initial: Profile = {
   visibility: {
     brand: true, brandTag: true, shareButton: true, avatar: true, title: true,
     kicker: true, bio: true, links: true, linksHeading: true, linkCount: true, emptyLinks: true,
-    footer: true, footerRule: true, footerBrand: true,
+    footer: true, footerRule: true, footerBrand: true, hoursWeek: true, contactStats: true, madeBy: true,
   },
   theme: {
     page: "#e6dbce", panel: "#faf6f0", button: "#fffdf9",

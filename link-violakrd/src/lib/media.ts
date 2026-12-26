@@ -120,6 +120,12 @@ export const linkKindMeta = (kind: string) => linkKinds.find(k => k.id === kind)
 export const isLinkKind = (value: unknown): value is LinkKind =>
   linkKinds.some(k => k.id === value);
 
+/** Is this address a call or a WhatsApp chat, however it was typed in? */
+export function contactKind(url: string): "phone" | "whatsapp" | null {
+  if (/^tel:/i.test(url)) return "phone";
+  return /^(https?:\/\/((www\.|api\.)?whatsapp\.com\/send|wa\.me\/)|whatsapp:)/i.test(url) ? "whatsapp" : null;
+}
+
 const isNumberKind = (kind: string) => ["phone", "sms", "whatsapp"].includes(kind);
 /** Arabic and Kurdish digits as 0-9, so a number can be typed on any keyboard. */
 export const latinDigits = (value: string) => value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));

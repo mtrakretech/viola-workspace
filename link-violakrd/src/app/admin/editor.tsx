@@ -195,9 +195,9 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
             </div>
 
             {section === "overview" && <Overview profile={profile} visibleCount={visibleCount} hiddenCount={hiddenCount} onSelect={next => setSection(next as Section)} />}
-            {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateHours={hours => changeProfile(p => ({ ...p, hours }))} updateSeo={updateSeo} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
+            {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateHours={changes => changeProfile(p => ({ ...p, ...changes }))} updateTabColour={colour => updateTheme("browserTheme", colour)} updateSeo={updateSeo} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
             {section === "links" && <LinksSettings links={profile.links} update={updateLink} add={addLink} remove={removeLink} move={moveLink} upload={uploadAsset} uploads={uploads} dots={profile.theme.linkAction === "menu"} setDots={show => updateTheme("linkAction", show ? "menu" : "none")} />}
-            {section === "insights" && <AnalyticsPanel profile={profile} slug={slug} />}
+            {section === "insights" && <AnalyticsPanel profile={profile} slug={slug} setContactStats={show => updateVisibility("contactStats", show)} />}
             {section === "tools" && <Tools profile={profile} replace={next => changeProfile(() => next)} />}
             {section === "appearance" && <AppearanceSettings profile={profile} update={updateTheme} change={changeProfile} />}
             {section === "browser" && <BrowserSettings profile={profile} slug={slug} updateSeo={updateSeo} updateTheme={updateTheme} upload={uploadAsset} uploads={uploads} />}

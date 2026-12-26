@@ -362,3 +362,23 @@ body:has(.dashboard) { color-scheme:dark; background:#080808; }
   .hours-times { gap:5px; }
   .dashboard .hours-times select { width:80px; padding:0 6px; }
 }
+
+/* Special days, contact counts, and the tab colour sample. */
+.hours-days > .toggle-field { margin-top:10px; }
+.special-days { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-top:10px; }
+.special-days > div:first-child strong { display:block; color:#e9e5ed; font-size:14px; }
+.special-days > div:first-child small { display:block; margin-top:4px; color:#b3b0ab; font-size:13px; line-height:1.5; }
+.special-day { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:12px; border:1px solid #ffffff18; border-radius:14px; background:#1c1c1c; }
+.special-day-top { display:flex; gap:8px; }
+.dashboard .special-day .text-input { min-height:44px; margin:0; }
+.special-day-top .text-input { flex:1; min-width:0; }
+.special-day-dates { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.special-day-dates label { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; min-width:0; color:#b3b0ab; font-size:13px; }
+.dashboard .special-day-dates input { min-width:0; width:100%; padding:0 8px; }
+.special-days > .built-in-button { justify-self:start; }
+.contact-stats-option { margin:0 0 18px; }
+.analytics-stats .stat-icon svg { width:20px; height:20px; }
+.tab-seo { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin:0 0 22px; }
+.tab-seo > .built-in-button { justify-self:start; }
+.phone-bar { display:grid; place-items:center; height:46px; border:1px solid #ffffff20; border-radius:14px 14px 0 0; font-size:13px; }
+.phone-bar span { padding:5px 16px; border-radius:99px; background:#8882; }

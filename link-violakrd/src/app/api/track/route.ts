@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { findProfile, profileKey } from "@/lib/profile";
 import { trackEvent } from "@/lib/analytics";
+import { contactKind } from "@/lib/media";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,9 +31,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  // A phone number in the bottom line.
+  if (key === "bottom-call") {
+    if (!/[\d٠-٩۰-۹]/.test(profile.copy.bottomLine)) return NextResponse.json({ ok: false }, { status: 400 });
+    await trackEvent({ linkKey: key, linkTitle: "Bottom line", kind: "phone", event: "Bottom line", profileKey: page });
+    return NextResponse.json({ ok: true });
+  }
+
   const link = profile.visibility.links && key.startsWith("id-") ? profile.links.find(link => `id-${link.id}` === key) : undefined;
   if (!link || !link.url || link.enabled === false) return NextResponse.json({ ok: false }, { status: 400 });
 
-  await trackEvent({ linkKey: key, linkTitle: link.title, kind: link.kind || "link", event: link.title, profileKey: page });
+  await trackEvent({ linkKey: key, linkTitle: link.title, kind: contactKind(link.url) ?? link.kind ?? "link", event: link.title, profileKey: page });
   return NextResponse.json({ ok: true });
 }

@@ -6,6 +6,7 @@ import { ImageField, type UploadAsset } from "./image-field";
 import { TabIconField } from "./tab-icon";
 import { Field, PanelHeading } from "./controls";
 import { HoursSettings } from "./hours";
+import { TabSeo } from "./tab-seo";
 
 export function Overview({
   profile, visibleCount, hiddenCount, onSelect,
@@ -54,14 +55,16 @@ const pageParts: Part[] = [
   { show: "footer", label: "Footer" },
   { show: "footerRule", label: "Footer line" },
   { show: "footerBrand", label: "Footer name", text: "footerBrand", max: 120, fromName: true },
+  { show: "madeBy", label: "Developed by Viola Agency" },
 ];
 
 export function ProfileSettings({
-  profile, update, updateHours, updateSeo, updateCopy, updateVisibility, upload, uploads,
+  profile, update, updateHours, updateTabColour, updateSeo, updateCopy, updateVisibility, upload, uploads,
 }: {
   profile: Profile;
   update: (key: "title" | "description" | "avatar", value: string) => void;
-  updateHours: (hours: Profile["hours"]) => void;
+  updateHours: (changes: Pick<Profile, "hours"> | Pick<Profile, "specialDays">) => void;
+  updateTabColour: (colour: string) => void;
   updateSeo: (key: keyof Profile["seo"], value: string) => void;
   updateCopy: (key: keyof Profile["copy"], value: string) => void;
   updateVisibility: (key: keyof Profile["visibility"], value: boolean) => void;
@@ -87,6 +90,7 @@ export function ProfileSettings({
       <button type="button" className="clear-avatar-button" onClick={() => update("avatar", "")} data-ui-copy="copy-958b414c84c7">Remove image and use your initial</button>
 
       <TabIconField profile={profile} onChange={value => updateSeo("favicon", value)} upload={upload} status={uploads.favicon} />
+      <TabSeo profile={profile} updateSeo={updateSeo} updateTabColour={updateTabColour} />
 
       <Field label="Profile name" hint="Keep it recognizable and easy to scan.">
         <input className="text-input" maxLength={64} value={profile.title} onChange={event => update("title", event.target.value)} placeholder="Your name or brand" data-ui-placeholder="copy-501cec2ed1c5" />
@@ -101,7 +105,8 @@ export function ProfileSettings({
         <textarea className="text-input" rows={2} maxLength={160} value={profile.copy.bottomLine} onChange={event => updateCopy("bottomLine", event.target.value)} placeholder={"Open daily 9:00 – 23:00\n0750 000 0000"} />
       </Field>
 
-      <HoursSettings hours={profile.hours} onChange={updateHours} />
+      <HoursSettings hours={profile.hours} special={profile.specialDays ?? []} week={profile.visibility.hoursWeek}
+        onChange={hours => updateHours({ hours })} onSpecial={specialDays => updateHours({ specialDays })} onWeek={show => updateVisibility("hoursWeek", show)} />
 
       <div className="profile-copy-settings">
         <PanelHeading title="What shows on the page" description="Switch any part on or off, and write its text." data-ui-title="copy-a9d5c3c77c95" />
