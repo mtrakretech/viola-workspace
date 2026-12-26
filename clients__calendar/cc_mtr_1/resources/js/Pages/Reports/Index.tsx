@@ -44,6 +44,7 @@ ChartJS.defaults.color = '#a6a6a6'; // var(--color-text-muted)
 ChartJS.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 interface ReportProps extends PageProps {
+    lateWork: number | null;
     productionReport: { clients:{id:number;name:string;logo_url:string|null}[]; filters:{client_id:string|number;status:string}; totals: Record<'planned' | 'extra' | 'saved' | 'unsaved' | 'editing' | 'posted' | 'pending', number> };
     reelSummary: { scheduled:number; completed:number; edited:number; pending:number; extra?:number };
     designSummary: { scheduled:number; completed:number; pending:number };
@@ -99,7 +100,7 @@ export default function ReportsIndex() {
         return () => {window.removeEventListener('workspace-theme', update);document.removeEventListener('workspace-appearance-copy', update);};
     }, []);
 
-    const { auth, designSummary, reelSummary, productionReport, packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
+    const { auth, lateWork, designSummary, reelSummary, productionReport, packageProgress = [], packageMonth, topClients = [], startDate, endDate, stats, totalTasks, completedTasks } = usePage<ReportProps>().props;
 
     const packageSummary = React.useRef<HTMLElement>(null);
     const fullReport = React.useRef<HTMLElement>(null);
@@ -236,6 +237,7 @@ export default function ReportsIndex() {
             <div className="card reports-hero">
                 <div className="reports-heading-row">
                     <div className="reports-hero-copy"><h1 className="reports-hero-title"><Icon name="clipboard" size={21} /> Design &amp; Video Reports</h1></div>
+                    {lateWork !== null && <Link href="/clients-calendar/reports/late-work" className="btn btn-secondary btn-sm"><Icon name="clock" size={15} /> Late work{lateWork > 0 && ` (${lateWork})`}</Link>}
 
                 </div>
 

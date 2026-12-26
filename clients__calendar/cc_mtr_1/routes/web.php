@@ -124,6 +124,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/settings/telegram/destinations/{destination}/test', [\App\Http\Controllers\TelegramSettingsController::class, 'test'])->middleware('throttle:10,1');
         Route::post('/settings/telegram/deliveries/{delivery}/retry', [\App\Http\Controllers\TelegramSettingsController::class, 'retry'])->middleware('throttle:10,1');
 
+        // Late work (super admin)
+        Route::get('/reports/late-work', [\App\Http\Controllers\LateWorkController::class, 'index'])->name('reports.late-work');
+        Route::post('/reports/late-work/complete', [\App\Http\Controllers\LateWorkController::class, 'complete'])->middleware('throttle:30,1,late-work:');
+        Route::post('/reports/late-work/handover', [\App\Http\Controllers\LateWorkController::class, 'handover'])->middleware('throttle:30,1,late-work:');
+
         Route::get('/reports/production-team', [ProductionReportController::class, 'index'])->name('reports.production-team');
         Route::get('/reports/production-team/export', [ProductionReportController::class, 'export'])->name('reports.production-team.export');
 

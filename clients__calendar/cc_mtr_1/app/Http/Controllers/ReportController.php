@@ -193,6 +193,7 @@ class ReportController extends Controller
         $designCompleted = $designTasks->filter->isEffectivelyCompleted()->count();
 
         return Inertia::render('Reports/Index', [
+            'lateWork' => $user->isSuperAdmin() ? LateWorkController::lateCount() : null,
             'reelSummary' => [
                 'scheduled' => $productionReport['totals']['planned'] + $productionReport['totals']['extra'],
                 'extra' => $productionReport['totals']['extra'],

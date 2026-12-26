@@ -175,7 +175,8 @@ class LogActivity
             $task = $context['task'];
             $verb = str_contains((string) $routeName, 'complete') ? 'Completed'
                 : (str_contains((string) $routeName, 'prepare') ? 'Prepared' : (str_contains((string) $routeName, 'revert') ? 'Reopened' : ($request->method() === 'DELETE' ? 'Deleted' : 'Updated')));
-            $description = mb_substr($verb.' '.$task['name'].' #'.$task['id'].' · '.($context['client']['name'] ?? $task['external_name'] ?? 'Internal task').' · '.($task['date'] ?? 'Unscheduled'), 0, 255);
+            $more = collect($metadata['events'] ?? [])->pluck('context.task.id')->filter()->unique()->count() - 1;
+            $description = mb_substr($verb.' '.$task['name'].' #'.$task['id'].($more > 0 ? ' and '.$more.' more' : '').' · '.($context['client']['name'] ?? $task['external_name'] ?? 'Internal task').' · '.($task['date'] ?? 'Unscheduled'), 0, 255);
         }
         $request->attributes->set('audit_recording', false);
         ActivityLog::create([

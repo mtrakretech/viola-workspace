@@ -1,0 +1,65 @@
+.late-work { display: grid; gap: 16px; max-width: 1100px; margin: 0 auto; }
+.late-work input[type="checkbox"], .late-work-staff input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; accent-color: var(--ui-color-24afd39ef2, #f4e8be); }
+.late-work-header { display: grid; gap: 18px; padding: 22px; }
+.late-work-title { display: flex; align-items: center; gap: 12px; }
+.late-work-title h1 { margin: 0; font-size: 22px; font-weight: 800; color: var(--color-text-primary); }
+.late-work-title p { margin: 4px 0 0; font-size: 14px; color: var(--color-text-secondary); }
+.late-work-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.late-work-switch { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--ui-color-1c2d6f158c, #121212); }
+.late-work-switch button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: var(--color-text-secondary); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.late-work-switch button[aria-pressed="true"] { background: var(--ui-color-24afd39ef2, #f4e8be); color: #17140a; }
+.late-work-switch b { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
+.late-work-all { display: inline-flex; align-items: center; gap: 12px; justify-self: start; min-height: 44px; padding-inline: 18px; font-size: 14px; color: var(--color-text-secondary); cursor: pointer; }
+.late-work-month { padding: 6px 0; overflow: hidden; }
+.late-work-month-title { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 18px; cursor: pointer; }
+.late-work-month-title h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--color-text-primary); }
+.late-work-month-title span { font-size: 13px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.late-work-month ul { margin: 0; padding: 0; list-style: none; }
+.late-work-row { display: grid; grid-template-columns: 18px 56px 34px minmax(0, 1fr) 110px minmax(0, 220px); align-items: center; gap: 12px; min-height: 54px; padding: 8px 18px; border-top: 1px solid var(--ui-color-9ecb532b6e, rgba(255, 255, 255, .05)); cursor: pointer; }
+.late-work-row:hover, .late-work-row[data-picked] { background: var(--ui-color-9ecb532b6e, rgba(255, 255, 255, .05)); }
+.late-work-row time { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
+.late-work-name { min-width: 0; }
+.late-work-name strong, .late-work-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.late-work-name strong { font-size: 14px; font-weight: 600; color: var(--color-text-primary); }
+.late-work-name small { font-size: 12px; color: var(--color-text-secondary); }
+.late-work-type { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--color-text-secondary); }
+.late-work-type i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.late-work-people { display: flex; align-items: center; min-width: 0; font-size: 13px; color: var(--color-text-secondary); }
+.late-work-people > span:last-child { margin-inline-start: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.late-work-face { display: grid; place-items: center; width: 28px; height: 28px; flex: none; overflow: hidden; border-radius: 50%; background: var(--ui-color-bfbf1861f0, #262626); font-size: 12px; color: var(--color-text-primary); }
+.late-work-face + .late-work-face { margin-inline-start: -8px; }
+.late-work-face.is-logo { width: 34px; height: 34px; border-radius: 9px; }
+.late-work-face img { width: 100%; height: 100%; object-fit: cover; }
+.late-work-face.is-logo img { padding: 3px; object-fit: contain; }
+.late-work-empty { display: grid; justify-items: center; gap: 8px; padding: 48px 20px; color: var(--color-text-secondary); }
+.late-work-bar { position: fixed; z-index: 30; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 8px 8px 8px 18px; border: 1px solid var(--ui-color-dc9fbc5bd2, #505050); border-radius: 16px; background: var(--ui-color-530868a3fc, #202020); box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.workspace-embedded-layout .late-work-bar { bottom: calc(104px + env(safe-area-inset-bottom)); }
+.late-work-bar strong { margin-inline-end: 6px; font-size: 14px; white-space: nowrap; color: var(--color-text-primary); }
+.late-work-bar .btn { min-height: 42px; white-space: nowrap; }
+.modal.late-work-give { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 420px; max-height: min(640px, 82dvh); padding: 24px; }
+.late-work-give p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--color-text-secondary); }
+.late-work-give .late-work-error { color: var(--ui-color-c36d4cdccd, #ef4444); }
+.late-work-staff { flex: 1; min-height: 0; overflow-y: auto; }
+.late-work-staff label { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 8px; border-radius: 10px; font-size: 14px; color: var(--color-text-primary); cursor: pointer; }
+.late-work-staff label:has(input:checked) { background: var(--ui-color-9ecb532b6e, rgba(255, 255, 255, .08)); }
+.late-work-give-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.late-work-give-actions .btn { min-height: 44px; }
+@media (max-width: 760px) {
+    .late-work-header { padding: 16px; }
+    .late-work-filters { display: grid; grid-template-columns: 1fr 1fr; }
+    .late-work-switch { grid-column: 1 / -1; }
+    .late-work-switch button { flex: 1; min-height: 44px; }
+    .late-work-row { grid-template-columns: 18px 34px minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 14px; }
+    .late-work-row > input { grid-row: 1 / 3; }
+    .late-work-row .late-work-face.is-logo { grid-column: 2; grid-row: 1 / 3; }
+    .late-work-row time { grid-column: 4; grid-row: 1; justify-self: end; }
+    .late-work-name { grid-column: 3; grid-row: 1; }
+    .late-work-people { grid-column: 3; grid-row: 2; }
+    .late-work-people .late-work-face { width: 20px; height: 20px; font-size: 10px; }
+    .late-work-type { grid-column: 4; grid-row: 2; justify-self: end; }
+    .late-work-month-title, .late-work-all { padding-inline: 14px; }
+    .late-work-bar { left: 12px; right: 12px; width: auto; transform: none; padding: 8px; }
+    .late-work-bar strong { margin-inline: 6px auto; }
+    .late-work-bar .btn { padding-inline: 12px; }
+    .late-work-give-actions .btn { flex: 1; }
+}
