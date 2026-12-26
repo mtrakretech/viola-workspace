@@ -1,7 +1,7 @@
 "use client";
-import { bioMedia } from "@/lib/base-path";
-
-import { shareImageWarning } from "@/lib/media";
+import { useState } from "react";
+import { bioMedia, bioPath } from "@/lib/base-path";
+import { isRasterImage, shareImageWarning } from "@/lib/media";
 import { initial, type Profile } from "@/lib/defaults";
 import { ImageField, type UploadAsset } from "./image-field";
 import { TabIconField } from "./tab-icon";
@@ -12,14 +12,17 @@ import { ColorRow, Field, PanelHeading } from "./controls";
  * browser tab, search results, and social link previews.
  */
 export default function BrowserSettings({
-  profile, updateSeo, updateTheme, upload, uploads,
+  profile, slug, updateSeo, updateTheme, upload, uploads,
 }: {
   profile: Profile;
+  slug: string;
   updateSeo: (key: keyof Profile["seo"], value: string) => void;
   updateTheme: <K extends keyof Profile["theme"]>(key: K, value: Profile["theme"][K]) => void;
   upload: UploadAsset;
   uploads: Record<string, string>;
 }) {
+  const [opened] = useState(() => Date.now());
+  const made = bioPath(`${slug === "default" ? "" : `/${slug}`}/share.jpg?t=${opened}`);
   const imageWarning = shareImageWarning(profile.seo.image);
   const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//, "") || "your-domain.com";
 
@@ -54,7 +57,7 @@ export default function BrowserSettings({
 
         <ImageField
           label="Share image"
-          hint="Shown when someone shares your link. A PNG or JPG around 1200×630 works best."
+          hint="Leave it empty to use the picture made from this page (below). Your own should be a PNG or JPG around 1200×630."
           value={profile.seo.image}
           onChange={value => updateSeo("image", value)}
           upload={upload}
@@ -75,12 +78,10 @@ export default function BrowserSettings({
           <strong>{profile.seo.title || profile.title}</strong>
           <span className="search-preview-url">{site}</span>
           <p>{profile.seo.description || <span data-ui-copy="copy-a0e8fc7ab9df">{"Your page description will appear here."}</span>}</p>
-          {profile.seo.image && (
-            <div className="search-preview-image">
-              <img src={bioMedia(profile.seo.image)} alt="" onError={event => { event.currentTarget.parentElement!.classList.add("broken"); }} />
-              <span data-ui-copy="copy-bcf7bb778d2b">How your link looks when shared</span>
-            </div>
-          )}
+          <div className="search-preview-image">
+            <img src={isRasterImage(profile.seo.image) ? bioMedia(profile.seo.image) : made} key={profile.seo.image} alt="" onError={event => { event.currentTarget.parentElement!.classList.add("broken"); }} />
+            <span data-ui-copy="copy-bcf7bb778d2b">How your link looks when shared</span>
+          </div>
         </div>
       </div>
     </div>

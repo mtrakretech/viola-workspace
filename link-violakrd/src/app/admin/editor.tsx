@@ -200,7 +200,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
             {section === "insights" && <AnalyticsPanel profile={profile} slug={slug} />}
             {section === "tools" && <Tools profile={profile} replace={next => changeProfile(() => next)} />}
             {section === "appearance" && <AppearanceSettings profile={profile} update={updateTheme} change={changeProfile} />}
-            {section === "browser" && <BrowserSettings profile={profile} updateSeo={updateSeo} updateTheme={updateTheme} upload={uploadAsset} uploads={uploads} />}
+            {section === "browser" && <BrowserSettings profile={profile} slug={slug} updateSeo={updateSeo} updateTheme={updateTheme} upload={uploadAsset} uploads={uploads} />}
           </div>
 
           <aside className="preview-column">

@@ -81,9 +81,9 @@ export function isRasterImage(value: string): boolean {
  * warning rather than silently producing a preview with no picture.
  */
 export function shareImageWarning(value: string): string | null {
-  if (!safeImageSource(value)) return "No share image set — previews are generated from your title and links.";
+  if (!safeImageSource(value)) return null;
   if (!isRasterImage(value)) {
-    return "Most social apps only read PNG and JPG for share images. Anything else falls back to the card generated from your profile.";
+    return "Most social apps only read PNG and JPG for share images. The picture made from this page is used instead.";
   }
   return null;
 }

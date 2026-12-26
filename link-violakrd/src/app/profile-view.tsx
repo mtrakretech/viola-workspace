@@ -1,6 +1,7 @@
-import { bioPath, bioMedia } from "@/lib/base-path";
+import { bioMedia } from "@/lib/base-path";
 import { safeImageSource, type Profile } from "@/lib/profile";
 import { isRasterImage, latinDigits } from "@/lib/media";
+import { shareVersion } from "@/lib/share-version";
 import { builtInFonts, textElements, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 import type { Metadata, Viewport } from "next";
 import LinkIcon from "@/components/link-icon";
@@ -21,7 +22,11 @@ export function profileMetadata(p: Profile, slug: string): Metadata {
   // An image the admin set still wins, but only if social apps can render it.
   // An SVG or WebP would otherwise publish a preview with no picture at all,
   // so anything unrenderable falls back to the card generated from the profile.
-  const ogImage = isRasterImage(p.seo.image) ? bioMedia(safeImageSource(p.seo.image)) : "";
+  // Always a full address: Next puts the site's folder (/bio-link) in front of a
+  // path by itself, and apps got /bio-link/bio-link/… with no picture.
+  const site = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const own = isRasterImage(p.seo.image) ? safeImageSource(p.seo.image) : "";
+  const ogImage = own ? (own.startsWith("/") ? site + own : own) : `${site}${slug === "default" ? "" : `/${slug}`}/share.jpg?v=${shareVersion(p)}`;
   const faviconIsRaster = /\.(png|jpe?g|jfif|webp)$/i.test(favicon);
   // Falling back to the profile means an empty SEO block can never publish a
   // blank title, and can never fall through to a placeholder brand name.
@@ -38,17 +43,14 @@ export function profileMetadata(p: Profile, slug: string): Metadata {
       title: seoTitle,
       description: seoDescription,
       locale: "en_US",
-      ...(ogImage
-        ? { images: [{ url: ogImage, alt: seoTitle, width: 1200, height: 630 }] }
-        // No usable upload: let the generated opengraph-image render instead, so
-        // previews are correct without the admin hand-making a PNG.
-        : { images: [{ url: bioPath(pagePath(slug, "/opengraph-image")), alt: seoTitle, width: 1200, height: 630 }] }),
+      // Without an own share image: the picture drawn from the page (lib/share-image.tsx).
+      images: [{ url: ogImage, alt: seoTitle, ...(own ? {} : { width: 1200, height: 630, type: "image/jpeg" }) }],
     },
     twitter: {
       card: "summary_large_image",
       title: seoTitle,
       description: seoDescription,
-      images: [ogImage || bioPath(pagePath(slug, "/opengraph-image"))],
+      images: [ogImage],
     },
     // The admin's tab icon wins when set. When it is not set these keys are
     // omitted so the generated app/icon.tsx convention supplies the default.
