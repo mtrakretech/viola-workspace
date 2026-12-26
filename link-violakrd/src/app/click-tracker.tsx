@@ -12,7 +12,11 @@ import { useEffect } from "react";
  */
 export default function ClickTracker({ linkCount, profile }: { linkCount: number; profile: string }) {
   useEffect(() => {
-    if (window.self !== window.top) return;
+    if (window.self !== window.top) {
+      // The editor's phone preview scrolls like a phone: no scrollbar.
+      document.documentElement.style.scrollbarWidth = "none";
+      return;
+    }
 
     const record = (key: string) => {
       const body = JSON.stringify({ key, profile });
@@ -33,7 +37,7 @@ export default function ClickTracker({ linkCount, profile }: { linkCount: number
     // Taps are bound once per rendered destination, keyed by its index so the
     // server can resolve the current title.
     const onClick = (event: MouseEvent) => {
-      const anchor = (event.target as HTMLElement | null)?.closest?.("a.profile-link");
+      const anchor = (event.target as HTMLElement | null)?.closest?.("a.profile-link, a.profile-link-icon");
       if (!anchor) return;
       const key = anchor.getAttribute("data-track-key");
       if (key) record(key);

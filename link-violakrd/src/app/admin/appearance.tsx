@@ -3,7 +3,8 @@ import { bioPath, bioMedia } from "@/lib/base-path";
 
 import { useState } from "react";
 import { colorGroups, emptyTextStyle, initial, textElements, type ColorKey, type CustomFont, type FontFormat, type Profile, type TextElementKey } from "@/lib/defaults";
-import { ColorGroup, PanelHeading, RangeField, TextStyleRow, ToggleField } from "./controls";
+import { ColorGroup, PanelHeading, TextStyleRow } from "./controls";
+import { LayoutSettings, StyleGallery } from "./page-style";
 
 function safeFontSource(src: string) {
   if (/^\/uploads\/fonts\/[a-zA-Z0-9._-]+$/.test(src)) return src;
@@ -12,8 +13,8 @@ function safeFontSource(src: string) {
 }
 
 export default function AppearanceSettings({
-  profile, update,
-}: { profile: Profile; update: <K extends keyof Profile["theme"]>(key: K, value: Profile["theme"][K]) => void }) {
+  profile, update, change,
+}: { profile: Profile; change: (update: (profile: Profile) => Profile) => void; update: <K extends keyof Profile["theme"]>(key: K, value: Profile["theme"][K]) => void }) {
   const [uploading, setUploading] = useState<string | null>(null);
   const [fontMessage, setFontMessage] = useState("");
   const fonts = profile.theme.customFonts ?? [];
@@ -67,8 +68,11 @@ export default function AppearanceSettings({
     <div className="appearance-stack">
       {fontFaces && <style>{fontFaces}</style>}
 
-      <div className="panel settings-panel">
-        <PanelHeading title="Colours" description="Every colour on your profile is editable. Use the swatch picker or type a hex value." data-ui-title="copy-5ca83ffef651" />
+      <StyleGallery profile={profile} change={change} />
+      <LayoutSettings theme={profile.theme} update={update} />
+
+      <details className="panel settings-panel fold">
+        <summary><PanelHeading title="Every colour" description="Change one colour at a time." /></summary>
         {colorGroups.map(group => (
           <ColorGroup
             key={group.title}
@@ -80,30 +84,10 @@ export default function AppearanceSettings({
             onReset={() => group.colors.forEach(item => setColor(item.key, initial.theme[item.key]))}
           />
         ))}
-      </div>
+      </details>
 
-      <div className="panel settings-panel">
-        <PanelHeading title="Shape & depth" description="Change the outline, spacing, and elevation of your card." data-ui-title="copy-e4c102fd9bc8" />
-        <div className="range-settings">
-          <RangeField label="Card corner roundness" value={profile.theme.radius} min={0} max={64} suffix="px" onChange={value => update("radius", value)} />
-          <RangeField label="Link corner roundness" value={profile.theme.linkRadius} min={0} max={48} suffix="px" onChange={value => update("linkRadius", value)} />
-          <RangeField label="Card width" value={profile.theme.width} min={300} max={900} suffix="px" onChange={value => update("width", value)} />
-          <RangeField label="Shadow depth" value={profile.theme.shadow} min={0} max={100} suffix="%" onChange={value => update("shadow", value)} />
-        </div>
-        <ToggleField
-          label="Decorative background rings"
-          description="Show the two soft circles behind your card."
-          checked={profile.theme.deco !== false}
-          onChange={value => update("deco", value)}
-        />
-        <div className="design-tip">
-          <span data-ui-copy="copy-18e78e6442d0">✦</span>
-          <p><strong data-ui-copy="copy-bb7fb66d1156">Keep it easy on the eyes.</strong><span data-ui-copy="copy-18286ecb91a8">Strong contrast makes your links easier to read on every screen.</span></p>
-        </div>
-      </div>
-
-      <div className="panel settings-panel font-manager">
-        <PanelHeading title="Fonts & typography" description="Upload font files, then set the type for each piece of text individually." data-ui-title="copy-ab59e8bb9eaf" />
+      <details className="panel settings-panel fold font-manager">
+        <summary><PanelHeading title="Fonts & text sizes" description="Upload a font, or change the size and weight of each text." /></summary>
         <div className="font-list-header">
           <div><strong data-ui-copy="copy-682f71abde33">Your font library</strong><small data-ui-copy="copy-962c5d5ffd3a">WOFF2, WOFF, TTF, OTF · up to 10 MB each</small></div>
           <button className="add-link-button" onClick={addFont} data-ui-copy="copy-3a58605706c6">＋ Add font</button>
@@ -192,7 +176,7 @@ export default function AppearanceSettings({
             />
           ))}
         </div>
-      </div>
+      </details>
     </div>
   );
 }

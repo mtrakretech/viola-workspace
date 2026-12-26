@@ -1,0 +1,91 @@
+/* Page layouts and options chosen in Appearance. Loaded after globals.css. */
+
+/* ---- Photo: the frame clips it, so a photo is really round ---- */
+.profile-page .avatar-frame{width:var(--avatar-size);height:var(--avatar-size)}
+.profile-page .avatar{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.profile-page.avatar-contain:not(.no-avatar-ring) .avatar{width:76%;height:76%;border-radius:0;object-fit:contain}
+.profile-page.avatar-contain.no-avatar-ring .avatar{object-fit:contain}
+.profile-page.avatar-rounded .avatar-frame{border-radius:22%}
+.profile-page.avatar-rounded .avatar-frame:after{border-radius:25%}
+.profile-page.avatar-square .avatar-frame,.profile-page.avatar-square .avatar-frame:after{border-radius:0}
+.profile-page.no-avatar-ring .avatar-frame{background:none;box-shadow:none}
+.profile-page.no-avatar-ring .avatar-frame:after{display:none}
+.profile-page.no-avatar-ring .avatar-letter{display:grid;place-items:center;width:100%;height:100%;border-radius:inherit;background:var(--avatar-bg);opacity:1}
+
+/* ---- Page background and card ---- */
+.profile-page.no-glow{background:var(--page)}
+.profile-page.is-sheet{place-items:start center;padding:40px 20px 0}
+.profile-page.is-sheet .profile-card{min-height:calc(100svh - 40px);padding:28px 28px 32px;border:0;border-radius:var(--radius) var(--radius) 0 0;box-shadow:0 24px 32px rgb(0 0 0/calc(var(--shadow) * .0036))}
+.profile-page.is-sheet .profile-card:before{display:none}
+.profile-page.is-sheet .card-top{height:40px}
+.profile-page.is-sheet .profile-heading{padding:36px 0 37px}
+.profile-page.is-sheet .avatar-frame{margin-bottom:15px}
+.profile-page.is-sheet .profile-heading h1{font-size:var(--s-title,24px);letter-spacing:var(--ls-title,normal);line-height:var(--lh-title,1.2)}
+.profile-page.is-sheet .profile-heading p{margin-top:8px;color:var(--text)}
+
+/* ---- Corner buttons ---- */
+.profile-page :is(.share-button,.brand-button){background:var(--top-button);color:var(--top-button-text)}
+.brand-button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;overflow:hidden;text-decoration:none;font-weight:700}
+.brand-button img{width:100%;height:100%;object-fit:contain}
+.profile-page.is-sheet :is(.share-button,.brand-button){position:relative;width:40px;height:40px;border:0;border-radius:14px}
+/* The button is 40 px like the design; the touch area stays 44 px. */
+.profile-page.is-sheet .share-button:after{content:"";position:absolute;inset:-2px}
+
+/* ---- Links ---- */
+.profile-page .link-list{gap:var(--link-gap)}
+.link-row{position:relative;min-width:0}
+.profile-page .profile-link{min-height:var(--link-height);height:100%;grid-template-columns:var(--icon-size) minmax(0,1fr) 34px}
+.profile-page .link-icon{width:var(--icon-size);height:var(--icon-size);border-radius:min(13px,calc(var(--link-radius) * .8))}
+.profile-page .link-icon svg{width:52%;height:52%}
+.profile-page .link-icon .link-image-icon{width:72%;height:72%;object-fit:contain}
+.profile-page .link-icon .link-image-icon.is-photo{width:100%;height:100%;object-fit:cover}
+.profile-page.no-icon-tile .link-icon{background:none}
+.profile-page.no-icon-tile .link-icon svg{width:62%;height:62%}
+.profile-page.no-icon-tile .link-icon .link-image-icon{width:100%;height:100%}
+.profile-page.no-link-border .profile-link{border-color:transparent;border-width:0}
+.profile-page.no-link-border .profile-link:hover{background:color-mix(in srgb,var(--button) 88%,var(--text));box-shadow:none;transform:scale(1.01)}
+.link-menu{position:absolute;top:50%;right:4px;display:grid;place-items:center;width:40px;height:40px;margin-top:-20px;padding:0;border:0;border-radius:50%;background:none;color:var(--text);opacity:.55;cursor:pointer;transition:background .2s,opacity .2s}
+.link-menu:hover{background:color-mix(in srgb,var(--text) 9%,transparent);opacity:1}
+[dir="rtl"] .link-menu{right:auto;left:4px}
+.profile-page :is(.link-menu,.brand-button,.profile-link-icon):focus-visible{outline:3px solid var(--accent);outline-offset:3px;opacity:1}
+
+/* Centred text: equal columns on both sides keep the words in the real middle. */
+.profile-page.links-center .profile-link{grid-template-columns:var(--icon-size) minmax(0,1fr) var(--icon-size);gap:8px;padding:8px}
+.profile-page.links-center .link-copy,.profile-page.links-text .link-copy,.profile-page.links-grid .link-copy{text-align:center;text-wrap:balance}
+.profile-page:is(.links-center,.links-text,.links-grid) .link-title{font-size:var(--s-linkTitle,16px);font-weight:var(--w-linkTitle,500);letter-spacing:var(--ls-linkTitle,-.2px);line-height:var(--lh-linkTitle,1.2)}
+.profile-page.links-center .link-arrow{justify-self:end;margin-inline-end:4px}
+.profile-page.links-text .profile-link{grid-template-columns:minmax(0,1fr);padding:10px 52px}
+.profile-page.links-text .link-arrow{position:absolute;inset-inline-end:14px}
+.profile-page.links-grid .link-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.profile-page.links-grid .profile-link{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 12px}
+.profile-page.links-grid .link-arrow{position:absolute;top:10px;inset-inline-end:10px;width:26px;height:26px}
+.profile-page.links-grid .link-menu{top:4px;right:4px;margin-top:0}
+.profile-page.links-grid[dir="rtl"] .link-menu{right:auto;left:4px}
+
+/* Links shown as small icons under the name */
+.icon-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.profile-link-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--icon-text);transition:background .2s}
+.profile-link-icon:hover{background:var(--icon-bg)}
+.profile-link-icon svg{width:26px;height:26px}
+.profile-link-icon .link-image-icon{width:32px;height:32px;border-radius:8px}
+
+/* ---- Share panel ---- */
+.share-panel{width:min(380px,calc(100vw - 32px));padding:0;border:0;border-radius:24px;background:var(--panel);color:var(--text);box-shadow:0 16px 40px #0003}
+.share-panel::backdrop{background:#0009}
+.share-panel-body{display:grid;gap:14px;padding:20px}
+.share-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px}
+.share-panel strong{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.share-panel button,.share-panel-apps a{min-height:44px;border:0;border-radius:14px;background:var(--button);color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+.share-panel header button{flex:none;width:44px;border-radius:50%;font-size:22px;line-height:1}
+.share-panel-url{margin:0;color:var(--muted);font-size:14px;line-height:1.5;overflow-wrap:anywhere;user-select:all}
+.share-panel .share-panel-main{background:var(--text);color:var(--panel);font-weight:600}
+.share-panel-apps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share-panel-apps a{display:grid;place-items:center;text-decoration:none}
+.share-panel :is(button,a):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:600px){
+  .profile-page.is-sheet{display:block;padding:0}
+  .profile-page.is-sheet .profile-card{min-height:100svh;padding:14px 14px 28px;border-radius:0;box-shadow:none}
+  .profile-page.is-sheet .profile-heading{padding-top:50px}
+  .profile-page:is(.links-center,.links-text,.links-grid) .link-title{font-size:var(--s-linkTitle,14px)}
+  .share-panel{width:100%;max-width:none;margin:auto 0 0;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+}

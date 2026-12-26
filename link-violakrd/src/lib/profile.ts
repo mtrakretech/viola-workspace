@@ -2,7 +2,7 @@ import "server-only";
 import { getPool } from "@/lib/db";
 import { randomUUID } from "node:crypto";
 import { buildLinkUrl, isIconPreset, isLinkKind, linkKindMeta, safeImageSource, safeLinkUrl } from "@/lib/media";
-import { emptyTextStyle, legacyRoleFor, legacyRoleFont, textElements, initial, type CustomFont, type FontFormat, type LegacyRole, type Link, type Profile, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
+import { builtInFonts, defaultAvatarFit, layoutChoices, emptyTextStyle, legacyRoleFor, legacyRoleFont, textElements, initial, type CustomFont, type FontFormat, type LegacyRole, type Link, type Profile, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 
 export type { CustomFont, FontFormat, Link, Profile, ProfileTheme, TextStyle, Typography } from "@/lib/defaults";
 export type { ColorKey, TextElementKey } from "@/lib/defaults";
@@ -112,6 +112,7 @@ function normalizeLinks(value: unknown): Link[] {
       url,
       icon: iconValue || linkKindMeta(kind).icon,
       enabled: raw.enabled !== false,
+      place: raw.place === "icon" ? "icon" : "button",
     }];
   });
 }
@@ -133,7 +134,7 @@ function normalizeTypography(value: unknown, families: string[]): Typography {
 
   const resolveFamily = (candidate: unknown): string => {
     const family = str(candidate, 60).trim();
-    if (family === "sans" || family === "serif") return family;
+    if (builtInFonts.some(font => font.id === family)) return family;
     return families.includes(family) ? family : "";
   };
 
@@ -169,6 +170,10 @@ export function normalizeProfile(input: unknown): Profile {
   const customFonts = normalizeFonts(rawTheme.customFonts);
   const families = [...new Set(customFonts.map(font => font.family))];
 
+  const avatar = currentAsset(withDefault(raw.avatar, initial.avatar));
+  const pick = <K extends keyof typeof layoutChoices>(key: K, fallback: ProfileTheme[K]): ProfileTheme[K] =>
+    (layoutChoices[key] as readonly unknown[]).includes(rawTheme[key]) ? rawTheme[key] as ProfileTheme[K] : fallback;
+
   const theme: ProfileTheme = {
     page: color(rawTheme.page, initial.theme.page),
     panel: color(rawTheme.panel, initial.theme.panel),
@@ -190,6 +195,23 @@ export function normalizeProfile(input: unknown): Profile {
     linkRadius: clamp(rawTheme.linkRadius, 0, 48, initial.theme.linkRadius),
     shadow: clamp(rawTheme.shadow, 0, 100, initial.theme.shadow),
     deco: rawTheme.deco !== false,
+    // Pages saved before these existed drew the corner buttons in the link colours.
+    topButton: color(rawTheme.topButton, color(rawTheme.button, initial.theme.topButton)),
+    topButtonText: color(rawTheme.topButtonText, color(rawTheme.text, initial.theme.topButtonText)),
+    cardStyle: pick("cardStyle", initial.theme.cardStyle),
+    glow: rawTheme.glow !== false,
+    brandStyle: pick("brandStyle", initial.theme.brandStyle),
+    linkLayout: pick("linkLayout", initial.theme.linkLayout),
+    linkAction: pick("linkAction", initial.theme.linkAction),
+    linkHeight: clamp(rawTheme.linkHeight, 44, 160, initial.theme.linkHeight),
+    linkGap: clamp(rawTheme.linkGap, 0, 40, initial.theme.linkGap),
+    linkBorder: rawTheme.linkBorder !== false,
+    iconSize: clamp(rawTheme.iconSize, 24, 96, initial.theme.iconSize),
+    iconTile: rawTheme.iconTile !== false,
+    avatarShape: pick("avatarShape", initial.theme.avatarShape),
+    avatarSize: clamp(rawTheme.avatarSize, 48, 220, initial.theme.avatarSize),
+    avatarFit: pick("avatarFit", defaultAvatarFit(avatar)),
+    avatarRing: rawTheme.avatarRing !== false,
     customFonts,
     typography: normalizeTypography(rawTheme.typography, families),
   };
@@ -198,7 +220,7 @@ export function normalizeProfile(input: unknown): Profile {
     language: raw.language === "ar" || raw.language === "ckb" ? raw.language : "en",
     title: str(raw.title, 120).trim() || initial.title,
     description: str(raw.description, 400),
-    avatar: currentAsset(withDefault(raw.avatar, initial.avatar)),
+    avatar,
     copy: {
       brandName: str((raw.copy as Record<string, unknown> | undefined)?.brandName ?? initial.copy.brandName, 120),
       brandTag: str((raw.copy as Record<string, unknown> | undefined)?.brandTag ?? initial.copy.brandTag, 100),
@@ -421,8 +443,8 @@ export async function createProfile(slug: string, title: string): Promise<Profil
     title: name,
     description: "",
     avatar: "",
-    copy: { ...base.copy, brandName: name, brandTag: "", sectionTitle: `Connect with ${name}`, footerBrand: name },
-    seo: { ...base.seo, title: name, description: "", image: "", keywords: "" },
+    copy: { ...base.copy, brandName: name, brandTag: "", kicker: "", footerText: "", sectionTitle: `Connect with ${name}`, footerBrand: name },
+    seo: { ...base.seo, title: name, description: "", image: "", favicon: "", keywords: "" },
     links: [],
   };
   const pool = getPool();

@@ -13,7 +13,7 @@ export default function LinkIcon({ name, className }: { name: string; className?
   };
 
   const custom = safeImageSource(name, 300);
-  if (custom) return <img className={className ?? "link-image-icon"} src={bioMedia(custom)} alt="" />;
+  if (custom) return <img className={className ?? `link-image-icon${/\.(png|svg)(\?|#|$)/i.test(custom) ? "" : " is-photo"}`} src={bioMedia(custom)} alt="" />;
 
   switch (name) {
     case "location": return <svg {...common} fill="currentColor" stroke="none"><path d="M16 2.5a11 11 0 0 0-11 11c0 8 11 18 11 18s11-10 11-18a11 11 0 0 0-11-11Zm0 15.2a4.2 4.2 0 1 1 0-8.4 4.2 4.2 0 0 1 0 8.4Z" /></svg>;
@@ -46,6 +46,22 @@ export default function LinkIcon({ name, className }: { name: string; className?
     case "video": return <svg {...common}><rect x="3" y="7" width="18" height="18" rx="3" /><path d="m21 13 8-4v14l-8-4" /></svg>;
     case "download": return <svg {...common}><path d="M16 3v16m0 0-6-6m6 6 6-6" /><path d="M4 21v5h24v-5" /></svg>;
     case "chat": return <svg {...common}><path d="M4 6h24v16H13l-6 5v-5H4V6Z" /></svg>;
+    case "menu": return <svg {...common}><path d="M8 3h16a2 2 0 0 1 2 2v22a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M11 10h10M11 16h10M11 22h6" /></svg>;
+    case "coffee": return <svg {...common}><path d="M5 12h18v8a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7v-8Z" /><path d="M23 14h2a3.5 3.5 0 0 1 0 7h-2M10 4c-1.5 1.5 1.5 2.500 0 4.500M16 4c-1.500 1.500 1.500 2.500 0 4.500" /></svg>;
+    case "food": return <svg {...common}><path d="M9 3v9m0 0a4 4 0 0 1-4-4V3m4 9a4 4 0 0 0 4-4V3M9 12v17M23 18v11M23 3c-3 1.500-4.500 5-4.500 9.500V18H23V3Z" /></svg>;
+    case "sticker": return <svg {...common}><path d="M18 28H10a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v8L18 28Z" /><path d="M18 28v-4a6 6 0 0 1 6-6h4M12 12v1M20 12v1M11 18c1 1.300 2.500 2 4 2" /></svg>;
+    case "gift": return <svg {...common}><path d="M5 15h22v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V15ZM3 9h26v6H3V9ZM16 9v20M16 9c-2-6-9-6.500-9-3 0 2.500 4 3 9 3Zm0 0c2-6 9-6.500 9-3 0 2.500-4 3-9 3Z" /></svg>;
+    case "camera": return <svg {...common}><path d="M4 10h5l2.500-4h9L23 10h5v17H4V10Z" /><circle cx="16" cy="18" r="5" /></svg>;
+    case "image": return <svg {...common}><rect x="4" y="5" width="24" height="22" rx="4" /><circle cx="11" cy="12" r="2" /><path d="m5 24 7-7 5 5 4-4 7 6" /></svg>;
+    case "clock": return <svg {...common}><circle cx="16" cy="16" r="12" /><path d="M16 9v7l5 3" /></svg>;
+    case "ticket": return <svg {...common}><path d="M4 8h24v5a3 3 0 0 0 0 6v5H4v-5a3 3 0 0 0 0-6V8ZM19 8v3M19 14.500v3M19 21v3" /></svg>;
+    case "delivery": return <svg {...common}><path d="M3 8h15v14H3V8ZM18 13h6l5 5v4H18v-9Z" /><circle cx="9" cy="24" r="2.500" /><circle cx="23" cy="24" r="2.500" /></svg>;
+    case "store": return <svg {...common}><path d="M6 15v13h20V15M4 11l2.500-7h19L28 11c0 5-6 5-6 0 0 5-6 5-6 0 0 5-6 5-6 0 0 5-6 5-6 0ZM13 28v-7h6v7" /></svg>;
+    case "book": return <svg {...common}><path d="M16 8c-3-2.500-7-3-12-3v20c5 0 9 .500 12 3 3-2.500 7-3 12-3V5c-5 0-9 .500-12 3Zm0 0v20" /></svg>;
+    case "briefcase": return <svg {...common}><rect x="4" y="10" width="24" height="17" rx="3" /><path d="M11 10V6h10v4M4 17h24" /></svg>;
+    case "messenger": return <svg {...common}><path d="M16 4C9 4 4 9 4 15.500c0 3.600 1.600 6.600 4.200 8.600V28l3.700-2c1.300.400 2.700.500 4.100.500 7 0 12-4.900 12-11.200S23 4 16 4Z" /><path d="m9.500 18.500 4.500-5 4 3.500 4.500-4" /></svg>;
+    case "folder": return <svg {...common}><path d="M4 9a2 2 0 0 1 2-2h7l3 4h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9Z" /></svg>;
+    case "home": return <svg {...common}><path d="m4 15 12-11 12 11M7 13v15h18V13M13 28v-8h6v8" /></svg>;
     default:
       // A custom icon with no image falls back to its first letter.
       return <span className="icon-fallback">{(isIconPreset(name) ? "" : name.trim().slice(0, 1)).toUpperCase() || "•"}</span>;

@@ -14,6 +14,8 @@ export const iconPresets = [
   "snapchat", "threads", "pinterest", "reddit", "apple", "google",
   "website", "mail", "phone", "link", "star", "heart",
   "cart", "calendar", "music", "video", "download", "chat",
+  "menu", "coffee", "food", "sticker", "gift", "camera", "image", "clock",
+  "ticket", "delivery", "store", "book", "briefcase", "messenger", "folder", "home",
 ] as const;
 
 export type IconPreset = (typeof iconPresets)[number];
@@ -108,7 +110,7 @@ export const linkKinds = [
   { id: "email", label: "Email address", placeholder: "hello@example.com", icon: "mail", valueLabel: "Email address", hint: "Opens the visitor's mail app." },
   { id: "sms", label: "Text message (SMS)", placeholder: "+1 202 555 0147", icon: "chat", valueLabel: "Mobile number", hint: "Opens a new text message." },
   { id: "telegram", label: "Telegram", placeholder: "yourhandle", icon: "telegram", valueLabel: "Telegram username", hint: "With or without the leading @." },
-  { id: "maps", label: "Map location", placeholder: "Business name, street, city", icon: "location", valueLabel: "Address or place", hint: "Searches Google Maps for this text." },
+  { id: "maps", label: "Map location", placeholder: "Business name, street, city", icon: "location", valueLabel: "Address or place", hint: "Paste a Google Maps link, or write the place and we search for it." },
 ] as const;
 
 export type LinkKind = (typeof linkKinds)[number]["id"];
@@ -163,12 +165,13 @@ export function buildLinkUrl(kind: string, value: string): string {
       const handle = raw.replace(/^(https?:\/\/)?(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/\/+$/, "");
       return telegramPattern.test(handle) ? `https://t.me/${handle}` : "";
     }
-    case "maps": {
-      const query = raw.replace(/^https?:\/\/(www\.)?google\.[a-z.]+\/maps\/(search|place)\/?\?.*query=/i, "");
-      return query.length >= 2 ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : "";
-    }
+    case "maps":
+      // A pasted maps link already points at the exact place: searching for its text finds nothing.
+      if (/^https?:\/\//i.test(raw)) return safeLinkUrl(raw);
+      return raw.length >= 2 ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}` : "";
     default:
-      return safeLinkUrl(raw);
+      // "instagram.com/name" is what people type; it only lacks the scheme.
+      return safeLinkUrl(/^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#]|$)/i.test(raw) ? `https://${raw}` : raw);
   }
 }
 
@@ -181,7 +184,27 @@ export function describeLink(kind: string, value: string, url: string): string {
     case "sms": return `Taps open a new text message to ${url.slice("sms:".length)}`;
     case "email": return `Taps open a mail draft to ${url.slice("mailto:".length)}`;
     case "telegram": return `Taps open a Telegram chat with @${url.split("/").pop()}`;
-    case "maps": return `Taps open Google Maps searching “${value.trim()}”`;
+    case "maps": return /^https?:/i.test(value.trim()) ? `Taps open this map: ${url}` : `Taps open Google Maps searching “${value.trim()}”`;
     default: return url;
   }
+}
+
+const iconHosts: [RegExp, IconPreset, string][] = [
+  [/(^|\.)instagram\.com$/, "instagram", "Instagram"], [/(^|\.)tiktok\.com$/, "tiktok", "TikTok"],
+  [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, "facebook", "Facebook"], [/(^|\.)(wa\.me|whatsapp\.com)$/, "whatsapp", "WhatsApp"],
+  [/(^|\.)(t\.me|telegram\.me)$/, "telegram", "Telegram"], [/(^|\.)(x\.com|twitter\.com)$/, "x", "X"],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, "youtube", "YouTube"], [/(^|\.)spotify\.com$/, "spotify", "Spotify"],
+  [/(^|\.)linkedin\.com$/, "linkedin", "LinkedIn"], [/(^|\.)snapchat\.com$/, "snapchat", "Snapchat"],
+  [/(^|\.)threads\.(net|com)$/, "threads", "Threads"], [/(^|\.)pinterest\.com$/, "pinterest", "Pinterest"],
+  [/(^|\.)(m\.me|messenger\.com)$/, "messenger", "Messenger"], [/^(maps\.app\.goo\.gl|maps\.google\.[a-z.]+)$/, "location", "Location"],
+  [/^drive\.google\.com$/, "folder", "Google Drive"],
+];
+
+/** The icon and name that fit a web address, so a pasted link needs no more work. */
+export function guessFromUrl(url: string): { icon: IconPreset; title: string } | null {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    const found = iconHosts.find(([pattern]) => pattern.test(host));
+    return found ? { icon: found[1], title: found[2] } : null;
+  } catch { return null; }
 }

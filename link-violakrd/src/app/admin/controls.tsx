@@ -1,6 +1,6 @@
 "use client";
 
-import type { ColorKey, ProfileTheme, TextElementKey, TextStyle } from "@/lib/defaults";
+import { builtInFonts, type ColorKey, type ProfileTheme, type TextStyle } from "@/lib/defaults";
 
 export function PanelHeading({ title, description }: { title: string; description: string }) {
   return <div className="panel-heading"><div><h2>{title}</h2><p>{description}</p></div></div>;
@@ -99,11 +99,8 @@ export function TextStyleRow({
   families: string[];
   onChange: (changes: Partial<TextStyle>) => void;
 }) {
-  const sampleFamily = style.font === "serif"
-    ? "'Playfair Display', Georgia, serif"
-    : style.font === "sans" || !style.font
-      ? "'DM Sans', Arial, sans-serif"
-      : `"${style.font.replace(/[^a-zA-Z0-9 _-]/g, "")}", sans-serif`;
+  const sampleFamily = builtInFonts.find(font => font.id === (style.font || "sans"))?.stack
+    ?? `"${style.font.replace(/[^a-zA-Z0-9 _-]/g, "")}", sans-serif`;
   return (
     <div className="text-style-row">
       <div className="text-style-head">
@@ -115,8 +112,7 @@ export function TextStyleRow({
         <label className="ts-field ts-font">
           <span className="ts-label" data-ui-copy="copy-675eaf0f294a">Font</span>
           <select className="text-input" value={style.font} onChange={event => onChange({ font: event.target.value })}>
-            <option value="sans" data-ui-copy="copy-24e6df877093">Built-in Sans</option>
-            <option value="serif" data-ui-copy="copy-5f08f3c0a272">Built-in Serif</option>
+            {builtInFonts.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
             {families.map(family => <option key={family} value={family}>{family}</option>)}
           </select>
         </label>

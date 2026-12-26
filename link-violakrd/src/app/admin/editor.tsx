@@ -6,8 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { onLive } from "@/lib/live";
-import type { Link as ProfileLink, Profile } from "@/lib/defaults";
-import { LinksSettings, Overview, ProfileSettings } from "./panels";
+import { buildLinkUrl } from "@/lib/media";
+import { defaultAvatarFit, type Link as ProfileLink, type Profile } from "@/lib/defaults";
+import { LinksSettings } from "./links";
+import { Overview, ProfileSettings } from "./panels";
 const AppearanceSettings = dynamic(() => import("./appearance"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 const BrowserSettings = dynamic(() => import("./browser"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 const AnalyticsPanel = dynamic(() => import("./analytics"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
@@ -16,13 +18,13 @@ const Tools = dynamic(() => import("./tools"), { loading: () => <p role="status"
 
 type Section = "overview" | "profile" | "links" | "appearance" | "browser" | "insights" | "tools";
 
-const navigation: { id: Section; label: string; icon: string; group: string }[] = [
-  { id: "overview", label: "Overview", icon: "⌂", group: "WORKSPACE" },
-  { id: "profile", label: "Profile", icon: "◉", group: "WORKSPACE" },
-  { id: "links", label: "My links", icon: "↗", group: "WORKSPACE" },
-  { id: "insights", label: "Insights", icon: "▤", group: "WORKSPACE" },
-  { id: "appearance", label: "Appearance", icon: "◐", group: "CUSTOMIZE" },
-  { id: "browser", label: "Browser & SEO", icon: "⌕", group: "CUSTOMIZE" },
+const navigation: { id: Section; label: string; group: string }[] = [
+  { id: "overview", label: "Overview", group: "WORKSPACE" },
+  { id: "profile", label: "Profile", group: "WORKSPACE" },
+  { id: "links", label: "My links", group: "WORKSPACE" },
+  { id: "insights", label: "Insights", group: "WORKSPACE" },
+  { id: "appearance", label: "Appearance", group: "CUSTOMIZE" },
+  { id: "browser", label: "Browser & SEO", group: "CUSTOMIZE" },
 ];
 
 const descriptions: Record<Section, string> = {
@@ -31,7 +33,7 @@ const descriptions: Record<Section, string> = {
   profile: "Update your public profile.",
   links: "Add and organize your links.",
   insights: "See how many people visit your page and which links they tap.",
-  appearance: "Choose colors, shapes and fonts.",
+  appearance: "Pick a style and colours, then adjust the details.",
   browser: "Manage search and sharing details.",
 };
 
@@ -100,7 +102,11 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
     setProfile(update);
   };
 
-  const updateProfile = (key: "title" | "description" | "avatar", value: string) => changeProfile(p => ({ ...p, [key]: value }));
+  const updateProfile = (key: "title" | "description" | "avatar", value: string) => changeProfile(p => ({
+    ...p, [key]: value,
+    // A new photo fills the circle; a logo without background keeps its room.
+    ...(key === "avatar" ? { theme: { ...p.theme, avatarFit: defaultAvatarFit(value) } } : {}),
+  }));
   const updateCopy = (key: keyof Profile["copy"], value: string) => changeProfile(p => ({ ...p, copy: { ...p.copy, [key]: value } }));
   const updateVisibility = (key: keyof Profile["visibility"], value: boolean) => changeProfile(p => ({ ...p, visibility: { ...p.visibility, [key]: value } }));
   const updateTheme = <K extends keyof Profile["theme"]>(key: K, value: Profile["theme"][K]) => changeProfile(p => ({ ...p, theme: { ...p.theme, [key]: value } }));
@@ -128,21 +134,21 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
     void persist(structuredClone(profile), revision.current);
   };
 
-  const moveLink = (index: number, direction: -1 | 1) => changeProfile(p => {
+  const moveLink = (from: number, to: number) => changeProfile(p => {
+    if (to < 0 || to >= p.links.length) return p;
     const links = [...p.links];
-    const next = index + direction;
-    if (next < 0 || next >= links.length) return p;
-    [links[index], links[next]] = [links[next], links[index]];
+    links.splice(to, 0, ...links.splice(from, 1));
     return { ...p, links };
   });
 
-  const addLink = () => changeProfile(p => ({
-    ...p,
-    links: [...p.links, { id: crypto.randomUUID(), title: "New link", subtitle: "Add a short description", kind: "link", value: "https://", url: "", icon: "website", enabled: true }],
-  }));
+  const addLink = () => {
+    const id = crypto.randomUUID();
+    changeProfile(p => ({ ...p, links: [...p.links, { id, title: "New link", kind: "link", value: "", url: "", icon: "website", enabled: true, place: "button" }] }));
+    return id;
+  };
   const removeLink = (index: number) => changeProfile(p => ({ ...p, links: p.links.filter((_, i) => i !== index) }));
 
-  const visibleCount = profile.links.filter(link => link.enabled !== false && link.url.trim()).length;
+  const visibleCount = profile.links.filter(link => link.enabled !== false && buildLinkUrl(link.kind, link.value)).length;
   const hiddenCount = profile.links.length - visibleCount;
   const selected = navigation.find(item => item.id === section)!;
 
@@ -156,7 +162,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
             <div key={item.id}>
               {(index === 0 || navigation[index - 1].group !== item.group) && <p className="nav-group-label">{item.group}</p>}
               <button className={`nav-item${section === item.id ? " active" : ""}`} aria-current={section === item.id ? "page" : undefined} onClick={() => setSection(item.id)}>
-                <span className="nav-icon">{item.icon}</span>
+                <span className="nav-icon"><SectionIcon id={item.id} /></span>
                 <span>{item.label}</span>
                 {item.id === "links" && <span className="nav-count">{visibleCount}</span>}
               </button>
@@ -187,7 +193,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
             {section === "links" && <LinksSettings links={profile.links} update={updateLink} add={addLink} remove={removeLink} move={moveLink} upload={uploadAsset} uploads={uploads} />}
             {section === "insights" && <AnalyticsPanel profile={profile} slug={slug} />}
             {section === "tools" && <Tools profile={profile} replace={next => changeProfile(() => next)} />}
-            {section === "appearance" && <AppearanceSettings profile={profile} update={updateTheme} />}
+            {section === "appearance" && <AppearanceSettings profile={profile} update={updateTheme} change={changeProfile} />}
             {section === "browser" && <BrowserSettings profile={profile} updateSeo={updateSeo} updateTheme={updateTheme} upload={uploadAsset} uploads={uploads} />}
           </div>
 
@@ -202,11 +208,24 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
             </div>
             <div className="quick-tip">
               <span data-ui-copy="copy-8f21b46630fb">✦</span>
-              <p><strong data-ui-copy="copy-9de1587de06b">Quick tip</strong><br /><span data-ui-copy="copy-5ca2bd74409c">Keep your most important link at the top. Use the arrows in My links to reorder.</span></p>
+              <p><strong data-ui-copy="copy-9de1587de06b">Quick tip</strong><br /><span data-ui-copy="copy-5ca2bd74409c">Keep your most important link at the top. Drag links in My links to change their order.</span></p>
             </div>
           </aside>
         </div>
       </section>
     </main>
   );
+}
+
+const sectionPaths: Record<Section, string> = {
+  overview: "M4 11 12 4l8 7M6 9.500V20h12V9.500",
+  profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500",
+  links: "M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1",
+  insights: "M5 20v-7M12 20V5M19 20v-10",
+  appearance: "M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.600-1.500.300-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10ZM7.500 12h.010M10 7.500h.010M15 7.500h.010",
+  browser: "M3 6h18v13H3zM3 10h18M6 8h.010",
+  tools: "M4 7h16M4 12h16M4 17h16",
+};
+function SectionIcon({ id }: { id: Section }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={sectionPaths[id]} /></svg>;
 }

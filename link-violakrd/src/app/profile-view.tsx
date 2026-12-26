@@ -1,7 +1,7 @@
 import { bioPath, bioMedia } from "@/lib/base-path";
 import { safeImageSource, type Profile } from "@/lib/profile";
 import { isRasterImage } from "@/lib/media";
-import { textElements, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
+import { builtInFonts, textElements, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 import type { Metadata, Viewport } from "next";
 import LinkIcon from "@/components/link-icon";
 import ShareButton from "./share-button";
@@ -14,7 +14,9 @@ import ClickTracker from "./click-tracker";
 const pagePath = (slug: string, suffix = "") => slug === "default" ? (suffix || "/") : `/${slug}${suffix}`;
 
 export function profileMetadata(p: Profile, slug: string): Metadata {
-  const favicon = bioMedia(safeImageSource(p.seo.favicon, 300));
+  // Without its own tab icon a page shows its photo, never an empty tab.
+  const photo = /^(\/uploads\/|https:)/.test(p.avatar) ? p.avatar : "";
+  const favicon = bioMedia(safeImageSource(p.seo.favicon || photo, 300));
   // An image the admin set still wins, but only if social apps can render it.
   // An SVG or WebP would otherwise publish a preview with no picture at all,
   // so anything unrenderable falls back to the card generated from the profile.
@@ -80,8 +82,8 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
   const fonts = p.theme.customFonts ?? [];
 
   const resolveFamily = (family: string): string => {
-    if (family === "serif") return "'Playfair Display', Georgia, serif";
-    if (family === "sans" || !family) return "'DM Sans', Arial, sans-serif";
+    const builtIn = builtInFonts.find(font => font.id === (family || "sans"));
+    if (builtIn) return builtIn.stack;
     return fonts.some(font => font.family === family && safeFontUrl(font.src))
       ? `"${safeFontFamily(family)}", 'DM Sans', Arial, sans-serif`
       : "'DM Sans', Arial, sans-serif";
@@ -125,13 +127,22 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
     "--glow-1": t.glow1, "--glow-2": t.glow2,
     "--radius": `${t.radius}px`, "--width": `${t.width}px`,
     "--link-radius": `${t.linkRadius}px`, "--shadow": String(t.shadow),
+    "--top-button": t.topButton, "--top-button-text": t.topButtonText,
+    "--link-height": `${t.linkHeight}px`, "--link-gap": `${t.linkGap}px`, "--icon-size": `${t.iconSize}px`,
+    "--avatar-size": `${t.avatarSize}px`,
     ...typographyVars(t.typography),
   } as React.CSSProperties;
 
-  const links = p.visibility.links ? p.links.filter(link => link.url && link.enabled !== false) : [];
-  const style_ = t.typography;
+  const pageClass = [
+    "profile-page", `is-${t.cardStyle}`, `links-${t.linkLayout}`, `avatar-${t.avatarShape}`, `avatar-${t.avatarFit}`,
+    !t.deco && "no-deco", !t.glow && "no-glow", !t.linkBorder && "no-link-border", !t.iconTile && "no-icon-tile", !t.avatarRing && "no-avatar-ring",
+  ].filter(Boolean).join(" ");
+
+  const allLinks = p.visibility.links ? p.links.filter(link => link.url && link.enabled !== false) : [];
+  const links = allLinks.filter(link => link.place !== "icon");
+  const iconLinks = allLinks.filter(link => link.place === "icon");
   const site = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
-  const sameAs = links
+  const sameAs = allLinks
     .filter(link => /^https:\/\//i.test(link.url) && !/wa\.me|t\.me|telegram\.me|maps\./i.test(link.url))
     .map(link => link.url);
 
@@ -153,16 +164,16 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
     },
   };
 
-  return <main lang={p.language || "en"} dir={p.language === "ar" || p.language === "ckb" ? "rtl" : "ltr"} className={`profile-page${t.deco ? "" : " no-deco"}`} style={style}>{fontFaces && <style>{fontFaces}</style>}
+  return <main lang={p.language || "en"} dir={p.language === "ar" || p.language === "ckb" ? "rtl" : "ltr"} className={pageClass} style={style}>{fontFaces && <style>{fontFaces}</style>}
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-    <ClickTracker linkCount={links.length} profile={slug} />
+    <ClickTracker linkCount={allLinks.length} profile={slug} />
     <section className="profile-card" aria-label={`${p.title} profile`}>
       <header className="card-top">
-        {p.visibility.brand || p.visibility.brandTag ? <div className="profile-wordmark">
+        {t.brandStyle !== "name" ? (p.visibility.brand ? <BrandButton p={p} /> : <span />) : p.visibility.brand || p.visibility.brandTag ? <div className="profile-wordmark">
           {p.visibility.brand && <span className="wordmark-icon">{(p.copy.brandName || p.title).trim().charAt(0).toUpperCase()}</span>}
           <span className="wordmark-copy">{p.visibility.brand && <strong>{p.copy.brandName || p.title}</strong>}{p.visibility.brandTag && p.copy.brandTag && <small>{p.copy.brandTag}</small>}</span>
         </div> : <span />}
-        {p.visibility.shareButton && <ShareButton />}
+        {p.visibility.shareButton && <ShareButton title={p.title} />}
       </header>
 
       <div className="profile-heading">
@@ -170,6 +181,7 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
         {p.visibility.kicker && p.copy.kicker && <span className="profile-kicker"><span className="status-dot" />{p.copy.kicker}</span>}
         {p.visibility.title && <h1>{p.title}</h1>}
         {p.visibility.bio && p.description && <p>{p.description}</p>}
+        {iconLinks.length > 0 && <nav className="icon-links" aria-label="Social links">{iconLinks.map(link => <a className="profile-link-icon" data-track-key={`id-${link.id}`} href={link.url} key={link.id} title={link.title} aria-label={link.title} target="_blank" rel="noopener noreferrer nofollow"><LinkIcon name={link.icon} /></a>)}</nav>}
       </div>
 
       {p.visibility.linksHeading && (p.copy.sectionTitle || p.visibility.linkCount) && <div className="links-heading">
@@ -177,17 +189,17 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
         {p.visibility.linkCount && <span className="link-count">{String(links.length).padStart(2, "0")} {p.copy.linkCountSuffix}</span>}
       </div>}
 
-      {links.length === 0
+      {allLinks.length === 0
         ? p.visibility.emptyLinks && p.copy.emptyLinks ? <p className="links-empty">{p.copy.emptyLinks}</p> : null
         : <nav className="link-list" aria-label="Explore our links">
-          {links.map((link, i) => <a className="profile-link" data-track-key={`id-${link.id}`} href={link.url} key={link.id || i} target="_blank" rel="noopener noreferrer nofollow">
-            <span className="link-icon"><LinkIcon name={link.icon} /></span>
+          {links.map((link, i) => <div className="link-row" key={link.id || i}><a className="profile-link" data-track-key={`id-${link.id}`} href={link.url} target="_blank" rel="noopener noreferrer nofollow">
+            {t.linkLayout !== "text" && <span className="link-icon"><LinkIcon name={link.icon} /></span>}
             <span className="link-copy">
               <span className="link-title">{link.title}</span>
               {link.subtitle && <span className="link-subtitle">{link.subtitle}</span>}
             </span>
-            <span className="link-arrow" aria-hidden="true"><ArrowIcon /></span>
-          </a>)}
+            {t.linkAction === "arrow" && <span className="link-arrow" aria-hidden="true"><ArrowIcon /></span>}
+          </a>{t.linkAction === "menu" && <ShareButton url={link.url} title={link.title} className="link-menu" dots />}</div>)}
         </nav>}
 
       {p.visibility.footer && (p.visibility.footerRule || p.copy.footerText || p.visibility.footerBrand) && <footer className="profile-footer">
@@ -199,4 +211,12 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
   </main>;
 }
 
+/** The square button in the top-left corner: the page's own photo, or the Viola mark. */
+function BrandButton({ p }: { p: Profile }) {
+  if (p.theme.brandStyle === "viola") return <a className="brand-button" href="https://violakrd.com" target="_blank" rel="noopener" aria-label="Made by Viola Agency"><ViolaMark /></a>;
+  return <span className="brand-button">{p.avatar ? <img src={bioMedia(p.avatar)} alt="" /> : p.title.trim().charAt(0).toUpperCase()}</span>;
+}
+
 function ArrowIcon() { return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>; }
+
+function ViolaMark() { return <svg width="22" height="22" viewBox="28 22 208 208" fill="currentColor" aria-hidden="true"><path opacity=".62" d="M81 48l51 32 51-32v47l-51 33-51-33z" /><path d="M35 64l46 31v25l51 34 51-34V95l46-31v76l-97 64-97-64z" /></svg>; }

@@ -36,7 +36,13 @@ export function DropZone({
 }
 
 /** The upload button itself, shared by every image slot in the admin. */
-export function UploadButton({ status, onFile }: { status?: string; onFile: (file: File) => void }) {
+export function UploadStatus({ status }: { status?: string }) {
+  if (!status) return null;
+  const failed = status !== busyState && !status.endsWith("uploaded. Saving…") && status !== "Saved to your profile";
+  return <span className={`media-upload-status${failed ? " error" : ""}`} role="status">{status}</span>;
+}
+
+export function UploadButton({ status, onFile, label = "↑ Choose file" }: { status?: string; onFile: (file: File) => void; label?: string }) {
   const busy = status === busyState;
   return (
     <DropZone onFile={onFile} busy={busy} label="Drop an image here or browse">
@@ -47,7 +53,7 @@ export function UploadButton({ status, onFile }: { status?: string; onFile: (fil
           disabled={busy}
           onChange={event => { const file = event.currentTarget.files?.[0]; if (file) onFile(file); event.currentTarget.value = ""; }}
         />
-        <span>{busy ? <span data-ui-copy="copy-3c20003b3962">{"Uploading…"}</span> : <span data-ui-copy="copy-1582a0bc14d5">{"↑ Choose file"}</span>}</span>
+        <span>{busy ? <span data-ui-copy="copy-3c20003b3962">{"Uploading…"}</span> : label}</span>
       </label>
     </DropZone>
   );
@@ -100,10 +106,7 @@ export function ImageField({
             ))}
           </div>
           <span className="field-hint">{hint ?? fileTypesNote}</span>
-          {status && status !== busyState && (
-            <span className={`media-upload-status${/\b(failed|invalid|do not|not a|Could not|writable)\b/i.test(status) ? " error" : ""}`} role="status">{status}</span>
-          )}
-          {status === busyState && <span className="media-upload-status" role="status" data-ui-copy="copy-ad2a48646aa5">Uploading…</span>}
+          <UploadStatus status={status} />
         </div>
       </div>
     </div>
