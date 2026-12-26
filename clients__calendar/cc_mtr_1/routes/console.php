@@ -134,4 +134,10 @@ Artisan::command('workspace:section-updates', function () {
 });
 Schedule::command('workspace:section-updates')->everyMinute()->withoutOverlapping(5);
 
+// Only pages whose switch is on in Bio Link > Insights. Days 1 to 3 cover a Friday or a failed hour; each page is sent once.
+Artisan::command('bio:summaries', function () {
+    $this->info('Bio Link summaries sent: '.\App\Support\BioSummaries::run());
+})->purpose('Send clients last month\'s numbers of their Bio Link page');
+Schedule::command('bio:summaries')->cron('5 10-18 1-3 * *')->timezone('Asia/Baghdad')->skip(fn () => now('Asia/Baghdad')->isFriday())->withoutOverlapping(10);
+
 Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('workspace_push_deliveries')->where('created_at','<',now()->subDays(30))->delete())->daily()->name('workspace-push-log-retention')->withoutOverlapping();

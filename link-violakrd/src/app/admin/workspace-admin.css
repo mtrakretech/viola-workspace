@@ -382,3 +382,10 @@ body:has(.dashboard) { color-scheme:dark; background:#080808; }
 .tab-seo > .built-in-button { justify-self:start; }
 .phone-bar { display:grid; place-items:center; height:46px; border:1px solid #ffffff20; border-radius:14px 14px 0 0; font-size:13px; }
 .phone-bar span { padding:5px 16px; border-radius:99px; background:#8882; }
+
+/* Monthly summary for the client. */
+.monthly-summary { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+.monthly-summary > * { margin:0; }
+.monthly-summary > .built-in-button { justify-self:start; }
+.summary-message { padding:16px; border:1px solid #ffffff18; border-radius:14px; background:#1c1c1c; color:#e9e5ed; font-size:15px; line-height:1.9; }
+.summary-message p { margin:4px 0 0; white-space:pre-line; overflow-wrap:anywhere; }

@@ -4,7 +4,7 @@ import { bioPath } from "@/lib/base-path";
 import type { BrandColors } from "@/lib/brand";
 
 /** `logo` is an address the browser can show, or "" for a client without one. */
-export type Client = { id: string; name: string; logo: string; colors: BrandColors | null };
+export type Client = { id: string; name: string; logo: string; colors: BrandColors | null; accounts?: number };
 export const logoFile = (id: string) => bioPath(`/api/admin/client-logos?id=${encodeURIComponent(id)}`);
 
 /** The Workspace's active clients. `clients` is null while they load. */

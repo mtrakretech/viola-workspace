@@ -252,6 +252,7 @@ export function normalizeProfile(input: unknown): Profile {
       footerBrand: (raw.visibility as Record<string, unknown> | undefined)?.footerBrand !== false,
       hoursWeek: (raw.visibility as Record<string, unknown> | undefined)?.hoursWeek !== false,
       contactStats: (raw.visibility as Record<string, unknown> | undefined)?.contactStats !== false,
+      monthlySummary: (raw.visibility as Record<string, unknown> | undefined)?.monthlySummary === true,
       madeBy: (raw.visibility as Record<string, unknown> | undefined)?.madeBy !== false,
     },
     theme,

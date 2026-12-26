@@ -4,6 +4,7 @@ import { bioPath } from "@/lib/base-path";
 import { useCallback, useEffect, useRef, useState } from "react";
 import LinkIcon from "@/components/link-icon";
 import type { Profile } from "@/lib/defaults";
+import { MonthlySummary } from "./monthly-summary";
 import { PanelHeading, ToggleField } from "./controls";
 
 type Totals = { views: number; clicks: number };
@@ -12,7 +13,7 @@ type Payload = { totals: Totals; contacts?: { calls: number; whatsapp: number };
 
 const ranges = [7, 30, 90] as const;
 
-export default function AnalyticsPanel({ profile, slug, setContactStats }: { profile: Profile; slug: string; setContactStats: (show: boolean) => void }) {
+export default function AnalyticsPanel({ profile, slug, setContactStats, setSummary }: { profile: Profile; slug: string; setContactStats: (show: boolean) => void; setSummary: (on: boolean, clientId?: string) => void }) {
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,6 +122,7 @@ export default function AnalyticsPanel({ profile, slug, setContactStats }: { pro
           <p><strong data-ui-copy="copy-8e411270f609">Counts start from deploy.</strong><span data-ui-copy="copy-e02a3e79ec62">There is no backfill of past visits — the table begins recording once this page is live.</span></p>
         </div>
       </div>
+      {slug !== "default" && <MonthlySummary profile={profile} slug={slug} onChange={setSummary} />}
     </div>
   );
 }

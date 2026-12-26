@@ -117,6 +117,8 @@ Route::post('/workspace/reminders/{reminder}/done', function (Request $request, 
     app(\App\Http\Controllers\CalendarReminderController::class)->complete($request, $reminder);
     return response()->json(['ok' => true]);
 })->whereNumber('reminder')->middleware(['auth', 'throttle:60,1,reminder-done:']);
+Route::get('/workspace/bio-summary/ticket', fn (Request $request) => response()->noContent(\App\Support\BioSummaries::redeem((string) $request->header('X-Bio-Ticket')) ? 204 : 404))
+    ->withoutMiddleware($withoutAccount)->middleware('throttle:60,1,bio-summary-ticket:');
 Route::get('/workspace/reminders', \App\Http\Controllers\ReminderHistoryController::class)->middleware(['auth', 'throttle:60,1,reminder-history:']);
 
 // Reminders in the iPhone's Dynamic Island and on its Lock Screen.
@@ -296,11 +298,14 @@ Route::middleware('auth')->group(function () {
         $team = !$user->isClient() && $user->roles()->exists();
         if ($forAi && !$user->isSuperAdmin() && $user->hasRole('ai-no-client-info')) return response()->json(['clients' => []])->header('Cache-Control', 'no-store');
         $query = ($forAi && $team ? \App\Models\Client::query()->where('is_active', true) : $user->workspaceClients())->orderBy('name');
+        // Bio Link shows how many people a monthly summary would reach.
+        $accounts = $user->isSuperAdmin() && !$forAi ? \App\Models\User::where('is_active', true)->whereNotNull('client_id')->whereHas('roles', fn ($q) => $q->where('slug', 'client'))->selectRaw('client_id, COUNT(*) AS people')->groupBy('client_id')->pluck('people', 'client_id') : null;
         return response()->json(['clients' => $query->get()->map(fn ($client) => [
             'id' => (string) $client->id, 'name' => $client->name,
             'logo' => $client->main_logo_url, 'description' => $client->description,
             // Bio Link makes page colours from these.
             'colors' => ['main' => $client->print_primary_color, 'accent' => $client->print_accent_color],
+            ...($accounts ? ['accounts' => (int) ($accounts[$client->id] ?? 0)] : []),
         ])])->header('Cache-Control', 'no-store');
     });
     Route::get('/workspace/report-catalog', function (Request $request) {

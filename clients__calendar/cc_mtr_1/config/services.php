@@ -9,6 +9,9 @@ return [
     ],
 
 
+    // Empty: /bio-link on this app's own address.
+    'bio_link' => ['url' => env('BIO_LINK_URL')],
+
     'weatherkit' => [
         'team' => env('WEATHERKIT_TEAM_ID'),
         'service' => env('WEATHERKIT_SERVICE_ID'),

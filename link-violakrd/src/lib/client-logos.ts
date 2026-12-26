@@ -5,7 +5,7 @@ import { brandColors, type BrandColors } from "./brand";
  * The Workspace's own client list, read with the visitor's session, so a page
  * can use a client's name, logo and brand colours without typing them again.
  */
-export type WorkspaceClient = { id: string; name: string; logo: string; colors: BrandColors | null };
+export type WorkspaceClient = { id: string; name: string; logo: string; colors: BrandColors | null; /** People who can sign in for this client. */ accounts?: number };
 
 const sessionPath = "/workspace/session";
 const logoPath = /\/storage\/(clients\/(?:display\/)?[a-zA-Z0-9._-]+\.(?:png|jpe?g|webp))$/i;
@@ -17,7 +17,14 @@ function backend() {
   return session.endsWith(sessionPath) ? session.slice(0, -sessionPath.length) : "";
 }
 
-type Row = { id: string; name: string; logo: string | null; colors?: { main?: string; accent?: string } };
+/** Did the Calendar itself send this request? Its ticket works once. */
+export async function calendarTicket(ticket: string | null): Promise<boolean> {
+  if (!ticket || !/^[A-Za-z0-9]{48}$/.test(ticket) || !backend()) return false;
+  const response = await fetch(`${backend()}/workspace/bio-summary/ticket`, { headers: { "x-bio-ticket": ticket, accept: "application/json" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) }).catch(() => null);
+  return response?.status === 204;
+}
+
+type Row = { id: string; name: string; logo: string | null; colors?: { main?: string; accent?: string }; accounts?: number };
 export async function workspaceClients(): Promise<WorkspaceClient[]> {
   const base = backend();
   if (!base) return [];
@@ -31,6 +38,7 @@ export async function workspaceClients(): Promise<WorkspaceClient[]> {
     id: client.id, name: client.name,
     logo: client.logo && logoPath.test(client.logo) ? client.logo : "",
     colors: brandColors(client.colors?.main, client.colors?.accent),
+    accounts: client.accounts,
   }));
 }
 

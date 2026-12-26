@@ -157,6 +157,7 @@ export type Profile = {
     footer: boolean; footerRule: boolean; footerBrand: boolean;
     /** Tapping "Open now" shows the week. */ hoursWeek: boolean;
     /** Insights counts calls and WhatsApp on their own. */ contactStats: boolean;
+    /** Sends the client last month's numbers. Off until somebody turns it on. */ monthlySummary: boolean;
     /** "Developed by Viola Agency" at the bottom of the page. */ madeBy: boolean;
   };
   theme: ProfileTheme;
@@ -192,7 +193,7 @@ export const initial: Profile = {
   visibility: {
     brand: true, brandTag: true, shareButton: true, avatar: true, title: true,
     kicker: true, bio: true, links: true, linksHeading: true, linkCount: true, emptyLinks: true,
-    footer: true, footerRule: true, footerBrand: true, hoursWeek: true, contactStats: true, madeBy: true,
+    footer: true, footerRule: true, footerBrand: true, hoursWeek: true, contactStats: true, monthlySummary: false, madeBy: true,
   },
   theme: {
     page: "#e6dbce", panel: "#faf6f0", button: "#fffdf9",
