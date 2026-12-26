@@ -8,7 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use App\Models\User;
 use App\Services\WorkspaceMail;
+use App\Support\UserRemoval;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
@@ -128,10 +130,11 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+        $heir = User::where('is_active', true)->whereKeyNot($user->id)->whereHas('roles', fn ($roles) => $roles->where('slug', 'super-admin'))->first();
 
         Auth::logout();
 
-        $user->delete();
+        UserRemoval::run($user, $heir);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

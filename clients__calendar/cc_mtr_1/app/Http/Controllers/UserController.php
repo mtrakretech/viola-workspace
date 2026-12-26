@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use App\Models\User;
 use App\Models\Role;
+use App\Support\UserRemoval;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -98,7 +99,7 @@ class UserController extends Controller
             return back()->withErrors(['error' => 'Cannot delete super admin.']);
         }
 
-        $user->delete();
+        UserRemoval::run($user, $request->user());
 
         return back()->with('success', 'User deleted successfully.');
     }

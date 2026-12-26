@@ -401,7 +401,7 @@ export default function UsersIndex() {
             <ConfirmModal
                 isOpen={confirmDelete !== null}
                 title="Delete User"
-                message="Are you sure you want to delete this user? This action cannot be undone."
+                message="Their account, attendance, own reminders and messages are deleted. Their tasks stay in the calendar and move to a teammate on the task, its creator, or you. This cannot be undone."
                 type="danger"
                 onConfirm={executeDelete}
                 onCancel={() => setConfirmDelete(null)} data-ui-title="copy-50ab62ed4bff"
