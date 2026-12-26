@@ -1,6 +1,38 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
+// New stories are kept on the device before anyone opens them, in the same store as the page (src/components/stories/storyMedia.ts).
+// A browser is only woken by notifications, so each of them is also the moment to look.
+const STORY_MB = 25, STORIES_MB = 80;
+let fetchingStories = null;
+function storiesAhead() {
+  fetchingStories ??= (async () => {
+    const answer = await fetch('/clients-calendar/workspace/stories/ahead', { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!answer.ok || answer.redirected) return;
+    const { person, files } = await answer.json();
+    const store = await caches.open('viola-stories-' + person);
+    const thin = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType ?? '');
+    let room = STORIES_MB * 1048576;
+    for (const { path, type } of files) {
+      const address = '/clients-calendar/workspace/' + path;
+      if (await store.match(address)) continue;
+      const large = /^(video|audio)\//.test(type);
+      if (large && (thin || room <= 0)) continue;
+      const stop = new AbortController();
+      try {
+        const file = await fetch(address, { credentials: 'same-origin', signal: stop.signal });
+        const size = Number(file.headers.get('content-length')) || 0;
+        if (file.status !== 200 || size > Math.min(room, STORY_MB * 1048576)) { stop.abort(); continue; }
+        await store.put(address, file);
+        if (large) room -= size;
+      } catch (error) { if (error?.name === 'QuotaExceededError') return; }
+    }
+  })().catch(() => {}).finally(() => { fetchingStories = null; });
+  return fetchingStories;
+}
+self.addEventListener('message', event => { if (event.data?.type === 'viola:stories-ahead') event.waitUntil(storiesAhead()); });
+self.addEventListener('periodicsync', event => { if (event.tag === 'stories') event.waitUntil(storiesAhead()); });
+
 const rtlScript = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 
 function notificationText(text) {
@@ -18,6 +50,7 @@ self.addEventListener('push', event => {
   const title = notice.title || 'Viola Workspace';
   const body = notice.body || 'بۆ بینینی ئاگادارکردنەوەکان، ڤیۆلا وۆرکسپەیس بکەرەوە.';
   event.waitUntil(Promise.all([
+    storiesAhead(),
     self.registration.showNotification(notificationText(title), {
       dir: notice.dir === 'rtl' || notice.dir === 'ltr' ? notice.dir : (rtlScript.test(title + body) ? 'rtl' : 'ltr'),
       body: notificationText(body),

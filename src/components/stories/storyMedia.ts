@@ -36,6 +36,11 @@ const stash = (path: string, limit = Infinity, quiet = true) => once(`stash ${pa
   const kept = await cache.match(address);
   if (kept) return Number(kept.headers.get('content-length')) || 0;
   if (refused.has(path)) return -1;
+  // The iPhone app fetched it while it was closed (native/ViolaStories.swift). In the Android app the request below is answered from the phone.
+  const native = await (window as Window & { violaStory?: (path: string) => Promise<Blob | null> }).violaStory?.(path).catch(() => null);
+  if (native?.size) {
+    try { await cache.put(address, new Response(native, { headers: { 'content-type': native.type, 'content-length': String(native.size) } })); return native.size; } catch { /* The usual way decides. */ }
+  }
   const stop = new AbortController();
   if (quiet) quietly.set(path, stop);
   try {
@@ -94,7 +99,7 @@ const drop = (keep: Set<string>) => {
 };
 export async function forgetStories(except = '') {
   round++; box = ''; done = ''; drop(new Set());
-  if (!except) forgetSongs();
+  if (!except) { forgetSongs(); void (window as Window & { violaForgetStories?: () => void }).violaForgetStories?.(); }
   try { for (const name of await caches.keys()) if (name.startsWith(NAME) && name !== except) await caches.delete(name); } catch { /* No store in this browser. */ }
 }
 /** Called whenever Home has a new feed. Cheap when nothing changed. */

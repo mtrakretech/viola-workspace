@@ -42,18 +42,18 @@ class WorkspaceApnsPush
     }
 
     /** Shows nothing: only lets the closed app run for some seconds. iOS decides when, and not at all after a force-quit. */
-    public function wake(string $endpoint): MessageSentReport
+    public function wake(string $endpoint, array $extra = []): MessageSentReport
     {
-        return $this->deliver(ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/'), '{"aps":{"content-available":1}}', 'background');
+        return $this->deliver(ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/'), json_encode(['aps' => ['content-available' => 1]] + $extra, JSON_THROW_ON_ERROR), 'background');
     }
 
     /** Starts, changes or ends one Live Activity. The message is ready-made JSON of at most 4 KB. */
-    public function liveActivity(string $token, string $body): MessageSentReport
+    public function liveActivity(string $token, string $body, bool $quiet = false): MessageSentReport
     {
-        return $this->deliver($token, $body, 'liveactivity', '.push-type.liveactivity');
+        return $this->deliver($token, $body, 'liveactivity', '.push-type.liveactivity', $quiet);
     }
 
-    private function deliver(string $token, string $body, string $type, string $topic = ''): MessageSentReport
+    private function deliver(string $token, string $body, string $type, string $topic = '', bool $quiet = false): MessageSentReport
     {
         $cfg = config('services.apns');
         $host = filter_var($cfg['production'], FILTER_VALIDATE_BOOL) ? 'api.push.apple.com' : 'api.sandbox.push.apple.com';
@@ -62,7 +62,7 @@ class WorkspaceApnsPush
             'authorization: bearer '.$this->jwt($cfg),
             'apns-topic: '.$cfg['topic'].$topic,
             'apns-push-type: '.$type,
-            'apns-priority: '.($type === 'background' ? 5 : 10),   // Apple refuses 10 for silent ones
+            'apns-priority: '.($type === 'background' || $quiet ? 5 : 10),   // Apple refuses 10 for silent ones, and counts only 10 against a card's limit
             'apns-expiration: '.(time() + ($type === 'alert' ? 86400 : 3600)),
             'content-type: application/json',
         ];

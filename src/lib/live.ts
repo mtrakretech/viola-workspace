@@ -8,6 +8,7 @@ let known: Record<string, number> | null = null;
 let busy = false;
 let failures = 0;
 let retryAt = 0;
+let hiddenAt = 0; let hiddenStories = 0;
 
 export function onLive(areas: string[], run: () => void): () => void {
   const listener = { areas, run };
@@ -25,8 +26,22 @@ function announce(changed: string[]) {
   });
 }
 
+/** A window behind others or minimized: nothing on it is refreshed, but new stories are fetched, so they open at once later. */
+async function behind() {
+  const worker = navigator.serviceWorker?.controller;
+  if (!worker || Date.now() - hiddenAt < 60000) return;
+  hiddenAt = Date.now();
+  try {
+    const response = await fetch('/workspace-live', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const stories = response.ok ? (await response.json()).areas?.stories ?? 0 : 0;
+    if (stories && stories !== (hiddenStories || known?.stories)) worker.postMessage({ type: 'viola:stories-ahead' });
+    hiddenStories = stories || hiddenStories;
+  } catch { /* A minute later again. */ }
+}
+
 async function check() {
-  if (busy || document.hidden || Date.now() < retryAt) return;
+  if (busy || Date.now() < retryAt) return;
+  if (document.hidden) return behind();
   busy = true;
   try {
     const response = await fetch('/workspace-live', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(8000) });

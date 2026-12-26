@@ -460,6 +460,9 @@ class WorkspaceRoleAccessTest extends TestCase
         }
         $this->actingAs($this->account('designer'))->getJson('/workspace/clients')->assertOk()->assertJsonCount(0, 'clients');
         $this->actingAs($this->account('client', $own))->getJson('/workspace/clients?for=ai')->assertOk()->assertJsonCount(1, 'clients')->assertJsonPath('clients.0.id', (string) $own->id);
+        // Bio Link is for super admins and managers; "accounts" says who gets the monthly summary.
+        foreach (['manager', 'super-admin'] as $slug) $this->actingAs($this->account($slug))->getJson('/workspace/clients?for=bio')->assertOk()->assertJsonCount(2, 'clients')->assertJsonStructure(['clients' => [['accounts']]]);
+        $this->actingAs($this->account('designer'))->getJson('/workspace/clients?for=bio')->assertOk()->assertJsonCount(0, 'clients');
         $blocked = $this->account('designer');
         $blocked->roles()->attach(Role::firstOrCreate(['slug' => 'ai-no-client-info'], ['name' => 'AI: no client information']));
         $this->actingAs($blocked)->getJson('/workspace/clients?for=ai')->assertOk()->assertJsonCount(0, 'clients');

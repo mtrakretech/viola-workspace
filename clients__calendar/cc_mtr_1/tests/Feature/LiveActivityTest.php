@@ -112,7 +112,7 @@ class LiveActivityTest extends TestCase
         $this->assertCount(1, $this->run10s());
     }
 
-    public function test_a_card_is_replaced_before_ios_stops_it_but_not_when_the_person_closed_it(): void
+    public function test_a_card_is_replaced_before_ios_stops_it_but_not_when_apple_refused_it(): void
     {
         $staff = $this->staff();
         $this->phone($staff, 'a');
@@ -160,7 +160,7 @@ class LiveActivityTest extends TestCase
         $this->answers(['aps' => ['attributes' => $again['start'][0]['attributes']]], str_repeat('e', 64));
         DB::table('calendar_reminders')->where('id', $id)->update(['note' => 'Changed']);
         $this->assertSame([['update', str_repeat('e', 64)]], array_map(fn ($one) => [$one['aps']['event'], $one['token']], $this->run10s()));
-        $this->assertSame([], $report([])['start'], 'The person closed it');
+        $this->assertCount(1, $report([])['start'], 'Swiped away: it comes back');
         DB::table('calendar_reminders')->where('id', $id)->update(['remind_at' => '2026-12-15 19:00:00']);
         $this->assertCount(1, $report([])['start']);
         $this->at('09:00', '2026-12-18');
@@ -241,14 +241,38 @@ class LiveActivityTest extends TestCase
         $this->answers(collect($this->run10s())->firstWhere('aps.event', 'start') ?? $this->fail('Not replaced'), str_repeat('e', 64));
         $this->at('17:01'); $this->run10s();
         $this->at('23:59');
-        $this->assertSame([], $this->run10s());
+        $this->assertSame(['update'], array_map(fn ($one) => $one['aps']['event'], $this->run10s()), 'Only asks whether it is still there');
         $this->at('00:00:05', '2026-12-16');
         $this->assertSame(['end'], array_map(fn ($one) => $one['aps']['event'], $this->run10s()));
         $this->assertSame([], $this->run10s());
         $this->assertDatabaseHas('calendar_reminders', ['id' => $id]);
     }
 
-    public function test_closed_on_the_phone_stays_closed_and_a_removed_app_is_forgotten(): void
+    public function test_a_swiped_card_comes_back(): void
+    {
+        $staff = $this->staff();
+        $token = $this->phone($staff, 'a');
+        $id = $this->remind($staff, '2026-12-15 12:00');
+        $this->answers($this->run10s()[0], str_repeat('e', 64));
+        $this->at('09:05');
+        $this->assertSame([], $this->run10s());
+        $this->answer = [410, 'Unregistered'];
+        $this->at('09:11');
+        $this->assertSame(['update'], array_map(fn ($one) => $one['aps']['event'], $this->run10s()), 'Asks whether it is still there');
+        $this->answer = [200, 'OK'];
+        $this->at('09:13');
+        $start = $this->run10s();
+        $this->assertSame([['start', 'r'.$id]], array_map(fn ($one) => [$one['aps']['event'], $one['aps']['attributes']['reminder']], $start));
+        // Newer apps say what they show when they are opened: back at once.
+        $this->answers($start[0], str_repeat('f', 64));
+        $this->at('09:16');
+        $open = fn (array $more) => $this->actingAs($staff)->postJson('/workspace/live-activities/device', ['token' => $token] + $more)->assertOk()->json();
+        $this->assertArrayNotHasKey('start', array_filter($open([])));
+        $this->assertCount(1, $open(['shown' => []])['start']);
+        $this->assertSame([], $open(['shown' => []])['start'], 'It may still be on its way');
+    }
+
+    public function test_a_removed_app_is_forgotten(): void
     {
         $staff = $this->staff();
         $this->phone($staff, 'a');
@@ -259,7 +283,7 @@ class LiveActivityTest extends TestCase
         $this->assertCount(1, $this->run10s());
         $this->assertSame([], $this->run10s());
         $this->assertDatabaseCount('live_activity_devices', 1);
-        $this->remind($staff, '2026-12-15 10:10');
+        $this->at('09:02');
         $this->assertSame('start', $this->run10s()[0]['aps']['event']);
         $this->assertDatabaseCount('live_activity_devices', 0);
     }

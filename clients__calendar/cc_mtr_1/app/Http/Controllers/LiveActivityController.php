@@ -35,7 +35,7 @@ class LiveActivityController extends Controller
         if ($before !== $device->id) {
             $request->session()->put('live_activity_device', $device->id);
         }
-        $start = $local ? LiveActivities::local($device, $data['shown'] ?? []) : null;
+        $start = $local || array_key_exists('shown', $data) ? LiveActivities::local($device, $data['shown'] ?? []) : null;
         return response()->json(($start === null ? [] : ['start' => $start]) + ['keep' => LiveActivities::keep($device->id, $user->id)])->header('Cache-Control', 'no-store, private');
     }
 

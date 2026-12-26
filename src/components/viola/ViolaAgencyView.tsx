@@ -286,7 +286,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
   onOpenNotificationsDashboard,
 }) => {
   const winter = useSnowMode();
-  const { admin, client, restricted, can } = workspaceAccess(account);
+  const { admin, client, restricted, can, canOpenTab } = workspaceAccess(account);
   const [newSection, setNewSection] = useState('');
   const [feedbackFeed, setFeedbackFeed] = useState(false);
   const [publicFeedback, setPublicFeedback] = useState<{ rating: number; message: string; created_at: string; author_name: string; author_type: 'client' | 'user'; author_image: string | null }[]>([]);
@@ -439,7 +439,7 @@ export const ViolaAgencyView: React.FC<ViolaAgencyViewProps> = ({
     { id: 'shortcut:team', title: 'Meet the Team', description: 'Meet the people behind Viola', icon: Users, comingSoon: true },
     { id: 'shortcut:sponsor', title: 'Live Sponsor', description: 'Sponsorship information', icon: Radio, onClick: () => setNewSection('Live Sponsor') },
   ];
-  const adminToolIds = ['Bio Link', 'tool:font-name', 'tool:brand-presentation'];
+  const adminToolIds = [...(canOpenTab('bio-link') && !admin ? [] : ['Bio Link']), 'tool:font-name', 'tool:brand-presentation']; // for managers Bio Link is a normal card
   const protectedCards = allCards.filter(card => {
     if (['Work Timer','Attendance Requests','tool:password-manager','Inspiration'].includes(card.id) && !admin && !account?.roles.includes('viola-staff') && !(card.id === 'Work Timer' && account?.roles.includes('manager'))) return false;
     if (card.id === 'shortcut:sponsor' && !admin && !account?.roles.includes('manager') && !account?.roles.includes('viola-staff') && account?.accountType !== 'client') return false;

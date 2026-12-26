@@ -21,7 +21,7 @@ import { Face } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
 import { hushStories, loadFilm, loadPicture, pictureOf, readyFilm, readyPicture } from './storyMedia';
 import { Leaving, useLeaving } from './useLeaving';
-import { ago, burst, calm, cheer, evenSize, fitMedia, reactMove, gradient, mediaUrl, message, type Feed, type Person, type Story } from './stories';
+import { ago, burst, calm, riseStage, sinkStage, cheer, evenSize, fitMedia, reactMove, gradient, mediaUrl, message, type Feed, type Person, type Story } from './stories';
 import { useCloser } from './zoom';
 import { Cover, type Song } from './StoryMusic';
 
@@ -32,7 +32,7 @@ type Seen = {
 };
 
 export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { request: StoryRequest; tell: (data: object) => void; onLeave?: () => void; onClose: () => void; onAdd: () => void }) {
-  const { feed, box, archive = false } = request; // the archive shows your own expired stories, one day after another
+  const { feed, archive = false } = request; // the archive shows your own expired stories, one day after another
   const canAdd = feed.can.post && !archive;
   const [people, setPeople] = useState<Person[]>(feed.people);
   const firstUnseen = (person?: Person) => Math.max(0, person?.stories.findIndex(story => !story.seen) ?? 0);
@@ -99,20 +99,18 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     // Closed by pulling down, it goes on from where the finger left it.
     const from = item?.style.transform || 'none';
     if (item) item.style.transform = '';
-    const target = shrunk(item, box, request.frame);
     let left = false; const finish = () => { if (!left) { left = true; onClose(); } };
-    if (!item || !target || calm()) { finish(); return; }
-    item.animate([{ transform: from, opacity: 1 }, { transform: target, opacity: .2 }], { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = finish;
+    if (!item || calm()) { finish(); return; }
+    sinkStage(item, from).onfinish = finish;
     panel.current?.classList.add('is-closing');
     window.setTimeout(finish, 500); // a hidden page never finishes the movement
-  }, [box, onClose, request.frame, tell]);
+  }, [onClose, tell]);
   // Escape closes the open page first, then the player.
   useWorkspaceDialog(panel, true, () => { if (sheet) setSheet(null); else close(); });
   useStillStage(stage);
   useEffect(() => {
     panel.current?.focus({ preventScroll: true }); // not the first button, or Space would press it instead of pausing
-    const from = shrunk(stage.current, box, request.frame);
-    if (from && !calm()) stage.current!.animate([{ transform: from, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (stage.current && !calm()) riseStage(stage.current);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The next picture is ready before the story changes, so the old one never leaves an empty frame behind.
@@ -437,16 +435,6 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     {cube.turn && people[cube.turn.person]?.stories[cube.turn.story] && <StoryFace key={cube.turn.person} ref={cube.beside} person={people[cube.turn.person]} story={people[cube.turn.person].stories[cube.turn.story]} picture={readyPicture(people[cube.turn.person].stories[cube.turn.story])} when={archive ? whenPosted(people[cube.turn.person].stories[cube.turn.story].created_at) : undefined} canReply={feed.can.reply} canReact={feed.can.react} />}
     <button type="button" className="st-side st-side-next" aria-label="Next story" onClick={() => move(1)}><ChevronRight size={26} /></button>
   </div>;
-}
-
-/** The transform that puts the player back on the circle it came from. */
-function shrunk(stage: HTMLElement | null, box: StoryRequest['box'], frame: Window) {
-  if (!stage || !box) return null;
-  const outer = (frame.frameElement as HTMLElement | null)?.getBoundingClientRect();
-  const area = stage.getBoundingClientRect();
-  const x = box.x + (outer?.x ?? 0) + box.width / 2 - (area.x + area.width / 2);
-  const y = box.y + (outer?.y ?? 0) + box.height / 2 - (area.y + area.height / 2);
-  return `translate(${x}px, ${y}px) scale(${box.width / area.width})`;
 }
 
 function Respond({ person, feed, story, onReact, onTyping, onPicking, onNotice }: { onPicking: (value: boolean) => void; person: Person; feed: Feed; story: Story; onReact: (emoji: string, from?: HTMLElement, always?: boolean) => void; onTyping: (value: boolean) => void; onNotice: (value: string) => void }) {

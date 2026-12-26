@@ -1,4 +1,4 @@
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { sameRequestOrigin } from "./request-origin";
@@ -41,7 +41,15 @@ export async function writeUpload(bucket: string, filename: string, bytes: Buffe
 
 export const uploadName = (extension: string) => `${randomUUID()}.${extension}`;
 
-/** Constant-time check of the signed admin session cookie. */
+/** Super admins and managers. The Workspace shows the Bio Link card to the same people (src/lib/workspace-access.ts). */
+export const mayEdit = (user: { accountType?: string; roles?: unknown } | null | undefined): boolean =>
+  user?.accountType === "super-admin" || (user?.accountType !== "client" && Array.isArray(user?.roles) && user.roles.includes("manager"));
+
+/** Opening a page asks several times within a moment. Only a yes is remembered, only for reading: a change always asks again. */
+const known = new Map<string, number>();
+const KNOWN_MS = 20_000;
+
+/** Is this someone who may edit Bio pages? Give the request for anything that changes something. */
 export async function adminAuthorized(request?: Request): Promise<boolean> {
   if (process.env.WORKSPACE_SESSION_URL) {
     try {
@@ -49,11 +57,17 @@ export async function adminAuthorized(request?: Request): Promise<boolean> {
       const incoming = await headers();
       const origin = incoming.get("origin");
       if (request && !sameRequestOrigin(origin, request.url, incoming.get("host"), process.env.WORKSPACE_PUBLIC_ORIGIN)) return false;
+      const cookie = incoming.get("cookie") || "";
+      const key = createHash("sha256").update(cookie).digest("base64");
+      if (!request && (known.get(key) ?? 0) > Date.now()) return true;
       const response = await fetch(process.env.WORKSPACE_SESSION_URL, {
-        headers: { cookie: incoming.get("cookie") || "", accept: "application/json" },
+        headers: { cookie, accept: "application/json" },
         cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
       });
-      return response.ok && (await response.json()).user?.accountType === "super-admin";
+      const allowed = response.ok && mayEdit((await response.json()).user);
+      for (const [old, until] of known) if (until < Date.now()) known.delete(old);
+      if (allowed) known.set(key, Date.now() + KNOWN_MS); else known.delete(key);
+      return allowed;
     } catch { return false; }
   }
   const password = process.env.ADMIN_PASSWORD;

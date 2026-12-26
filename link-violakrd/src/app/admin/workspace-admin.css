@@ -1,5 +1,8 @@
 /* Administration only: the public profile retains its saved theme. */
 body:has(.dashboard) { color-scheme:dark; background:#080808; }
+/* The Workspace around it has no scroll bar either. Wheel, keys and touch still scroll. */
+html:has(.dashboard) { color-scheme:dark; background:#0c0c0c; scrollbar-width:none; }
+html:has(.dashboard)::-webkit-scrollbar { display:none; }
 .dashboard {
   --dash-line:#ffffff14; --dash-muted:#a3a3a3;
   background:linear-gradient(145deg,#151515 0%,#080808 48%,#000 100%) !important;
@@ -390,8 +393,11 @@ body:has(.dashboard) { color-scheme:dark; background:#080808; }
 .summary-message { padding:16px; border:1px solid #ffffff18; border-radius:14px; background:#1c1c1c; color:#e9e5ed; font-size:15px; line-height:1.9; }
 .summary-message p { margin:4px 0 0; white-space:pre-line; overflow-wrap:anywhere; }
 
-/* Bio pages: starts at the same left edge as the Workspace's own title, and uses the whole width. */
-.dashboard .clients-content { max-width:none; padding:12px 24px 110px; }
+/* Bio pages: in the middle of the screen, with the Workspace's own back button and title on the same edges. */
+.dashboard .clients-content { box-sizing:border-box; max-width:1240px; margin:0 auto; padding:12px 24px 110px; }
+@media screen and (min-width:641px) {
+  html body:has(.clients-dashboard) .workspace-inline-tool-header { padding-inline:max(24px,calc((100% - 1240px) / 2 + 24px)) !important; }
+}
 .clients-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
 .clients-head h1 { margin:0; color:#f4f3f7; font-size:30px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
 .clients-head p { margin:6px 0 0; color:#b3b0ab; font-size:15px; line-height:1.5; }

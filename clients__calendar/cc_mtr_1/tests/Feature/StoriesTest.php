@@ -291,4 +291,38 @@ class StoriesTest extends TestCase
         $told = \DB::table('workspace_announcement_recipients')->pluck('user_id');
         $this->assertTrue($told->contains($this->staff->id) && $told->contains($this->viewer->id) && !$told->contains($client->id));
     }
+
+    public function test_a_new_story_wakes_the_phones_of_who_may_watch_and_they_fetch_it_with_their_ticket(): void
+    {
+        config(['queue.connections.workspace-push.driver' => 'sync']);
+        $client = $this->person('client');
+        $device = fn (User $user, string $endpoint) => DB::table('workspace_push_subscriptions')->insert(['user_id' => $user->id, 'endpoint_hash' => hash('sha256', $endpoint), 'subscription' => \Illuminate\Support\Facades\Crypt::encryptString(json_encode(['endpoint' => $endpoint])), 'created_at' => now(), 'updated_at' => now()]);
+        $device($this->viewer, 'https://apns.violakrd.app/'.str_repeat('a', 64));
+        $device($this->admin, 'https://fcm.violakrd.app/'.str_repeat('b', 150));
+        $device($this->staff, 'https://apns.violakrd.app/'.str_repeat('c', 64)); // the poster
+        $device($client, 'https://apns.violakrd.app/'.str_repeat('d', 64));
+        $device($this->viewer, 'https://fcm.googleapis.com/fcm/send/browser');
+        $sent = []; $fine = fn () => new \Minishlink\WebPush\MessageSentReport(new \GuzzleHttp\Psr7\Request('POST', 'https://example.test'), new \GuzzleHttp\Psr7\Response(200));
+        $this->partialMock(\App\Services\WorkspaceApnsPush::class)->shouldReceive('wake')->andReturnUsing(function (string $endpoint, array $extra) use (&$sent, $fine) { $sent[basename($endpoint)[0]] = $extra['stories']; return $fine(); });
+        $this->partialMock(\App\Services\WorkspaceFcmPush::class)->shouldReceive('data')->andReturnUsing(function (string $token, array $data, ?string $replaces, bool $urgent) use (&$sent, $fine) { $sent[$token[0]] = $data['stories']; $this->assertSame('reminder-logo', $data['kind']); $this->assertFalse($urgent); return $fine(); });
+
+        $id = $this->photo($this->staff);
+        ksort($sent);
+        $this->assertSame(['a', 'b'], array_keys($sent));
+
+        $this->app['auth']->forgetGuards(); $this->flushSession();
+        $phone = ['X-Story-Ticket' => $sent['a']];
+        $list = $this->getJson('/workspace/stories/ahead/phone', $phone)->assertOk()->assertJsonPath('person', $this->viewer->id)->json('files');
+        $this->assertSame("stories/{$id}/media", $list[0]['path']);
+        $this->get("/workspace/stories/ahead/{$id}/media", $phone)->assertOk()->assertHeader('Content-Type', $list[0]['type']);
+        $this->get("/workspace/stories/ahead/{$id}/media", $phone + ['X-Viola-Story-File' => '1'])->assertOk()->assertHeader('X-Viola-Story-File', "stories/{$id}/".basename(Story::find($id)->media));
+        $this->getJson("/workspace/stories/ahead/{$id}/media")->assertNotFound();
+        $this->getJson('/workspace/stories/ahead/phone', ['X-Story-Ticket' => str_replace($this->viewer->id.'.', $this->admin->id.'.', $sent['a'])])->assertNotFound();
+        $this->getJson("/workspace/stories/ahead/{$id}/media", ['X-Story-Ticket' => \App\Support\StoryAhead::ticket($client->id)])->assertNotFound();
+        $this->viewer->update(['is_active' => false]);
+        $this->getJson('/workspace/stories/ahead/phone', $phone)->assertNotFound();
+        $this->viewer->update(['is_active' => true]);
+        $this->travel(49)->hours();
+        $this->getJson('/workspace/stories/ahead/phone', $phone)->assertNotFound();
+    }
 }

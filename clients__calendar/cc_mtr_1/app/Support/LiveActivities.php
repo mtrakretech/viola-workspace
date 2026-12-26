@@ -31,6 +31,8 @@ final class LiveActivities
     public const HOURS_AFTER = 4;
     /** iOS stops any activity after eight hours. Ours is replaced by a new one just before that. */
     private const MINUTES_ALLOWED = 470;
+    /** A card the person swiped away comes back: this often every phone is asked whether it still has it. */
+    private const CHECK_MINUTES = 10;
     /** iOS allows an app only a few at once. The card of the next reminder says how many more there are today. */
     private const PER_DEVICE = 5;
 
@@ -54,6 +56,9 @@ final class LiveActivities
             } elseif (json_encode($content) !== $row->content) {
                 DB::table('live_activities')->where('id', $row->id)->update(['content' => json_encode($content), 'remind_at' => Carbon::createFromTimestamp($content['due'], 'Asia/Baghdad'), 'updated_at' => now()]);
                 SendLiveActivity::dispatch($row->id, 'update');
+            } elseif (Carbon::parse($row->updated_at)->addMinutes(self::CHECK_MINUTES)->isPast()) {
+                DB::table('live_activities')->where('id', $row->id)->update(['updated_at' => now()]);
+                SendLiveActivity::dispatch($row->id, 'check');
             }
         }
 
@@ -77,9 +82,9 @@ final class LiveActivities
         $rows = DB::table('live_activities')->where('device_id', $device->id)->where('user_id', $device->user_id)->get(['reminder', 'remind_at', 'ended_at', 'closed']);
         return $wanted->reject(fn ($content, $reminder) => $rows->contains(fn ($row) => $row->reminder === $reminder && (
             !$row->ended_at
-            // The person closed it on the phone: only a new time brings it back.
+            // Apple refused it: only a new time tries again.
             || ($row->closed ? Carbon::parse($row->remind_at)->timestamp === $content['due']
-                // Ended a moment ago: wait for the phone's answer, it may say that the person had closed it.
+                // Ended a moment ago, or swiped away: it comes back.
                 : Carbon::parse($row->ended_at)->gt(now()->subMinute()))
         )))->take(max(0, self::PER_DEVICE - $rows->whereNull('ended_at')->count()));
     }
@@ -99,15 +104,17 @@ final class LiveActivities
     }
 
     /**
-     * iOS 16.2 to 17.1, while the app is open: what it must start now by itself.
+     * While the app is open: what it must start now by itself. On iOS 16.2 to 17.1 that is all of them; on later ones
+     * (from build 27) those that were swiped away, so they are back at once and not only at the next check.
      * @param string[] $shown the numbers of the activities on that phone
      */
     public static function local(object $device, array $shown): array
     {
-        foreach (DB::table('live_activities')->where('device_id', $device->id)->whereNull('ended_at')->whereNotIn('id', array_map('intval', $shown))->get(['id', 'token']) as $row) {
-            // It answered once, so it was on screen and the person closed it. Without an answer it never appeared: try again.
-            self::ended($row->id, (bool) $row->token);
-            if (!$row->token) DB::table('live_activities')->where('id', $row->id)->delete();
+        foreach (DB::table('live_activities')->where('device_id', $device->id)->whereNull('ended_at')->whereNotIn('id', array_map('intval', $shown))->get(['id', 'token', 'started_at']) as $row) {
+            // Started by push a moment ago: it may still be on its way.
+            if (!$device->local && Carbon::parse($row->started_at)->gt(now()->subMinutes(2))) continue;
+            // It is not on the phone any more, or never appeared. Reminders stay until they are done, so it is started again.
+            DB::table('live_activities')->where('id', $row->id)->delete();
         }
         if (self::quiet()) return [];
         $start = [];
@@ -141,7 +148,7 @@ final class LiveActivities
             ->filter(fn ($row) => $wanted->has($row->reminder))->pluck('id')->map(fn ($id) => (string) $id)->values()->all();
     }
 
-    /** Closed: the person removed it on the phone, or it can never be shown. It does not come back for the same time. */
+    /** Closed: Apple refuses it, so it can never be shown. It is not tried again for the same time. */
     public static function ended(int $id, bool $closed = false): void
     {
         DB::table('live_activities')->where('id', $id)->update(['ended_at' => now(), 'updated_at' => now()] + ($closed ? ['closed' => true] : []));

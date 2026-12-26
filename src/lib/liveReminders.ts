@@ -5,7 +5,7 @@ import { workspaceRequest } from './workspace-request';
 type Phone = { token?: string; before?: string; local?: boolean; shown?: string[] };
 type Native = {
   opened: string | null; token: () => Promise<string | undefined>; keep: (ids: string[]) => Promise<void>;
-  /** From build 24. "local": iOS 16.2 to 17.1, where Apple lets only the open app start them. */
+  /** From build 24. "local": iOS 16.2 to 17.1, where Apple lets only the open app start them. "shown": the cards on this phone, so a swiped one comes back at once. */
   phone?: () => Promise<Phone>; start?: (items: unknown[]) => Promise<void>;
   /** Android: one card in the notifications with the whole list; it takes the server's answer as it is. */
   show?: (list: unknown) => void;
@@ -30,7 +30,7 @@ export function startLiveReminders(): () => void {
       }
       const { token, before, local, shown }: Phone = phone.phone ? await phone.phone() : { token: await phone.token() };
       if (!token) return;
-      const { keep, start } = await workspaceRequest('live-activities/device', local ? { token, local, shown } : { token, before }) as { keep: string[]; start?: unknown[] };
+      const { keep, start } = await workspaceRequest('live-activities/device', local ? { token, local, shown } : shown ? { token, before, shown } : { token, before }) as { keep: string[]; start?: unknown[] };
       if (stopped) return;
       if (start?.length) await phone.start?.(start);
       await phone.keep(keep);

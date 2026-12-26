@@ -22,6 +22,14 @@ export type Draft = { kind: Kind; file?: Blob; url?: string; caption: string; ba
 export const mediaUrl = (path: string) => `/clients-calendar/workspace/${path}`;
 export const gradient = (value: string | null) => `linear-gradient(145deg, ${(value?.startsWith('T') ? BACKS[readWords(value)?.back ?? 0] : value) || BACKS[0]})`;
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Stories open and close in the middle of the screen: the page grows a touch past its size and settles, and sinks back the same way. */
+export const riseStage = (stage: HTMLElement) => stage.animate([
+  { transform: 'scale(.72)', borderRadius: '44px', opacity: 0 }, { opacity: 1, offset: .35 },
+  { transform: 'scale(1.012)', borderRadius: '10px', offset: .72 }, { transform: 'none', opacity: 1 },
+], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+export const sinkStage = (stage: HTMLElement, from = 'none') => stage.animate([
+  { transform: from, opacity: 1 }, { opacity: 1, offset: .4 }, { transform: 'scale(.72)', borderRadius: '44px', opacity: 0 },
+], { duration: 210, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' });
 export const message = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong. Please try again.');
 
 export function ago(iso: string) {

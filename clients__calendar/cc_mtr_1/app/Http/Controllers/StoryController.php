@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Story;
 use App\Models\User;
 use App\Support\StoryAccess;
+use App\Support\StoryAhead;
 use App\Support\StoryExtras;
 use App\Support\StoryMedia;
 use App\Support\StoryNotice;
@@ -48,6 +49,39 @@ class StoryController extends Controller
         $this->canPost($request);
         return response()->json(['users' => StoryExtras::people($request->user())->orderBy('name')->get(['id', 'name', 'avatar'])
             ->map(fn ($user) => ['id' => $user->id, 'name' => $user->name, 'avatar' => $user->avatar_url])])->header('Cache-Control', 'no-store, private');
+    }
+
+    /** The files to keep ready on this device: for the service worker and hidden tabs. */
+    public function ahead(Request $request)
+    {
+        return response()->json(StoryAhead::list($request->user()))->header('Cache-Control', 'no-store, private');
+    }
+
+    /** The same for a phone app in the background, which shows its ticket instead of a login. */
+    public function aheadPhone(Request $request)
+    {
+        $this->ticket($request);
+        return $this->ahead($request);
+    }
+
+    public function aheadFile(Request $request, int $id, string $part)
+    {
+        $this->ticket($request);
+        return $this->$part($request, $id);
+    }
+
+    private function ticket(Request $request): void
+    {
+        $user = StoryAhead::person((string) $request->header('X-Story-Ticket'));
+        abort_unless($user, 404);
+        $request->setUserResolver(fn () => $user);
+    }
+
+    /** Notices to who is mentioned, and the files to everyone's phones. */
+    private function tell(Story $story): void
+    {
+        rescue(fn () => StoryNotice::mentions($story));
+        dispatch(fn () => rescue(fn () => StoryAhead::tell($story)))->afterResponse();
     }
 
     public function upload(Request $request)
@@ -158,7 +192,7 @@ class StoryController extends Controller
             $story->delete();
             throw $error;
         }
-        if ($story->status === 'ready') rescue(fn () => StoryNotice::mentions($story));
+        if ($story->status === 'ready') $this->tell($story);
         return response()->json(['id' => $story->id, 'status' => $story->status], 201);
     }
 
@@ -276,7 +310,7 @@ class StoryController extends Controller
         abort_if(Story::where('user_id', $user->id)->where('created_at', '>=', today())->count() >= $can['per_day'], 422, "You can post {$can['per_day']} stories a day.");
         $copy = $this->copy($story, $user, $can, $story->extras);
         foreach (StoryExtras::people($user)->whereIn('id', $story->mentioned->pluck('id'))->pluck('id') as $person) DB::table('story_mentions')->insertOrIgnore(['story_id' => $copy->id, 'user_id' => $person]);
-        rescue(fn () => StoryNotice::mentions($copy));
+        $this->tell($copy);
         return response()->json(['id' => $copy->id], 201);
     }
 

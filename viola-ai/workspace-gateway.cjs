@@ -28,7 +28,7 @@ function headers(source) {
 
 // Stories: PHP only decides who may watch and names the file; the gateway sends it from disk. Through PHP a slow
 // phone held a PHP process and one of the few upstream connections for the whole download, and everyone waited.
-const storyRoute = /^\/clients-calendar\/workspace\/stories\/\d+\/(?:media|poster|audio)(?:[?]|$)/;
+const storyRoute = /^\/clients-calendar\/workspace\/stories\/(?:ahead\/)?\d+\/(?:media|poster|audio)(?:[?]|$)/;
 const storyFile = /^stories\/\d+\/(?:media|poster|audio)[.](mp4|m4a|webp|jpg)$/;
 const storyTypes = { mp4:'video/mp4', m4a:'audio/mp4', webp:'image/webp', jpg:'image/jpeg' };
 

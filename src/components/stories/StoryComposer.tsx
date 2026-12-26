@@ -21,7 +21,7 @@ import { ToolBar, ToolTray, type Tool } from './StoryTools';
 import { FILTERS } from './filters';
 import { cropOf, PLAIN, placed, usePicture, type Crop, type View } from './zoom';
 import { draftFile, giveFile } from './saveStory';
-import { calm, fitMedia, gradient, mediaSize, message, type Audience, type Draft, type Feed } from './stories';
+import { calm, sinkStage, fitMedia, gradient, mediaSize, message, type Audience, type Draft, type Feed } from './stories';
 
 /** Smaller upload, upright, and without the phone's hidden photo data. */
 async function shrinkPhoto(file: File): Promise<Blob> {
@@ -86,14 +86,14 @@ export function StoryComposer({ feed, draft, error: failure, onLeave, onPost, on
   const panel = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const going = useRef(false);
-  /** The page moves away first: down when it is closed, up to the circles when it is posted. */
+  /** The page moves away first: into the middle when it is closed, up to the circles when it is posted. */
   const leave = (then: () => void, up = false) => {
     if (going.current) return;
     going.current = true; onLeave?.();
     const item = panel.current; let left = false; const finish = () => { if (!left) { left = true; then(); } };
     if (!item || calm()) { finish(); return; }
     item.parentElement!.classList.add('is-closing');
-    item.animate([{ transform: 'none', opacity: 1 }, up ? { transform: 'translateY(-34%) scale(.2)', opacity: 0 } : { transform: 'translateY(60%)', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = finish;
+    (up ? item.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-34%) scale(.2)', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }) : sinkStage(item)).onfinish = finish;
     window.setTimeout(finish, 500);
   };
   const onClose = () => leave(closed);

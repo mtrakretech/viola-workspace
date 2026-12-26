@@ -4,13 +4,12 @@ namespace App\Jobs;
 
 use App\Services\WorkspaceApnsPush;
 use App\Support\LiveActivities;
-use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
-/** Tells one iPhone to show, change or close one reminder. */
+/** Tells one iPhone to show, change or close one reminder. "check" repeats what it shows, only to hear whether it is still there. */
 class SendLiveActivity implements ShouldQueue
 {
     use Queueable;
@@ -42,13 +41,12 @@ class SendLiveActivity implements ShouldQueue
             return;
         }
 
-        $report = $apns->liveActivity(Crypt::decryptString($token), $this->message($row));
+        $report = $apns->liveActivity(Crypt::decryptString($token), $this->message($row), $this->event === 'check');
         if ($report->isSuccess()) return;
         $status = $report->getResponse()?->getStatusCode();
         if ($status === 410 || in_array($report->getReason(), ['BadDeviceToken', 'ExpiredToken'], true)) {
-            // The app was removed, or the person closed this reminder on the phone.
-            // After eight hours iOS ends one by itself; that is nobody's choice.
-            LiveActivities::ended($row->id, !$start && Carbon::parse($row->started_at)->addHours(8)->isFuture());
+            // The app was removed, or this card was swiped away. A swiped one comes back with the next round: reminders stay until they are done.
+            LiveActivities::ended($row->id);
             if ($start) DB::table('live_activity_devices')->where('id', $row->device_id)->where('token', $token)->delete();
             return;
         }
@@ -69,7 +67,7 @@ class SendLiveActivity implements ShouldQueue
     private function message(object $row): string
     {
         $content = json_decode($row->content, true);
-        $aps = ['timestamp' => now()->timestamp, 'event' => $this->event];
+        $aps = ['timestamp' => now()->timestamp, 'event' => $this->event === 'check' ? 'update' : $this->event];
         if ($this->event === 'end') {
             // A task reminder leaves the list the moment it is due: let "time's up" stay for a quarter of an hour.
             $aps['dismissal-date'] = $row->reminder[0] === 't' && $content['due'] <= now()->timestamp && $content['due'] > now()->timestamp - 900 ? $content['due'] + 900 : now()->timestamp - 1;
@@ -81,7 +79,7 @@ class SendLiveActivity implements ShouldQueue
         if ($content['due'] > now()->timestamp) $aps['stale-date'] = $content['due'];
         // The one that comes next takes the Dynamic Island.
         $aps['relevance-score'] = LiveActivities::score($content);
-        if ($this->event === 'update') return self::json(['aps' => $aps]);
+        if ($this->event !== 'start') return self::json(['aps' => $aps]);
 
         $aps += [
             'input-push-token' => 1,

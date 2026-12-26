@@ -150,6 +150,7 @@ final class StoryMedia
             rename($temporary, $dir.'/media.mp4');
             Story::whereKey($storyId)->update(['status' => 'ready', 'media' => "stories/{$storyId}/media.mp4", 'poster' => "stories/{$storyId}/poster.jpg"]);
             rescue(fn () => StoryNotice::mentions($story->refresh()));
+            rescue(fn () => StoryAhead::tell($story));
         } catch (\Throwable $error) {
             report($error);
             Story::whereKey($storyId)->update(['status' => 'failed']);

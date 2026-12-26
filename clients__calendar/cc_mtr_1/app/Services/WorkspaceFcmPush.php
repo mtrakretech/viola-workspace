@@ -48,15 +48,16 @@ class WorkspaceFcmPush
      * A message for the app itself; the app decides what to show.
      * @param array<string, string> $data 4096 bytes at most
      * @param string|null $replaces a phone that was offline gets only the newest message with this name
+     * @param bool $urgent false: a sleeping phone may wait, so the urgent ones keep their right to wake it
      */
-    public function data(string $token, array $data, ?string $replaces = null): MessageSentReport
+    public function data(string $token, array $data, ?string $replaces = null, bool $urgent = true): MessageSentReport
     {
         $account = $this->account();
         $url = 'https://fcm.googleapis.com/v1/projects/'.$account['project_id'].'/messages:send';
         $body = json_encode(['message' => [
             'token' => $token,
             'data' => $data,
-            'android' => ['priority' => 'HIGH', 'ttl' => '86400s'] + ($replaces ? ['collapse_key' => $replaces] : []),
+            'android' => ['priority' => $urgent ? 'HIGH' : 'NORMAL', 'ttl' => '86400s'] + ($replaces ? ['collapse_key' => $replaces] : []),
         ]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $request = new Request('POST', $url, [], $body);
 

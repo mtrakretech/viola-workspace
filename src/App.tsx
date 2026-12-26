@@ -281,7 +281,7 @@ export default function App() {
     return () => navigator.serviceWorker?.removeEventListener('message', receive);
   }, [account?.id]);
   const access = workspaceAccess(account);
-  const adminToolBlocked = Boolean(account && !access.admin && ['branding-presentation', 'font-studio', 'bio-link'].includes(activeTab));
+  const adminToolBlocked = Boolean(account && ['branding-presentation', 'font-studio', 'bio-link'].includes(activeTab) && !access.canOpenTab(activeTab));
   useEffect(() => {
     if (adminToolBlocked) setActiveTab('viola');
   }, [adminToolBlocked, setActiveTab]);

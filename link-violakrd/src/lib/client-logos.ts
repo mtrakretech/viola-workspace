@@ -28,7 +28,7 @@ type Row = { id: string; name: string; logo: string | null; colors?: { main?: st
 export async function workspaceClients(): Promise<WorkspaceClient[]> {
   const base = backend();
   if (!base) return [];
-  const response = await fetch(`${base}/workspace/clients`, {
+  const response = await fetch(`${base}/workspace/clients?for=bio`, {
     headers: { cookie: (await headers()).get("cookie") || "", accept: "application/json" },
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
   });

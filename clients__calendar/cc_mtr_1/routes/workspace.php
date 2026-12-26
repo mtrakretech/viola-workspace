@@ -127,6 +127,11 @@ Route::post('/workspace/live-activities/android', [\App\Http\Controllers\LiveAct
 Route::post('/workspace/live-activities/ticket', [\App\Http\Controllers\LiveActivityController::class, 'ticket'])
     ->withoutMiddleware([...$withoutAccount, \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])->middleware('throttle:60,1,live-activity-ticket:');
 
+// Phones download new stories while nobody has the app open; a ticket from the push is the proof (StoryAhead.php).
+Route::controller(\App\Http\Controllers\StoryController::class)->prefix('/workspace/stories/ahead')->withoutMiddleware($withoutAccount)->middleware('throttle:1200,1,story-ahead:')->group(function () {
+    Route::get('/phone', 'aheadPhone');
+    Route::get('/{id}/{part}', 'aheadFile')->whereNumber('id')->whereIn('part', ['media', 'poster', 'audio']);
+});
 Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
     Route::controller(\App\Http\Controllers\StoryMusicController::class)->prefix('/music')->middleware('throttle:240,1,story-music:')->whereNumber('track')->group(function () {
         Route::get('/', 'index');
@@ -145,6 +150,7 @@ Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
     });
     Route::controller(\App\Http\Controllers\StoryController::class)->group(function () {
         Route::get('/', 'index')->middleware('throttle:120,1,story-feed:');
+        Route::get('/ahead', 'ahead')->middleware('throttle:60,1,story-ahead-list:');
         Route::get('/archive', 'archive')->middleware('throttle:120,1,story-archive:');
         Route::get('/options', 'options')->middleware('throttle:60,1,story-options:');
         Route::get('/places', \App\Http\Controllers\StoryPlaceController::class)->middleware('throttle:20,1,story-places:');
@@ -297,9 +303,11 @@ Route::middleware('auth')->group(function () {
         $forAi = $request->query('for') === 'ai';
         $team = !$user->isClient() && $user->roles()->exists();
         if ($forAi && !$user->isSuperAdmin() && $user->hasRole('ai-no-client-info')) return response()->json(['clients' => []])->header('Cache-Control', 'no-store');
-        $query = ($forAi && $team ? \App\Models\Client::query()->where('is_active', true) : $user->workspaceClients())->orderBy('name');
+        // Bio Link: managers make pages for every active client, like super admins.
+        $forBio = $request->query('for') === 'bio' && !$user->isClient() && ($user->isSuperAdmin() || $user->hasRole('manager'));
+        $query = (($forAi && $team) || $forBio ? \App\Models\Client::query()->where('is_active', true) : $user->workspaceClients())->orderBy('name');
         // Bio Link shows how many people a monthly summary would reach.
-        $accounts = $user->isSuperAdmin() && !$forAi ? \App\Models\User::where('is_active', true)->whereNotNull('client_id')->whereHas('roles', fn ($q) => $q->where('slug', 'client'))->selectRaw('client_id, COUNT(*) AS people')->groupBy('client_id')->pluck('people', 'client_id') : null;
+        $accounts = $forBio || ($user->isSuperAdmin() && !$forAi) ? \App\Models\User::where('is_active', true)->whereNotNull('client_id')->whereHas('roles', fn ($q) => $q->where('slug', 'client'))->selectRaw('client_id, COUNT(*) AS people')->groupBy('client_id')->pluck('people', 'client_id') : null;
         return response()->json(['clients' => $query->get()->map(fn ($client) => [
             'id' => (string) $client->id, 'name' => $client->name,
             'logo' => $client->main_logo_url, 'description' => $client->description,
