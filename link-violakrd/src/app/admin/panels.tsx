@@ -3,6 +3,7 @@ import { bioMedia } from "@/lib/base-path";
 
 import type { Profile } from "@/lib/defaults";
 import { ImageField, type UploadAsset } from "./image-field";
+import { TabIconField } from "./tab-icon";
 import { Field, PanelHeading } from "./controls";
 
 export function Overview({
@@ -55,10 +56,11 @@ const pageParts: Part[] = [
 ];
 
 export function ProfileSettings({
-  profile, update, updateCopy, updateVisibility, upload, uploads,
+  profile, update, updateSeo, updateCopy, updateVisibility, upload, uploads,
 }: {
   profile: Profile;
   update: (key: "title" | "description" | "avatar", value: string) => void;
+  updateSeo: (key: keyof Profile["seo"], value: string) => void;
   updateCopy: (key: keyof Profile["copy"], value: string) => void;
   updateVisibility: (key: keyof Profile["visibility"], value: boolean) => void;
   upload: UploadAsset;
@@ -77,9 +79,12 @@ export function ProfileSettings({
         target="avatar"
         status={uploads.avatar}
         previewShape="circle"
+        clientLogo="photo"
         builtIn={[{ label: "Cat mark", src: "/brand-mark.svg" }]}
       />
       <button type="button" className="clear-avatar-button" onClick={() => update("avatar", "")} data-ui-copy="copy-958b414c84c7">Remove image and use your initial</button>
+
+      <TabIconField profile={profile} onChange={value => updateSeo("favicon", value)} upload={upload} status={uploads.favicon} />
 
       <Field label="Profile name" hint="Keep it recognizable and easy to scan.">
         <input className="text-input" maxLength={64} value={profile.title} onChange={event => update("title", event.target.value)} placeholder="Your name or brand" data-ui-placeholder="copy-501cec2ed1c5" />

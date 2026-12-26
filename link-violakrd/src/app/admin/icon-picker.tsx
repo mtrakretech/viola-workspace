@@ -2,6 +2,7 @@
 import { useState } from "react";
 import LinkIcon from "@/components/link-icon";
 import { iconPresets, isIconPreset, safeImageSource } from "@/lib/media";
+import { ClientLogoButton } from "./client-logo";
 import { UploadButton, UploadStatus, type UploadAsset } from "./image-field";
 
 /**
@@ -35,6 +36,7 @@ export default function IconPicker({
           <small>PNG, SVG or JPG. A PNG without background looks best.</small>
           <div className="icon-upload-row">
             <UploadButton status={status} label={custom ? "↑ Change icon" : "↑ Upload icon"} onFile={file => upload(target, file, onChange)} />
+            <ClientLogoButton use="icon" target={target} upload={upload} onChange={onChange} disabled={status === "Uploading…"} />
             {custom && <button type="button" className="clear-image-button" onClick={() => onChange(fallback)}>Remove</button>}
           </div>
           <UploadStatus status={status} />

@@ -3,6 +3,7 @@ import { bioMedia } from "@/lib/base-path";
 
 import { useState } from "react";
 import { fileTypesNote, imageAccept } from "@/lib/defaults";
+import { ClientLogoButton, type LogoUse } from "./client-logo";
 
 export type UploadAsset = (target: string, file: File, apply: (src: string) => void) => void;
 
@@ -65,7 +66,7 @@ export function UploadButton({ status, onFile, label = "↑ Choose file" }: { st
  */
 export function ImageField({
   label, hint, value, onChange, upload, target, status,
-  previewShape = "tile", placeholder, builtIn,
+  previewShape = "tile", placeholder, builtIn, clientLogo,
 }: {
   label: string;
   hint?: string;
@@ -77,6 +78,8 @@ export function ImageField({
   previewShape?: "tile" | "circle" | "favicon";
   placeholder?: string;
   builtIn?: { label: string; src: string }[];
+  /** Offers the Workspace clients' logos, prepared for this use. */
+  clientLogo?: LogoUse;
 }) {
   const busy = status === busyState;
   return (
@@ -98,6 +101,7 @@ export function ImageField({
           />
           <div className="image-field-actions">
             <UploadButton status={status} onFile={file => upload(target, file, onChange)} />
+            {clientLogo && <ClientLogoButton use={clientLogo} target={target} upload={upload} onChange={onChange} disabled={busy} />}
             {value && <button type="button" className="clear-image-button" onClick={() => onChange("")} disabled={busy} data-ui-copy="copy-6741a3f8abeb">Clear</button>}
             {builtIn?.map(asset => (
               <button key={asset.src} type="button" className={`built-in-button${value === asset.src ? " active" : ""}`} onClick={() => onChange(asset.src)} disabled={busy}>

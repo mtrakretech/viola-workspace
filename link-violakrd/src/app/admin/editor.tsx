@@ -2,7 +2,7 @@
 import { bioPath } from "@/lib/base-path";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { onLive } from "@/lib/live";
@@ -14,6 +14,7 @@ const AppearanceSettings = dynamic(() => import("./appearance"), { loading: () =
 const BrowserSettings = dynamic(() => import("./browser"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 const AnalyticsPanel = dynamic(() => import("./analytics"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 import type { UploadAsset } from "./image-field";
+import { PageLook } from "./client-logo";
 const Tools = dynamic(() => import("./tools"), { loading: () => <p role="status" className="section-loading">Opening…</p> });
 
 type Section = "overview" | "profile" | "links" | "appearance" | "browser" | "insights" | "tools";
@@ -151,11 +152,12 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
   const visibleCount = profile.links.filter(link => link.enabled !== false && buildLinkUrl(link.kind, link.value)).length;
   const hiddenCount = profile.links.length - visibleCount;
   const selected = navigation.find(item => item.id === section)!;
+  const { text, panel, button } = profile.theme;
+  const look = useMemo(() => ({ title: profile.title, text, panel, button }), [profile.title, text, panel, button]);
 
   return (
+    <PageLook.Provider value={look}>
     <main className="dashboard" data-section={section}>
-
-
       <section className="dashboard-main">
         <nav className="dashboard-nav" aria-label="Dashboard sections" data-ui-aria-label="copy-4e2eb4951665">
           {navigation.map((item, index) => (
@@ -189,7 +191,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
             </div>
 
             {section === "overview" && <Overview profile={profile} visibleCount={visibleCount} hiddenCount={hiddenCount} onSelect={next => setSection(next as Section)} />}
-            {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
+            {section === "profile" && <ProfileSettings profile={profile} update={updateProfile} updateSeo={updateSeo} updateCopy={updateCopy} updateVisibility={updateVisibility} upload={uploadAsset} uploads={uploads} />}
             {section === "links" && <LinksSettings links={profile.links} update={updateLink} add={addLink} remove={removeLink} move={moveLink} upload={uploadAsset} uploads={uploads} />}
             {section === "insights" && <AnalyticsPanel profile={profile} slug={slug} />}
             {section === "tools" && <Tools profile={profile} replace={next => changeProfile(() => next)} />}
@@ -214,6 +216,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
         </div>
       </section>
     </main>
+    </PageLook.Provider>
   );
 }
 

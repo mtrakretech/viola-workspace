@@ -276,3 +276,38 @@ body:has(.dashboard) { color-scheme:dark; background:#080808; }
 .dashboard.dashboard .dashboard-main .icon-upload-card .media-upload-button:hover { background:#fff2ca; }
 .dashboard .image-preview:has(img) { background:#f6f1e7; }
 .dashboard .clients-avatar:has(img) { background:#f6f1e7; }
+
+/* A sample browser tab, and the window that picks a client's logo. */
+.tab-icon-field { margin-top:22px; }
+.tab-strip { margin:10px 0 22px; padding:8px 8px 0; border-radius:12px 12px 0 0; background:#dee1e6; }
+.tab-sample { display:flex; align-items:center; gap:9px; width:min(230px,100%); height:36px; padding:0 12px; border-radius:9px 9px 0 0; background:#fff; color:#202124; font-size:13px; }
+.tab-sample :is(img,i) { flex:none; width:18px; height:18px; object-fit:contain; border-radius:3px; }
+.tab-sample i { background:#c4c7cc; }
+.tab-sample > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.client-logo-dialog { position:fixed; inset:0; width:min(620px,calc(100vw - 24px)); max-height:min(760px,calc(100dvh - 24px)); margin:auto; padding:0; border:1px solid #ffffff26; border-radius:20px; background:#191919; color:#f4f3f7; overflow:auto; }
+.client-logo-dialog::backdrop { background:#000b; }
+.client-logo-body { display:grid; gap:16px; padding:18px; }
+.client-logo-body header { display:flex; align-items:center; gap:12px; }
+.client-logo-body header strong { flex:1; min-width:0; overflow:hidden; font-size:17px; text-overflow:ellipsis; white-space:nowrap; }
+.dashboard :is(.client-logo-back,.client-logo-close) { min-height:44px; padding:0 14px; border:1px solid #ffffff20; border-radius:10px; background:#262626; color:#f4f3f7; font-size:14px; cursor:pointer; }
+.dashboard .client-logo-close { width:44px; padding:0; font-size:22px; }
+.client-logo-note { margin:0; padding:24px 0; color:#b3b0ab; font-size:14px; text-align:center; }
+.client-logo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:10px; }
+.dashboard .client-logo-grid button { display:grid; gap:8px; min-width:0; padding:8px 8px 10px; border:1px solid #ffffff18; border-radius:14px; background:#212121; color:#f4f3f7; cursor:pointer; }
+.dashboard .client-logo-grid button:hover { border-color:#f4e8be; background:#292929; }
+/* Middle grey: white logos and dark logos can both be seen on it. */
+.client-logo-grid button > span { display:grid; place-items:center; aspect-ratio:1; padding:12px; border-radius:9px; background:#77736e; }
+.client-logo-grid img { width:100%; height:100%; min-height:0; object-fit:contain; }
+.dashboard .client-logo-grid small { overflow:hidden; color:inherit; font-size:13px; text-align:center; text-overflow:ellipsis; white-space:nowrap; }
+.client-logo-preview { display:grid; place-items:center; min-height:190px; padding:20px; border-radius:14px; }
+.client-logo-preview > img { width:128px; height:128px; object-fit:contain; }
+.client-logo-preview.is-photo > img { border-radius:50%; }
+.client-logo-preview.is-icon > img { width:88px; height:88px; }
+.client-logo-preview .tab-sample { height:52px; border-radius:12px; font-size:16px; }
+.client-logo-preview .tab-sample img { width:32px; height:32px; }
+.logo-swatches > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.dashboard .logo-swatches button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px 0 10px; border:1px solid #ffffff20; border-radius:11px; background:#232323; color:#f4f3f7; font-size:14px; cursor:pointer; }
+.dashboard .logo-swatches button.active { border-color:#f4e8be; box-shadow:inset 0 0 0 1px #f4e8be; }
+.logo-swatches i { width:22px; height:22px; border:1px solid #ffffff55; border-radius:50%; }
+.logo-swatches i.none { background:linear-gradient(135deg,transparent 46%,#ff8d9c 46% 54%,transparent 54%); }
+.dashboard .client-logo-save { justify-self:stretch; min-height:48px; }

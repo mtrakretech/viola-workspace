@@ -4,6 +4,7 @@ import { bioMedia } from "@/lib/base-path";
 import { shareImageWarning } from "@/lib/media";
 import { initial, type Profile } from "@/lib/defaults";
 import { ImageField, type UploadAsset } from "./image-field";
+import { TabIconField } from "./tab-icon";
 import { ColorRow, Field, PanelHeading } from "./controls";
 
 /**
@@ -21,28 +22,13 @@ export default function BrowserSettings({
 }) {
   const imageWarning = shareImageWarning(profile.seo.image);
   const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//, "") || "your-domain.com";
-  const faviconWarning = /\.(svg|webp|avif|gif|bmp|ico)(\?|#|$)/i.test(profile.seo.favicon)
-    ? "Most browsers only accept PNG for the tab icon on iOS home screens. SVG works everywhere else."
-    : null;
 
   return (
     <div className="appearance-stack">
       <div className="panel settings-panel">
         <PanelHeading title="Browser tab" description="What people see in the tab, and the colour of the address bar on phones." data-ui-title="copy-57210b26e64c" />
 
-        <ImageField
-          label="Tab icon (favicon)"
-          hint="Shown next to the page title in the browser tab. 32×32 PNG or an SVG works best."
-          value={profile.seo.favicon}
-          onChange={value => updateSeo("favicon", value)}
-          upload={upload}
-          target="favicon"
-          status={uploads.favicon}
-          previewShape="favicon"
-          placeholder="/uploads/media/favicon.png or https://…"
-          builtIn={[{ label: "Cat mark", src: "/brand-mark.svg" }, { label: "Bundled", src: "/icon.svg" }]} data-ui-placeholder="copy-ac83e0900ab4"
-        />
-        {faviconWarning && <p className="field-warning" role="status">{faviconWarning}</p>}
+        <TabIconField profile={profile} onChange={value => updateSeo("favicon", value)} upload={upload} status={uploads.favicon} />
 
         <ColorRow
           label="Tab colour"
