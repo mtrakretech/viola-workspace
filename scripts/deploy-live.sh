@@ -73,6 +73,8 @@ fi
 if has bio; then
   rsync -az --delete --exclude cache link-violakrd/.next/ "viola:$BIO/.next/"
   rsync -az --delete link-violakrd/src/ "viola:$BIO/src/"
+  # Short addresses (zofia.violakrd.com): every such subdomain points at this folder.
+  rsync -az link-violakrd/relay/ "viola:domains/violakrd.com/public_html/bio-sites/"
   # Restart by PID list from ps; never "pgrep -f" a pattern that also matches this ssh command.
   ssh viola 'for p in $(ps -eo pid,args | grep "lsnode:.*workspace-bio" | grep -v grep | awk "{print \$1}"); do kill -TERM $p; done'
   (cd link-violakrd && rm -rf .next && npm run build >/dev/null)   # local build back to local settings

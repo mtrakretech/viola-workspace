@@ -32,10 +32,11 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Profile data must include title, theme, links, and seo." }, { status: 400 });
   }
 
+  // The short address has its own route: an editor left open must not put an old one back.
   // normalizeProfile() clamps every field, so out-of-range values are corrected
   // rather than rejected; the sanitized result is what gets stored and echoed.
   try {
-    const saved = await saveProfile(normalizeProfile(input), page);
+    const saved = await saveProfile(normalizeProfile({ ...input, address: (await findProfile(page))?.address }), page);
     return NextResponse.json({ profile: saved });
   } catch (error) {
     const message = error instanceof Error && (error as { code?: string }).code === "ER_DUP_ENTRY"

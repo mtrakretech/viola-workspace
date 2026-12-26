@@ -8,6 +8,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = await listProfiles().catch(() => []);
   return [
     { url: site, changeFrequency: "weekly", priority: 1 },
-    ...pages.filter(page => page.slug !== "default").map(page => ({ url: `${site}/${page.slug}`, changeFrequency: "weekly" as const, priority: 0.8 })),
+    ...pages.filter(page => page.slug !== "default" && !page.address?.ready).map(page => ({ url: `${site}/${page.slug}`, changeFrequency: "weekly" as const, priority: 0.8 })),
   ];
 }

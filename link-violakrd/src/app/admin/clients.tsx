@@ -1,6 +1,7 @@
 "use client";
 import { bioPath } from "@/lib/base-path";
 import { bioMedia } from "@/lib/base-path";
+import { addressHost, type PageAddress } from "@/lib/address";
 import { onLive } from "@/lib/live";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -13,16 +14,17 @@ import { confirmReplace } from "./confirmReplace";
 import { pageAddress } from "./page-address";
 import { isPageClient, plain, useClients, type Client } from "./workspace-clients";
 const QrDialog = dynamic(() => import("./qr-code"));
+const AddressDialog = dynamic(() => import("./address-dialog"));
 
-export type PageSummary = { slug: string; clientId?: string; title: string; avatar: string; links: number; updatedAt: string; views: number; clicks: number };
+export type PageSummary = { slug: string; clientId?: string; title: string; avatar: string; links: number; updatedAt: string; views: number; clicks: number; address?: PageAddress; look: { page: string; panel: string; button: string; text: string; radius: number; photo: string; fit: string; links: string[] } };
 
 /** Same rules as the server's toSlug(), so the address preview matches what gets saved. */
 const toSlug = (value: string) => value.normalize("NFKD").toLowerCase()
   .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
 
 
-const fullUrl = (site: string, slug: string) => pageAddress(slug, site);
-const shortUrl = (site: string, slug: string) => fullUrl(site, slug).replace(/^https?:\/\//, "");
+const fullUrl = (site: string, page: PageSummary) => pageAddress(page.slug, site, page.address);
+const bare = (url: string) => url.replace(/^https?:\/\//, "");
 
 async function call(method: string, body: unknown) {
   const res = await fetch(bioPath("/api/admin/profiles"), { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -42,14 +44,12 @@ const relative = (value: string) => {
 };
 
 export default function ClientList({ initial, site }: { initial: PageSummary[]; site: string }) {
-  const publicUrl = (slug: string) => shortUrl(site, slug);
   const [pages, setPages] = useState(initial);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draftSlug, setDraftSlug] = useState("");
+  const [addressing, setAddressing] = useState<PageSummary | null>(null);
   const [copied, setCopied] = useState("");
   const [qr, setQr] = useState<PageSummary | null>(null);
 
@@ -62,24 +62,13 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? pages.filter(page => page.title.toLowerCase().includes(q) || page.slug.includes(q)) : pages;
+    return q ? pages.filter(page => page.title.toLowerCase().includes(q) || page.slug.includes(q) || page.address?.name.includes(q)) : pages;
   }, [pages, query]);
 
   const totals = useMemo(() => pages.reduce((sum, page) => ({ views: sum.views + page.views, clicks: sum.clicks + page.clicks }), { views: 0, clicks: 0 }), [pages]);
 
-  const rename = async (from: string) => {
-    setBusy(true); setError("");
-    try {
-      await call("PATCH", { from, to: draftSlug });
-      setEditing(null);
-      await reload();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not change the URL.");
-    } finally { setBusy(false); }
-  };
-
   const remove = async (page: PageSummary) => {
-    if (!await confirmReplace(`Delete ${page.title}?`, `The page at ${publicUrl(page.slug)} stops working and its visit stats are removed. This cannot be undone.`, "Delete page")) return;
+    if (!await confirmReplace(`Delete ${page.title}?`, `The page at ${bare(fullUrl(site, page))} stops working and its visit stats are removed. This cannot be undone.`, "Delete page")) return;
     setBusy(true); setError("");
     try { await call("DELETE", { slug: page.slug }); await reload(); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not delete the page."); }
@@ -88,7 +77,7 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
 
   const copy = async (page: PageSummary) => {
     try {
-      await navigator.clipboard.writeText(fullUrl(site, page.slug));
+      await navigator.clipboard.writeText(fullUrl(site, page));
       setCopied(page.slug);
       setTimeout(() => setCopied(current => current === page.slug ? "" : current), 1600);
     } catch { /* clipboard blocked: the address is visible anyway */ }
@@ -97,82 +86,68 @@ export default function ClientList({ initial, site }: { initial: PageSummary[]; 
   return (
     <main className="dashboard clients-dashboard">
       <section className="dashboard-main">
-        <header className="dashboard-topbar">
-          <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>Bio pages</strong></div>
-          <div className="topbar-actions">
-            <button className="save-button" onClick={() => { setCreating(true); setError(""); }}>+ New client page</button>
-          </div>
-        </header>
-
         <div className="clients-content">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">WORKSPACE</p>
-              <h1>Bio pages</h1>
-              <p>One link page per client, each at its own address. Visits and taps cover the last 30 days.</p>
-            </div>
-          </div>
+          <header className="clients-head">
+            <div><h1>Bio pages</h1><p>One link page for each client. Visits and taps are from the last 30 days.</p></div>
+            <button className="save-button" onClick={() => { setCreating(true); setError(""); }}>＋ New client page</button>
+          </header>
 
-          <div className="overview-stats clients-stats">
-            <div className="stat-card"><span className="stat-icon">▦</span><div><small>PAGES</small><strong>{String(pages.length).padStart(2, "0")}</strong></div></div>
-            <div className="stat-card"><span className="stat-icon">◉</span><div><small>VISITS</small><strong>{totals.views.toLocaleString()}</strong></div></div>
-            <div className="stat-card"><span className="stat-icon">↗</span><div><small>LINK TAPS</small><strong>{totals.clicks.toLocaleString()}</strong></div></div>
-          </div>
+          <dl className="clients-totals">
+            <div><dt>Pages</dt><dd>{pages.length}</dd></div>
+            <div><dt>Visits</dt><dd>{totals.views.toLocaleString()}</dd></div>
+            <div><dt>Link taps</dt><dd>{totals.clicks.toLocaleString()}</dd></div>
+          </dl>
 
           {creating && <NewPage pages={pages} site={site} onClose={() => setCreating(false)} />}
 
           {error && <p className="clients-error" role="alert">{error}</p>}
 
-          <div className="clients-toolbar">
-            <input className="text-input clients-search" type="search" placeholder="Search clients" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search clients" />
+          {pages.length > 6 && <div className="clients-toolbar">
+            <input className="text-input clients-search" type="search" placeholder="Search pages" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search pages" />
             <span>{filtered.length} of {pages.length}</span>
-          </div>
+          </div>}
 
-          <ul className="clients-list">
+          <ul className="clients-grid">
             {filtered.map(page => {
-              const agency = page.slug === "default";
-              return <li key={page.slug} className="clients-row">
-                <Link className="clients-main" href={`/admin?profile=${encodeURIComponent(page.slug)}`}>
-                  <span className="clients-avatar">{page.avatar ? <img src={bioMedia(page.avatar)} alt="" loading="lazy" /> : page.title.trim().charAt(0).toUpperCase()}</span>
-                  <span className="clients-copy">
-                    <strong>{page.title}{agency && <em className="clients-badge">Agency</em>}</strong>
-                    <small>{relative(page.updatedAt)}</small>
+              const agency = page.slug === "default", edit = `/admin?profile=${encodeURIComponent(page.slug)}`, url = fullUrl(site, page);
+              return <li key={page.slug} className="page-card">
+                <Link className="page-card-look" href={edit} aria-label={`Edit ${page.title}`} style={{ background: page.look.page }}>
+                  <span className="page-card-sheet" style={{ background: page.look.panel, color: page.look.text }}>
+                    <span className={`page-card-photo is-${page.look.photo} is-${page.look.fit}`}>{page.avatar ? <img src={bioMedia(page.avatar)} alt="" loading="lazy" /> : page.title.trim().charAt(0).toUpperCase()}</span>
+                    <b>{page.title}</b>
+                    {page.look.links.map((title, i) => <span className="page-card-link" key={i} style={{ background: page.look.button, borderRadius: Math.min(page.look.radius, 14) }}>{title}</span>)}
                   </span>
                 </Link>
-
-                <div className="clients-url">
-                  {editing === page.slug
-                    ? <form className="clients-url-edit" onSubmit={e => { e.preventDefault(); void rename(page.slug); }}>
-                        <span>/</span>
-                        <input className="text-input" autoFocus value={draftSlug} maxLength={40} onChange={e => setDraftSlug(toSlug(e.target.value))} aria-label="New page address" />
-                        <button className="save-button" disabled={busy || !draftSlug}>Save</button>
-                        <button type="button" className="clients-text-button" onClick={() => setEditing(null)}>Cancel</button>
-                      </form>
-                    : <>
-                        <a href={fullUrl(site, page.slug)} target="_blank" rel="noreferrer">{publicUrl(page.slug)}</a>
-                        <button type="button" className="clients-text-button" onClick={() => void copy(page)}>{copied === page.slug ? "Copied" : "Copy"}</button>
-                        {!agency && <button type="button" className="clients-text-button" onClick={() => { setEditing(page.slug); setDraftSlug(page.slug); setError(""); }}>Change</button>}
-                      </>}
-                </div>
-
-                <dl className="clients-metrics">
-                  <div><dt>Links</dt><dd>{page.links}</dd></div>
-                  <div><dt>Visits</dt><dd>{page.views.toLocaleString()}</dd></div>
-                  <div><dt>Taps</dt><dd>{page.clicks.toLocaleString()}</dd></div>
-                </dl>
-
-                <div className="clients-actions">
-                  <button type="button" className="view-profile-button" aria-haspopup="dialog" aria-label={`QR code for ${page.title}`} onClick={() => setQr(page)}>QR</button>
-                  <Link className="view-profile-button" href={`/admin?profile=${encodeURIComponent(page.slug)}`}>Edit</Link>
-                  {!agency && <button type="button" className="clients-icon-button danger" aria-label={`Delete ${page.title}`} onClick={() => void remove(page)} disabled={busy}>🗑</button>}
+                <div className="page-card-body">
+                  <div className="page-card-name"><strong>{page.title}</strong>{agency && <em className="clients-badge">Agency</em>}</div>
+                  <div className="page-card-url">
+                    <a href={url} target="_blank" rel="noreferrer">{bare(url)}</a>
+                    <button type="button" className="clients-text-button" onClick={() => void copy(page)}>{copied === page.slug ? "Copied" : "Copy"}</button>
+                    <small>{relative(page.updatedAt)}</small>
+                  </div>
+                  {page.address && !page.address.ready && <p className="page-card-wait">{addressHost(page.address.name)} is not switched on yet</p>}
+                  <dl className="page-card-numbers">
+                    <div><dt>Visits</dt><dd>{page.views.toLocaleString()}</dd></div>
+                    <div><dt>Taps</dt><dd>{page.clicks.toLocaleString()}</dd></div>
+                    <div><dt>Links</dt><dd>{page.links}</dd></div>
+                  </dl>
+                  <div className="page-card-actions">
+                    <Link className="save-button" href={edit}>Edit</Link>
+                    <button type="button" className="view-profile-button" aria-haspopup="dialog" onClick={() => setAddressing(page)}>Address</button>
+                    <button type="button" className="view-profile-button" aria-haspopup="dialog" aria-label={`QR code for ${page.title}`} onClick={() => setQr(page)}>QR code</button>
+                    {!agency && <button type="button" className="clients-icon-button danger" aria-label={`Delete ${page.title}`} title="Delete" onClick={() => void remove(page)} disabled={busy}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg></button>}
+                  </div>
                 </div>
               </li>;
             })}
-            {!filtered.length && <li className="clients-empty">No client matches “{query}”.</li>}
+            {!query && !creating && <li className="page-card-new"><button type="button" onClick={() => { setCreating(true); setError(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><span aria-hidden="true">＋</span>New client page</button></li>}
+            {!filtered.length && <li className="clients-empty">No page matches “{query}”.</li>}
           </ul>
         </div>
       </section>
-      {qr && <QrDialog title={qr.title} slug={qr.slug} address={fullUrl(site, qr.slug)} avatar={qr.avatar} onClose={() => setQr(null)} />}
+      {addressing && <AddressDialog page={addressing} link={bare(pageAddress("default", site))} onChanged={reload} onClose={() => setAddressing(null)}
+        onRename={async to => { await call("PATCH", { from: addressing.slug, to }); await reload(); }} />}
+      {qr && <QrDialog title={qr.title} slug={qr.slug} address={fullUrl(site, qr)} avatar={qr.avatar} text={qr.look.text} card={qr.look.panel} onClose={() => setQr(null)} />}
     </main>
   );
 }
@@ -242,7 +217,7 @@ function NewPage({ pages, site, onClose }: { pages: PageSummary[]; site: string;
         <input className="text-input" value={title} maxLength={120} placeholder="Or type a name" onChange={event => setTitle(event.target.value)} />
       </label>
       <label><span className="field-label">Page address</span>
-        <span className="clients-url-input"><span>{shortUrl(site, "default")}/</span>
+        <span className="clients-url-input"><span>{bare(pageAddress("default", site))}/</span>
           <input className="text-input" value={shownSlug} maxLength={40} placeholder="alfarabi" onChange={event => { setSlugTouched(true); setSlug(toSlug(event.target.value)); }} />
         </span>
       </label>

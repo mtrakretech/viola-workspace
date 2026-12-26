@@ -2,6 +2,7 @@ import "server-only";
 import { getPool } from "@/lib/db";
 import { randomUUID } from "node:crypto";
 import { buildLinkUrl, isIconPreset, isLinkKind, linkKindMeta, safeImageSource, safeLinkUrl } from "@/lib/media";
+import { normalizeAddress, type PageAddress } from "./address";
 import { normalizeHours, normalizeSpecialDays } from "@/lib/hours";
 import { pageStyles, builtInFonts, defaultAvatarFit, layoutChoices, emptyTextStyle, legacyRoleFor, legacyRoleFont, textElements, initial, type CustomFont, type FontFormat, type LegacyRole, type Link, type Profile, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
 
@@ -218,6 +219,7 @@ export function normalizeProfile(input: unknown): Profile {
   };
 
   const hours = normalizeHours(raw.hours);
+  const address = normalizeAddress(raw.address);
   const specialDays = normalizeSpecialDays(raw.specialDays);
   return {
     language: raw.language === "ar" || raw.language === "ckb" ? raw.language : "en",
@@ -265,6 +267,7 @@ export function normalizeProfile(input: unknown): Profile {
     },
     ...(/^\d{1,20}$/.test(String(raw.clientId ?? "")) ? { clientId: String(raw.clientId) } : {}),
     ...(hours ? { hours } : {}),
+    ...(address ? { address } : {}),
     ...(specialDays.length ? { specialDays } : {}),
     links: normalizeLinks(raw.links),
   };
@@ -324,7 +327,7 @@ export const DEFAULT_PROFILE = "default";
 /** Paths the app already owns; a client may never take one of these. */
 const RESERVED_SLUGS = new Set([
   "default", "admin", "api", "uploads", "_next", "robots.txt", "sitemap.xml", "opengraph-image",
-  "icon", "apple-icon", "favicon.ico", "login", "logout", "static", "public", "assets", "fonts",
+  "icon", "apple-icon", "favicon.ico", "login", "logout", "at", "static", "public", "assets", "fonts",
 ]);
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -398,6 +401,18 @@ export async function findProfile(key: string): Promise<Profile | null> {
   return rows.length ? normalizeProfile(parseStored(rows[0].profile_data)) : null;
 }
 
+/** The page that opens at a short address, or null. */
+export async function findByAddress(name: string): Promise<{ slug: string; profile: Profile } | null> {
+  if (!normalizeAddress({ name })) return null;
+  // The text match only narrows the rows down; the checked value decides.
+  const [rows] = await getPool().execute<import("mysql2").RowDataPacket[]>("SELECT profile_key, profile_data FROM profiles WHERE profile_data LIKE ?", [`%"${name}"%`]);
+  for (const row of rows) {
+    const profile = normalizeProfile(parseStored(row.profile_data));
+    if (profile.address?.name === name) return { slug: String(row.profile_key), profile };
+  }
+  return null;
+}
+
 export async function saveProfile(profile: Profile, key: string = DEFAULT_PROFILE): Promise<Profile> {
   const normalized = normalizeProfile(profile);
   const pool = getPool();
@@ -410,6 +425,9 @@ export async function saveProfile(profile: Profile, key: string = DEFAULT_PROFIL
 
 export type ProfileSummary = {
   slug: string; clientId?: string; title: string; avatar: string; links: number; updatedAt: string; views: number; clicks: number;
+  address?: PageAddress;
+  /** For the small picture of the page in the list. */
+  look: { page: string; panel: string; button: string; text: string; radius: number; photo: string; fit: string; links: string[] };
 };
 
 /** Every page with its last 30 days of views and taps, agency first. */
@@ -432,6 +450,11 @@ export async function listProfiles(): Promise<ProfileSummary[]> {
     return {
       slug: key,
       clientId: profile.clientId,
+      address: profile.address,
+      look: {
+        page: profile.theme.page, panel: profile.theme.panel, button: profile.theme.button, text: profile.theme.text, radius: profile.theme.linkRadius, photo: profile.theme.avatarShape, fit: profile.theme.avatarFit,
+        links: profile.links.filter(link => link.url && link.enabled !== false).slice(0, 3).map(link => link.title),
+      },
       title: profile.title,
       avatar: profile.avatar,
       links: profile.links.filter(link => link.url && link.enabled !== false).length,
@@ -459,6 +482,7 @@ export async function createProfile(slug: string, title: string, start: ClientSt
     description: "",
     avatar: "",
     hours: undefined,
+    address: undefined,
     specialDays: undefined,
     copy: { ...base.copy, brandName: name, brandTag: "", kicker: "", footerText: "", bottomLine: "", sectionTitle: `Connect with ${name}`, footerBrand: name },
     seo: { ...base.seo, title: name, description: "", image: "", favicon: "", keywords: "" },

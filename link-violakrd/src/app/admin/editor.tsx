@@ -220,7 +220,7 @@ export default function AdminEditor({ initial, slug }: { initial: Profile; slug:
           </aside>
         </div>
       </section>
-      {qr && <QrDialog title={profile.title} slug={slug} address={pageAddress(slug)} avatar={profile.avatar} text={profile.theme.text} onClose={() => setQr(false)} />}
+      {qr && <QrDialog title={profile.title} slug={slug} address={pageAddress(slug, undefined, profile.address)} avatar={profile.avatar} text={profile.theme.text} card={profile.theme.panel} onClose={() => setQr(false)} />}
     </main>
     </PageLook.Provider>
   );

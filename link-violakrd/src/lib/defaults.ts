@@ -1,3 +1,4 @@
+import type { PageAddress } from "./address";
 import type { Hours, SpecialDay } from "./hours";
 /**
  * Profile shape, defaults and the labels used by the admin editor.
@@ -142,6 +143,8 @@ export type Profile = {
   language?: "en" | "ckb" | "ar";
   /** The Workspace client this page was made for. */
   clientId?: string;
+  /** Short address, like zofia.violakrd.com. Changed only through /api/admin/address. */
+  address?: PageAddress;
   /** Opening hours for the "Open now" line; missing when it is off. */
   hours?: Hours;
   /** Dates with other hours, like Eid. */

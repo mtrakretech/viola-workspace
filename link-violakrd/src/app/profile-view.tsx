@@ -2,6 +2,7 @@ import { bioMedia } from "@/lib/base-path";
 import { safeImageSource, type Profile } from "@/lib/profile";
 import { shareVersion } from "@/lib/share-version";
 import { contactKind, isRasterImage, latinDigits } from "@/lib/media";
+import { ownAddress } from "@/lib/address";
 import { readable } from "@/lib/brand";
 import { hoursForSearch } from "@/lib/hours";
 import { builtInFonts, textElements, type ProfileTheme, type TextStyle, type Typography } from "@/lib/defaults";
@@ -38,7 +39,7 @@ export function profileMetadata(p: Profile, slug: string): Metadata {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
     title: seoTitle,    description: seoDescription,
     keywords: p.seo.keywords ? p.seo.keywords.split(",").map(k => k.trim()).filter(Boolean) : [],
-    alternates: { canonical: pagePath(slug) },
+    alternates: { canonical: ownAddress(p.address) || pagePath(slug) },
     openGraph: {
       type: "website",
       siteName: p.title,
@@ -162,7 +163,7 @@ export default function ProfileView({ p, slug }: { p: Profile; slug: string }) {
     "@type": "ProfilePage",
     name: p.seo.title || p.title,
     description: p.seo.description || undefined,
-    url: site + (slug === "default" ? "" : `/${slug}`),
+    url: ownAddress(p.address) || site + (slug === "default" ? "" : `/${slug}`),
     dateModified: undefined,
     mainEntity: {
       // Opening hours and a phone number tell search engines this is a place to visit.
