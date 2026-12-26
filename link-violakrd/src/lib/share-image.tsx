@@ -251,6 +251,8 @@ async function draw(p: Profile, slug: string): Promise<Buffer> {
   const about = description ? await clipText(description, 31, size => size * 2.9, { font: font === "serif" ? "sans" : font, color: mix(ink, back, .2), width: 510 }) : null;
   // The orbit already shows the icons around the logo.
   const row = scene === 2 ? [] : icons.slice(0, 6), dot = 32;
+  // Uploaded icons keep their own colours, made for the page's buttons: show them on that colour.
+  const uploaded = drawn.some(link => !isIconPreset(link.name));
   const height = name.height + (about ? 36 + about.height : 0) + (row.length ? 44 + dot * 2 : 0);
   let y = (H - height) / 2;
   const at = (width: number) => rtl ? W - 76 - width : 76;
@@ -259,7 +261,7 @@ async function draw(p: Profile, slug: string): Promise<Buffer> {
   if (about) { words.push(image(about, at(about.width), y)); y += about.height; } else y -= 36;
   row.forEach((icon, i) => {
     const cx = (rtl ? W - 76 - dot : 76 + dot) + i * (dot * 2 + 14) * (rtl ? -1 : 1), cy = y + 44 + dot;
-    words.push(`<circle cx="${cx}" cy="${cy}" r="${dot}" fill="${ink}" fill-opacity=".14" stroke="${ink}" stroke-opacity=".3" stroke-width="1.5"/>${icon(cx, cy, 29, ink)}`);
+    words.push(`<circle cx="${cx}" cy="${cy}" r="${dot}" ${uploaded ? `fill="${t.button}"` : `fill="${ink}" fill-opacity=".14" stroke="${ink}" stroke-opacity=".3" stroke-width="1.5"`}/>${icon(cx, cy, 29, uploaded ? t.iconText : ink)}`);
   });
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
