@@ -103,14 +103,19 @@ class AndroidRemindersTest extends TestCase
         $this->assertSame([], $this->run10s());
     }
 
-    public function test_nothing_new_on_fridays_or_with_reminder_push_off(): void
+    public function test_fridays_show_reminders_too(): void
     {
         $staff = $this->staff();
         $this->at('09:00', '2026-12-18');
+        $this->opens($staff);
         $this->remind($staff, '2026-12-18 12:00');
-        $this->assertSame([], $this->opens($staff)->json('cards'));
-        $this->assertSame([], $this->run10s());
+        $this->assertCount(1, $this->cards($this->run10s()[0]));
+        $this->assertCount(1, $this->opens($staff)->json('cards'));
+    }
 
+    public function test_nothing_new_with_reminder_push_off(): void
+    {
+        $staff = $this->staff();
         $this->at('09:00');
         $id = $this->remind($staff, '2026-12-15 12:00');
         $this->assertCount(1, $this->opens($staff)->json('cards'));
