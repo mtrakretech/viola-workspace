@@ -11,6 +11,8 @@ type Picture = { url: string; fit?: 'cover' | 'contain' };
 const pictures = new Map<string, Picture>();
 const films = new Map<string, string>();
 const loads = new Map<string, Promise<unknown>>();
+const quietly = new Map<string, AbortController>(); // downloads nobody is waiting for
+const refused = new Set<string>(); // the phone has no room for these; asking again would download them again and again
 let box = ''; let round = 0; let done = '';
 
 const store = async () => { try { return box && 'caches' in window ? await caches.open(box) : null; } catch { return null; } };
@@ -22,7 +24,8 @@ const once = <T,>(key: string, work: () => Promise<T>): Promise<T> => {
   return load;
 };
 export const pictureOf = (story?: Story) => (story?.status !== 'ready' ? null : story.kind === 'photo' ? story.media : story.kind === 'video' ? story.poster : null);
-const filmOf = (story?: Story) => (story?.status === 'ready' && story.kind === 'video' ? story.media : null);
+/** What plays: the video, or the song beside a photo or text. */
+const filmOf = (story?: Story) => (story?.status !== 'ready' ? null : story.kind === 'video' ? story.media : story.audio);
 export const readyPicture = (story?: Story) => { const path = pictureOf(story); return path ? pictures.get(path) : undefined; };
 export const readyFilm = (story?: Story) => { const path = filmOf(story); return path ? films.get(path) : undefined; };
 
@@ -32,12 +35,20 @@ const stash = (path: string, limit = Infinity, quiet = true) => once(`stash ${pa
   if (!cache) return 0;
   const kept = await cache.match(address);
   if (kept) return Number(kept.headers.get('content-length')) || 0;
+  if (refused.has(path)) return -1;
   const stop = new AbortController();
-  const response = await fetch(address, { signal: stop.signal, priority: quiet ? 'low' : 'auto' } as RequestInit);
-  const size = Number(response.headers.get('content-length')) || 0;
-  if (response.status !== 200 || size > limit) { stop.abort(); return -1; }
-  await cache.put(address, response);
-  return size;
+  if (quiet) quietly.set(path, stop);
+  try {
+    const response = await fetch(address, { signal: stop.signal, priority: quiet ? 'low' : 'auto' } as RequestInit);
+    const size = Number(response.headers.get('content-length')) || 0;
+    if (response.status >= 429) throw new Error('Busy. The next round tries again.');
+    if (response.status !== 200 || size > limit) { stop.abort(); return -1; }
+    try { await cache.put(address, response); } catch (error) {
+      if ((error as Error).name === 'QuotaExceededError') { refused.add(path); return -1; }
+      throw error;
+    }
+    return size;
+  } finally { if (quietly.get(path) === stop) quietly.delete(path); }
 });
 const blobOf = async (path: string, keep: boolean) => {
   const address = mediaUrl(path);
@@ -62,7 +73,7 @@ export function loadPicture(story: Story | undefined, keep = true): Promise<void
     } catch (error) { URL.revokeObjectURL(url); throw error; }
   });
 }
-/** A whole video, only when it is already kept or small enough; otherwise it is streamed as before. */
+/** A whole video or song, only when it is already kept or small enough; otherwise it is streamed as before. */
 export function loadFilm(story: Story | undefined): Promise<void> {
   const path = filmOf(story);
   if (!path || films.has(path)) return Promise.resolve();
@@ -71,6 +82,11 @@ export function loadFilm(story: Story | undefined): Promise<void> {
     const kept = await (await store())?.match(mediaUrl(path));
     if (kept) films.set(path, URL.createObjectURL(await kept.blob()));
   });
+}
+/** Someone opens a story: it gets the whole connection. What was on its way in the background goes on afterwards. */
+export function hushStories(story?: Story) {
+  round++;
+  quietly.forEach((stop, path) => { if (path !== pictureOf(story)) stop.abort(); });
 }
 const drop = (keep: Set<string>) => {
   pictures.forEach((picture, path) => { if (!keep.has(path)) { URL.revokeObjectURL(picture.url); pictures.delete(path); } });
@@ -84,7 +100,7 @@ export async function forgetStories(except = '') {
 /** Called whenever Home has a new feed. Cheap when nothing changed. */
 export async function warmStories(feed: Feed) {
   const all = feed.people.flatMap(person => person.stories);
-  const sign = `${feed.me.id}:${all.map(story => `${story.id}${story.status[0]}`).join()}`;
+  const sign = `${feed.me.id}:${all.map(story => `${story.id}${story.status[0]}${Number(story.seen)}`).join()}`;
   if (sign === done || document.querySelector('.st-viewer')) return; // An open story still uses its files.
   songsOf(feed.me.id);
   const mine = ++round; const active = () => mine === round;
@@ -96,16 +112,22 @@ export async function warmStories(feed: Feed) {
     if (cache) for (const request of await cache.keys()) if (!addresses.has(request.url)) await cache.delete(request);
   } catch { /* Tidied next time. */ }
   const line = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  const slow = Boolean(line?.saveData || /2g|3g/.test(line?.effectiveType ?? ''));
+  const thin = Boolean(line?.saveData || /2g/.test(line?.effectiveType ?? '')); const slow = thin || line?.effectiveType === '3g';
   const firsts = feed.people.map(person => person.stories.find(story => !story.seen) ?? person.stories[0]).filter(Boolean);
-  const rest = all.filter(story => !story.seen && !firsts.includes(story));
+  // Watched ones and your own too, but last: they are opened again as well, and must not start from nothing.
+  const rest = all.filter(story => !firsts.includes(story)).sort((a, b) => Number(a.seen) - Number(b.seen));
   // Two at a time, so Home itself stays quick. The story each circle opens with comes first, ready to draw.
+  let room = VIDEOS_MB * 1048576;
+  const film = (story: Story, open: boolean) => async () => {
+    const path = filmOf(story);
+    if (!path || room <= 0) return;
+    room -= Math.max(0, await stash(path, Math.min(room, VIDEO_MB * 1048576)));
+    if (open) await loadFilm(story);
+  };
   const jobs: (() => Promise<unknown>)[] = firsts.map(story => () => loadPicture(story));
-  if (!slow) {
-    let room = VIDEOS_MB * 1048576;
-    rest.forEach(story => { const path = pictureOf(story); if (path) jobs.push(() => stash(path)); });
-    [...firsts, ...rest].forEach(story => { const path = filmOf(story); if (path && !story.seen) jobs.push(async () => { if (room > 0) room -= Math.max(0, await stash(path, Math.min(room, VIDEO_MB * 1048576))); if (firsts.includes(story)) await loadFilm(story); }); });
-  }
+  if (!thin) firsts.forEach(story => jobs.push(film(story, true)));
+  if (!thin) rest.forEach(story => { const path = pictureOf(story); if (path) jobs.push(() => stash(path)); });
+  if (!slow) rest.forEach(story => jobs.push(film(story, false)));
   let failed = false;
   const work = async () => { for (let job = jobs.shift(); job && active(); job = jobs.shift()) await job().catch(() => { failed = true; }); };
   await Promise.all([work(), work()]);

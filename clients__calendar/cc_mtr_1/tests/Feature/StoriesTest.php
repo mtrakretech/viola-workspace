@@ -63,6 +63,9 @@ class StoriesTest extends TestCase
         $this->assertSame([], Storage::disk('local')->files('stories/uploads'));
         $this->actingAs($this->viewer)->get("/workspace/stories/$id/media")->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get("/workspace/stories/$id/media", ['Range' => 'bytes=0-9'])->assertStatus(206);
+        // For the gateway: only the name of the file, and only for people who may watch.
+        $this->get("/workspace/stories/$id/media", ['X-Viola-Story-File' => '1'])->assertOk()->assertHeader('X-Viola-Story-File', "stories/$id/media.webp")->assertContent('');
+        $this->flushHeaders();
         $this->travel(25)->hours();
         $this->get("/workspace/stories/$id/media")->assertNotFound();
         $this->assertSame([], StoryAccess::feed($this->viewer)['people']);
@@ -221,6 +224,12 @@ class StoriesTest extends TestCase
             $this->assertTrue(StoryMedia::probe($full)['copy']); // H.264 now, plays everywhere
             $this->assertCount(2, Storage::disk('local')->files("stories/$id"));
         }
+        // A heavy phone video that would play as it is still becomes smaller, for slow connections.
+        $heavy = tempnam(sys_get_temp_dir(), 'story').'.mp4';
+        (new \Symfony\Component\Process\Process([$tools.'/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=720x1280:rate=30:duration=2', '-vf', 'noise=alls=60:allf=t', '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', '12M', '-maxrate', '12M', '-bufsize', '6M', '-pix_fmt', 'yuv420p', '-y', $heavy]))->mustRun();
+        $before = filesize($heavy); $this->assertFalse(StoryMedia::probe($heavy)['copy']);
+        $light = $post($heavy)->assertCreated()->json('id'); $this->app->terminate();
+        $this->assertLessThan($before / 2, Storage::disk('local')->size(Story::find($light)->media));
         // Made larger in the editor: only the chosen part stays, and nonsense is refused.
         $postPart = function (string $file, array $crop) {
             $id = (string) Str::uuid(); $bytes = file_get_contents($file); unlink($file);

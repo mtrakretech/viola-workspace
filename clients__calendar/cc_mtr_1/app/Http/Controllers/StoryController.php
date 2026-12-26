@@ -371,6 +371,8 @@ class StoryController extends Controller
         $path = $story->$column;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
         $mime = ['mp4' => 'video/mp4', 'm4a' => 'audio/mp4', 'webp' => 'image/webp', 'jpg' => 'image/jpeg'][pathinfo($path, PATHINFO_EXTENSION)];
+        // The gateway only needs to know that this person may watch, and which file. It sends the file itself.
+        if (request()->header('X-Viola-Story-File') === '1') return response('', 200, ['Content-Type' => $mime, 'X-Viola-Story-File' => $path, 'Cache-Control' => 'private, no-store']);
         // BinaryFileResponse answers Range requests, which iPhones need to play video.
         return response()->file(Storage::disk('local')->path($path), ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600']);
     }

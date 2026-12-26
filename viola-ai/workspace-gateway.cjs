@@ -26,7 +26,42 @@ function headers(source) {
   return Object.fromEntries(Object.entries(source).filter(([name]) => !hop.has(name) && !connection.includes(name)));
 }
 
-function relay(req, res, backend, route, publicOrigin, secret) {
+// Stories: PHP only decides who may watch and names the file; the gateway sends it from disk. Through PHP a slow
+// phone held a PHP process and one of the few upstream connections for the whole download, and everyone waited.
+const storyRoute = /^\/clients-calendar\/workspace\/stories\/\d+\/(?:media|poster|audio)(?:[?]|$)/;
+const storyFile = /^stories\/\d+\/(?:media|poster|audio)[.](mp4|m4a|webp|jpg)$/;
+const storyTypes = { mp4:'video/mp4', m4a:'audio/mp4', webp:'image/webp', jpg:'image/jpeg' };
+
+/** The part a player asked for: null for the whole file, false when it lies outside. */
+function byteRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(header || '').trim());
+  if (!match || (!match[1] && !match[2])) return null;
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  if (match[1] && match[2] && Number(match[2]) < start) return null;
+  return start < size && start <= end ? { start, end } : false;
+}
+
+/** False when the file is not here, so PHP can send it as before. */
+async function sendStory(req, res, directory, name) {
+  let file;
+  try { file = await stat(path.join(directory, name)); } catch { return false; }
+  if (!file.isFile()) return false;
+  if (res.destroyed) return true;
+  const etag = `"${file.size.toString(16)}-${Math.trunc(file.mtimeMs).toString(16)}"`;
+  // Kept by the browser, but asked again each time: a deleted story or a signed-out person gets nothing.
+  const head = { 'content-type': storyTypes[storyFile.exec(name)[1]], 'x-content-type-options':'nosniff', 'accept-ranges':'bytes', etag, 'cache-control':'private, no-cache' };
+  if (String(req.headers['if-none-match'] || '').split(',').some(tag => tag.trim().replace(/^W\//, '') === etag)) { res.writeHead(304, head).end(); return true; }
+  const range = req.headers['if-range'] && req.headers['if-range'] !== etag ? null : byteRange(req.headers.range, file.size);
+  if (range === false) { res.writeHead(416, { ...head, 'content-range': `bytes */${file.size}` }).end(); return true; }
+  const { start, end } = range || { start: 0, end: file.size - 1 };
+  res.writeHead(range ? 206 : 200, { ...head, 'content-length': end - start + 1, ...(range ? { 'content-range': `bytes ${start}-${end}/${file.size}` } : {}) });
+  if (req.method === 'HEAD' || !file.size) res.end();
+  else await pipeline(createReadStream(path.join(directory, name), { start, end }), res).catch(() => res.destroy()); // players often stop halfway
+  return true;
+}
+
+function relay(req, res, backend, route, publicOrigin, secret, stories = null) {
   // The destination comes only from deployment configuration; the request can only select a route.
   const outbound = headers(req.headers);
   for (const name of Object.keys(outbound)) {
@@ -35,6 +70,10 @@ function relay(req, res, backend, route, publicOrigin, secret) {
   outbound['x-viola-workspace-key'] = secret;
   outbound['x-forwarded-host'] = new URL(publicOrigin).host;
   outbound['x-forwarded-proto'] = 'https';
+  if (stories) {
+    outbound['x-viola-story-file'] = '1';
+    for (const name of ['range', 'if-range', 'if-none-match', 'if-modified-since']) delete outbound[name];
+  }
   const fail = () => {
     if (res.destroyed || res.writableEnded) return;
     if (res.headersSent) return res.destroy();
@@ -43,6 +82,12 @@ function relay(req, res, backend, route, publicOrigin, secret) {
   };
   const authentication = /^\/clients-calendar\/workspace\/(?:session|report-clients)(?:[?]|$)/.test(route);
   const upstream = httpsRequest(backend, { path: route, method: req.method, headers: outbound, agent: authentication ? authenticationAgent : route.startsWith("/monthly-report/api/media?") ? mediaAgent : upstreamAgent, timeout: 25_000 }, reply => {
+    const name = reply.headers['x-viola-story-file'];
+    if (stories && reply.statusCode === 200 && storyFile.test(name || '')) {
+      reply.resume(); // empty, so the connection is free again at once
+      sendStory(req, res, stories, name).then(sent => { if (!sent) relay(req, res, backend, route, publicOrigin, secret); }).catch(fail);
+      return;
+    }
     const response = headers(reply.headers);
     // Never send a staff browser directly to a private backend on an upstream redirect.
     if (typeof response.location === 'string' && response.location.startsWith(backend + '/')) {
@@ -188,7 +233,8 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
       if (image && await staticFile(req, res, path.resolve(codeRoot, 'clients__calendar/cc_mtr_1/storage/app/public'), image[1], 'private, max-age=86400, stale-while-revalidate=604800')) return true;
     }
     if (/^\/(?:clients-calendar|flux|livewire(?:-[a-zA-Z0-9]+)?|branding-presentation|monthly-report)(?:\/|$)/.test(url.pathname)) {
-      relay(req, res, php, route, publicOrigin, secret);
+      const story = codeRoot && ['GET', 'HEAD'].includes(req.method) && storyRoute.test(route);
+      relay(req, res, php, route, publicOrigin, secret, story ? path.resolve(codeRoot, 'clients__calendar/cc_mtr_1/storage/app/private') : null);
       return true;
     }
     if (/^\/bio-link(?:\/|$)/.test(url.pathname)) {

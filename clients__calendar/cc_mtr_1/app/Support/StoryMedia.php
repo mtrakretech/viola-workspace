@@ -11,6 +11,8 @@ final class StoryMedia
 {
     public const PHOTO_SIDE = 1920;
     public const POSTER_SIDE = 480;
+    /** Phones record at 10 to 20 Mbit/s: too heavy for a slow connection, so such videos are made smaller. */
+    public const VIDEO_BITRATE = 2_500_000;
     /** How long a photo with a song stays when nothing else was chosen, and at most. */
     public const SOUND_SECONDS = 15;
     public const SOUND_MAX = 30;
@@ -77,6 +79,7 @@ final class StoryMedia
         return [
             'duration_ms' => (int) round($duration * 1000), 'sound' => (bool) $audio,
             'copy' => $video['codec_name'] === 'h264' && ($video['pix_fmt'] ?? '') === 'yuv420p' && max($video['width'], $video['height']) <= 1920
+                && filesize($source) * 8 / $duration <= self::VIDEO_BITRATE * 1.4
                 && (!$audio || $audio['codec_name'] === 'aac') && in_array('mp4', $container, true),
         ];
     }
@@ -132,7 +135,7 @@ final class StoryMedia
             $copy = $copy && !$crop;
             $convert = $copy
                 ? ['-c', 'copy']
-                : ['-vf', $cut."scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k'];
+                : ['-vf', $cut."scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '24', '-maxrate', (string) self::VIDEO_BITRATE, '-bufsize', (string) (self::VIDEO_BITRATE * 2), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k'];
             $inputs = ['-i', $source]; $maps = ['-map', '0:v:0', '-map', '0:a:0?'];
             if ($sound) {
                 $inputs = [...$inputs, '-ss', (string) $sound['start'], '-i', $dir.'/sound'];
@@ -143,7 +146,7 @@ final class StoryMedia
                 $convert = $copy ? ['-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k'] : $convert;
             }
             (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', ...$inputs, ...$maps, '-map_metadata', '-1', '-map_chapters', '-1', ...$convert, '-movflags', '+faststart', '-y', $temporary]))->setTimeout(600)->mustRun();
-            (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-i', $temporary, '-frames:v', '1', '-threads', '1', '-vf', "scale=w='min(480,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease", '-y', $dir.'/poster.jpg']))->setTimeout(60)->mustRun();
+            (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-i', $temporary, '-frames:v', '1', '-threads', '1', '-vf', "scale=w='min(720,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease", '-y', $dir.'/poster.jpg']))->setTimeout(60)->mustRun();
             rename($temporary, $dir.'/media.mp4');
             Story::whereKey($storyId)->update(['status' => 'ready', 'media' => "stories/{$storyId}/media.mp4", 'poster' => "stories/{$storyId}/poster.jpg"]);
             rescue(fn () => StoryNotice::mentions($story->refresh()));

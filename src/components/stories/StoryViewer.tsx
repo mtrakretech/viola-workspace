@@ -19,7 +19,7 @@ import type { Sticker } from './extras';
 import { readWords } from './words';
 import { Face } from './StoryShare';
 import type { StoryRequest } from './StoryLayer';
-import { loadFilm, loadPicture, pictureOf, readyFilm, readyPicture } from './storyMedia';
+import { hushStories, loadFilm, loadPicture, pictureOf, readyFilm, readyPicture } from './storyMedia';
 import { Leaving, useLeaving } from './useLeaving';
 import { ago, burst, calm, cheer, evenSize, fitMedia, reactMove, gradient, mediaUrl, message, type Feed, type Person, type Story } from './stories';
 import { useCloser } from './zoom';
@@ -120,6 +120,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
+    if (!archive) hushStories(story);
     // Measured while nobody waits for it, not when the keyboard opens.
     const timer = window.setTimeout(() => feed.settings.emojis.forEach(evenSize), 500);
     return () => { alive.current = false; window.clearTimeout(timer); };
@@ -158,6 +159,16 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     fit(); item.addEventListener('timeupdate', fit, { once: true });
     return () => item.removeEventListener('timeupdate', fit);
   }, [story?.id, story?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Phones drop a video's own poster as soon as it is told to play, long before its first picture is there. So the still
+  // picture is ours and stays on top until the video has really drawn something.
+  const [drawn, setDrawn] = useState(0);
+  useEffect(() => {
+    const item = video.current; if (!item) return;
+    const ready = () => { if (item.currentTime > 0) setDrawn(story.id); };
+    if (item.requestVideoFrameCallback) { const wait = item.requestVideoFrameCallback(() => setDrawn(story.id)); return () => item.cancelVideoFrameCallback(wait); }
+    item.addEventListener('timeupdate', ready);
+    return () => item.removeEventListener('timeupdate', ready);
+  }, [story?.id, story?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const isLoaded = story ? story.kind === 'text' || loaded === story.id || (story.kind === 'photo' && Boolean(shown.url)) : false;
 
   const ended = useRef(0);
@@ -167,7 +178,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     if (!story) { close(); return; }
     if (story.status !== 'ready' || !isLoaded) return;
     const total = story.audio && story.duration_ms ? story.duration_ms : feed.settings.photo_seconds * 1000;
-    let elapsed = 0; let watched = 0; let last = performance.now(); let drawn = 0; let frame = 0; let finished = false; let reported = false;
+    let elapsed = 0; let watched = 0; let last = performance.now(); let drawn = 0; let frame = 0; let finished = false; let reported = false; let silent = 0;
     if (!archive && !seenIds.current.has(story.id)) { seenIds.current.add(story.id); tell({ type: 'viola:story-seen', ids: [story.id] }); }
     const report = () => {
       if (archive || deleted.current === story.id || reported && (person.mine || watched < 250)) return;
@@ -179,6 +190,8 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
       const delta = Math.min(now - last, 500); last = now;
       const media = player(); const film = story.kind === 'video';
       const running = !document.hidden && !state.current.paused && (media ? !media.paused && media.readyState > 2 : !film);
+      // A song that is still on its way does not hold up the picture for long; it joins in when it arrives.
+      if (media && !film && !running && !document.hidden && !state.current.paused && media.readyState < 3 && (silent += delta) > 2500) soundless.current = story.id;
       if (running) { elapsed += delta; watched += delta; }
       const share = media?.ended ? 1 : film ? (media?.duration ? media.currentTime / media.duration : 0) : elapsed / total;
       // About 30 updates a second is smooth for a thin line and light without graphics acceleration.
@@ -218,7 +231,11 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
   const lastPerson = people[at.person - 1]?.stories[firstUnseen(people[at.person - 1])];
   // Someone who taps quickly is a few stories ahead of the picture on screen.
   const ahead = useMemo(() => people.slice(at.person, at.person + 4).flatMap((item, index) => item.stories.slice(index ? firstUnseen(item) : at.story + 1)).slice(0, 5), [people, at]);
-  useEffect(() => { if (isLoaded) void Promise.all([next, ...ahead].map(item => prepare(item))).then(() => { if (alive.current) void prepare(nextPerson).then(() => { if (alive.current) void prepare(lastPerson); }).then(async () => { if (archive) return; for (const item of [next, nextPerson]) if (alive.current) await loadFilm(item).catch(() => {}); }); }); }, [isLoaded, next?.id, nextPerson?.id, lastPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (isLoaded) void Promise.all([next, ...ahead].map(item => prepare(item))).then(() => { if (alive.current) void prepare(nextPerson).then(() => { if (alive.current) void prepare(lastPerson); }).then(async () => {
+    if (archive) return;
+    // The video on screen first: on a slow connection a second download would make it stop.
+    for (let wait = 0; wait < 40 && alive.current && video.current && !video.current.src.startsWith('blob:') && video.current.readyState < 4; wait++) await new Promise(resolve => setTimeout(resolve, 500));
+    for (const item of [next, nextPerson, lastPerson]) if (alive.current) await loadFilm(item).catch(() => {}); }); }); }, [isLoaded, next?.id, nextPerson?.id, lastPerson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
@@ -373,7 +390,7 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
     <button type="button" className="st-side st-side-prev" aria-label="Previous story" onClick={() => move(-1)}><ChevronLeft size={26} /></button>
     <div ref={stage} className="st-stage">
       {/* One player for all stories: phones let it go on by itself once it was started by a touch. */}
-      <audio ref={audio} src={story.audio ? mediaUrl(story.audio) : undefined} muted={muted} preload="auto" onError={() => { if (story.audio) soundless.current = story.id; }} />
+      <audio ref={audio} src={story.audio && story.kind !== 'video' ? shown.film ?? mediaUrl(story.audio) : undefined} muted={muted} preload="auto" onError={() => { if (story.audio) soundless.current = story.id; }} />
       <div className="st-frame" style={story.kind === 'text' ? { background: gradient(story.background) } : undefined}>
         <div ref={canvas} className="st-canvas" onWheel={closer.onWheel} onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={event => event.preventDefault()}><div className="st-media">
           {words && story.caption && <StoryWords key={`words-${story.id}`} text={story.caption} words={words} tags={story.extras?.tags} />}
@@ -386,11 +403,13 @@ export function StoryViewer({ request, tell, onLeave, onClose, onAdd }: { reques
             return <img key={item.id} decoding="sync" style={{ objectFit: copy.fit, opacity: current ? 1 : 0 }} src={(again === item.id ? undefined : copy.url) ?? fileOf(item.media!, item.id)} alt={current ? item.caption || `Photo by ${person.name}` : ''} aria-hidden={!current} draggable={false}
               onLoad={event => { fitMedia(event); if (current) setLoaded(item.id); }} onError={() => { if (current) failed(item.id); }} />;
           })}
-          {story.kind === 'video' && story.media && <video key={story.id} ref={video} style={{ objectFit: shown.fit }} src={(again === story.id ? undefined : shown.film) ?? fileOf(story.media, story.id)} poster={shown.url ?? (story.poster ? mediaUrl(story.poster) : undefined)} playsInline autoPlay muted={muted} preload="auto" onLoadedMetadata={fitMedia} onLoadedData={() => setLoaded(story.id)} onError={() => failed(story.id)} />}
+          {story.kind === 'video' && story.media && <video key={story.id} ref={video} style={{ objectFit: shown.fit }} src={(again === story.id ? undefined : shown.film) ?? fileOf(story.media, story.id)} playsInline autoPlay muted={muted} preload="auto" onLoadedMetadata={fitMedia} onLoadedData={() => setLoaded(story.id)} onError={() => failed(story.id)} />}
+          {/* Never black while the file is on its way: the small picture is there first. */}
+          {story.status === 'ready' && story.poster && (story.kind === 'video' ? drawn !== story.id : story.kind === 'photo' && !isLoaded) && <img key={`still-${story.id}`} className="st-first" decoding="sync" style={{ objectFit: shown.fit ?? 'cover' }} src={shown.url ?? mediaUrl(story.poster)} alt="" aria-hidden="true" draggable={false} onLoad={fitMedia} />}
           {story.status === 'preparing' && <p className="st-status">Preparing your video. It appears for others when it is ready.</p>}
           {story.status === 'failed' && <p className="st-status">This video could not be converted. Delete it and try another file.</p>}
           {broken === story.id && <p className="st-status">This story could not be loaded.</p>}
-          {story.status === 'ready' && !isLoaded && broken !== story.id && story.kind !== 'video' && <p className="st-status is-late">Loading…</p>}
+          {story.status === 'ready' && !isLoaded && broken !== story.id && <p className="st-status is-late">Loading…</p>}
           {story.kind !== 'text' && !words && story.caption && <p dir="auto" className="st-caption">{story.caption}</p>}
         </div></div>
         <div className={`st-top${held ? ' st-quiet' : ''}`}>
