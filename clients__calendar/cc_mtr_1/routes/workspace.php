@@ -671,3 +671,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/workspace/notification-sounds/{id}/test', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'test'])->whereNumber('id')->middleware('throttle:6,1');
     Route::delete('/workspace/notification-sounds/{id}', [\App\Http\Controllers\WorkspaceNotificationSoundController::class, 'destroy'])->whereNumber('id');
 });
+
+// The social media briefs as data, for the iPhone and Android apps.
+Route::middleware(['auth', 'throttle:120,1,social-briefs:'])->controller(\App\Http\Controllers\WorkspaceSocialBriefController::class)->prefix('/workspace/social-briefs')->group(function () {
+    Route::get('/', 'index');
+    Route::get('/{id}', 'show')->whereNumber('id');
+    Route::get('/{id}/files/{file}', 'file')->whereNumber(['id', 'file']);
+});
