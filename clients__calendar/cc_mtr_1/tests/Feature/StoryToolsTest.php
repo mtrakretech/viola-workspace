@@ -228,6 +228,47 @@ class StoryToolsTest extends TestCase
         $this->assertArrayNotHasKey('song', Story::latest('id')->first()->extras ?? []);
     }
 
+    public function test_a_super_admin_adds_own_songs_and_everyone_can_use_them(): void
+    {
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response([], 500)]);
+        $bytes = $this->tone();
+        $send = function (User $user, string $bytes, array $more = []) {
+            $id = (string) Str::uuid();
+            $this->actingAs($user)->post('/workspace/stories/upload', ['upload' => $id, 'kind' => 'audio', 'offset' => 0, 'size' => strlen($bytes), 'file' => UploadedFile::fake()->createWithContent('p', $bytes)], ['Accept' => 'application/json'])->assertOk();
+            return $this->post('/workspace/stories/music/own', $more + ['upload' => $id, 'title' => 'گۆرانی نموونە', 'artist' => 'Test Singer', 'list' => 'Kurdish', 'allowed' => '1'], ['Accept' => 'application/json']);
+        };
+        $send($this->staff, $bytes)->assertForbidden();
+        $this->actingAs($this->staff)->getJson('/workspace/stories/music/own')->assertForbidden();
+        $send($this->admin, $bytes, ['allowed' => '0'])->assertUnprocessable();
+        $send($this->admin, 'not a song')->assertUnprocessable();
+        $this->assertSame(0, \App\Models\StoryTrack::count());
+
+        $song = $send($this->admin, $bytes, ['cover' => UploadedFile::fake()->image('cover.png', 300, 200)])->assertCreated()->assertJsonCount(1, 'songs')->json('songs.0');
+        $id = $song['id'];
+        $this->assertSame([12, 'Kurdish', 'Used with permission'], [$song['seconds'], $song['list'], $song['license']]);
+        $this->assertStringEndsWith("/workspace/stories/music/$id/cover", $song['image']);
+        // Only the two refused uploads are left; stories:prune takes them away.
+        $this->assertCount(2, Storage::disk('local')->files('stories/uploads'));
+
+        $this->actingAs($this->staff)->getJson('/workspace/stories/music?online=1&q=kurdish')->assertOk()->assertJsonPath('tracks.0.id', $id)->assertJsonPath('limited', false);
+        $this->getJson('/workspace/stories/music?q='.urlencode('نموونە'))->assertJsonCount(1, 'tracks');
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+        $this->get("/workspace/stories/music/$id/play")->assertOk()->assertHeader('Content-Type', 'audio/mp4');
+        $this->assertSame([200, 200], array_slice(getimagesize($this->get("/workspace/stories/music/$id/cover")->assertOk()->baseResponse->getFile()->getPathname()), 0, 2));
+        $this->assertNotEmpty($this->postJson("/workspace/stories/music/$id/prepare")->assertOk()->json('wave'));
+
+        // Never cleaned away, also when nobody used it for months.
+        touch(Storage::disk('local')->path("story-songs/$id.m4a"), now()->subDays(90)->timestamp);
+        \App\Support\StoryMusic::prune();
+        $story = $this->text([], ['sound' => ['track' => $id, 'start' => 1, 'seconds' => 5, 'volume' => 100, 'original' => 0]])->assertCreated()->json('id');
+        $this->assertSame('Test Singer', Story::find($story)->extras['song']['artist']);
+
+        $this->actingAs($this->staff)->postJson("/workspace/stories/music/$id/remove")->assertForbidden();
+        $this->actingAs($this->admin)->postJson("/workspace/stories/music/$id/remove")->assertOk()->assertJsonCount(0, 'songs');
+        $this->assertSame([], Storage::disk('local')->files('story-songs'));
+        $this->assertTrue(Storage::disk('local')->exists(Story::find($story)->audio));
+    }
+
     private function tone(): string
     {
         return $this->ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=12'], 'mp3');

@@ -10,7 +10,7 @@ import { askSongs, isFresh, markSong, SAVED, shelf as start, songList } from './
 export type Song = { id: number; title: string; artist: string; cover: boolean; page: string; license: string; license_url: string };
 export type Track = Song & { seconds: number; image: string | null; saved: boolean };
 
-const SHELVES = ['Chill', 'Lofi', 'Cozy', 'Acoustic', 'Pop', 'Oriental', 'Happy', 'Dance', 'Ambient', 'Midnight', 'Cinematic', 'Hip hop'];
+const SHELVES = ['Kurdish', 'Chill', 'Lofi', 'Cozy', 'Acoustic', 'Pop', 'Oriental', 'Happy', 'Dance', 'Ambient', 'Midnight', 'Cinematic', 'Hip hop'];
 const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 /** A shape of its own for every song, made from its number. It shows how far the song has played, not its real loudness. */
@@ -115,7 +115,7 @@ export function MusicList({ onPick, onListening, onClose, children }: { children
         <button type="button" className="st-song" onClick={() => listen(track)}><strong dir="auto">{track.title}</strong><small><bdi>{track.artist}</bdi> • {time(track.seconds)}</small>{current === track.id && <Wave id={track.id} />}</button>
         <button type="button" className="st-icon" aria-label={track.saved ? `Remove ${track.title} from saved` : `Save ${track.title}`} aria-pressed={track.saved} onClick={() => void save(track)}><Bookmark size={20} fill={track.saved ? 'currentColor' : 'none'} /></button>
         <button type="button" className="st-add" aria-label={`Use ${track.title}`} onClick={() => pick(track)}><Plus size={18} /></button></li>)}</ul>
-      {tracks && !tracks.length && !error && <p className="st-hint">{shelf === 'Saved' ? 'Tap the bookmark on a song to keep it here.' : 'No songs found. Try another word.'}</p>}
+      {tracks && !tracks.length && !error && <p className="st-hint">{shelf === 'Saved' ? 'Tap the bookmark on a song to keep it here.' : shelf === 'Kurdish' ? 'Kurdish songs appear here when an admin adds them in Stories settings.' : 'No songs found. Try another word.'}</p>}
     </div>
   </div>;
 }

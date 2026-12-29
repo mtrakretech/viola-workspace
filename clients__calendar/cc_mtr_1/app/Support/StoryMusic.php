@@ -9,17 +9,25 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Free songs for stories, from Openverse (Jamendo's catalogue). Only CC BY, CC0 and public domain songs are used:
  * they may be cut, put under a video and used by a business, as long as the artist is named. The viewer names them.
  * Without a key Openverse allows about ten searches a day, so answers are kept and the saved library is searched too.
+ *
+ * Own songs are uploaded by a super admin, for example Kurdish ones, which Openverse does not have. Their files live in
+ * story-songs/, outside of story-music/, because they cannot be fetched again: prune() must never see them.
  */
 final class StoryMusic
 {
     private const API = 'https://api.openverse.org/v1/';
     private const LICENSES = ['by' => 'CC BY', 'cc0' => 'CC0', 'pdm' => 'Public domain'];
     private const FRESH_DAYS = 14;
+    /** Stands in audio_url (and cover_url) of a song that was uploaded here. */
+    public const OWN = 'own:';
+    /** Lists an own song can stand in. The first one holds only own songs, so nothing is searched online for it. */
+    public const OWN_LISTS = ['Kurdish', 'Chill', 'Lofi', 'Cozy', 'Acoustic', 'Pop', 'Oriental', 'Happy', 'Dance', 'Ambient', 'Midnight', 'Cinematic', 'Hip hop'];
 
     /** @return Collection<int, StoryTrack> */
     public static function search(string $words, bool $online): Collection
@@ -27,13 +35,15 @@ final class StoryMusic
         $words = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $words)));
         $key = 'story-music:'.md5($words);
         $known = Cache::get($key);
-        if ($online && (!$known || $known['at'] < now()->subDays(self::FRESH_DAYS)->timestamp) && ($ids = self::fetch($words)) !== null) {
+        if ($online && $words !== mb_strtolower(self::OWN_LISTS[0]) && (!$known || $known['at'] < now()->subDays(self::FRESH_DAYS)->timestamp) && ($ids = self::fetch($words)) !== null) {
             $known = ['at' => now()->timestamp, 'ids' => $ids];
             Cache::forever($key, $known);
         }
         $like = '%'.addcslashes($words, '%_\\').'%';
         $found = StoryTrack::whereIn('id', $known['ids'] ?? [])->get()->sortBy(fn ($track) => array_search($track->id, $known['ids']))->values();
-        return $found->concat(StoryTrack::whereNotIn('id', $found->pluck('id'))->where(fn ($query) => $query->where('title', 'like', $like)->orWhere('artist', 'like', $like)->orWhere('genres', 'like', $like))->orderBy('title')->limit(40)->get());
+        $fits = fn ($query) => $query->where('title', 'like', $like)->orWhere('artist', 'like', $like)->orWhere('genres', 'like', $like);
+        $own = StoryTrack::where('audio_url', self::OWN)->where($fits)->orderByDesc('id')->limit(200)->get();
+        return $own->concat($found)->concat(StoryTrack::whereNotIn('id', $found->pluck('id'))->where('audio_url', '!=', self::OWN)->where($fits)->orderBy('title')->limit(40)->get());
     }
 
     public static function busy(): bool
@@ -87,9 +97,49 @@ final class StoryMusic
         return ($parts['scheme'] ?? '') === 'https' && (bool) preg_match('/(^|\.)jamendo\.com$/i', $parts['host'] ?? '');
     }
 
+    public static function isOwn(StoryTrack $track): bool
+    {
+        return $track->audio_url === self::OWN;
+    }
+
+    private static function ownPath(StoryTrack $track, string $type): string
+    {
+        return "story-songs/{$track->id}.{$type}";
+    }
+
+    /** Takes an uploaded sound file and, when there is one, its picture. Hidden data of both files is left out. */
+    public static function add(string $source, array $about, ?string $picture): StoryTrack
+    {
+        StoryMedia::checkSound($source);
+        $disk = Storage::disk('local');
+        $disk->makeDirectory('story-songs');
+        $track = StoryTrack::create(['source_id' => (string) Str::uuid(), 'title' => $about['title'], 'artist' => $about['artist'], 'genres' => $about['list'], 'seconds' => 0,
+            'audio_url' => self::OWN, 'cover_url' => $picture ? self::OWN : null, 'page_url' => '', 'license' => 'Used with permission', 'license_url' => '']);
+        try {
+            $seconds = StoryMedia::saveSong($source, $disk->path(self::ownPath($track, 'm4a')));
+            if ($picture) StoryMedia::saveCover($picture, $disk->path(self::ownPath($track, 'webp')));
+            $track->update(['seconds' => $seconds]);
+        } catch (\Throwable $error) {
+            self::remove($track);
+            throw $error;
+        }
+        return $track;
+    }
+
+    /** Stories that use the song keep their own copy of the sound. */
+    public static function remove(StoryTrack $track): void
+    {
+        Storage::disk('local')->delete([self::ownPath($track, 'm4a'), self::ownPath($track, 'webp')]);
+        $track->delete();
+    }
+
     /** The song on this server, fetched once. Unused ones are removed after a month. */
     public static function file(StoryTrack $track): string
     {
+        if (self::isOwn($track)) {
+            abort_unless(self::saved($track), 404, 'This song is gone. Try another one.');
+            return Storage::disk('local')->path(self::ownPath($track, 'm4a'));
+        }
         return self::keep("story-music/{$track->id}.mp3", $track->audio_url, self::allowed($track->audio_url), StoryMedia::SOUND_MB, 'audio/', 'This song cannot be loaded now. Try another one.');
     }
 
@@ -105,12 +155,16 @@ final class StoryMusic
 
     public static function saved(StoryTrack $track): bool
     {
-        return Storage::disk('local')->exists("story-music/{$track->id}.mp3");
+        return Storage::disk('local')->exists(self::isOwn($track) ? self::ownPath($track, 'm4a') : "story-music/{$track->id}.mp3");
     }
 
     public static function cover(StoryTrack $track): string
     {
         abort_unless($track->cover_url, 404);
+        if (self::isOwn($track)) {
+            abort_unless(Storage::disk('local')->exists(self::ownPath($track, 'webp')), 404);
+            return Storage::disk('local')->path(self::ownPath($track, 'webp'));
+        }
         return self::keep("story-music/{$track->id}.jpg", $track->cover_url, str_starts_with($track->cover_url, self::API), 3, 'image/', 'No picture.');
     }
 
@@ -146,10 +200,16 @@ final class StoryMusic
         foreach ($disk->files('story-music') as $file) if ($disk->lastModified($file) < now()->subDays(str_ends_with($file, '.part') ? 1 : 30)->timestamp) $disk->delete($file);
     }
 
+    private static function image(StoryTrack $track): ?string
+    {
+        if (!$track->cover_url || !self::isOwn($track)) return $track->cover_url;
+        return preg_replace('#/storage$#', '', (string) config('filesystems.disks.public.url'))."/workspace/stories/music/{$track->id}/cover";
+    }
+
     /** @param Collection<int, StoryTrack> $tracks */
     public static function present(Collection $tracks, User $user): array
     {
         $saved = DB::table('story_track_favorites')->where('user_id', $user->id)->pluck('story_track_id')->flip();
-        return $tracks->map(fn (StoryTrack $track) => $track->label() + ['seconds' => $track->seconds, 'image' => $track->cover_url, 'saved' => $saved->has($track->id)])->values()->all();
+        return $tracks->map(fn (StoryTrack $track) => $track->label() + ['seconds' => $track->seconds, 'image' => self::image($track), 'saved' => $saved->has($track->id)])->values()->all();
     }
 }

@@ -7,6 +7,7 @@ import { workspaceRequest } from '../../lib/workspace-request';
 import { confirmDelete } from '../../lib/confirmDelete';
 import { ToolHeader } from '../common/ToolHeader';
 import { Face, Picker, type Choice } from './StoryShare';
+import { OwnSongs } from './OwnSongs';
 import { hoursLabel, message } from './stories';
 import './stories.css';
 
@@ -49,6 +50,7 @@ export function StorySettings({ onExit }: { onExit: () => void }) {
         : <>
           <section className="st-card"><h2>Quick setup</h2><p className="st-hint">Replaces all rules below. You can change everything afterwards.</p>
             <div className="st-presets">{PRESETS.map(([id, title, text]) => <button key={id} type="button" disabled={busy} onClick={() => { if (!data.rules.length || window.confirm(`Replace all story rules with "${title}"?`)) void save('/preset', { preset: id }, `Set to: ${title}.`); }}><strong>{title}</strong><small>{text}</small></button>)}</div></section>
+          <OwnSongs />
           <Rules data={data} busy={busy} onEdit={setEditing} save={save} />
           <Check data={data} />
           <GeneralCard key={JSON.stringify(data.general)} value={data.general} busy={busy} onSave={value => save('', value, 'Settings saved.')} />

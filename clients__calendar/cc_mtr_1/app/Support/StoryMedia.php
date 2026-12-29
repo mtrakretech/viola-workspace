@@ -95,6 +95,32 @@ final class StoryMedia
         abort_unless($probe->isSuccessful() && $container && collect($data['streams'] ?? [])->contains('codec_type', 'audio'), 422, 'This sound could not be read. Try an MP3 or M4A file.');
     }
 
+    /** A whole song for the library. @return int its length in seconds */
+    public static function saveSong(string $source, string $target): int
+    {
+        (new Process([self::tool('ffmpeg'), '-nostdin', '-v', 'error', '-i', $source, '-map', '0:a:0', '-vn', '-map_metadata', '-1', '-map_chapters', '-1',
+            '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-y', $target]))->setTimeout(120)->run();
+        $probe = new Process([self::tool('ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'json', $target]);
+        $probe->run();
+        $seconds = (int) round((float) (json_decode($probe->getOutput(), true)['format']['duration'] ?? 0));
+        abort_unless($seconds >= 5 && $seconds <= 900, 422, 'A song can be from 5 seconds to 15 minutes long.');
+        return $seconds;
+    }
+
+    /** The square picture of a song. */
+    public static function saveCover(string $source, string $target): void
+    {
+        $info = @getimagesize($source);
+        abort_if(!$info || $info[0] * $info[1] > 25_000_000, 422, 'Use a smaller JPG, PNG or WebP picture.');
+        $create = [IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_WEBP => 'imagecreatefromwebp'][$info[2]] ?? null;
+        $image = $create ? @$create($source) : false;
+        abort_unless($image, 422, 'Use a JPG, PNG or WebP picture.');
+        $side = min(imagesx($image), imagesy($image));
+        $square = imagecreatetruecolor($side, $side);
+        imagecopy($square, $image, 0, 0, intdiv(imagesx($image) - $side, 2), intdiv(imagesy($image) - $side, 2), $side, $side);
+        self::webp($square, 600, $target);
+    }
+
     /** How loud a song is, two values from 0 to 100 for each second. */
     public static function wave(string $source): array
     {

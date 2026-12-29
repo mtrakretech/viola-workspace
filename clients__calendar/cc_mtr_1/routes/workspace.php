@@ -135,6 +135,9 @@ Route::controller(\App\Http\Controllers\StoryController::class)->prefix('/worksp
 Route::middleware('auth')->prefix('/workspace/stories')->group(function () {
     Route::controller(\App\Http\Controllers\StoryMusicController::class)->prefix('/music')->middleware('throttle:240,1,story-music:')->whereNumber('track')->group(function () {
         Route::get('/', 'index');
+        Route::get('/own', 'own');
+        Route::post('/own', 'add')->middleware('throttle:60,1,story-song-add:');
+        Route::post('/{track}/remove', 'remove');
         Route::post('/{track}/favorite', 'favorite');
         Route::post('/{track}/prepare', 'prepare');
         Route::get('/{track}/play', 'play');

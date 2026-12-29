@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\StoryTrack;
 use App\Support\StoryAccess;
+use App\Support\StoryMedia;
 use App\Support\StoryMusic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class StoryMusicController extends Controller
 {
@@ -15,6 +18,49 @@ class StoryMusicController extends Controller
         $user = $request->user();
         abort_unless(StoryAccess::for($user)['post'], 403);
         return $user;
+    }
+
+    private function admin(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->is_active && $user->isSuperAdmin(), 403);
+        return $user;
+    }
+
+    /** The songs that were uploaded here. */
+    public function own(Request $request)
+    {
+        $user = $this->admin($request);
+        $tracks = StoryTrack::where('audio_url', StoryMusic::OWN)->orderByDesc('id')->get();
+        $lists = $tracks->pluck('genres', 'id');
+        return response()->json(['lists' => StoryMusic::OWN_LISTS, 'songs' => array_map(fn ($song) => $song + ['list' => $lists[$song['id']]], StoryMusic::present($tracks, $user))])->header('Cache-Control', 'no-store, private');
+    }
+
+    /** The sound file came before, in parts, through stories/upload. */
+    public function add(Request $request)
+    {
+        $user = $this->admin($request);
+        $data = $request->validate([
+            'upload' => 'required|uuid', 'title' => 'required|string|max:200', 'artist' => 'required|string|max:200', 'list' => ['required', Rule::in(StoryMusic::OWN_LISTS)],
+            'allowed' => 'accepted', 'cover' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192',
+        ], ['allowed.accepted' => 'Confirm that Viola may use this song.']);
+        $disk = Storage::disk('local');
+        $part = StoryMedia::part($user->id, $data['upload']);
+        abort_unless($disk->exists($part), 422, 'The upload was not found. Please try again.');
+        try {
+            StoryMusic::add($disk->path($part), $data, $request->file('cover')?->getPathname());
+        } finally {
+            $disk->delete($part);
+        }
+        return $this->own($request)->setStatusCode(201);
+    }
+
+    public function remove(Request $request, StoryTrack $track)
+    {
+        $this->admin($request);
+        abort_unless(StoryMusic::isOwn($track), 422, 'Only songs that were added here can be removed.');
+        StoryMusic::remove($track);
+        return $this->own($request);
     }
 
     public function index(Request $request)
@@ -53,7 +99,7 @@ class StoryMusicController extends Controller
     {
         $this->poster($request);
         if (!StoryMusic::saved($track)) return redirect()->away($track->audio_url)->withHeaders(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer']);
-        return response()->file(StoryMusic::file($track), ['Content-Type' => 'audio/mpeg', 'Cache-Control' => 'private, max-age=3600']);
+        return response()->file(StoryMusic::file($track), ['Content-Type' => StoryMusic::isOwn($track) ? 'audio/mp4' : 'audio/mpeg', 'Cache-Control' => 'private, max-age=3600']);
     }
 
     public function cover(StoryTrack $track)
