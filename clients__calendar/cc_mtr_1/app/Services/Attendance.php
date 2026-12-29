@@ -33,7 +33,7 @@ class Attendance
             $request = $request->withToken($token);
         }
         $data = $request->get('https://atten.mtrsoft.work/api/v1/employees')->throw()->json();
-        return Validator::make(is_array($data) ? $data : [], [
+        $data = Validator::make(is_array($data) ? $data : [], [
             'timezone' => ['required', 'in:Asia/Baghdad'],
             'employees' => ['present', 'array'],
             'employees.*.employee_id' => ['required', 'string', 'max:100', 'distinct:strict'],
@@ -49,5 +49,23 @@ class Attendance
             'records.*.arrival' => ['sometimes', 'nullable', 'date_format:Y-m-d\TH:i:s'],
             'records.*.departure' => ['sometimes', 'nullable', 'date_format:Y-m-d\TH:i:s'],
         ])->validate();
+        $data['records'] = self::countOpenDays($data['records']);
+        return $data;
+    }
+
+    /**
+     * After a corrected arrival the provider answers "Awaiting departure" with 0 seconds and stops counting.
+     * That person is still at work, so today's time runs from the corrected arrival, as for everyone who is checked in.
+     */
+    public static function countOpenDays(array $records): array
+    {
+        $now = now('Asia/Baghdad');
+        return array_map(function ($record) use ($now) {
+            $arrival = $record['arrival'] ?? null;
+            if (($record['status'] ?? null) !== 'Awaiting departure' || ! is_string($arrival) || ! empty($record['departure'])
+                || ! str_starts_with($arrival, $now->toDateString() . 'T')) return $record;
+            $seconds = $now->getTimestamp() - \Carbon\Carbon::parse($arrival, 'Asia/Baghdad')->getTimestamp();
+            return ['seconds' => max(0, (int) ($record['seconds'] ?? 0), $seconds), 'status' => 'Checked in'] + $record;
+        }, $records);
     }
 }

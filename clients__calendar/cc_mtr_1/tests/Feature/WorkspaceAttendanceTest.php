@@ -140,6 +140,35 @@ class WorkspaceAttendanceTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_a_corrected_arrival_keeps_counting_until_the_departure(): void
+    {
+        // 15:00 in Baghdad. After a correction the provider sends "Awaiting departure" with no seconds.
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-10T12:00:00Z'));
+        config(['services.attendance.management_token' => str_repeat('a', 64)]);
+        $corrected = ['employee_id' => '00000001', 'date' => '2026-11-10', 'seconds' => 0, 'status' => 'Awaiting departure', 'arrival' => '2026-11-10T12:30:00', 'departure' => null];
+        $data = $this->fixture();
+        // A day that is over does not count on.
+        $data['records'] = [$corrected, ['employee_id' => '1', 'date' => '2026-11-09', 'arrival' => '2026-11-09T12:30:00'] + $corrected];
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['atten.mtrsoft.work/*' => function () use (&$data) { return Http::response($data); }]);
+        $user = User::factory()->create(['is_active' => true, 'attendance_employee_id' => '00000001']);
+        $this->grantAttendance($user);
+
+        $this->actingAs($user)->getJson('/workspace/attendance/today')->assertOk()->assertJsonPath('seconds', 9000)
+            ->assertJsonPath('estimated', true)->assertJsonPath('arrival', '2026-11-10T12:30:00')->assertJsonPath('departure', null);
+        $this->actingAs($this->admin())->getJson('/workspace/attendance/team-today')->assertOk()
+            ->assertJsonPath('items.0.seconds', 9000)->assertJsonPath('items.0.estimated', true);
+        $this->getJson('/workspace/attendance/manage?date=2026-11-10')->assertOk()
+            ->assertJsonPath('records.0.seconds', 9000)->assertJsonPath('records.0.status', 'Checked in')
+            ->assertJsonPath('records.1.seconds', 0)->assertJsonPath('records.1.status', 'Awaiting departure');
+
+        // With a departure the provider's own total stands still.
+        $data['records'] = [['seconds' => 7200, 'status' => 'Manually corrected', 'departure' => '2026-11-10T14:30:00'] + $corrected];
+        \App\Services\Attendance::forget();
+        $this->actingAs($user)->getJson('/workspace/attendance/today')->assertJsonPath('seconds', 7200)
+            ->assertJsonPath('estimated', false)->assertJsonPath('departure', '2026-11-10T14:30:00');
+    }
+
     public function test_checked_out_total_remains_available_without_running(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-10T12:00:00Z'));
