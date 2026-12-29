@@ -2,12 +2,12 @@
 # Every new phone app version goes out with this. It makes sure people can really install it,
 # then turns on the update screen for every older version (public/app-versions.json) and deploys.
 #
-#   scripts/release-app.sh android 17    after the GitHub release v1.0.17 is built
+#   scripts/release-app.sh android 121   after the GitHub release v2.0.0-21 is built (build = 100 + its last number)
 #   scripts/release-app.sh ios 26        after build 26 is on TestFlight (also gives it to the external testers,
 #                                        through Apple's beta review; run it again if Apple needs longer)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SYSTEM=${1:?android or ios}; BUILD=${2:?build number, for example 17}
+SYSTEM=${1:?android or ios}; BUILD=${2:?build number, for example 121}
 [[ $BUILD =~ ^[0-9]+$ ]] || { echo "The build number is only digits"; exit 1; }
 FILE=public/app-versions.json
 [ -z "$(git status --porcelain --untracked-files=no -- . ':!*.tsbuildinfo')" ] || { echo "Commit other changes first."; git status -s; exit 1; }
@@ -15,7 +15,7 @@ OLD=$(node -p "JSON.parse(require('fs').readFileSync('$FILE')).$SYSTEM.oldest")
 [ "$BUILD" -gt "$OLD" ] || { echo "$SYSTEM is already at $OLD"; exit 1; }
 
 case $SYSTEM in
-  android) scripts/publish-android.sh "1.0.$BUILD" ;;
+  android) scripts/publish-android.sh "$BUILD" ;;
   ios)
     REPO=mtrakretech/viola-work-ios
     BEFORE=$(gh run list -R $REPO -w beta-review.yml -L 1 --json databaseId -q '.[0].databaseId // 0')
@@ -31,7 +31,7 @@ case $SYSTEM in
   *) echo "android or ios"; exit 1 ;;
 esac
 
-node -e "const fs=require('fs'),v=JSON.parse(fs.readFileSync('$FILE'));v.$SYSTEM.oldest=$BUILD;if('$SYSTEM'==='android')v.android.file='/downloads/Viola-1.0.$BUILD.apk';fs.writeFileSync('$FILE',JSON.stringify(v,null,2)+'\n')"
+node -e "const fs=require('fs'),v=JSON.parse(fs.readFileSync('$FILE'));v.$SYSTEM.oldest=$BUILD;if('$SYSTEM'==='android')v.android.file='/downloads/Viola-2.0.0-'+($BUILD-100)+'.apk';fs.writeFileSync('$FILE',JSON.stringify(v,null,2)+'\n')"
 git add "$FILE"
 git -c user.name="$(git log -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit -qm "Update screen: $SYSTEM below build $BUILD must update"
 git push -q origin main
