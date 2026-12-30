@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\DeliverWorkspaceWebPush;
 use App\Services\WorkspaceWebPush;
+use App\Support\PushDevices;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,7 @@ class WorkspacePushController extends Controller
             throw ValidationException::withMessages(['endpoint' => 'This browser uses an unsupported push service.']);
         }
 
+        if ($source = PushDevices::source($request->userAgent())) $data['source'] = $source;
         $hash = hash('sha256', $data['endpoint']);
         $userId = $request->user()->id;
         DB::transaction(function () use ($data, $hash, $userId) {
@@ -55,7 +57,16 @@ class WorkspacePushController extends Controller
 
     public function status(Request $request)
     {
-        return response()->json(['subscribed' => $this->device($request)->exists()])->header('Cache-Control', 'no-store');
+        $device = $this->device($request)->first();
+        // An address from before sources were kept learns its own at the next visit.
+        if ($device && ($source = PushDevices::source($request->userAgent()))) {
+            $saved = json_decode(Crypt::decryptString($device->subscription), true, flags: JSON_THROW_ON_ERROR);
+            if (($saved['source'] ?? null) !== $source) {
+                DB::table('workspace_push_subscriptions')->where('id', $device->id)->where('subscription', $device->subscription)
+                    ->update(['subscription' => Crypt::encryptString(json_encode(['source' => $source] + $saved, JSON_THROW_ON_ERROR))]);
+            }
+        }
+        return response()->json(['subscribed' => (bool) $device])->header('Cache-Control', 'no-store');
     }
 
     public function unsubscribe(Request $request)

@@ -310,6 +310,9 @@ export default function App() {
 
   const [notificationUser, setNotificationUser] = useState<number>();
   const deviceAlerts = useDeviceAlerts(notificationUser);
+  // This computer's own alert already sounds, so the page stays quiet.
+  const deviceSounds = useRef(false);
+  deviceSounds.current = deviceAlerts.enabled;
 
   const [closedDeviceWarning, setClosedDeviceWarning] = useState<number>();
   // Local development: no push service is set up and the service worker can't register,
@@ -373,7 +376,7 @@ export default function App() {
         setNotificationError('');
         if (justArrived) {
           setNoticeBanner(justArrived);
-          if (loadedInbox && document.visibilityState === 'visible' && justArrived.sound) {
+          if (loadedInbox && document.visibilityState === 'visible' && justArrived.sound && !deviceSounds.current) {
             playNotificationSound(justArrived.sound);
           }
         }

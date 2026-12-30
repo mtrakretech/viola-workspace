@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Services\WorkspaceWebPush;
+use App\Support\PushDevices;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -43,11 +44,12 @@ class DeliverWorkspaceWebPush implements ShouldQueue
             $announcement = DB::table('workspace_announcement_recipients as recipients')
                 ->join('workspace_announcements as notices', 'notices.id', '=', 'recipients.announcement_id')
                 ->where('recipients.user_id', $this->userId)->where('notices.id', $this->announcementId)
-                ->first(['notices.title', 'notices.body', 'notices.action_url', 'notices.sound', 'notices.audience']);
+                ->first(['notices.id', 'notices.created_by', 'notices.created_at', 'notices.title', 'notices.body', 'notices.action_url', 'notices.sound', 'notices.audience']);
             if ($announcement && $announcement->audience === 'task-update' && now('Asia/Baghdad')->isFriday()) return;
             if (!$announcement) {
                 return;
             }
+            if (self::justSaid($announcement, $this->userId) || PushDevices::replaced($device)) return;
             $payload = ['id' => $this->announcementId, 'title' => $announcement->title, 'body' => \App\Support\DailyStaffNotifications::personalized($announcement->body, $device->recipient_name), 'url' => $announcement->action_url, 'silent' => $announcement->sound === 'silent'];
         }
 
@@ -78,5 +80,22 @@ class DeliverWorkspaceWebPush implements ShouldQueue
             return;
         }
         throw $error;
+    }
+
+    /**
+     * Someone posts three works or stories in a row: three notices with the same words, seconds apart. The inbox keeps
+     * each with its own link, the phone rings once. A support message always rings: the same title there is a new message.
+     */
+    private static function justSaid(object $notice, int $userId): bool
+    {
+        if (!in_array($notice->audience, ['story', 'task-update', 'work-posted'], true) || str_starts_with((string) $notice->action_url, '/?support=')) return false;
+
+        return DB::table('workspace_announcements as earlier')
+            ->join('workspace_announcement_recipients as recipients', 'recipients.announcement_id', '=', 'earlier.id')
+            ->where('recipients.user_id', $userId)->where('earlier.id', '<', $notice->id)
+            ->where('earlier.created_at', '>=', \Carbon\Carbon::parse($notice->created_at)->subMinute())
+            ->where('earlier.created_by', $notice->created_by)->where('earlier.audience', $notice->audience)
+            ->where('earlier.title', $notice->title)->where('earlier.body', $notice->body)
+            ->where('earlier.action_url', '<>', $notice->action_url)->exists();
     }
 }
