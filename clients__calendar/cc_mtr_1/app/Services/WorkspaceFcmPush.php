@@ -68,7 +68,7 @@ class WorkspaceFcmPush
         ]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $request = new Request('POST', $url, [], $body);
 
-        [$status, $raw, $error] = $this->post($url, $body, [
+        [$status, $raw, $error] = \App\Support\OpenLine::post($url, $body, [
             'authorization: Bearer '.$this->accessToken($account),
             'content-type: application/json; charset=utf-8',
         ]);
@@ -121,7 +121,7 @@ class WorkspaceFcmPush
             if (!openssl_sign($input, $sig, $account['private_key'], OPENSSL_ALGO_SHA256)) {
                 throw new \RuntimeException('Could not sign the FCM token request.');
             }
-            [$status, $raw] = $this->post('https://oauth2.googleapis.com/token', http_build_query([
+            [$status, $raw] = \App\Support\OpenLine::post('https://oauth2.googleapis.com/token', http_build_query([
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $input.'.'.$b64($sig),
             ]), ['content-type: application/x-www-form-urlencoded']);
@@ -131,24 +131,5 @@ class WorkspaceFcmPush
             }
             return $token;
         });
-    }
-
-    /** @return array{0:int,1:string|false,2:string} */
-    private function post(string $url, string $body, array $headers): array
-    {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $body,
-            CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 12,
-        ]);
-        $raw = curl_exec($ch);
-        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($ch);
-        curl_close($ch);
-        return [$raw === false ? 0 : $status, $raw, $error];
     }
 }

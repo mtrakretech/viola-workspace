@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('telegram:work --seconds=55')->everyMinute()->withoutOverlapping(2);
 foreach (['apple','android','web'] as $platform) {
     $queues='workspace-push-'.$platform.($platform==='web'?',workspace-push':'');
-    Schedule::command('queue:work workspace-push --queue='.$queues.' --max-time=55 --timeout=25 --sleep=1')
-        ->everyMinute()->withoutOverlapping(5)->runInBackground();
+    // A shift lasts almost two minutes and a new one comes every minute, so nobody waits for the next one, also when a minute is left out.
+    Schedule::command('queue:work workspace-push --queue='.$queues.' --max-time=115 --timeout=25 --sleep=0.25')
+        ->everyMinute()->runInBackground();
 }
 
 Artisan::command('workspace:push-setup {subject : Contact mailto: address or HTTPS workspace URL}', function () {

@@ -78,20 +78,7 @@ class WorkspaceApnsPush
         ];
         $request = new Request('POST', $url, [], $body);
 
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_2_0,
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $body,
-            CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 12,
-        ]);
-        $raw = curl_exec($ch);
-        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($ch);
-        curl_close($ch);
+        [$status, $raw, $error] = \App\Support\OpenLine::post($url, $body, $headers, isHttp2: true);
 
         if ($raw === false || $status === 0) {
             return new MessageSentReport($request, null, false, $error ?: 'APNs network error');

@@ -573,6 +573,109 @@ class ChatsTest extends TestCase
         $this->say($this->admin, $rose, '@Karo @Guest'); $this->assertSame([], $this->ring());
     }
 
+    public function test_a_mention_and_a_reply_say_so_and_open_that_message(): void
+    {
+        $team = $this->team(); $this->phone($this->karo); $this->phone($this->admin);
+        $mine = $this->say($this->karo, $team, 'Is it ready?')->json('message.id');
+        Queue::fake();
+        $id = $this->say($this->sara, $team, '@Karo look at this')->json('message.id');
+        $rang = collect($this->ring())->pluck(1, 0);
+        $this->assertSame('Sara mentioned you: @Karo look at this', $rang[$this->karo->id]['body']);
+        $this->assertSame("/?chat=$team&message=$id", $rang[$this->karo->id]['url']);
+        $this->assertSame('Sara: @Karo look at this', $rang[$this->admin->id]['body']); $this->assertSame("/?chat=$team", $rang[$this->admin->id]['url']);
+        Queue::fake();
+        $id = (string) Str::uuid();
+        $this->actingAs($this->sara)->postJson("/workspace/chats/$team/messages", ['id' => $id, 'text' => 'Yes', 'replyTo' => $mine])->assertCreated();
+        $rang = collect($this->ring())->pluck(1, 0);
+        $this->assertSame(['Sara replied to you: Yes', "/?chat=$team&message=$id"], [$rang[$this->karo->id]['body'], $rang[$this->karo->id]['url']]);
+        $this->assertSame('Sara: Yes', $rang[$this->admin->id]['body']);
+    }
+
+    private function reacted(User $user, string $chat, string $message, ?string $emoji): void
+    {
+        $this->actingAs($user)->postJson("/workspace/chats/$chat/messages/$message/react", ['emoji' => $emoji])->assertOk();
+    }
+
+    public function test_a_reaction_rings_only_for_the_writer_of_the_message(): void
+    {
+        $team = $this->team(); foreach ([$this->karo, $this->sara, $this->admin] as $one) $this->phone($one);
+        $id = $this->say($this->karo, $team, 'The new menu is ready')->json('message.id');
+        // Its writer has long read it, and hears of it all the same.
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team]]]);
+        Queue::fake();
+        $this->reacted($this->sara, $team, $id, '❤️');
+        $rang = $this->ring();
+        $this->assertSame([$this->karo->id], array_column($rang, 0));
+        $this->assertSame(['Sara reacted ❤️ to “The new menu is ready”', "/?chat=$team&message=$id", $team, 'default'], array_map(fn ($key) => $rang[0][1][$key], ['body', 'url', 'chat', 'sound']));
+        // Another picture in its place, or off and on again, is no news.
+        Queue::fake();
+        $this->reacted($this->sara, $team, $id, '🔥'); $this->reacted($this->sara, $team, $id, null); $this->reacted($this->sara, $team, $id, '🔥');
+        $this->assertSame([], $this->ring());
+        // One's own reaction is no news either.
+        Queue::fake();
+        $this->reacted($this->karo, $team, $id, '👍'); $this->assertSame([], $this->ring());
+    }
+
+    public function test_a_reaction_that_was_taken_back_or_is_in_a_silent_chat_does_not_ring(): void
+    {
+        $team = $this->team(); $this->phone($this->karo);
+        $id = $this->say($this->karo, $team, 'Hello')->json('message.id');
+        Queue::fake();
+        $this->reacted($this->sara, $team, $id, '❤️'); $this->reacted($this->sara, $team, $id, null);
+        $this->assertSame([], $this->ring());
+        // It was never heard, so a later one still is.
+        Queue::fake();
+        $this->reacted($this->sara, $team, $id, '❤️'); $this->assertCount(1, $this->ring());
+        $this->actingAs($this->karo)->patchJson("/workspace/chats/$team", ['muted' => true])->assertOk();
+        Queue::fake();
+        $this->reacted($this->admin, $team, $id, '❤️'); $this->assertSame([], $this->ring());
+    }
+
+    public function test_a_reaction_names_what_it_is_on(): void
+    {
+        $team = $this->team(); $this->phone($this->karo);
+        $id = $this->say($this->karo, $team, 'x')->json('message.id'); $seq = DB::table('workspace_chat_messages')->where('id', $id)->value('seq');
+        DB::table('workspace_chat_messages')->where('seq', $seq)->update(['body' => '']);
+        $words = function (string $kind) use ($team, $id, $seq) {
+            DB::table('workspace_chat_files')->where('message_seq', $seq)->delete();
+            DB::table('workspace_chat_files')->insert(['id' => (string) Str::uuid(), 'message_seq' => $seq, 'place' => 0, 'kind' => $kind, 'name' => 'a', 'folder' => (string) Str::uuid(), 'file' => 'a', 'bytes' => 1]);
+            \Illuminate\Support\Facades\Cache::flush(); Queue::fake(); $this->reacted($this->sara, $team, $id, null); $this->reacted($this->sara, $team, $id, '🔥');
+            return $this->ring()[0][1]['body'];
+        };
+        $this->assertSame(['Sara reacted 🔥 to your photo', 'Sara reacted 🔥 to your video', 'Sara reacted 🔥 to your voice message', 'Sara reacted 🔥 to your file'], array_map($words, ['photo', 'video', 'voice', 'file']));
+    }
+
+    public function test_an_alert_does_not_wait(): void
+    {
+        $team = $this->team(); $this->phone($this->karo); $id = $this->say($this->karo, $team, 'Hello')->json('message.id');
+        Queue::fake();
+        $this->reacted($this->sara, $team, $id, '❤️');
+        Queue::assertPushed(DeliverChatPush::class, fn ($job) => $job->delay === null);
+        // Somebody always stands at the counter: a new shift comes every minute and stays longer than that, and nobody locks it out.
+        $shifts = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->filter(fn ($event) => str_contains((string) $event->command, 'queue:work workspace-push'));
+        $this->assertCount(3, $shifts);
+        foreach ($shifts as $shift) {
+            $this->assertMatchesRegularExpression('/--max-time=(\d+)/', $shift->command); preg_match('/--max-time=(\d+)/', $shift->command, $long); preg_match('/--sleep=([\d.]+)/', $shift->command, $rest);
+            $this->assertGreaterThan(90, (int) $long[1]); $this->assertLessThanOrEqual(0.25, (float) $rest[1]);
+            $this->assertSame('* * * * *', $shift->expression); $this->assertFalse($shift->withoutOverlapping); $this->assertTrue($shift->runInBackground);
+        }
+    }
+
+    public function test_one_connection_carries_many_alerts(): void
+    {
+        // A small server on this computer counts who knocks.
+        $port = random_int(20000, 40000); $log = tempnam(sys_get_temp_dir(), 'knock');
+        $code = '$s = stream_socket_server("tcp://127.0.0.1:'.$port.'"); $n = 0; while ($c = @stream_socket_accept($s, 10)) { file_put_contents($argv[1], ++$n); while (($l = fgets($c)) !== false) { $long = 0; while ($l !== false && trim($l) !== "") { if (stripos($l, "content-length:") === 0) $long = (int) substr($l, 15); $l = fgets($c); } if ($long) fread($c, $long); fwrite($c, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}"); } }';
+        $server = proc_open([PHP_BINARY, '-r', $code, '--', $log], [], $pipes);
+        try {
+            for ($i = 0; $i < 50 && !($up = @fsockopen('127.0.0.1', $port)); $i++) usleep(20_000);
+            fclose($up);
+            $send = fn () => \App\Support\OpenLine::post("http://127.0.0.1:$port/", '{}', ['content-type: application/json']);
+            foreach ([1, 2, 3] as $n) $this->assertSame([200, '{}', ''], $send());
+            $this->assertSame('2', file_get_contents($log)); // the look whether it is up, and one for all three
+        } finally { proc_terminate($server); proc_close($server); @unlink($log); }
+    }
+
     private function find(User $user, string $words): array
     {
         return $this->actingAs($user)->postJson('/workspace/chats/search', ['words' => $words])->assertOk()->json('found');

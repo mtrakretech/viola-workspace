@@ -8,6 +8,7 @@ use App\Support\ChatDoing;
 use App\Support\ChatFiles;
 use App\Support\Chats;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -411,7 +412,18 @@ class WorkspaceChatController extends Controller
             $row = ['message_seq' => $one->seq, 'user_id' => $request->user()->id];
             if ($emoji === null) DB::table('workspace_chat_reactions')->where($row)->delete(); else DB::table('workspace_chat_reactions')->updateOrInsert($row, ['emoji' => $emoji]);
         });
+        if ($emoji !== null) $this->ringForReaction($room->id, $one, $request->user()->id);
         return $this->answer();
+    }
+
+    /** Only the writer of the message hears of it, and once for each person. */
+    private function ringForReaction(string $chat, object $message, int $from): void
+    {
+        $writer = (int) $message->user_id;
+        if (!$writer || $writer === $from || !DB::table('workspace_chat_members')->where('chat_id', $chat)->where('user_id', $writer)->where('muted', false)->exists()) return;
+        $devices = DB::table('workspace_push_subscriptions')->where('user_id', $writer)->pluck('id');
+        if ($devices->isEmpty() || !Cache::add(DeliverChatPush::reactionKey($message->seq, $from), 1, now()->addDay())) return;
+        foreach ($devices as $device) DeliverChatPush::dispatch($device, $writer, $message->seq, $from)->afterCommit();
     }
 
     public function vote(Request $request, string $id, string $message)
