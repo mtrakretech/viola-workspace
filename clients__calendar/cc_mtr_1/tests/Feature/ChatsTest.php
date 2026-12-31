@@ -651,12 +651,12 @@ class ChatsTest extends TestCase
         Queue::fake();
         $this->reacted($this->sara, $team, $id, '❤️');
         Queue::assertPushed(DeliverChatPush::class, fn ($job) => $job->delay === null);
-        // Somebody always stands at the counter: a new shift comes every minute, or every second one when the host skips one, and stays longer than that, and nobody locks it out.
+        // Somebody always stands at the counter: a new shift comes every minute, or up to four minutes later when the host skips some, and stays longer than that, and nobody locks it out.
         $shifts = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->filter(fn ($event) => str_contains((string) $event->command, 'queue:work workspace-push'));
         $this->assertCount(3, $shifts);
         foreach ($shifts as $shift) {
             $this->assertMatchesRegularExpression('/--max-time=(\d+)/', $shift->command); preg_match('/--max-time=(\d+)/', $shift->command, $long); preg_match('/--sleep=([\d.]+)/', $shift->command, $rest);
-            $this->assertGreaterThan(125, (int) $long[1]); $this->assertLessThanOrEqual(0.25, (float) $rest[1]);
+            $this->assertGreaterThan(245, (int) $long[1]); $this->assertLessThanOrEqual(0.25, (float) $rest[1]);
             $this->assertSame('* * * * *', $shift->expression); $this->assertFalse($shift->withoutOverlapping); $this->assertTrue($shift->runInBackground);
         }
     }
