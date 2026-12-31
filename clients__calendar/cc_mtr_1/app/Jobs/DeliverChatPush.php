@@ -25,7 +25,8 @@ class DeliverChatPush extends DeliverWorkspaceWebPush
             ->first(['messages.*', 'chats.name', 'clients.name as client', 'mine.muted']);
         if (!$message || $message->muted && !in_array($this->userId, Chats::called((string) $message->body, Chats::names($message->chat_id)), true)) return null;
 
-        return ['title' => $message->name ?: ($message->client ?? 'Group'), 'body' => explode(' ', trim((string) $message->author))[0].': '.$this->words($message), 'url' => '/?chat='.$message->chat_id];
+        // Chats ring with the iPhone's own sound. Android chooses its own by the address.
+        return ['sound' => 'default', 'title' => $message->name ?: ($message->client ?? 'Group'), 'body' => explode(' ', trim((string) $message->author))[0].': '.$this->words($message), 'url' => '/?chat='.$message->chat_id];
     }
 
     private function words(object $message): string

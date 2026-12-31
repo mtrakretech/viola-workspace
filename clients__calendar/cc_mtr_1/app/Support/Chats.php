@@ -15,6 +15,8 @@ final class Chats
     public const RULES = ['canSend' => true, 'canSendMedia' => true, 'canAdd' => false, 'canPin' => false, 'canChangeInfo' => false, 'seesHistory' => true, 'reactions' => 'all', 'pause' => 0];
     public const QUICK = ['👍', '❤️', '🙏', '🤣', '🔥', '👌', '😁'];
     public const PAGE = 60;
+    /** For now everybody with one of these roles is in every client's group by themselves. An empty list ends that; who is in already stays until taken out. */
+    public const IN_EVERY_CLIENT = ['viola-staff', 'manager'];
 
     // MARK: Who is where
 
@@ -27,9 +29,10 @@ final class Chats
         $staff = DB::table('users')->where('is_active', true)->whereNotIn('id', $isClient)->pluck('id');
         $there = $team ? DB::table('workspace_chat_members')->where('chat_id', $team)->pluck('user_id') : collect();
         $new = $staff->diff($there);
-        if ($team && $clients->isEmpty() && $new->isEmpty()) return;
+        $missing = self::missing($staff);
+        if ($team && $clients->isEmpty() && $new->isEmpty() && $missing->isEmpty()) return;
         $admins = DB::table('user_role')->join('roles', 'roles.id', '=', 'user_role.role_id')->where('roles.slug', 'super-admin')->whereIn('user_role.user_id', $staff)->distinct()->pluck('user_role.user_id');
-        DB::transaction(function () use (&$team, $clients, $new, $admins) {
+        DB::transaction(function () use (&$team, $clients, $new, $admins, $staff) {
             if (!$team) {
                 DB::table('workspace_chats')->insertOrIgnore(['id' => (string) Str::uuid(), 'kind' => 'team', 'single' => 'team', 'name' => 'Viola Team', 'created_at' => now(), 'updated_at' => now()]);
                 $team = DB::table('workspace_chats')->where('single', 'team')->value('id');
@@ -41,7 +44,24 @@ final class Chats
                 $made = DB::table('workspace_chats')->insertOrIgnore(['id' => $id, 'kind' => 'client', 'client_id' => $client, 'rules' => json_encode(['seesHistory' => false]), 'created_at' => now(), 'updated_at' => now()]);
                 if ($made) foreach ($admins as $admin) self::enter($id, $admin, 'admin', true);
             }
+            foreach (self::missing($staff) as $one) self::enter($one->chat, (int) $one->person, $admins->contains($one->person) ? 'admin' : 'member', true);
         });
+    }
+
+    /** Who belongs in a client's group by their role and is not there yet. @param Collection<int, int> $staff */
+    private static function missing(Collection $staff): Collection
+    {
+        if (!self::IN_EVERY_CLIENT) return collect();
+        $people = DB::table('user_role')->join('roles', 'roles.id', '=', 'user_role.role_id')->whereIn('roles.slug', self::IN_EVERY_CLIENT)->whereIn('user_role.user_id', $staff)->select('user_role.user_id as person')->distinct();
+        return DB::table('workspace_chats as chats')->where('chats.kind', 'client')->crossJoinSub($people, 'people')
+            ->whereNotExists(fn ($query) => $query->from('workspace_chat_members as there')->whereColumn('there.chat_id', 'chats.id')->whereColumn('there.user_id', 'people.person'))
+            ->get(['chats.id as chat', 'people.person']);
+    }
+
+    /** They would be back at the next look, so nobody takes them out and they do not leave. */
+    public static function staysIn(object $room, User $user): bool
+    {
+        return $room->kind === 'client' && !$user->isClient() && $user->roles()->whereIn('slug', self::IN_EVERY_CLIENT)->exists();
     }
 
     public static function enter(string $chat, int $user, string $standing, bool $seesHistory): bool

@@ -166,6 +166,7 @@ class WorkspaceChatController extends Controller
         $rooms = array_map(fn ($id) => $this->room($request, $id), array_unique($data['ids']));
         foreach ($rooms as $room) {
             abort_if($room->kind === 'team', 422, 'Everybody of the team is in this chat. You can mute or archive it.');
+            abort_if(Chats::staysIn($room, $user), 422, 'Viola Staff and Managers are in every client group for now. You can mute or archive it.');
             if ($room->kind === 'client' && $room->standing !== 'member') {
                 abort_unless($this->others($room, $user->id)->where('standing', '<>', 'member')->exists(), 422, 'Make somebody else an administrator first.');
             }
@@ -235,6 +236,7 @@ class WorkspaceChatController extends Controller
         abort_unless($standing, 404);
         abort_if($standing === 'owner' || $person === $request->user()->id, 403, 'This person cannot be removed.');
         $user = User::findOrFail($person);
+        abort_if(Chats::staysIn($room, $user), 422, 'Viola Staff and Managers are in every client group for now.');
         $this->out($room, $user, $request->user()->name.' removed '.$user->name);
         return $this->answer();
     }

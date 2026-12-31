@@ -102,6 +102,29 @@ class ChatsTest extends TestCase
         }
     }
 
+    public function test_viola_staff_and_managers_are_in_every_client_group(): void
+    {
+        $rose = $this->rose(); $this->say($this->admin, $rose, 'Before');
+        $staff = $this->person('viola-staff', 'Staff'); $manager = $this->person('manager', 'Manager');
+        $other = Client::create(['name' => 'Other', 'is_active' => true]);
+        foreach ([$staff, $manager] as $one) {
+            $this->assertCount(3, $this->chats($one)); // the team, Rose and the new client
+            $this->assertSame('Before', $this->words($one, $rose)[0]);
+            $this->assertSame($one === $staff ? 0 : 1, $this->one($one, $rose)['unread']); // nothing old is new, only the Hello below
+            $this->assertSame('member', collect($this->one($one, $rose)['people'])->firstWhere('id', $one->id)['standing']);
+            $this->say($one, $rose, ['text' => 'Hello', 'id' => (string) Str::uuid()])->assertCreated();
+            $this->patchJson("/workspace/chats/$rose", ['about' => 'Mine'])->assertForbidden();
+        }
+        // The others of the team and the client come in only by hand, and an account with the client's role never by itself.
+        $this->assertNull($this->one($this->sara, $rose)); $this->assertNull($this->one($this->guest, $rose));
+        $both = $this->person('viola-staff', 'Both', $other->id); $both->roles()->attach(Role::where('slug', 'client')->value('id'));
+        $this->assertSame([], $this->chats($both->fresh()));
+        // They would be back at the next look, so taking one out is refused in words.
+        $this->actingAs($this->admin)->deleteJson("/workspace/chats/$rose/people/{$staff->id}")->assertUnprocessable();
+        $this->postJson("/workspace/chats/$rose/people", ['people' => [$this->sara->id]])->assertOk();
+        $this->deleteJson("/workspace/chats/$rose/people/{$this->sara->id}")->assertOk();
+    }
+
     public function test_a_client_never_reaches_the_team_chat_or_another_client(): void
     {
         $team = $this->team(); $rose = $this->rose();
@@ -358,6 +381,18 @@ class ChatsTest extends TestCase
         $this->assertSame([], Storage::disk('local')->files('chats/uploads'));
     }
 
+    public function test_the_team_and_a_client_group_can_have_a_picture_of_their_own(): void
+    {
+        foreach ([$this->team(), $this->rose()] as $id) {
+            $fake = UploadedFile::fake()->image('a.jpg', 600, 600); $upload = (string) Str::uuid(); $bytes = file_get_contents($fake->getPathname());
+            $this->file($this->admin, 'a', $bytes, 0, strlen($bytes), $upload)->assertOk();
+            $this->patchJson("/workspace/chats/$id", ['photo' => $upload])->assertOk();
+            $photo = $this->one($this->admin, $id)['photo'];
+            $this->assertStringContainsString("/workspace/chats/$id/photo", $photo);
+            $this->get(substr($photo, strpos($photo, '/workspace/')))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        }
+    }
+
     public function test_a_file_is_only_ever_saved_never_opened_as_a_page(): void
     {
         $id = $this->group([$this->karo]); $upload = (string) Str::uuid();
@@ -436,6 +471,7 @@ class ChatsTest extends TestCase
         $rang = $this->ring();
         $this->assertSame([$this->karo->id, $this->karo->id], array_column($rang, 0)); // once each, never to its writer, never to a browser
         $this->assertSame('/?chat='.$team, $rang[0][1]['url']); $this->assertSame('Sara: Come', $rang[0][1]['body']);
+        $this->assertSame('default', $rang[0][1]['sound']); // the phone's own sound, not the one of the workspace alerts
         $this->assertDatabaseCount('workspace_announcements', 0);
     }
 
