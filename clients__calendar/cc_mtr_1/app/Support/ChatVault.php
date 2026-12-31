@@ -33,6 +33,9 @@ final class ChatVault
         return is_string(self::set('program')) && is_executable(self::set('program')) && is_string(self::set('home')) && is_dir(self::set('home'));
     }
 
+    /** What the program finds around it: its folder, and few threads, as the host counts them too. */
+    private static function surroundings(): array { return ['VAULT_HOME' => self::set('home'), 'GOMAXPROCS' => '2']; }
+
     /** Locks and half fetched files. */
     public static function path(string $name): string
     {
@@ -131,7 +134,7 @@ final class ChatVault
         // Half an hour, and more for a large file on a slow line.
         file_put_contents(self::path('job.json'), json_encode(['verb' => $words[0], 'ids' => $ids, 'at' => time(), 'limit' => 1800 + intdiv($bytes, 500_000)]));
         $process = new Process(['/bin/sh', '-c', 'cd "$1" && shift && { "$@" >job.out 2>job.err & echo $! >job.pid; wait $!; echo $? >job.code; }', 'sh', dirname(self::path('job')),
-            self::set('program'), ...array_map(strval(...), $words)], null, ['VAULT_HOME' => self::set('home')], null, null);
+            self::set('program'), ...array_map(strval(...), $words)], null, self::surroundings(), null, null);
         $process->setOptions(['create_new_console' => true]); // it may outlive this worker
         $process->disableOutput(); $process->start();
         fclose($lock);
@@ -225,7 +228,7 @@ final class ChatVault
     {
         if (!self::isReady() || !$slot = self::slot()) return null;
         $pieces = (function () use ($row, $from, $to, $slot) {
-            $process = new Process([self::set('program'), 'get', (string) $row->message_id, $row->folder, $row->part, (string) $row->bytes, ...($from === null ? [] : [(string) $from, (string) $to])], null, ['VAULT_HOME' => self::set('home')], null, null);
+            $process = new Process([self::set('program'), 'get', (string) $row->message_id, $row->folder, $row->part, (string) $row->bytes, ...($from === null ? [] : [(string) $from, (string) $to])], null, self::surroundings(), null, null);
             try {
                 $process->start(); $last = microtime(true);
                 foreach ($process->getIterator(Process::ITER_SKIP_ERR | Process::ITER_NON_BLOCKING) as $piece) {

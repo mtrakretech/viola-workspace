@@ -7,6 +7,7 @@
 $home = getenv('VAULT_HOME');
 [$verb, $in] = [$argv[1] ?? '', array_slice($argv, 2)];
 file_put_contents("$home/calls", $verb.' '.implode(' ', array_map('basename', $in))."\n", FILE_APPEND);
+file_put_contents("$home/procs", getenv('GOMAXPROCS')."\n", FILE_APPEND);
 $say = json_decode((string) @file_get_contents("$home/say"), true)[$verb] ?? [];
 $stop = function (int $code, string $words, ?int $wait = null): never {
     fwrite(STDERR, json_encode(array_filter(['error' => $words, 'wait' => $wait]))."\n");

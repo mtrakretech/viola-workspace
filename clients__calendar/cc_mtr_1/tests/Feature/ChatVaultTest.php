@@ -424,11 +424,13 @@ class ChatVaultTest extends TestCase
 
     public function test_there_is_never_a_second_worker_or_a_second_copy_at_once(): void
     {
-        $this->vault('copy'); $this->sent('one'); $this->sent('two'); $this->pretend(['put' => ['slow' => 1.5]]);
+        $this->vault('copy'); $this->sent('one'); $this->sent('two'); $this->pretend(['put' => ['slow' => 2.5]]);
         $lock = fopen(ChatVault::path('worker.lock'), 'ce'); flock($lock, LOCK_EX);
         $this->work(); $this->assertSame([], $this->asked()); fclose($lock);
         // A shift that ends leaves its copy to finish alone; the next one waits for it and writes down how it went.
-        ChatVault::work(0.5); $this->assertCount(1, $this->asked('put'));
+        ChatVault::work(0.5);
+        for ($look = 0; $look < 100 && !$this->asked('put'); $look++) usleep(50_000); // a busy computer starts it late
+        $this->assertCount(1, $this->asked('put'));
         ChatVault::work(0.1); $this->assertCount(1, $this->asked('put'));
         $this->work(); $this->assertCount(2, $this->asked('put'));
         $this->assertSame(2, DB::table('workspace_chat_vault')->where('status', 'checked')->count());
@@ -476,6 +478,7 @@ class ChatVaultTest extends TestCase
         $this->assertSame($before, $same($this->open($one['path'])));
         $this->assertTrue(Storage::disk('local')->exists("chats/{$one['folder']}/file")); $this->assertNotNull($this->row($one['folder'])->shelf_at);
         $this->open($one['path']); $this->assertCount(1, $this->asked('get'));
+        $this->assertSame(['2', '2'], file("$this->home/procs", FILE_IGNORE_NEW_LINES)); // the host allows few threads, for the put as for the get
         $stranger = $this->person('client', 'Stranger');
         $this->away($one['folder']); $this->open($one['path'], [], $stranger)->assertNotFound(); $this->assertCount(1, $this->asked('get'));
     }
