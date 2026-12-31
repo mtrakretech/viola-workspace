@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\DeliverChatPush;
 use App\Models\User;
+use App\Support\ChatDoing;
 use App\Support\ChatFiles;
 use App\Support\Chats;
 use Illuminate\Http\Request;
@@ -316,7 +317,23 @@ class WorkspaceChatController extends Controller
             throw $error;
         }
         ChatFiles::clean($user->id, $media);
+        ChatDoing::say($id, $user->id, null);
         return $this->answer(['message' => Chats::show(DB::table('workspace_chat_messages')->where('seq', $seq)->get(), $user->id)[0]], 201);
+    }
+
+    /** Who writes, records or sends something, in all chats of this person. */
+    public function doing(Request $request)
+    {
+        $user = $request->user();
+        return $this->answer(['doing' => ChatDoing::in(Chats::mine($user)->pluck('chats.id'), $user->id)]);
+    }
+
+    public function say(Request $request, string $id)
+    {
+        $data = $request->validate(['what' => ['present', 'nullable', Rule::in(ChatDoing::KINDS)]]);
+        $this->room($request, $id, 'send', 'Only administrators can write here.');
+        ChatDoing::say($id, $request->user()->id, $data['what']);
+        return $this->answer();
     }
 
     /** Messages in all chats at once. The words come in the body, so they stand in no log of addresses. */

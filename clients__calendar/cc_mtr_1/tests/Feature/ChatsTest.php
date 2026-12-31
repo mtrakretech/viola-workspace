@@ -562,4 +562,56 @@ class ChatsTest extends TestCase
         // For somebody who has not read them, all of them come at once.
         $this->assertCount(91, $this->talk($this->karo, $group)['messages']);
     }
+
+    private function doing(User $user): array { return $this->actingAs($user)->getJson('/workspace/chats/doing')->assertOk()->json('doing'); }
+
+    public function test_the_others_see_who_is_writing_sending_or_recording(): void
+    {
+        $chat = $this->group();
+        $marks = sys_get_temp_dir().'/viola-doing-'.Str::random(8);
+        \App\Support\LiveSignal::$directory = $marks;
+        try {
+            $do = fn (User $user, ?string $what) => $this->actingAs($user)->postJson("/workspace/chats/$chat/doing", ['what' => $what]);
+            $do($this->sara, 'typing')->assertOk();
+            $this->assertFileExists("$marks/chat-doing");
+            $this->assertSame([['chat' => $chat, 'person' => $this->sara->id, 'what' => 'typing']], $this->doing($this->karo));
+            $this->assertSame([], $this->doing($this->sara), 'nobody is told about themselves');
+            $this->assertSame([], $this->doing($this->guest), 'and nobody who is not in the chat');
+            $do($this->guest, 'typing')->assertNotFound();
+            $do($this->sara, 'sleeping')->assertUnprocessable();
+
+            // Saying the same again keeps it alive without waking every phone. Something else does wake them.
+            unlink("$marks/chat-doing");
+            $do($this->sara, 'typing')->assertOk();
+            $this->assertFileDoesNotExist("$marks/chat-doing");
+            foreach (['recording', 'photo', 'video', 'file', 'voice'] as $what) {
+                $do($this->sara, $what)->assertOk();
+                $this->assertSame($what, $this->doing($this->karo)[0]['what']);
+            }
+            $this->assertFileExists("$marks/chat-doing");
+
+            // A phone that lost its connection stops by itself.
+            $this->travel(15)->seconds();
+            $this->assertSame([], $this->doing($this->karo));
+            $do($this->sara, 'typing')->assertOk();
+            $this->assertCount(1, $this->doing($this->karo));
+            $do($this->sara, null)->assertOk();
+            $this->assertSame([], $this->doing($this->karo));
+
+            // The message itself ends it.
+            $do($this->sara, 'typing')->assertOk();
+            $this->say($this->sara, $chat, 'Done')->assertSuccessful();
+            $this->assertSame([], $this->doing($this->karo));
+        } finally {
+            \App\Support\LiveSignal::$directory = null;
+            \Illuminate\Support\Facades\File::deleteDirectory($marks);
+        }
+    }
+
+    public function test_only_who_may_write_is_shown_as_writing(): void
+    {
+        $chat = $this->group([], ['canSend' => false]);
+        $this->actingAs($this->karo)->postJson("/workspace/chats/$chat/doing", ['what' => 'typing'])->assertForbidden();
+        $this->assertSame([], $this->doing($this->sara));
+    }
 }

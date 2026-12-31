@@ -279,6 +279,8 @@ Route::middleware('auth')->group(function () {
     });
     Route::controller(\App\Http\Controllers\WorkspaceChatController::class)->prefix('/workspace/chats')->whereUuid(['id', 'message'])->whereNumber('person')->group(function () {
         Route::get('/', 'index')->middleware('throttle:240,1,chat-list:');
+        Route::get('/doing', 'doing')->middleware('throttle:240,1,chat-doing:');
+        Route::post('/{id}/doing', 'say')->middleware('throttle:120,1,chat-say:');
         Route::get('/{id}/messages', 'messages')->middleware('throttle:300,1,chat-read:');
         Route::get('/files/{id}', 'file')->middleware('throttle:900,1,chat-file:');
         Route::get('/files/{id}/preview', 'preview')->middleware('throttle:900,1,chat-file:');
