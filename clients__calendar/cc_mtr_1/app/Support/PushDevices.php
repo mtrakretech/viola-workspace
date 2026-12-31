@@ -49,6 +49,13 @@ final class PushDevices
             ->whereIn('device_id', $newer->pluck('id'))->where('status', 'accepted')->exists();
     }
 
+    /** True for the native app itself, which is the only one that can open a chat. */
+    public static function isNative(object $device): bool
+    {
+        $one = self::read($device);
+        return $one['phone'] !== null && $one['old'] === null;
+    }
+
     /** @return array{key: string, phone: ?string, old: ?string} phone: the app's own address; old: the kind of phone whose native app replaces it */
     private static function read(object $row): array
     {

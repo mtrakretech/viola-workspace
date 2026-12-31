@@ -277,6 +277,31 @@ Route::middleware('auth')->group(function () {
             'users' => \App\Models\User::where('is_active', true)->get(['id', 'email', 'name', 'avatar'])->map(fn ($user) => ['email' => $user->email, 'name' => $user->name, 'avatar_url' => $user->avatar_url]),
         ])->header('Cache-Control', 'no-store');
     });
+    Route::controller(\App\Http\Controllers\WorkspaceChatController::class)->prefix('/workspace/chats')->whereUuid(['id', 'message'])->whereNumber('person')->group(function () {
+        Route::get('/', 'index')->middleware('throttle:240,1,chat-list:');
+        Route::get('/{id}/messages', 'messages')->middleware('throttle:300,1,chat-read:');
+        Route::get('/files/{id}', 'file')->middleware('throttle:900,1,chat-file:');
+        Route::get('/files/{id}/preview', 'preview')->middleware('throttle:900,1,chat-file:');
+        Route::get('/{id}/photo', 'photo')->middleware('throttle:900,1,chat-file:');
+        Route::post('/upload', 'upload')->middleware('throttle:240,1,chat-upload:');
+        Route::post('/{id}/messages', 'send')->middleware('throttle:120,1,chat-send:');
+        Route::middleware('throttle:240,1,chat-action:')->group(function () {
+            Route::post('/', 'store');
+            Route::post('/read', 'read');
+            Route::post('/archive', 'archive');
+            Route::post('/leave', 'leave');
+            Route::put('/pins', 'pins');
+            Route::patch('/{id}', 'update');
+            Route::post('/{id}/people', 'add');
+            Route::patch('/{id}/people/{person}', 'standing');
+            Route::delete('/{id}/people/{person}', 'remove');
+            Route::post('/{id}/messages/delete', 'delete');
+            Route::patch('/{id}/messages/{message}', 'edit');
+            Route::post('/{id}/messages/{message}/pin', 'pin');
+            Route::post('/{id}/messages/{message}/react', 'react');
+            Route::post('/{id}/messages/{message}/vote', 'vote');
+        });
+    });
     Route::prefix('/workspace/support')->middleware('throttle:90,1,workspace-support:')->group(function () {
         Route::get('/', [\App\Http\Controllers\WorkspaceSupportController::class, 'index']);
         Route::get('/directory', [\App\Http\Controllers\WorkspaceSupportController::class, 'directory']);

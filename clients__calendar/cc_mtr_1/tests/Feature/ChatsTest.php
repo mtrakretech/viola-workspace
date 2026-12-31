@@ -1,0 +1,469 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\DeliverChatPush;
+use App\Models\Client;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\WorkspaceWebPush;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Minishlink\WebPush\MessageSentReport;
+use Tests\TestCase;
+
+class ChatsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin; private User $sara; private User $karo; private User $guest; private Client $client;
+    /** @var list<array> what the phones were told */
+    public array $rang = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        $this->client = Client::create(['name' => 'Rose', 'is_active' => true]);
+        $this->admin = $this->person('super-admin', 'Admin'); $this->sara = $this->person('designer', 'Sara'); $this->karo = $this->person('designer', 'Karo');
+        $this->guest = $this->person('client', 'Guest', $this->client->id);
+    }
+
+    private function person(string $role, string $name, ?int $client = null): User
+    {
+        $user = User::factory()->create(['is_active' => true, 'name' => $name, 'client_id' => $client]);
+        $user->roles()->attach(Role::firstOrCreate(['slug' => $role], ['name' => ucfirst($role)]));
+        return $user->fresh();
+    }
+
+    private function chats(User $user): array { return $this->actingAs($user)->getJson('/workspace/chats')->assertOk()->json('chats'); }
+    private function team(): string { return collect($this->chats($this->admin))->firstWhere('kind', 'team')['id']; }
+    private function rose(): string { return collect($this->chats($this->admin))->firstWhere('kind', 'client')['id']; }
+    private function one(User $user, string $chat): ?array { return collect($this->chats($user))->firstWhere('id', $chat); }
+
+    private function group(array $people = [], array $rules = []): string
+    {
+        $id = (string) Str::uuid();
+        $this->actingAs($this->sara)->postJson('/workspace/chats', ['id' => $id, 'name' => 'Shoot', 'people' => array_map(fn ($one) => $one->id, $people ?: [$this->karo])])->assertCreated();
+        if ($rules) $this->patchJson("/workspace/chats/$id", ['rules' => $rules])->assertOk();
+        return $id;
+    }
+
+    private function say(User $user, string $chat, string|array $what, ?string $id = null)
+    {
+        return $this->actingAs($user)->postJson("/workspace/chats/$chat/messages", (is_array($what) ? $what : ['text' => $what]) + ['id' => $id ?? (string) Str::uuid()]);
+    }
+
+    private function talk(User $user, string $chat, string $query = ''): array
+    {
+        return $this->actingAs($user)->getJson("/workspace/chats/$chat/messages$query")->assertOk()->json();
+    }
+
+    private function words(User $user, string $chat): array
+    {
+        return array_values(array_map(fn ($one) => $one['text'], array_filter($this->talk($user, $chat)['messages'], fn ($one) => $one['from'] !== null)));
+    }
+
+    private function file(User $user, string $name, string $bytes, int $offset = 0, ?int $size = null, ?string $id = null)
+    {
+        return $this->actingAs($user)->post('/workspace/chats/upload', ['upload' => $id ??= (string) Str::uuid(), 'offset' => $offset, 'size' => $size ?? strlen($bytes),
+            'file' => UploadedFile::fake()->createWithContent($name, $bytes)], ['Accept' => 'application/json']);
+    }
+
+    // Who is where
+
+    public function test_the_team_shares_one_chat_and_every_client_has_a_group_of_its_own(): void
+    {
+        $chats = $this->chats($this->admin);
+        $this->assertSame(['client', 'team'], collect($chats)->pluck('kind')->sort()->values()->all());
+        $this->assertSame('Rose', $this->one($this->admin, $this->rose())['name']);
+        $team = $this->one($this->sara, $this->team());
+        $this->assertEqualsCanonicalizing([$this->admin->id, $this->sara->id, $this->karo->id], array_column($team['people'], 'id'));
+        $this->chats($this->admin);
+        $this->assertDatabaseCount('workspace_chats', 2);
+        $this->assertStringNotContainsString($this->sara->email, json_encode($chats));
+    }
+
+    public function test_only_members_find_or_read_a_client_group(): void
+    {
+        $rose = $this->rose();
+        foreach ([$this->sara, $this->guest] as $other) {
+            $this->assertNull($this->one($other, $rose));
+            $this->actingAs($other)->getJson("/workspace/chats/$rose/messages")->assertNotFound();
+            $this->say($other, $rose, 'Hello')->assertNotFound();
+            $this->patchJson("/workspace/chats/$rose", ['muted' => true])->assertNotFound();
+        }
+    }
+
+    public function test_a_client_never_reaches_the_team_chat_or_another_client(): void
+    {
+        $team = $this->team(); $rose = $this->rose();
+        $other = Client::create(['name' => 'Other', 'is_active' => true]);
+        $stranger = $this->person('client', 'Stranger', $other->id);
+        $this->actingAs($this->admin)->postJson("/workspace/chats/$rose/people", ['people' => [$stranger->id]])->assertUnprocessable();
+        $this->postJson("/workspace/chats/$rose/people", ['people' => [$this->guest->id]])->assertOk();
+        $this->postJson("/workspace/chats/$team/people", ['people' => [$this->guest->id]])->assertUnprocessable();
+        $this->assertSame([$rose], array_column($this->chats($this->guest), 'id'));
+        $this->assertSame([], $this->actingAs($this->guest)->getJson('/workspace/chats')->json('people'));
+        $this->postJson('/workspace/chats', ['id' => (string) Str::uuid(), 'name' => 'Mine', 'people' => [$this->sara->id]])->assertForbidden();
+        // Somebody of the team who becomes a client loses the team's chats at once.
+        $this->sara->roles()->sync([Role::where('slug', 'client')->value('id')]);
+        $this->actingAs($this->sara->fresh())->getJson("/workspace/chats/$team/messages")->assertNotFound();
+        $this->assertSame([], $this->chats($this->sara->fresh()));
+    }
+
+    public function test_an_account_that_was_switched_off_is_out(): void
+    {
+        $team = $this->team();
+        $this->karo->update(['is_active' => false]);
+        $this->assertNotContains($this->karo->id, array_column($this->one($this->admin, $team)['people'], 'id'));
+        $this->assertNotSame(200, $this->actingAs($this->karo->fresh())->getJson("/workspace/chats/$team/messages")->status());
+    }
+
+    public function test_a_group_is_made_once_and_only_from_the_team(): void
+    {
+        $id = $this->group();
+        $this->actingAs($this->sara)->postJson('/workspace/chats', ['id' => $id, 'name' => 'Again', 'people' => [$this->karo->id]])->assertSuccessful();
+        $this->assertSame('Shoot', $this->one($this->karo, $id)['name']);
+        $this->assertSame('owner', collect($this->one($this->karo, $id)['people'])->firstWhere('id', $this->sara->id)['standing']);
+        $this->actingAs($this->karo)->postJson('/workspace/chats', ['id' => $id, 'name' => 'Stolen', 'people' => []])->assertConflict();
+        $this->actingAs($this->sara)->postJson('/workspace/chats', ['id' => (string) Str::uuid(), 'name' => 'X', 'people' => [$this->guest->id]])->assertUnprocessable();
+    }
+
+    // Messages
+
+    public function test_a_message_that_arrives_twice_stands_there_once(): void
+    {
+        $team = $this->team(); $id = (string) Str::uuid();
+        $this->say($this->sara, $team, 'Hello', $id)->assertCreated()->assertJsonPath('message.id', $id);
+        $this->say($this->sara, $team, 'Hello', $id)->assertOk();
+        $this->say($this->karo, $team, 'Mine', $id)->assertConflict();
+        $this->assertSame(['Hello'], $this->words($this->karo, $team));
+    }
+
+    public function test_an_empty_message_is_refused(): void
+    {
+        $this->say($this->sara, $this->team(), "  \n ")->assertUnprocessable();
+    }
+
+    public function test_unread_messages_are_counted_until_they_are_read_and_the_sender_sees_by_whom(): void
+    {
+        $team = $this->team();
+        $first = $this->say($this->sara, $team, 'One')->json('message.id'); $last = $this->say($this->sara, $team, 'Two')->json('message.id');
+        $this->assertSame(2, $this->one($this->karo, $team)['unread']);
+        $this->assertSame(0, $this->one($this->sara, $team)['unread']);
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team, 'upTo' => $first]]])->assertOk();
+        $this->assertSame(1, $this->one($this->karo, $team)['unread']);
+        $seen = $this->talk($this->sara, $team)['seen'];
+        $this->assertSame([$this->karo->id], array_keys($seen[$first])); $this->assertArrayNotHasKey($last, $seen);
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team]]])->assertOk();
+        $this->assertSame(0, $this->one($this->karo, $team)['unread']);
+        // Reading an older one again does not go back.
+        $this->postJson('/workspace/chats/read', ['chats' => [['id' => $team, 'upTo' => $first]]])->assertOk();
+        $this->assertSame(0, $this->one($this->karo, $team)['unread']);
+        $this->assertSame([], $this->talk($this->karo, $team)['seen']);
+    }
+
+    public function test_older_messages_come_in_parts_and_changes_alone(): void
+    {
+        $team = $this->team();
+        foreach (range(1, 65) as $number) $ids[] = $this->say($this->sara, $team, "M$number")->json('message.id');
+        $this->assertCount(65, $this->talk($this->karo, $team)['messages']); // whatever is unread comes at once
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team]]])->assertOk();
+        $page = $this->talk($this->karo, $team);
+        $this->assertTrue($page['more']); $this->assertSame('M65', end($page['messages'])['text']);
+        $older = $this->talk($this->karo, $team, '?before='.$page['messages'][0]['seq']);
+        $this->assertFalse($older['more']);
+        $this->assertCount(65, array_filter([...$older['messages'], ...$page['messages']], fn ($one) => $one['from'] !== null));
+        $since = '?since='.$page['revision'];
+        $this->assertSame([], $this->talk($this->karo, $team, $since)['messages']);
+        $this->actingAs($this->sara)->patchJson("/workspace/chats/$team/messages/{$ids[0]}", ['text' => 'New'])->assertOk();
+        $this->postJson("/workspace/chats/$team/messages/delete", ['ids' => [$ids[1]]])->assertOk();
+        $news = $this->talk($this->karo, $team, $since);
+        $this->assertSame(['New'], array_column($news['messages'], 'text')); $this->assertTrue($news['messages'][0]['isEdited']);
+        $this->assertSame([$ids[1]], $news['gone']);
+    }
+
+    public function test_only_its_writer_edits_a_message_and_a_deleted_one_leaves_no_words_behind(): void
+    {
+        $team = $this->team(); $id = $this->say($this->sara, $team, 'Secret word')->json('message.id');
+        $this->actingAs($this->karo)->patchJson("/workspace/chats/$team/messages/$id", ['text' => 'x'])->assertForbidden();
+        $this->postJson("/workspace/chats/$team/messages/delete", ['ids' => [$id]])->assertForbidden();
+        $this->actingAs($this->admin)->patchJson("/workspace/chats/$team/messages/$id", ['text' => 'x'])->assertForbidden();
+        $this->postJson("/workspace/chats/$team/messages/delete", ['ids' => [$id]])->assertOk();
+        $this->assertSame([], $this->words($this->karo, $team));
+        $this->assertStringNotContainsString('Secret word', DB::table('workspace_chat_messages')->get()->toJson());
+        $this->assertSame(0, $this->one($this->karo, $team)['unread']);
+    }
+
+    public function test_one_person_has_one_reaction(): void
+    {
+        $team = $this->team(); $id = $this->say($this->sara, $team, 'Hi')->json('message.id');
+        $react = fn (?string $emoji) => $this->actingAs($this->karo)->postJson("/workspace/chats/$team/messages/$id/react", ['emoji' => $emoji]);
+        $react('❤️')->assertOk(); $react('👍')->assertOk();
+        $now = fn () => collect($this->talk($this->sara, $team)['messages'])->firstWhere('id', $id)['reactions'];
+        $this->assertSame([['emoji' => '👍', 'people' => [$this->karo->id]]], $now());
+        $react(null)->assertOk(); $this->assertSame([], $now());
+        $react('<b>words</b>')->assertUnprocessable();
+    }
+
+    public function test_votes_follow_the_kind_of_poll_and_a_secret_one_hides_the_names(): void
+    {
+        $team = $this->team();
+        $ask = fn (array $more) => $this->say($this->sara, $team, ['poll' => $more + ['question' => 'When?', 'options' => ['Sat', 'Sun']]])->assertCreated()->json('message.id');
+        $vote = fn (User $user, string $id, int $option) => $this->actingAs($user)->postJson("/workspace/chats/$team/messages/$id/vote", ['option' => $option]);
+        $options = fn (string $id) => array_column(collect($this->talk($this->sara, $team)['messages'])->firstWhere('id', $id)['poll']['options'], 'voters');
+        $one = $ask([]); $vote($this->karo, $one, 0)->assertOk(); $vote($this->karo, $one, 1)->assertOk();
+        $this->assertSame([[], [$this->karo->id]], $options($one));
+        $vote($this->karo, $one, 1); $this->assertSame([[], []], $options($one)); $vote($this->karo, $one, 9)->assertUnprocessable();
+        $many = $ask(['allowsMany' => true]); $vote($this->karo, $many, 0); $vote($this->karo, $many, 1);
+        $this->assertSame([[$this->karo->id], [$this->karo->id]], $options($many));
+        $secret = $ask(['showsVoters' => false]); $vote($this->karo, $secret, 0); $vote($this->sara, $secret, 0);
+        $this->assertCount(2, $options($secret)[0]); $this->assertNotContains($this->karo->id, $options($secret)[0]); $this->assertContains($this->sara->id, $options($secret)[0]);
+        $list = $ask(['isChecklist' => true, 'options' => ['Light']]); $vote($this->karo, $list, 0); $this->assertSame([[$this->karo->id]], $options($list));
+        $vote($this->sara, $list, 0); $this->assertSame([[]], $options($list));
+    }
+
+    public function test_a_pinned_message_stands_in_the_list_and_says_so(): void
+    {
+        $team = $this->team(); $id = $this->say($this->sara, $team, 'The plan')->json('message.id');
+        $this->actingAs($this->karo)->postJson("/workspace/chats/$team/messages/$id/pin", ['pinned' => true])->assertForbidden();
+        $this->actingAs($this->admin)->postJson("/workspace/chats/$team/messages/$id/pin", ['pinned' => true])->assertOk();
+        $this->assertSame([$id], array_column($this->one($this->karo, $team)['pinned'], 'id'));
+        $note = collect($this->talk($this->karo, $team)['messages'])->last();
+        $this->assertNull($note['from']); $this->assertStringContainsString('Admin pinned', $note['text']);
+        $this->assertSame(1, $this->one($this->karo, $team)['unread']); // the note itself does not count
+    }
+
+    public function test_words_from_a_chat_never_reach_the_activity_log(): void
+    {
+        $team = $this->team(); $id = $this->say($this->sara, $team, 'Private words')->json('message.id');
+        $this->patchJson("/workspace/chats/$team/messages/$id", ['text' => 'Private words two'])->assertOk();
+        $this->patchJson("/workspace/chats/$team/messages/".Str::uuid(), ['text' => 'Private words three'])->assertNotFound();
+        $this->assertStringNotContainsString('Private words', DB::table('activity_logs')->get()->toJson());
+    }
+
+    public function test_a_reply_brings_the_message_it_answers_when_that_one_is_older(): void
+    {
+        $team = $this->team(); $old = $this->say($this->sara, $team, 'Question')->json('message.id');
+        foreach (range(1, 60) as $number) $this->say($this->sara, $team, "M$number");
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team]]])->assertOk();
+        $this->say($this->sara, $team, ['text' => 'Answer', 'replyTo' => $old]);
+        $this->assertSame(['Question'], array_column($this->talk($this->karo, $team)['quotes'], 'text'));
+    }
+
+    // Rules
+
+    public function test_the_rules_hold_for_members_and_not_for_administrators(): void
+    {
+        $id = $this->group([$this->karo], ['canSend' => false]);
+        $this->say($this->karo, $id, 'Hi')->assertForbidden(); $this->say($this->sara, $id, 'Hi')->assertCreated();
+        $this->actingAs($this->karo)->patchJson("/workspace/chats/$id", ['rules' => ['canSend' => true]])->assertForbidden();
+        $this->patchJson("/workspace/chats/$id", ['name' => 'Mine'])->assertForbidden();
+        $this->postJson("/workspace/chats/$id/people", ['people' => [$this->admin->id]])->assertForbidden();
+        $this->deleteJson("/workspace/chats/$id/people/{$this->sara->id}")->assertForbidden();
+        $this->actingAs($this->sara)->patchJson("/workspace/chats/$id", ['rules' => ['canSend' => true, 'canSendMedia' => false, 'reactions' => 'none']])->assertOk();
+        $words = $this->say($this->karo, $id, 'Hi')->assertCreated()->json('message.id');
+        $this->say($this->karo, $id, ['spot' => ['latitude' => 36.2, 'longitude' => 44.0, 'name' => 'Studio']])->assertForbidden();
+        $this->postJson("/workspace/chats/$id/messages/$words/react", ['emoji' => '👍'])->assertForbidden();
+    }
+
+    public function test_slow_mode_makes_members_wait(): void
+    {
+        $id = $this->group([$this->karo], ['pause' => 30]);
+        $this->say($this->karo, $id, 'One')->assertCreated();
+        $this->say($this->karo, $id, 'Two')->assertUnprocessable();
+        $this->say($this->sara, $id, 'A')->assertCreated(); $this->say($this->sara, $id, 'B')->assertCreated();
+        $this->travel(31)->seconds();
+        $this->say($this->karo, $id, 'Two')->assertCreated();
+    }
+
+    public function test_new_people_see_old_messages_only_when_the_group_allows_it(): void
+    {
+        $id = $this->group([$this->karo], ['seesHistory' => false]);
+        $old = $this->say($this->sara, $id, 'Before')->json('message.id');
+        $this->actingAs($this->sara)->postJson("/workspace/chats/$id/people", ['people' => [$this->admin->id]])->assertOk();
+        $this->say($this->sara, $id, ['text' => 'After', 'replyTo' => $old])->assertCreated();
+        $this->assertSame(['After'], $this->words($this->admin, $id)); $this->assertSame(['Before', 'After'], $this->words($this->karo, $id));
+        $this->actingAs($this->admin)->postJson("/workspace/chats/$id/messages/$old/react", ['emoji' => '👍'])->assertNotFound();
+        $this->assertSame(1, $this->one($this->admin, $id)['unread']);
+        // What the team wrote before the client came stays with the team, unless somebody opens it.
+        $rose = $this->rose(); $this->say($this->admin, $rose, 'Between us');
+        $this->actingAs($this->admin)->postJson("/workspace/chats/$rose/people", ['people' => [$this->guest->id]])->assertOk();
+        $this->assertSame([], $this->words($this->guest, $rose));
+        $this->assertStringNotContainsString('Between us', json_encode($this->chats($this->guest)));
+    }
+
+    public function test_administrators_manage_people_but_the_team_chat_keeps_everybody(): void
+    {
+        $id = $this->group([$this->karo, $this->admin]);
+        $this->actingAs($this->sara)->patchJson("/workspace/chats/$id/people/{$this->karo->id}", ['standing' => 'admin'])->assertOk();
+        $this->actingAs($this->karo)->patchJson("/workspace/chats/$id/people/{$this->sara->id}", ['standing' => 'member'])->assertForbidden();
+        $this->deleteJson("/workspace/chats/$id/people/{$this->admin->id}")->assertOk();
+        $this->assertNull($this->one($this->admin, $id));
+        $team = $this->team();
+        $this->actingAs($this->admin)->deleteJson("/workspace/chats/$team/people/{$this->karo->id}")->assertUnprocessable();
+        $this->actingAs($this->karo)->postJson('/workspace/chats/leave', ['ids' => [$team]])->assertUnprocessable();
+    }
+
+    public function test_a_group_lives_on_when_its_owner_leaves_and_goes_with_the_last_one(): void
+    {
+        $id = $this->group([$this->karo]); $this->say($this->sara, $id, 'Bye');
+        $this->actingAs($this->sara)->postJson('/workspace/chats/leave', ['ids' => [$id]])->assertOk();
+        $this->assertSame('owner', $this->one($this->karo, $id)['people'][0]['standing']);
+        $this->postJson('/workspace/chats/leave', ['ids' => [$id]])->assertOk();
+        $this->assertDatabaseMissing('workspace_chats', ['id' => $id]); $this->assertDatabaseMissing('workspace_chat_messages', ['chat_id' => $id]);
+        $rose = $this->rose();
+        $this->actingAs($this->admin)->postJson('/workspace/chats/leave', ['ids' => [$rose]])->assertUnprocessable();
+    }
+
+    public function test_each_person_orders_the_list_for_themselves(): void
+    {
+        $team = $this->team(); $id = $this->group([$this->admin]);
+        $this->actingAs($this->admin)->putJson('/workspace/chats/pins', ['ids' => [$id, $team]])->assertOk();
+        $this->assertSame([$id, $team], collect($this->chats($this->admin))->where('isPinned', true)->pluck('id')->all());
+        $this->patchJson("/workspace/chats/$id", ['muted' => true, 'markedUnread' => true])->assertOk();
+        $this->postJson('/workspace/chats/archive', ['ids' => [$id], 'away' => true])->assertOk();
+        $mine = $this->one($this->admin, $id);
+        $this->assertSame([true, true, true, false], [$mine['isMuted'], $mine['isMarkedUnread'], $mine['isArchived'], $mine['isPinned']]);
+        $this->assertFalse($this->one($this->sara, $id)['isMuted']);
+    }
+
+    // Files
+
+    public function test_a_photo_loses_its_hidden_data_and_opens_for_members_only(): void
+    {
+        $id = $this->group([$this->karo]);
+        $fake = UploadedFile::fake()->image('a.jpg', 3000, 1500); $bytes = file_get_contents($fake->getPathname());
+        $half = intdiv(strlen($bytes), 2); $upload = (string) Str::uuid();
+        $this->file($this->sara, 'a', substr($bytes, 0, $half), 0, strlen($bytes), $upload)->assertOk();
+        $this->file($this->sara, 'a', 'x', strlen($bytes) - 1, strlen($bytes), $upload)->assertStatus(409);
+        $this->file($this->sara, 'a', substr($bytes, $half), $half, strlen($bytes), $upload)->assertOk()->assertJsonPath('received', strlen($bytes));
+        $media = $this->say($this->sara, $id, ['text' => 'Look', 'media' => [['upload' => $upload, 'kind' => 'photo', 'name' => 'a.jpg']]])->assertCreated()->json('message.media.0');
+        $this->assertSame([2560, 1280], [$media['width'], $media['height']]);
+        $path = substr($media['address'], strpos($media['address'], '/workspace/'));
+        $this->actingAs($this->karo)->get($path)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get($path, ['Range' => 'bytes=0-9'])->assertStatus(206);
+        $this->get("$path/preview")->assertOk();
+        $this->get($path, ['X-Viola-Story-File' => '1'])->assertOk()->assertContent('');
+        $this->flushHeaders();
+        $this->actingAs($this->admin)->get($path)->assertNotFound();
+        $this->assertSame([], Storage::disk('local')->files('chats/uploads'));
+    }
+
+    public function test_a_file_is_only_ever_saved_never_opened_as_a_page(): void
+    {
+        $id = $this->group([$this->karo]); $upload = (string) Str::uuid();
+        $this->file($this->sara, 'x', '<script>alert(1)</script>', id: $upload)->assertOk();
+        $path = strstr($this->say($this->sara, $id, ['media' => [['upload' => $upload, 'kind' => 'file', 'name' => '../evil.html']]])->assertCreated()->json('message.media.0.address'), '/workspace/');
+        $answer = $this->actingAs($this->karo)->get($path)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Content-Type', 'application/octet-stream');
+        $this->assertStringStartsWith('attachment', $answer->headers->get('Content-Disposition')); $this->assertStringNotContainsString('..', $answer->headers->get('Content-Disposition'));
+        // Somebody else's upload, or one that is not there.
+        $foreign = (string) Str::uuid(); $this->file($this->karo, 'x', 'abc', id: $foreign);
+        $this->say($this->sara, $id, ['media' => [['upload' => $foreign, 'kind' => 'file', 'name' => 'x']]])->assertUnprocessable();
+        $this->say($this->sara, $id, ['media' => [['upload' => $upload, 'kind' => 'photo', 'name' => 'x']]])->assertUnprocessable();
+    }
+
+    public function test_a_forwarded_file_lives_until_its_last_message_is_gone(): void
+    {
+        $id = $this->group([$this->karo]); $upload = (string) Str::uuid(); $this->file($this->sara, 'x', 'words', id: $upload);
+        $first = $this->say($this->sara, $id, ['media' => [['upload' => $upload, 'kind' => 'file', 'name' => 'x.txt']]])->json('message');
+        $team = $this->team();
+        $this->say($this->admin, $team, ['media' => [['file' => $first['media'][0]['id']]]])->assertUnprocessable(); // not in that group
+        $second = $this->say($this->karo, $team, ['media' => [['file' => $first['media'][0]['id']]], 'forwardedFrom' => 'Sara'])->assertCreated()->json('message');
+        $this->actingAs($this->sara)->postJson("/workspace/chats/$id/messages/delete", ['ids' => [$first['id']]])->assertOk();
+        $this->get(strstr($first['media'][0]['address'], '/workspace/'))->assertNotFound();
+        $this->get(strstr($second['media'][0]['address'], '/workspace/'))->assertOk();
+        $this->actingAs($this->karo)->postJson("/workspace/chats/$team/messages/delete", ['ids' => [$second['id']]])->assertOk();
+        $this->assertSame([], array_filter(Storage::disk('local')->allFiles('chats')));
+    }
+
+    public function test_a_video_and_a_voice_message_play_and_lose_their_hidden_data(): void
+    {
+        $tools = collect(['/opt/homebrew/bin', '/usr/bin'])->first(fn ($one) => is_executable("$one/ffmpeg") && is_executable("$one/ffprobe"));
+        if (!$tools) $this->markTestSkipped('ffmpeg is not here.');
+        config(['services.client_assets.video_tools' => $tools]);
+        $id = $this->group([$this->karo]); $dir = sys_get_temp_dir().'/'.uniqid('chat'); mkdir($dir);
+        exec("$tools/ffmpeg -v error -f lavfi -i testsrc=s=320x240:d=1 -f lavfi -i sine=d=1 -pix_fmt yuv420p -metadata comment=hidden-place -shortest $dir/a.mp4 && $tools/ffmpeg -v error -f lavfi -i sine=d=1 -c:a aac $dir/a.m4a");
+        $film = (string) Str::uuid(); $voice = (string) Str::uuid();
+        $this->file($this->sara, 'a', file_get_contents("$dir/a.mp4"), id: $film); $this->file($this->sara, 'b', file_get_contents("$dir/a.m4a"), id: $voice);
+        $media = $this->say($this->sara, $id, ['media' => [['upload' => $film, 'kind' => 'video', 'name' => 'a.mp4']]])->assertCreated()->json('message.media.0');
+        $this->assertSame([320, 240], [$media['width'], $media['height']]); $this->assertGreaterThan(0.8, $media['seconds']);
+        $this->get(strstr($media['preview'], '/workspace/'))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get(strstr($media['address'], '/workspace/'))->assertOk()->assertHeader('Content-Type', 'video/mp4');
+        $this->assertStringNotContainsString('hidden-place', implode('', array_map(fn ($one) => Storage::disk('local')->get($one), Storage::disk('local')->allFiles('chats'))));
+        $talk = $this->say($this->sara, $id, ['media' => [['upload' => $voice, 'kind' => 'voice', 'wave' => [0, 50, 100]]]])->assertCreated()->json('message.media.0');
+        $this->assertSame([0, 50, 100], $talk['wave']); $this->assertGreaterThan(0.8, $talk['seconds']);
+        array_map('unlink', glob("$dir/*")); rmdir($dir);
+    }
+
+    // Alerts
+
+    private function phone(User $user, string $host = 'apns.violakrd.app', ?string $source = 'native'): int
+    {
+        $token = bin2hex(random_bytes(40));
+        return DB::table('workspace_push_subscriptions')->insertGetId(['user_id' => $user->id, 'endpoint_hash' => hash('sha256', $token),
+            'subscription' => Crypt::encryptString(json_encode(array_filter(['endpoint' => "https://$host/$token", 'keys' => ['p256dh' => $token, 'auth' => 'a'], 'source' => $source]))), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    private function ring(): array
+    {
+        $this->rang = [];
+        $push = new class($this) extends WorkspaceWebPush {
+            public function __construct(private ChatsTest $test) {}
+            public function send(object $device, array $payload): MessageSentReport
+            {
+                $this->test->rang[] = [(int) $device->user_id, $payload];
+                return new MessageSentReport(new Request('POST', 'https://example.com'), new Response(200), true, 'OK');
+            }
+        };
+        Queue::pushed(DeliverChatPush::class)->each(fn ($job) => $job->handle($push));
+        return $this->rang;
+    }
+
+    public function test_each_message_rings_even_with_the_same_words(): void
+    {
+        $team = $this->team(); $this->phone($this->karo); $this->phone($this->sara); $this->phone($this->karo, 'fcm.googleapis.com', null);
+        Queue::fake();
+        $this->say($this->sara, $team, 'Come')->assertCreated(); $this->say($this->sara, $team, 'Come')->assertCreated();
+        $rang = $this->ring();
+        $this->assertSame([$this->karo->id, $this->karo->id], array_column($rang, 0)); // once each, never to its writer, never to a browser
+        $this->assertSame('/?chat='.$team, $rang[0][1]['url']); $this->assertSame('Sara: Come', $rang[0][1]['body']);
+        $this->assertDatabaseCount('workspace_announcements', 0);
+    }
+
+    public function test_silent_read_and_deleted_messages_do_not_ring(): void
+    {
+        $team = $this->team(); $this->phone($this->karo);
+        $this->actingAs($this->karo)->patchJson("/workspace/chats/$team", ['muted' => true])->assertOk();
+        Queue::fake();
+        $this->say($this->sara, $team, 'Quiet'); $this->assertSame([], $this->ring());
+        $this->actingAs($this->karo)->patchJson("/workspace/chats/$team", ['muted' => false]);
+        Queue::fake();
+        $id = $this->say($this->sara, $team, 'Gone')->json('message.id');
+        $this->postJson("/workspace/chats/$team/messages/delete", ['ids' => [$id]]);
+        $this->assertSame([], $this->ring());
+        Queue::fake();
+        $this->say($this->sara, $team, 'Read'); $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team]]]);
+        $this->assertSame([], $this->ring());
+    }
+
+    public function test_ones_own_messages_do_not_make_the_first_page_longer(): void
+    {
+        $group = $this->group();
+        $rows = array_map(fn ($n) => ['id' => (string) Str::uuid(), 'chat_id' => $group, 'user_id' => $this->sara->id, 'author' => 'Sara', 'body' => "$n", 'revision' => 1, 'created_at' => now()], range(1, 90));
+        DB::table('workspace_chat_messages')->insert($rows);
+        $page = $this->talk($this->sara, $group);
+        $this->assertCount(60, $page['messages']);
+        $this->assertTrue($page['more']);
+        // For somebody who has not read them, all of them come at once.
+        $this->assertCount(91, $this->talk($this->karo, $group)['messages']);
+    }
+}

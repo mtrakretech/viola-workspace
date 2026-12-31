@@ -39,19 +39,8 @@ class DeliverWorkspaceWebPush implements ShouldQueue
             return;
         }
 
-        $payload = ['title' => 'تاقیکردنەوەی ئاگادارکردنەوە 🔔', 'body' => 'سڵاو '.\App\Support\DailyStaffNotifications::firstName($device->recipient_name).'، ئاگادارکردنەوە لەسەر ئەم ئامێرە کار دەکات.'];
-        if ($this->announcementId !== null) {
-            $announcement = DB::table('workspace_announcement_recipients as recipients')
-                ->join('workspace_announcements as notices', 'notices.id', '=', 'recipients.announcement_id')
-                ->where('recipients.user_id', $this->userId)->where('notices.id', $this->announcementId)
-                ->first(['notices.id', 'notices.created_by', 'notices.created_at', 'notices.title', 'notices.body', 'notices.action_url', 'notices.sound', 'notices.audience']);
-            if ($announcement && $announcement->audience === 'task-update' && now('Asia/Baghdad')->isFriday()) return;
-            if (!$announcement) {
-                return;
-            }
-            if (self::justSaid($announcement, $this->userId) || PushDevices::replaced($device)) return;
-            $payload = ['id' => $this->announcementId, 'title' => $announcement->title, 'body' => \App\Support\DailyStaffNotifications::personalized($announcement->body, $device->recipient_name), 'url' => $announcement->action_url, 'silent' => $announcement->sound === 'silent'];
-        }
+        $payload = $this->payload($device);
+        if ($payload === null) return;
 
         $started = microtime(true);
         $record = function(string $status, ?int $code = null) use ($device, $started) {
@@ -80,6 +69,25 @@ class DeliverWorkspaceWebPush implements ShouldQueue
             return;
         }
         throw $error;
+    }
+
+    /** What the device shows, or nothing when it should stay quiet. @return array<string, mixed>|null */
+    protected function payload(object $device): ?array
+    {
+        $payload = ['title' => 'تاقیکردنەوەی ئاگادارکردنەوە 🔔', 'body' => 'سڵاو '.\App\Support\DailyStaffNotifications::firstName($device->recipient_name).'، ئاگادارکردنەوە لەسەر ئەم ئامێرە کار دەکات.'];
+        if ($this->announcementId !== null) {
+            $announcement = DB::table('workspace_announcement_recipients as recipients')
+                ->join('workspace_announcements as notices', 'notices.id', '=', 'recipients.announcement_id')
+                ->where('recipients.user_id', $this->userId)->where('notices.id', $this->announcementId)
+                ->first(['notices.id', 'notices.created_by', 'notices.created_at', 'notices.title', 'notices.body', 'notices.action_url', 'notices.sound', 'notices.audience']);
+            if ($announcement && $announcement->audience === 'task-update' && now('Asia/Baghdad')->isFriday()) return null;
+            if (!$announcement) {
+                return null;
+            }
+            if (self::justSaid($announcement, $this->userId) || PushDevices::replaced($device)) return null;
+            $payload = ['id' => $this->announcementId, 'title' => $announcement->title, 'body' => \App\Support\DailyStaffNotifications::personalized($announcement->body, $device->recipient_name), 'url' => $announcement->action_url, 'silent' => $announcement->sound === 'silent'];
+        }
+        return $payload;
     }
 
     /**

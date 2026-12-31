@@ -18,7 +18,10 @@ class LogActivity
     {
         $actorBefore = $request->user();
         // Watching, reactions, private replies and upload parts stay out of the log: it keeps files and text for two months.
-        $privateStory = $request->is('*workspace/stories/upload', '*workspace/stories/*/view', '*workspace/stories/*/react', '*workspace/stories/*/reply', '*workspace/stories/*/answer', '*workspace/stories/music/*');
+        $privateStory = $request->is('*workspace/stories/upload', '*workspace/stories/*/view', '*workspace/stories/*/react', '*workspace/stories/*/reply', '*workspace/stories/*/answer', '*workspace/stories/music/*')
+            // What people write to each other is theirs alone.
+            || $request->is('*workspace/chats', '*workspace/chats/*');
+        if ($privateStory && $request->is('*workspace/chats/*') && $request->isMethod('get')) return $next($request);
         $recording = !$privateStory && in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
             && !$request->is('*/activity/heartbeat', '*/notifications/push/status');
         $request->attributes->set('audit_recording', $recording);

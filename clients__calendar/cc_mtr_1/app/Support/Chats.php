@@ -1,0 +1,206 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Client;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/** Who is in which chat, and what each of them may see there. Nobody reads a chat without being in it, administrators included. */
+final class Chats
+{
+    public const RULES = ['canSend' => true, 'canSendMedia' => true, 'canAdd' => false, 'canPin' => false, 'canChangeInfo' => false, 'seesHistory' => true, 'reactions' => 'all', 'pause' => 0];
+    public const QUICK = ['👍', '❤️', '🙏', '🤣', '🔥', '👌', '😁'];
+    public const PAGE = 60;
+
+    // MARK: Who is where
+
+    /** The team's chat and one group for each client are there by themselves, and the team's chat follows the accounts. */
+    public static function prepare(): void
+    {
+        $clients = DB::table('clients')->where('is_active', true)->whereNotIn('id', DB::table('workspace_chats')->select('client_id')->whereNotNull('client_id'))->pluck('id');
+        $team = DB::table('workspace_chats')->where('single', 'team')->value('id');
+        $isClient = DB::table('user_role')->join('roles', 'roles.id', '=', 'user_role.role_id')->where('roles.slug', 'client')->select('user_role.user_id');
+        $staff = DB::table('users')->where('is_active', true)->whereNotIn('id', $isClient)->pluck('id');
+        $there = $team ? DB::table('workspace_chat_members')->where('chat_id', $team)->pluck('user_id') : collect();
+        $new = $staff->diff($there);
+        if ($team && $clients->isEmpty() && $new->isEmpty()) return;
+        $admins = DB::table('user_role')->join('roles', 'roles.id', '=', 'user_role.role_id')->where('roles.slug', 'super-admin')->whereIn('user_role.user_id', $staff)->distinct()->pluck('user_role.user_id');
+        DB::transaction(function () use (&$team, $clients, $new, $admins) {
+            if (!$team) {
+                DB::table('workspace_chats')->insertOrIgnore(['id' => (string) Str::uuid(), 'kind' => 'team', 'single' => 'team', 'name' => 'Viola Team', 'created_at' => now(), 'updated_at' => now()]);
+                $team = DB::table('workspace_chats')->where('single', 'team')->value('id');
+            }
+            foreach ($new as $id) self::enter($team, $id, $admins->contains($id) ? 'admin' : 'member', true);
+            foreach ($clients as $client) {
+                $id = (string) Str::uuid();
+                // What the team wrote before a client came in is not for the client, until an administrator allows it.
+                $made = DB::table('workspace_chats')->insertOrIgnore(['id' => $id, 'kind' => 'client', 'client_id' => $client, 'rules' => json_encode(['seesHistory' => false]), 'created_at' => now(), 'updated_at' => now()]);
+                if ($made) foreach ($admins as $admin) self::enter($id, $admin, 'admin', true);
+            }
+        });
+    }
+
+    public static function enter(string $chat, int $user, string $standing, bool $seesHistory): bool
+    {
+        $last = (int) DB::table('workspace_chat_messages')->where('chat_id', $chat)->max('seq');
+        return (bool) DB::table('workspace_chat_members')->insertOrIgnore(['chat_id' => $chat, 'user_id' => $user, 'standing' => $standing,
+            'hidden_to' => $seesHistory ? 0 : $last, 'read_to' => $last, 'created_at' => now()]);
+    }
+
+    /** The chats this person is in. A client reaches only the group of their own company. */
+    public static function mine(User $user): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('workspace_chat_members as mine')->join('workspace_chats as chats', 'chats.id', '=', 'mine.chat_id')->where('mine.user_id', $user->id)
+            ->when(!$user->is_active, fn ($query) => $query->whereRaw('1 = 0'))
+            ->when($user->isClient(), fn ($query) => $query->where('chats.kind', 'client')->where('chats.client_id', $user->client_id ?? 0));
+    }
+
+    /** The chat with this person's place in it. The same answer for "gone" and "not yours", so ids tell nothing. */
+    public static function room(User $user, string $id): object
+    {
+        $room = self::mine($user)->where('chats.id', $id)->first(['chats.*', 'mine.standing', 'mine.hidden_to', 'mine.read_to']);
+        abort_unless($room, 404);
+        $room->rules = self::rules($room);
+        return $room;
+    }
+
+    public static function rules(object $chat): array
+    {
+        $saved = is_array($chat->rules) ? $chat->rules : (json_decode($chat->rules ?? '[]', true) ?: []);
+        return array_intersect_key($saved, self::RULES) + self::RULES;
+    }
+
+    public static function may(object $room, string $right): bool
+    {
+        if ($room->standing !== 'member') return true;
+        return match ($right) {
+            'send' => $room->rules['canSend'], 'sendMedia' => $room->rules['canSend'] && $room->rules['canSendMedia'],
+            'add' => $room->rules['canAdd'], 'pin' => $room->rules['canPin'], 'changeInfo' => $room->rules['canChangeInfo'], default => false,
+        };
+    }
+
+    // MARK: What was written
+
+    public static function visible(object $room): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('workspace_chat_messages')->where('chat_id', $room->id)->where('seq', '>', $room->hidden_to)->where('deleted', false);
+    }
+
+    /** Raises the chat's revision. Call it inside a transaction: the chat's row stays locked, so no change is ever skipped. */
+    public static function touch(string $chat): int
+    {
+        DB::table('workspace_chats')->where('id', $chat)->update(['revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+        return (int) DB::table('workspace_chats')->where('id', $chat)->lockForUpdate()->value('revision');
+    }
+
+    public static function note(string $chat, string $text): void
+    {
+        DB::table('workspace_chat_messages')->insert(['id' => (string) Str::uuid(), 'chat_id' => $chat, 'note' => true, 'body' => $text, 'revision' => self::touch($chat), 'created_at' => now()]);
+    }
+
+    /** One file, when this person may see the message it stands in. */
+    public static function file(int|User $user, string $id): ?object
+    {
+        $user = $user instanceof User ? $user : User::findOrFail($user);
+        $file = DB::table('workspace_chat_files')->where('id', $id)->first();
+        $message = $file ? DB::table('workspace_chat_messages')->where('seq', $file->message_seq)->where('deleted', false)->first(['chat_id', 'seq']) : null;
+        return $message && self::mine($user)->where('chats.id', $message->chat_id)->where('mine.hidden_to', '<', $message->seq)->exists() ? $file : null;
+    }
+
+    public static function address(string $path): string
+    {
+        return rtrim('/'.trim((string) config('workspace.prefix'), '/'), '/').'/workspace/chats/'.$path;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function show(Collection $rows, int $me): array
+    {
+        $seqs = $rows->pluck('seq');
+        $files = DB::table('workspace_chat_files')->whereIn('message_seq', $seqs)->orderBy('place')->get()->groupBy('message_seq');
+        $reactions = DB::table('workspace_chat_reactions')->whereIn('message_seq', $seqs)->orderBy('user_id')->get()->groupBy('message_seq');
+        $votes = DB::table('workspace_chat_votes')->whereIn('message_seq', $seqs)->orderBy('user_id')->get()->groupBy('message_seq');
+        return $rows->map(fn ($row) => [
+            'id' => $row->id, 'seq' => (int) $row->seq, 'from' => $row->note ? null : (int) $row->user_id, 'author' => $row->author, 'text' => (string) $row->body,
+            'at' => Carbon::parse($row->created_at)->getTimestamp(), 'media' => $files->get($row->seq, collect())->map(self::media(...))->values()->all(),
+            'poll' => $row->poll ? self::poll(json_decode($row->poll, true), $votes->get($row->seq, collect()), (int) $row->seq, $me) : null,
+            'spot' => $row->spot ? json_decode($row->spot, true) : null, 'replyTo' => $row->reply_to, 'forwardedFrom' => $row->forwarded_from,
+            'reactions' => $reactions->get($row->seq, collect())->groupBy('emoji')->map(fn ($all, $emoji) => ['emoji' => (string) $emoji, 'people' => $all->pluck('user_id')->map(intval(...))->all()])->values()->all(),
+            'isEdited' => (bool) $row->edited, 'isPinned' => (bool) $row->pinned,
+        ])->values()->all();
+    }
+
+    private static function media(object $file): array
+    {
+        return ['id' => $file->id, 'kind' => $file->kind, 'address' => self::address('files/'.$file->id), 'preview' => $file->preview ? self::address("files/{$file->id}/preview") : null,
+            'name' => $file->name, 'bytes' => (int) $file->bytes, 'width' => $file->width ? (int) $file->width : null, 'height' => $file->height ? (int) $file->height : null,
+            'seconds' => $file->seconds !== null ? (float) $file->seconds : null, 'wave' => json_decode($file->wave ?? '[]', true) ?: []];
+    }
+
+    private static function poll(array $poll, Collection $votes, int $seq, int $me): array
+    {
+        // A secret poll counts its voters without saying who they are: a number that means nothing stands for each.
+        $who = fn (int $user) => $poll['showsVoters'] || $user === $me ? $user : -hexdec(substr(hash_hmac('sha256', "$seq-$user", (string) config('app.key')), 0, 7)) - 1;
+        return ['question' => $poll['question'], 'options' => array_map(fn ($text, $id) => ['id' => $id, 'text' => $text,
+            'voters' => $votes->where('option', $id)->map(fn ($vote) => $who((int) $vote->user_id))->values()->all()], $poll['options'], array_keys($poll['options'])),
+            'showsVoters' => $poll['showsVoters'], 'allowsMany' => $poll['allowsMany'], 'isChecklist' => $poll['isChecklist']];
+    }
+
+    /** Who has seen this person's own newest messages, and when. @return array<string, array<int, int>> */
+    public static function seen(object $room, int $me): array
+    {
+        $own = self::visible($room)->where('user_id', $me)->orderByDesc('seq')->limit(self::PAGE)->pluck('id', 'seq');
+        if ($own->isEmpty()) return [];
+        $reads = DB::table('workspace_chat_reads')->where('chat_id', $room->id)->where('user_id', '<>', $me)->where('read_to', '>=', $own->keys()->min())->orderBy('id')->get(['user_id', 'read_to', 'created_at']);
+        $seen = [];
+        foreach ($own as $seq => $id) foreach ($reads as $read) if ($read->read_to >= $seq) $seen[$id][(int) $read->user_id] ??= Carbon::parse($read->created_at)->getTimestamp();
+        return $seen;
+    }
+
+    // MARK: The list
+
+    /** @return list<array<string, mixed>> */
+    public static function list(User $user): array
+    {
+        $rows = self::mine($user)->orderByRaw('mine.pin is null')->orderBy('mine.pin')->get(['chats.*', 'mine.standing', 'mine.hidden_to', 'mine.read_to', 'mine.marked_unread', 'mine.muted', 'mine.archived', 'mine.pin']);
+        if ($rows->isEmpty()) return [];
+        $ids = $rows->pluck('id');
+        $shown = fn () => DB::table('workspace_chat_messages as messages')->join('workspace_chat_members as mine', fn ($join) => $join->on('mine.chat_id', '=', 'messages.chat_id')->where('mine.user_id', $user->id))
+            ->whereIn('messages.chat_id', $ids)->where('messages.deleted', false)->whereColumn('messages.seq', '>', 'mine.hidden_to');
+        $unread = $shown()->where('messages.note', false)->whereColumn('messages.seq', '>', 'mine.read_to')->where(fn ($query) => $query->whereNull('messages.user_id')->orWhere('messages.user_id', '<>', $user->id))
+            ->groupBy('messages.chat_id')->selectRaw('messages.chat_id, count(*) as total')->pluck('total', 'chat_id');
+        $newest = $shown()->groupBy('messages.chat_id')->selectRaw('max(messages.seq) as seq')->pluck('seq');
+        $last = collect(self::show(DB::table('workspace_chat_messages')->whereIn('seq', $newest)->get(), $user->id))->keyBy('id');
+        $lastOf = DB::table('workspace_chat_messages')->whereIn('seq', $newest)->pluck('id', 'chat_id');
+        $pinnedRows = $shown()->where('messages.pinned', true)->orderBy('messages.seq')->get(['messages.*']);
+        $pinned = collect(self::show($pinnedRows, $user->id))->keyBy('id');
+        $people = self::people(DB::table('workspace_chat_members')->whereIn('chat_id', $ids)->pluck('user_id')->unique());
+        $members = DB::table('workspace_chat_members')->whereIn('chat_id', $ids)->orderByRaw("case standing when 'owner' then 0 when 'admin' then 1 else 2 end")->orderBy('user_id')->get(['chat_id', 'user_id', 'standing'])->groupBy('chat_id');
+        $clients = Client::whereIn('id', $rows->pluck('client_id')->filter())->get()->keyBy('id');
+        return $rows->map(function ($row) use ($unread, $last, $lastOf, $pinnedRows, $pinned, $people, $members, $clients) {
+            $client = $clients->get($row->client_id);
+            return ['id' => $row->id, 'kind' => $row->kind, 'name' => $row->name !== '' ? $row->name : ($client?->name ?? 'Group'), 'about' => (string) $row->about,
+                'photo' => $row->photo ? self::address("{$row->id}/photo?v=".substr($row->photo, 0, 8)) : $client?->main_logo_url, 'clientId' => $row->client_id ? (int) $row->client_id : null,
+                'people' => $members->get($row->id, collect())->filter(fn ($one) => isset($people[$one->user_id]) && ($row->kind === 'client' || !$people[$one->user_id]['isClient']))
+                    ->map(fn ($one) => ['standing' => $one->standing] + $people[$one->user_id])->values()->all(),
+                'rules' => self::rules($row), 'last' => $last->get($lastOf->get($row->id)), 'unread' => (int) $unread->get($row->id, 0), 'revision' => (int) $row->revision,
+                'isMarkedUnread' => (bool) $row->marked_unread, 'isPinned' => $row->pin !== null, 'isMuted' => (bool) $row->muted, 'isArchived' => (bool) $row->archived,
+                'pinned' => $pinnedRows->where('chat_id', $row->id)->map(fn ($one) => $pinned[$one->id])->values()->all()];
+        })->all();
+    }
+
+    /** Names, pictures and whether they are here now. Never an email. @return array<int, array<string, mixed>> */
+    public static function people(Collection $ids): array
+    {
+        $here = DB::table('workspace_activity_presence')->whereIn('user_id', $ids)->pluck('last_seen_at', 'user_id');
+        return User::with('roles:id,slug,name')->where('is_active', true)->whereIn('id', $ids)->orderBy('name')->get(['id', 'name', 'avatar', 'client_id'])->mapWithKeys(function (User $one) use ($here) {
+            $seen = $here->get($one->id) ? Carbon::parse($here->get($one->id)) : null;
+            $isClient = $one->roles->contains('slug', 'client');
+            return [$one->id => ['id' => $one->id, 'name' => $one->name, 'photo' => $one->avatar_url, 'tag' => $isClient ? 'Client' : $one->roles->first(fn ($role) => $role->slug !== 'viola-staff')?->name,
+                'isClient' => $isClient, 'clientId' => $one->client_id, 'isOnline' => $seen !== null && $seen->isAfter(now()->subSeconds(90)), 'lastSeen' => $seen?->getTimestamp()]];
+        })->all();
+    }
+}

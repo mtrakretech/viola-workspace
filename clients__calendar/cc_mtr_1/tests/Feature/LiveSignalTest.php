@@ -32,6 +32,15 @@ class LiveSignalTest extends TestCase
         $this->assertFileDoesNotExist(LiveSignal::$directory.'/tasks');
     }
 
+    public function test_a_chat_tells_of_messages_and_of_reading_apart(): void
+    {
+        DB::table('workspace_chats')->where('id', 'x')->update(['revision' => DB::raw('revision + 1')]);
+        $this->assertFileExists(LiveSignal::$directory.'/chats');
+        $this->assertFileDoesNotExist(LiveSignal::$directory.'/chat-seen');
+        DB::table('workspace_chat_reads')->where('id', 0)->delete();
+        $this->assertFileExists(LiveSignal::$directory.'/chat-seen');
+    }
+
     public function test_space_edits_do_not_wake_the_space_list(): void
     {
         DB::table('space_nodes')->where('id', 0)->update(['x' => 1]);

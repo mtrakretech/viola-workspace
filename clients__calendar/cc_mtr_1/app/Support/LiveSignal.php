@@ -23,6 +23,8 @@ class LiveSignal
         'settings' => 'settings',
         'workspace_announcements' => 'inbox', 'workspace_section_updates' => 'updates',
         'workspace_support_messages' => 'support', 'workspace_support_threads' => 'support', 'workspace_contact_requests' => 'support',
+        // Every change in a chat raises its revision, so the one table tells of all of them.
+        'workspace_chats' => 'chats', 'workspace_chat_reads' => 'chat-seen',
         'workspace_attendance_requests' => 'attendance', 'workspace_attendance_messages' => 'attendance', 'workspace_attendance_chat' => 'attendance',
     ];
 

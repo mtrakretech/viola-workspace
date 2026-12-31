@@ -129,6 +129,8 @@ Artisan::command('stories:prune', function () {
 })->purpose('Remove stories that left the archive after a week, unfinished stories, abandoned uploads and unused songs');
 Schedule::command('stories:prune')->hourly()->withoutOverlapping(30);
 
+Schedule::call(fn () => \App\Support\ChatFiles::prune())->hourly()->name('chat-uploads')->withoutOverlapping();
+
 Artisan::command('workspace:section-updates', function () {
     $this->info('New logo briefs: '.\App\Support\LogoBriefUpdates::scan());
 });

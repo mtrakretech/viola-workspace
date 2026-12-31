@@ -26,10 +26,11 @@ function headers(source) {
   return Object.fromEntries(Object.entries(source).filter(([name]) => !hop.has(name) && !connection.includes(name)));
 }
 
-// Stories: PHP only decides who may watch and names the file; the gateway sends it from disk. Through PHP a slow
+// Stories and chats: PHP only decides who may watch and names the file; the gateway sends it from disk. Through PHP a slow
 // phone held a PHP process and one of the few upstream connections for the whole download, and everyone waited.
-const storyRoute = /^\/clients-calendar\/workspace\/stories\/(?:ahead\/)?\d+\/(?:media|poster|audio)(?:[?]|$)/;
-const storyFile = /^stories\/\d+\/(?:media|poster|audio)[.](mp4|m4a|webp|jpg)$/;
+const uuid = '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}';
+const storyRoute = new RegExp(String.raw`^/clients-calendar/workspace/(?:stories/(?:ahead/)?\d+/(?:media|poster|audio)|chats/files/${uuid}(?:/preview)?)(?:[?]|$)`);
+const storyFile = new RegExp(String.raw`^(?:stories/\d+|chats/${uuid})/(?:media|poster|audio)[.](mp4|m4a|webp|jpg)$`);
 const storyTypes = { mp4:'video/mp4', m4a:'audio/mp4', webp:'image/webp', jpg:'image/jpeg' };
 
 /** The part a player asked for: null for the whole file, false when it lies outside. */
@@ -320,4 +321,4 @@ function workspaceGateway({ env = process.env, root = path.join(__dirname, 'work
   };
 }
 
-module.exports = { workspaceGateway, liveSignal, markChanges };
+module.exports = { workspaceGateway, privateFiles: { route: storyRoute, file: storyFile }, liveSignal, markChanges };
