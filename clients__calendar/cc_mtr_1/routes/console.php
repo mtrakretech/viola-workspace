@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('telegram:work --seconds=55')->everyMinute()->withoutOverlapping(2);
 foreach (['apple','android','web'] as $platform) {
     $queues='workspace-push-'.$platform.($platform==='web'?',workspace-push':'');
-    // A shift lasts almost two minutes and a new one comes every minute, so nobody waits for the next one, also when a minute is left out.
-    Schedule::command('queue:work workspace-push --queue='.$queues.' --max-time=115 --timeout=25 --sleep=0.25')
+    // The host leaves out a minute while the last round still runs, mostly every second one. A shift lasts longer than two of them, so no alert waits for the next.
+    Schedule::command('queue:work workspace-push --queue='.$queues.' --max-time=175 --timeout=25 --sleep=0.25')
         ->everyMinute()->runInBackground();
 }
 
