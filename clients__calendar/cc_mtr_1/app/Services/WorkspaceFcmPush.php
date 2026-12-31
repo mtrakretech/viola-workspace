@@ -28,10 +28,16 @@ class WorkspaceFcmPush
 
     public function send(string $endpoint, array $payload): MessageSentReport
     {
+        return $this->data(rawurldecode(ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/')), self::fields($payload));
+    }
+
+    /** @return array<string, string> what the app reads */
+    public static function fields(array $payload): array
+    {
         $active = array_key_exists('sound_id', $payload) ? null : \App\Models\WorkspaceNotificationSound::active();
         $payload['sound_id'] ??= $active?->id;
         $payload['sound_url'] ??= $active?->publicUrl();
-        $data = array_filter([
+        return array_filter([
             'sound_id' => isset($payload['sound_id']) ? (string) $payload['sound_id'] : null,
             'sound_url' => isset($payload['sound_url']) ? (string) $payload['sound_url'] : null,
             'title' => \App\Support\DailyStaffNotifications::androidText((string) ($payload['title'] ?? 'Viola Workspace')),
@@ -39,9 +45,10 @@ class WorkspaceFcmPush
             'url' => isset($payload['url']) ? (string) $payload['url'] : null,
             'id' => isset($payload['id']) ? (string) $payload['id'] : null,
             'silent' => !empty($payload['silent']) ? '1' : null,
+            'chat' => $payload['chat'] ?? null,
+            'look' => $payload['look'] ?? null,
+            'face' => $payload['face'] ?? null,
         ], fn ($v) => $v !== null);
-
-        return $this->data(rawurldecode(ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/')), $data);
     }
 
     /**

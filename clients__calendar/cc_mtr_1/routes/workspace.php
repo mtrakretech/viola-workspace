@@ -127,6 +127,10 @@ Route::post('/workspace/live-activities/android', [\App\Http\Controllers\LiveAct
 Route::post('/workspace/live-activities/ticket', [\App\Http\Controllers\LiveActivityController::class, 'ticket'])
     ->withoutMiddleware([...$withoutAccount, \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])->middleware('throttle:60,1,live-activity-ticket:');
 
+// The picture of a chat on its alert, while the app is closed.
+Route::get('/workspace/chats/face/{id}/{version}/{until}/{proof}', [\App\Http\Controllers\WorkspaceChatController::class, 'face'])
+    ->whereUuid('id')->where(['version' => '[0-9a-f]{12}', 'until' => '[0-9]{10}', 'proof' => '[0-9a-f]{64}'])->withoutMiddleware($withoutAccount)->middleware('throttle:600,1,chat-face:');
+
 // Phones download new stories while nobody has the app open; a ticket from the push is the proof (StoryAhead.php).
 Route::controller(\App\Http\Controllers\StoryController::class)->prefix('/workspace/stories/ahead')->withoutMiddleware($withoutAccount)->middleware('throttle:1200,1,story-ahead:')->group(function () {
     Route::get('/phone', 'aheadPhone');

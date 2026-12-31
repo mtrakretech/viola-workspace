@@ -123,6 +123,14 @@ class WorkspaceChatController extends Controller
         return response()->file($path, ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=86400']);
     }
 
+    /** For the alert on a phone that sleeps: the address is its own proof (ChatAlertFace.php). */
+    public function face(string $id, string $version, int $until, string $proof)
+    {
+        $file = \App\Support\ChatAlertFace::open($id, $version, $until, $proof);
+        abort_unless($file, 404);
+        return response()->file($file[0], ['Content-Type' => $file[1], 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=604800']);
+    }
+
     public function read(Request $request)
     {
         $user = $request->user();
@@ -264,7 +272,7 @@ class WorkspaceChatController extends Controller
         $missing = $rows->pluck('reply_to')->filter()->diff($rows->pluck('id'));
         $quotes = $missing->isEmpty() ? collect() : Chats::visible($room)->whereIn('id', $missing)->get();
         return $this->answer(['messages' => Chats::show($rows, $me), 'quotes' => Chats::show($quotes, $me), 'gone' => $gone, 'more' => $more, 'isWhole' => $isWhole && !isset($data['before']),
-            'revision' => (int) $room->revision, 'seen' => (object) array_map(fn ($one) => (object) $one, Chats::seen($room, $me))]);
+            'revision' => (int) $room->revision, 'seen' => (object) array_map(fn ($one) => (object) $one, Chats::seen($room, $me)), 'places' => Chats::places($room, $me)]);
     }
 
     public function send(Request $request, string $id)

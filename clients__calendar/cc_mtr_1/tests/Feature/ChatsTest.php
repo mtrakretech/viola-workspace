@@ -194,6 +194,22 @@ class ChatsTest extends TestCase
         $this->assertSame([], $this->talk($this->karo, $team)['seen']);
     }
 
+    public function test_everybody_sees_how_far_each_person_has_read(): void
+    {
+        $team = $this->team();
+        $first = $this->say($this->sara, $team, 'One')->json('message.id'); $last = $this->say($this->sara, $team, 'Two')->json('message.id');
+        // Whoever has opened nothing yet stands nowhere.
+        $this->assertSame([], $this->talk($this->sara, $team)['places']);
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team, 'upTo' => $first]]])->assertOk();
+        $this->assertSame([['person' => $this->karo->id, 'message' => $first]], $this->talk($this->sara, $team)['places']);
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team]]])->assertOk();
+        $this->assertSame([['person' => $this->karo->id, 'message' => $last]], $this->talk($this->sara, $team)['places']);
+        // One's own place is not told, and a deleted message gives its people to the one before.
+        $this->assertSame([], $this->talk($this->karo, $team)['places']);
+        $this->actingAs($this->sara)->postJson("/workspace/chats/$team/messages/delete", ['ids' => [$last]])->assertOk();
+        $this->assertSame([['person' => $this->karo->id, 'message' => $first]], $this->talk($this->sara, $team)['places']);
+    }
+
     public function test_older_messages_come_in_parts_and_changes_alone(): void
     {
         $team = $this->team();
@@ -473,6 +489,48 @@ class ChatsTest extends TestCase
         $this->assertSame('/?chat='.$team, $rang[0][1]['url']); $this->assertSame('Sara: Come', $rang[0][1]['body']);
         $this->assertSame('default', $rang[0][1]['sound']); // the phone's own sound, not the one of the workspace alerts
         $this->assertDatabaseCount('workspace_announcements', 0);
+    }
+
+    public function test_an_alert_brings_the_round_picture_of_its_chat(): void
+    {
+        $team = $this->team(); $rose = $this->rose(); $shoot = $this->group([$this->karo]);
+        $this->phone($this->karo); $this->phone($this->admin);
+        $alert = function (string $chat, User $for) {
+            Queue::fake();
+            $this->say($this->sara, $chat, 'Come')->assertCreated();
+            return collect($this->ring())->firstWhere(0, $for->id)[1];
+        };
+        // Without a picture the phone draws the sign or the letters by itself.
+        $this->assertSame([$team, 'team', null], array_map(fn ($key) => $alert($team, $this->karo)[$key] ?? null, ['chat', 'look', 'face']));
+        $this->assertSame(['group', null], array_map(fn ($key) => $alert($shoot, $this->karo)[$key] ?? null, ['look', 'face']));
+
+        // A client's logo and a picture of the group's own open without a login, for the phone is asleep.
+        Storage::fake('public');
+        Storage::disk('public')->put('clients/9/rose.png', UploadedFile::fake()->image('rose.png', 400, 200)->getContent());
+        $this->client->update(['main_logo_path' => 'clients/9/rose.png']);
+        DB::table('workspace_chat_members')->updateOrInsert(['chat_id' => $rose, 'user_id' => $this->sara->id], ['standing' => 'member']);
+        $logo = $alert($rose, $this->admin);
+        $this->assertSame('client', $logo['look']);
+        $folder = (string) Str::uuid();
+        Storage::disk('local')->put("chats/$folder/poster.jpg", UploadedFile::fake()->image('p.jpg', 300, 300)->getContent());
+        DB::table('workspace_chats')->where('id', $shoot)->update(['photo' => $folder]);
+        $own = $alert($shoot, $this->karo);
+        $this->assertSame('photo', $own['look']);
+        $this->assertSame($own['face'], $alert($shoot, $this->karo)['face']); // the same address, so a phone keeps the picture
+        // Both kinds of phone get it. The iPhone may only change an alert that says so.
+        $apple = \App\Services\WorkspaceApnsPush::message($own); $android = \App\Services\WorkspaceFcmPush::fields($own);
+        $this->assertSame([1, 'chat-'.$shoot, 'default', $shoot, 'photo', $own['face']], [$apple['aps']['mutable-content'], $apple['aps']['thread-id'], $apple['aps']['sound'], $apple['chat'], $apple['look'], $apple['face']]);
+        $this->assertSame([$shoot, 'photo', $own['face']], [$android['chat'], $android['look'], $android['face']]);
+        $this->assertArrayNotHasKey('mutable-content', \App\Services\WorkspaceApnsPush::message(['title' => 'Task'])['aps']);
+        auth()->logout();
+        $this->get($logo['face'])->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get($own['face'])->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+        // Only that picture, and not for ever.
+        $this->get(str_replace($shoot, $rose, $own['face']))->assertNotFound();
+        $this->get(substr($own['face'], 0, -1).(str_ends_with($own['face'], '0') ? '1' : '0'))->assertNotFound();
+        $this->travel(22)->days();
+        $this->get($own['face'])->assertNotFound();
     }
 
     public function test_silent_read_and_deleted_messages_do_not_ring(): void

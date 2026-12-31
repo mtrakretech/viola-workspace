@@ -201,6 +201,19 @@ final class Chats
             'showsVoters' => $poll['showsVoters'], 'allowsMany' => $poll['allowsMany'], 'isChecklist' => $poll['isChecklist']];
     }
 
+    /**
+     * How far everybody else has read: the last message each of them has seen. Whoever has opened nothing yet is left out.
+     * @return list<array{person: int, message: string}>
+     */
+    public static function places(object $room, int $me): array
+    {
+        $reads = DB::table('workspace_chat_reads as reads')->join('workspace_chat_members as members', fn ($join) => $join->on('members.chat_id', 'reads.chat_id')->on('members.user_id', 'reads.user_id'))
+            ->where('reads.chat_id', $room->id)->where('reads.user_id', '<>', $me)->groupBy('reads.user_id')->orderBy('reads.user_id')->selectRaw('reads.user_id, max(reads.read_to) as read_to')->pluck('read_to', 'user_id');
+        // Most have read to the same place, so few are looked up.
+        $at = $reads->unique()->mapWithKeys(fn ($to) => [(int) $to => self::visible($room)->where('note', false)->where('seq', '<=', $to)->orderByDesc('seq')->value('id')]);
+        return $reads->map(fn ($to, $person) => ['person' => (int) $person, 'message' => $at[(int) $to]])->filter(fn ($one) => $one['message'])->values()->all();
+    }
+
     /** Who has seen this person's own newest messages, and when. @return array<string, array<int, int>> */
     public static function seen(object $room, int $me): array
     {

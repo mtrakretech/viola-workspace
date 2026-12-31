@@ -136,20 +136,22 @@ async function staticFile(req, res, root, pathname, cacheControl) {
   return true;
 }
 
-// When each area last changed (clients__calendar: app/Support/LiveSignal.php). Read from disk at most twice a
-// second for everyone together, so open apps can ask often without PHP or a database connection.
+// When each area last changed (clients__calendar: app/Support/LiveSignal.php). Read from disk at most seven
+// times a second for everyone together, so open apps can ask often without PHP or a database connection.
 function liveSignal(directory) {
-  let read = 0; let areas = {};
+  let read = 0; let areas = Promise.resolve({});
+  const look = async () => {
+    const names = await readdir(directory).catch(() => []);
+    const times = await Promise.all(names.map(name => stat(path.join(directory, name)).then(file => file.mtimeMs, () => 0)));
+    return Object.fromEntries(names.map((name, index) => [name, times[index]]));
+  };
   return async (req, res) => {
     if (!/(?:^|;\s*)viola_workspace_session=/.test(req.headers.cookie || '')) { res.writeHead(401, { 'cache-control':'no-store' }).end(); return; }
-    if (Date.now() - read > 500) {
-      read = Date.now();
-      const names = await readdir(directory).catch(() => []);
-      const times = await Promise.all(names.map(name => stat(path.join(directory, name)).then(file => file.mtimeMs, () => 0)));
-      areas = Object.fromEntries(names.map((name, index) => [name, times[index]]));
-    }
+    // Whoever asks while it is being read waits for the same answer.
+    if (Date.now() - read > 150) { read = Date.now(); areas = look(); }
+    const body = JSON.stringify({ areas: await areas });
     res.writeHead(200, { 'content-type':'application/json', 'cache-control':'private, no-store' });
-    res.end(JSON.stringify({ areas }));
+    res.end(body);
   };
 }
 

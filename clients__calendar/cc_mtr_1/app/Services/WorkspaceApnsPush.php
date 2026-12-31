@@ -27,18 +27,28 @@ class WorkspaceApnsPush
 
     public function send(string $endpoint, array $payload): MessageSentReport
     {
-        $token = ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/');
+        return $this->deliver(ltrim((string) parse_url($endpoint, PHP_URL_PATH), '/'), json_encode(self::message($payload), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'alert');
+    }
+
+    /** @return array<string, mixed> the alert as Apple wants it */
+    public static function message(array $payload): array
+    {
         $aps = ['alert' => ['title' => (string) ($payload['title'] ?? 'Viola Workspace'), 'body' => (string) ($payload['body'] ?? '')]];
         if (empty($payload['silent'])) {
             // Active dashboard sound (downloaded by the app into Library/Sounds); bundled m4.wav otherwise.
             $aps['sound'] = $payload['sound'] ?? (\App\Models\WorkspaceNotificationSound::active()?->fileName() ?? 'm4.wav');
         }
-        $body = json_encode(['aps' => $aps] + array_filter([
+        if (isset($payload['chat'])) {
+            // The app may put the picture of the chat on it before it shows, and those of one chat lie together.
+            $aps += ['mutable-content' => 1, 'thread-id' => 'chat-'.$payload['chat']];
+        }
+        return ['aps' => $aps] + array_filter([
             'url' => $payload['url'] ?? null,
             'id' => $payload['id'] ?? null,
-        ], fn ($v) => $v !== null), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-
-        return $this->deliver($token, $body, 'alert');
+            'chat' => $payload['chat'] ?? null,
+            'look' => $payload['look'] ?? null,
+            'face' => $payload['face'] ?? null,
+        ], fn ($v) => $v !== null);
     }
 
     /** Shows nothing: only lets the closed app run for some seconds. iOS decides when, and not at all after a force-quit. */
