@@ -286,6 +286,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/doing', 'doing')->middleware('throttle:240,1,chat-doing:');
         Route::post('/{id}/doing', 'say')->middleware('throttle:120,1,chat-say:');
         Route::get('/{id}/messages', 'messages')->middleware('throttle:300,1,chat-read:');
+        Route::get('/{id}/days', 'days')->middleware('throttle:120,1,chat-days:');
+        Route::get('/{id}/messages/{message}/seen', 'seen')->middleware('throttle:240,1,chat-seen:');
         Route::get('/files/{id}', 'file')->middleware('throttle:900,1,chat-file:');
         Route::get('/files/{id}/preview', 'preview')->middleware('throttle:900,1,chat-file:');
         Route::get('/{id}/photo', 'photo')->middleware('throttle:900,1,chat-file:');

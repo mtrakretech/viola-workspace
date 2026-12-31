@@ -728,6 +728,99 @@ class ChatsTest extends TestCase
 
     private function doing(User $user): array { return $this->actingAs($user)->getJson('/workspace/chats/doing')->assertOk()->json('doing'); }
 
+    // One message, one day
+
+    public function test_everybody_in_the_chat_sees_who_has_seen_a_message_and_when(): void
+    {
+        $team = $this->team(); $id = (string) Str::uuid();
+        $this->travelTo(now()->startOfSecond());
+        $this->say($this->sara, $team, 'The photos are ready', $id)->assertCreated();
+        $this->travel(5)->minutes(); $first = now()->getTimestamp();
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team, 'upTo' => $id]]])->assertOk();
+        $this->travel(5)->minutes(); $second = now()->getTimestamp();
+        $this->actingAs($this->admin)->postJson('/workspace/chats/read', ['chats' => [['id' => $team, 'upTo' => $id]]])->assertOk();
+        $this->say($this->sara, $team, 'Later', $later = (string) Str::uuid());
+        $this->travel(5)->minutes();
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team]]])->assertOk();
+        $seen = fn (User $who, string $message) => $this->actingAs($who)->getJson("/workspace/chats/$team/messages/$message/seen")->assertOk()->json('seen');
+        $all = [['person' => $this->karo->id, 'at' => $first], ['person' => $this->admin->id, 'at' => $second]];
+        $this->assertSame($all, $seen($this->sara, $id));
+        // Also for a message of somebody else. The one who wrote it is not in the list.
+        $this->assertSame($all, $seen($this->karo, $id));
+        $this->assertSame([$this->karo->id], array_column($seen($this->sara, $later), 'person'));
+        $this->actingAs($this->guest)->getJson("/workspace/chats/$team/messages/$id/seen")->assertNotFound();
+        $this->actingAs($this->sara)->postJson("/workspace/chats/$team/messages/delete", ['ids' => [$id]])->assertOk();
+        $this->getJson("/workspace/chats/$team/messages/$id/seen")->assertNotFound();
+    }
+
+    public function test_who_left_the_group_is_not_among_those_who_have_seen_it(): void
+    {
+        $group = $this->group([$this->karo, $this->admin]); $id = (string) Str::uuid();
+        $this->say($this->sara, $group, 'Hello', $id);
+        foreach ([$this->karo, $this->admin] as $one) $this->actingAs($one)->postJson('/workspace/chats/read', ['chats' => [['id' => $group]]])->assertOk();
+        $this->actingAs($this->karo)->postJson('/workspace/chats/leave', ['ids' => [$group]])->assertOk();
+        $this->assertSame([$this->admin->id], array_column($this->actingAs($this->sara)->getJson("/workspace/chats/$group/messages/$id/seen")->json('seen'), 'person'));
+    }
+
+    public function test_the_calendar_knows_the_first_message_of_every_day(): void
+    {
+        $team = $this->team(); $ids = [];
+        foreach (['2026-12-01 23:59:00', '2026-12-02 00:01:00', '2026-12-02 15:00:00', '2026-12-20 09:00:00'] as $at) {
+            $this->travelTo(\Carbon\Carbon::parse($at));
+            $this->say($this->sara, $team, $at, $ids[] = (string) Str::uuid())->assertCreated();
+        }
+        $this->actingAs($this->sara)->postJson("/workspace/chats/$team/messages/delete", ['ids' => [$ids[1]]])->assertOk();
+        $days = $this->actingAs($this->karo)->getJson("/workspace/chats/$team/days")->assertOk()->json('days');
+        $this->assertSame([$ids[0], $ids[2], $ids[3]], array_column($days, 'message'));
+        $this->assertSame(['2026-12-01', '2026-12-02', '2026-12-20'], array_column($days, 'day'));
+        $this->assertSame(\Carbon\Carbon::parse('2026-12-02 15:00:00')->getTimestamp(), $days[1]['at']);
+        $this->actingAs($this->guest)->getJson("/workspace/chats/$team/days")->assertNotFound();
+    }
+
+    public function test_the_calendar_holds_no_day_from_before_somebody_may_read(): void
+    {
+        $group = $this->group([$this->admin], ['seesHistory' => false]);
+        $this->travelTo(now()->subDays(3)); $this->say($this->sara, $group, 'Before');
+        $this->travelBack();
+        $this->actingAs($this->sara)->postJson("/workspace/chats/$group/people", ['people' => [$this->karo->id]])->assertOk();
+        $this->say($this->sara, $group, 'After', $id = (string) Str::uuid());
+        $days = $this->actingAs($this->karo)->getJson("/workspace/chats/$group/days")->assertOk()->json('days');
+        $this->assertCount(1, $days);
+        $this->assertSame(now()->format('Y-m-d'), $days[0]['day']);
+    }
+
+    public function test_one_answer_reaches_back_to_a_message_far_above(): void
+    {
+        $team = $this->team(); $rows = [];
+        foreach (range(1, 700) as $one) $rows[] = ['id' => (string) Str::uuid(), 'chat_id' => $team, 'user_id' => $this->sara->id, 'author' => 'Sara', 'body' => "m$one", 'revision' => 1, 'created_at' => now()];
+        foreach (array_chunk($rows, 100) as $part) DB::table('workspace_chat_messages')->insert($part);
+        $before = (int) DB::table('workspace_chat_messages')->max('seq') + 1;
+        $asked = $this->talk($this->karo, $team, "?before=$before&to={$rows[200]['id']}");
+        $texts = array_column($asked['messages'], 'text');
+        $this->assertContains('m201', $texts); $this->assertTrue($asked['more']);
+        // A little of what stands above it comes along.
+        $this->assertSame('m181', $texts[0]);
+        // Never more than this at once, and one that is not here changes nothing.
+        $this->assertCount(\App\Support\Chats::FAR, $this->talk($this->karo, $team, "?before=$before&to={$rows[0]['id']}")['messages']);
+        $this->assertCount(60, $this->talk($this->karo, $team, "?before=$before&to=".Str::uuid())['messages']);
+    }
+
+    public function test_older_messages_bring_along_who_has_seen_them(): void
+    {
+        $team = $this->team();
+        $this->say($this->sara, $team, 'Old', $old = (string) Str::uuid())->assertSuccessful();
+        $this->actingAs($this->karo)->postJson('/workspace/chats/read', ['chats' => [['id' => $team]]])->assertOk();
+        $rows = [];
+        foreach (range(1, 130) as $one) $rows[] = ['id' => (string) Str::uuid(), 'chat_id' => $team, 'user_id' => $this->sara->id, 'author' => 'Sara', 'body' => "m$one", 'revision' => 1, 'created_at' => now()];
+        DB::table('workspace_chat_messages')->insert($rows);
+        $page = $this->talk($this->sara, $team);
+        $this->assertArrayNotHasKey($old, $page['seen']);
+        $older = $this->talk($this->sara, $team, "?before={$page['messages'][0]['seq']}&to=$old");
+        $this->assertSame([$this->karo->id], array_keys($older['seen'][$old]));
+        // Written after the last look, so nobody has seen it.
+        $this->assertArrayNotHasKey($rows[0]['id'], $older['seen']);
+    }
+
     public function test_the_others_see_who_is_writing_sending_or_recording(): void
     {
         $chat = $this->group();

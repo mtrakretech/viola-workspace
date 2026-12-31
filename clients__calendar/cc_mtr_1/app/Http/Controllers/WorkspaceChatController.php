@@ -256,7 +256,7 @@ class WorkspaceChatController extends Controller
     public function messages(Request $request, string $id)
     {
         $room = $this->room($request, $id); $me = $request->user()->id;
-        $data = $request->validate(['before' => 'sometimes|integer|min:1', 'since' => 'sometimes|integer|min:0']);
+        $data = $request->validate(['before' => 'sometimes|integer|min:1', 'to' => 'sometimes|uuid', 'since' => 'sometimes|integer|min:0']);
         $gone = []; $more = false; $isWhole = true;
         if (isset($data['since'])) {
             $changed = DB::table('workspace_chat_messages')->where('chat_id', $id)->where('seq', '>', $room->hidden_to)->where('revision', '>', $data['since'])->orderBy('seq')->limit(301)->get();
@@ -265,7 +265,7 @@ class WorkspaceChatController extends Controller
         }
         if ($isWhole) {
             $unread = isset($data['before']) ? 0 : min(300, Chats::visible($room)->where('seq', '>', $room->read_to)->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', '!=', $me))->count() + 10);
-            $limit = max(Chats::PAGE, $unread);
+            $limit = isset($data['before']) ? Chats::reach($room, (int) $data['before'], $data['to'] ?? null) : max(Chats::PAGE, $unread);
             $rows = Chats::visible($room)->when($data['before'] ?? null, fn ($query, $before) => $query->where('seq', '<', $before))->orderByDesc('seq')->limit($limit + 1)->get();
             $more = $rows->count() > $limit;
             $rows = $rows->take($limit)->reverse()->values();
@@ -273,7 +273,20 @@ class WorkspaceChatController extends Controller
         $missing = $rows->pluck('reply_to')->filter()->diff($rows->pluck('id'));
         $quotes = $missing->isEmpty() ? collect() : Chats::visible($room)->whereIn('id', $missing)->get();
         return $this->answer(['messages' => Chats::show($rows, $me), 'quotes' => Chats::show($quotes, $me), 'gone' => $gone, 'more' => $more, 'isWhole' => $isWhole && !isset($data['before']),
-            'revision' => (int) $room->revision, 'seen' => (object) array_map(fn ($one) => (object) $one, Chats::seen($room, $me)), 'places' => Chats::places($room, $me)]);
+            'revision' => (int) $room->revision, 'seen' => (object) array_map(fn ($one) => (object) $one, Chats::seen($room, $me, isset($data['before']) ? $rows : null)), 'places' => Chats::places($room, $me)]);
+    }
+
+    /** Who has seen this message and when, for everybody who can read it. */
+    public function seen(Request $request, string $id, string $message)
+    {
+        $room = $this->room($request, $id);
+        return $this->answer(['seen' => Chats::seenBy($room, $this->message($room, $message))]);
+    }
+
+    /** The days with messages, for the calendar of this chat. */
+    public function days(Request $request, string $id)
+    {
+        return $this->answer(['days' => Chats::days($this->room($request, $id))]);
     }
 
     public function send(Request $request, string $id)

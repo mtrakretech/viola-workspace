@@ -15,6 +15,8 @@ final class Chats
     public const RULES = ['canSend' => true, 'canSendMedia' => true, 'canAdd' => false, 'canPin' => false, 'canChangeInfo' => false, 'seesHistory' => true, 'reactions' => 'all', 'pause' => 0];
     public const QUICK = ['👍', '❤️', '🙏', '🤣', '🔥', '👌', '😁'];
     public const PAGE = 60;
+    /** The most messages in one answer when a phone goes to a message far above. */
+    public const FAR = 600;
     /** For now everybody with one of these roles is in every client's group by themselves. An empty list ends that; who is in already stays until taken out. */
     public const IN_EVERY_CLIENT = ['viola-staff', 'manager'];
 
@@ -214,15 +216,51 @@ final class Chats
         return $reads->map(fn ($to, $person) => ['person' => (int) $person, 'message' => $at[(int) $to]])->filter(fn ($one) => $one['message'])->values()->all();
     }
 
-    /** Who has seen this person's own newest messages, and when. @return array<string, array<int, int>> */
-    public static function seen(object $room, int $me): array
+    /** Who has seen this person's own newest messages, and when. With older messages on their way, theirs. @return array<string, array<int, int>> */
+    public static function seen(object $room, int $me, ?\Illuminate\Support\Collection $older = null): array
     {
-        $own = self::visible($room)->where('user_id', $me)->orderByDesc('seq')->limit(self::PAGE)->pluck('id', 'seq');
+        $own = $older ? $older->where('user_id', $me)->pluck('id', 'seq') : self::visible($room)->where('user_id', $me)->orderByDesc('seq')->limit(self::PAGE)->pluck('id', 'seq');
         if ($own->isEmpty()) return [];
-        $reads = DB::table('workspace_chat_reads')->where('chat_id', $room->id)->where('user_id', '<>', $me)->where('read_to', '>=', $own->keys()->min())->orderBy('id')->get(['user_id', 'read_to', 'created_at']);
+        $own = $own->sortKeys();
+        $reads = DB::table('workspace_chat_reads')->where('chat_id', $room->id)->where('user_id', '<>', $me)->where('read_to', '>=', $own->keys()->first())->orderBy('id')->get(['user_id', 'read_to', 'created_at']);
         $seen = [];
-        foreach ($own as $seq => $id) foreach ($reads as $read) if ($read->read_to >= $seq) $seen[$id][(int) $read->user_id] ??= Carbon::parse($read->created_at)->getTimestamp();
+        // Both go forward, so a look is never compared twice with the same message.
+        foreach ($reads->groupBy('user_id') as $person => $looks) {
+            $place = 0;
+            foreach ($own as $seq => $id) {
+                while (isset($looks[$place]) && $looks[$place]->read_to < $seq) $place++;
+                if (! isset($looks[$place])) break;
+                $seen[$id][(int) $person] = Carbon::parse($looks[$place]->created_at)->getTimestamp();
+            }
+        }
         return $seen;
+    }
+
+    /** Who has seen one message and when, whoever comes first stands first. Only who is still in the chat, without its writer. @return list<array{person: int, at: int}> */
+    public static function seenBy(object $room, object $message): array
+    {
+        return DB::table('workspace_chat_reads as looks')->join('workspace_chat_members as members', fn ($join) => $join->on('members.chat_id', 'looks.chat_id')->on('members.user_id', 'looks.user_id'))
+            ->where('looks.chat_id', $room->id)->where('looks.read_to', '>=', $message->seq)->where('looks.user_id', '<>', $message->user_id ?? 0)
+            ->groupBy('looks.user_id')->selectRaw('looks.user_id as person, min(looks.id) as place, min(looks.created_at) as moment')->orderBy('place')->get()
+            ->map(fn ($one) => ['person' => (int) $one->person, 'at' => Carbon::parse($one->moment)->getTimestamp()])->all();
+    }
+
+    /** Every day with messages and the first of them, for the calendar. @return list<array{day: string, message: string, at: int}> */
+    public static function days(object $room): array
+    {
+        $first = self::visible($room)->where('note', false)->groupByRaw('date(created_at)')->selectRaw('min(seq) as seq')->pluck('seq');
+        return DB::table('workspace_chat_messages')->whereIn('seq', $first)->orderBy('seq')->get(['id', 'created_at'])->map(function ($one) {
+            $at = Carbon::parse($one->created_at);
+            return ['day' => $at->format('Y-m-d'), 'message' => $one->id, 'at' => $at->getTimestamp()];
+        })->all();
+    }
+
+    /** How many messages a phone gets at once above "before": a page, or as many as it takes to reach "to" and a little of what stands above it. */
+    public static function reach(object $room, int $before, ?string $to): int
+    {
+        $seq = $to ? self::visible($room)->where('id', $to)->value('seq') : null;
+        if (!$seq || $seq >= $before) return self::PAGE;
+        return max(self::PAGE, min(self::FAR, self::visible($room)->where('seq', '>=', $seq)->where('seq', '<', $before)->count() + 20));
     }
 
     // MARK: The list
