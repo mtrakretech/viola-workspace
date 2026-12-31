@@ -4,6 +4,8 @@ const { request: httpsRequest, Agent } = require('node:https');
 const upstreamAgent = new Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 2 });
 // Report/media requests authenticate through this gateway; never queue their auth behind themselves.
 const mediaAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
+// Large files that PHP has to send itself. However slow the phones are, nobody else waits for them.
+const filesAgent = new Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 1 });
 const authenticationAgent = new Agent({ keepAlive: true, maxSockets: 2, maxFreeSockets: 1 });
 const { createReadStream } = require('node:fs');
 const { stat, readFile, readdir, mkdir, writeFile } = require('node:fs/promises');
@@ -62,7 +64,7 @@ async function sendStory(req, res, directory, name) {
   return true;
 }
 
-function relay(req, res, backend, route, publicOrigin, secret, stories = null) {
+function relay(req, res, backend, route, publicOrigin, secret, stories = null, again = false) {
   // The destination comes only from deployment configuration; the request can only select a route.
   const outbound = headers(req.headers);
   for (const name of Object.keys(outbound)) {
@@ -71,8 +73,11 @@ function relay(req, res, backend, route, publicOrigin, secret, stories = null) {
   outbound['x-viola-workspace-key'] = secret;
   outbound['x-forwarded-host'] = new URL(publicOrigin).host;
   outbound['x-forwarded-proto'] = 'https';
+  // The new apps say what they can do with the files of the chats.
+  if (req.headers['x-viola-files'] === '2' && route.startsWith('/clients-calendar/workspace/chats')) outbound['x-viola-files'] = '2';
   if (stories) {
     outbound['x-viola-story-file'] = '1';
+    outbound['x-viola-again'] = '1';
     for (const name of ['range', 'if-range', 'if-none-match', 'if-modified-since']) delete outbound[name];
   }
   const fail = () => {
@@ -82,11 +87,16 @@ function relay(req, res, backend, route, publicOrigin, secret, stories = null) {
     res.end('Workspace service unavailable');
   };
   const authentication = /^\/clients-calendar\/workspace\/(?:session|report-clients)(?:[?]|$)/.test(route);
-  const upstream = httpsRequest(backend, { path: route, method: req.method, headers: outbound, agent: authentication ? authenticationAgent : route.startsWith("/monthly-report/api/media?") ? mediaAgent : upstreamAgent, timeout: 25_000 }, reply => {
+  const upstream = httpsRequest(backend, { path: route, method: req.method, headers: outbound, agent: authentication ? authenticationAgent : route.startsWith("/monthly-report/api/media?") ? mediaAgent : upstreamAgent, ...(again ? { agent: filesAgent } : {}), timeout: 25_000 }, reply => {
     const name = reply.headers['x-viola-story-file'];
     if (stories && reply.statusCode === 200 && storyFile.test(name || '')) {
       reply.resume(); // empty, so the connection is free again at once
-      sendStory(req, res, stories, name).then(sent => { if (!sent) relay(req, res, backend, route, publicOrigin, secret); }).catch(fail);
+      sendStory(req, res, stories, name).then(sent => { if (!sent) relay(req, res, backend, route, publicOrigin, secret, null, true); }).catch(fail);
+      return;
+    }
+    if (stories && reply.statusCode === 200 && reply.headers['x-viola-again'] === '1') {
+      reply.resume();
+      if (!res.destroyed) relay(req, res, backend, route, publicOrigin, secret, null, true); // now with the part that was asked
       return;
     }
     const response = headers(reply.headers);
