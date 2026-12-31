@@ -102,6 +102,38 @@ final class Chats
         DB::table('workspace_chat_messages')->insert(['id' => (string) Str::uuid(), 'chat_id' => $chat, 'note' => true, 'body' => $text, 'revision' => self::touch($chat), 'created_at' => now()]);
     }
 
+    /**
+     * Who is called by name in these words: "@Sara Ali" is Sara Ali and not Sara.
+     * @param Collection<int, string> $names by the person's id
+     * @return list<int>
+     */
+    public static function called(string $words, Collection $names): array
+    {
+        if (!str_contains($words, '@')) return [];
+        $lower = $names->map(fn ($name) => mb_strtolower(trim((string) $name)))->filter(fn ($name) => $name !== '');
+        $longest = $lower->unique()->sortByDesc(fn ($name) => mb_strlen($name))->map(fn ($name) => preg_quote($name, '/'))->implode('|');
+        if ($longest === '' || !preg_match_all('/(?<![\p{L}\p{N}_.])@('.$longest.')(?![\p{L}\p{N}_])/u', mb_strtolower($words), $found)) return [];
+        return $lower->filter(fn ($name) => in_array($name, $found[1], true))->keys()->map(intval(...))->values()->all();
+    }
+
+    /** The names of everybody in a chat, by id. */
+    public static function names(string $chat): Collection
+    {
+        return DB::table('workspace_chat_members as mine')->join('users', 'users.id', '=', 'mine.user_id')->where('mine.chat_id', $chat)->pluck('users.name', 'users.id');
+    }
+
+    /** Messages with these words in all chats of this person, the newest first. @return list<array{chat: string, message: array<string, mixed>}> */
+    public static function search(User $user, string $words, int $most = 50): array
+    {
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $words).'%';
+        $rows = self::mine($user)->join('workspace_chat_messages as messages', 'messages.chat_id', '=', 'chats.id')
+            ->whereColumn('messages.seq', '>', 'mine.hidden_to')->where('messages.deleted', false)->where('messages.note', false)
+            ->where(fn ($query) => $query->whereRaw("messages.body like ? escape '!'", [$like])
+                ->orWhereExists(fn ($files) => $files->from('workspace_chat_files')->whereColumn('message_seq', 'messages.seq')->whereIn('kind', ['file', 'music'])->whereRaw("workspace_chat_files.name like ? escape '!'", [$like])))
+            ->orderByDesc('messages.seq')->limit($most)->get(['messages.*']);
+        return array_map(fn ($row, $message) => ['chat' => $row->chat_id, 'message' => $message], $rows->all(), self::show($rows, $user->id));
+    }
+
     /** One file, when this person may see the message it stands in. */
     public static function file(int|User $user, string $id): ?object
     {

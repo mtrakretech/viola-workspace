@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Support\Chats;
 use App\Support\PushDevices;
 use Illuminate\Support\Facades\DB;
 
@@ -19,10 +20,10 @@ class DeliverChatPush extends DeliverWorkspaceWebPush
         // Read on another phone meanwhile, made silent, left or deleted: then there is nothing to ring for.
         $message = DB::table('workspace_chat_messages as messages')->join('workspace_chats as chats', 'chats.id', '=', 'messages.chat_id')->leftJoin('clients', 'clients.id', '=', 'chats.client_id')
             ->join('workspace_chat_members as mine', fn ($join) => $join->on('mine.chat_id', '=', 'chats.id')->where('mine.user_id', $this->userId))
-            ->where('messages.seq', $this->messageSeq)->where('messages.deleted', false)->where('mine.muted', false)
+            ->where('messages.seq', $this->messageSeq)->where('messages.deleted', false)
             ->whereColumn('mine.read_to', '<', 'messages.seq')->whereColumn('mine.hidden_to', '<', 'messages.seq')
-            ->first(['messages.*', 'chats.name', 'clients.name as client']);
-        if (!$message) return null;
+            ->first(['messages.*', 'chats.name', 'clients.name as client', 'mine.muted']);
+        if (!$message || $message->muted && !in_array($this->userId, Chats::called((string) $message->body, Chats::names($message->chat_id)), true)) return null;
 
         return ['title' => $message->name ?: ($message->client ?? 'Group'), 'body' => explode(' ', trim((string) $message->author))[0].': '.$this->words($message), 'url' => '/?chat='.$message->chat_id];
     }

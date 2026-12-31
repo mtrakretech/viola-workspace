@@ -284,6 +284,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/files/{id}/preview', 'preview')->middleware('throttle:900,1,chat-file:');
         Route::get('/{id}/photo', 'photo')->middleware('throttle:900,1,chat-file:');
         Route::post('/upload', 'upload')->middleware('throttle:240,1,chat-upload:');
+        Route::post('/search', 'search')->middleware('throttle:60,1,chat-search:');
         Route::post('/{id}/messages', 'send')->middleware('throttle:120,1,chat-send:');
         Route::middleware('throttle:240,1,chat-action:')->group(function () {
             Route::post('/', 'store');

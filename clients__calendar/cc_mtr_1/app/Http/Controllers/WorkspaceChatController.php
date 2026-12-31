@@ -302,7 +302,7 @@ class WorkspaceChatController extends Controller
                     'reply_to' => isset($data['replyTo']) && Chats::visible($room)->where('id', $data['replyTo'])->exists() ? $data['replyTo'] : null, 'forwarded_from' => $data['forwardedFrom'] ?? null,
                     'revision' => Chats::touch($id), 'created_at' => now()], 'seq');
                 foreach ($files as $file) DB::table('workspace_chat_files')->insert($file + ['message_seq' => $seq]);
-                $this->ring($id, $user->id, $seq);
+                $this->ring($id, $user->id, $seq, $text);
                 return $seq;
             });
         } catch (\Illuminate\Database\UniqueConstraintViolationException $error) {
@@ -317,9 +317,19 @@ class WorkspaceChatController extends Controller
         return $this->answer(['message' => Chats::show(DB::table('workspace_chat_messages')->where('seq', $seq)->get(), $user->id)[0]], 201);
     }
 
-    private function ring(string $chat, int $from, int $seq): void
+    /** Messages in all chats at once. The words come in the body, so they stand in no log of addresses. */
+    public function search(Request $request)
     {
-        $people = DB::table('workspace_chat_members')->where('chat_id', $chat)->where('user_id', '<>', $from)->where('muted', false)->select('user_id');
+        $words = trim($request->validate(['words' => 'required|string|min:2|max:100'])['words']);
+        abort_if(mb_strlen($words) < 2, 422, 'Write at least two letters.');
+        return $this->answer(['found' => Chats::search($request->user(), $words)]);
+    }
+
+    private function ring(string $chat, int $from, int $seq, string $text): void
+    {
+        // Whoever is called by name hears it, also in a chat that was made silent.
+        $called = str_contains($text, '@') ? Chats::called($text, Chats::names($chat)) : [];
+        $people = DB::table('workspace_chat_members')->where('chat_id', $chat)->where('user_id', '<>', $from)->where(fn ($query) => $query->where('muted', false)->orWhereIn('user_id', $called))->select('user_id');
         foreach (DB::table('workspace_push_subscriptions')->whereIn('user_id', $people)->get(['id', 'user_id']) as $device) DeliverChatPush::dispatch($device->id, $device->user_id, $seq)->afterCommit();
     }
 

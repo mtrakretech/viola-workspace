@@ -455,6 +455,66 @@ class ChatsTest extends TestCase
         $this->assertSame([], $this->ring());
     }
 
+    public function test_a_mention_rings_through_silence_and_only_for_the_one_who_is_named(): void
+    {
+        $team = $this->team(); $long = $this->person('designer', 'Karo Ali'); $this->chats($this->admin);
+        foreach ([$this->karo, $long, $this->sara] as $one) { $this->phone($one); $this->actingAs($one)->patchJson("/workspace/chats/$team", ['muted' => true])->assertOk(); }
+        Queue::fake();
+        $this->say($this->admin, $team, 'Hello @Karo, come'); $this->assertSame([$this->karo->id], array_column($this->ring(), 0));
+        Queue::fake();
+        $this->say($this->admin, $team, 'Hello @karo ali!'); $this->assertSame([$long->id], array_column($this->ring(), 0));
+        Queue::fake();
+        // A longer word, an address and somebody's own name call nobody.
+        $this->say($this->admin, $team, '@Karolina karo@Karo Karo'); $this->say($this->sara, $team, '@Sara'); $this->assertSame([], $this->ring());
+        // A mention that was taken out again before the phone rang.
+        Queue::fake();
+        $id = $this->say($this->admin, $team, '@Karo')->json('message.id');
+        $this->patchJson("/workspace/chats/$team/messages/$id", ['text' => 'Nothing'])->assertOk(); $this->assertSame([], $this->ring());
+    }
+
+    public function test_a_mention_never_reaches_somebody_outside_the_group(): void
+    {
+        $rose = $this->rose(); $this->phone($this->karo); $this->phone($this->guest);
+        Queue::fake();
+        $this->say($this->admin, $rose, '@Karo @Guest'); $this->assertSame([], $this->ring());
+    }
+
+    private function find(User $user, string $words): array
+    {
+        return $this->actingAs($user)->postJson('/workspace/chats/search', ['words' => $words])->assertOk()->json('found');
+    }
+
+    public function test_a_search_finds_messages_in_every_chat_of_this_person_and_no_other(): void
+    {
+        $team = $this->team(); $rose = $this->rose(); $group = $this->group();
+        $first = $this->say($this->sara, $team, 'The Budget is ready')->json('message.id'); $second = $this->say($this->karo, $group, 'budget again')->json('message.id');
+        $this->say($this->admin, $rose, 'Budget of the client');
+        $found = $this->find($this->sara, ' budget ');
+        $this->assertSame([[$group, $second], [$team, $first]], array_map(fn ($one) => [$one['chat'], $one['message']['id']], $found)); // the newest first
+        $this->assertSame([$rose], array_values(array_unique(array_column($this->find($this->admin, 'client'), 'chat'))));
+        $this->assertSame([], $this->find($this->guest, 'budget'));
+        $this->postJson('/workspace/chats/search', ['words' => 'b'])->assertStatus(422);
+    }
+
+    public function test_a_search_leaves_out_what_is_deleted_hidden_or_only_a_note(): void
+    {
+        $group = $this->group([], ['seesHistory' => false]);
+        $gone = $this->say($this->sara, $group, 'secret one')->json('message.id'); $this->postJson("/workspace/chats/$group/messages/delete", ['ids' => [$gone]])->assertOk();
+        $this->say($this->sara, $group, 'secret two'); $this->postJson("/workspace/chats/$group/people", ['people' => [$this->admin->id]])->assertOk();
+        $this->assertSame([], $this->find($this->admin, 'secret'));
+        $this->assertCount(1, $this->find($this->sara, 'secret'));
+        $this->assertSame([], $this->find($this->sara, 'Admin')); // "Sara added Admin"
+    }
+
+    public function test_signs_in_a_search_are_only_letters_and_file_names_are_found(): void
+    {
+        $team = $this->team(); $this->say($this->sara, $team, 'Sale 50% off'); $this->say($this->sara, $team, 'Sale 500 off');
+        $this->assertCount(1, $this->find($this->sara, '50%')); $this->assertSame([], $this->find($this->sara, 'S_le')); $this->assertSame([], $this->find($this->sara, 'a!e'));
+        $seq = DB::table('workspace_chat_messages')->max('seq');
+        DB::table('workspace_chat_files')->insert(['id' => (string) Str::uuid(), 'message_seq' => $seq, 'kind' => 'file', 'name' => 'Contract.pdf', 'folder' => (string) Str::uuid(), 'file' => 'file', 'place' => 0, 'bytes' => 1]);
+        $this->assertCount(1, $this->find($this->sara, 'contract'));
+    }
+
     public function test_ones_own_messages_do_not_make_the_first_page_longer(): void
     {
         $group = $this->group();
