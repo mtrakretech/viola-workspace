@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Jobs\DeliverChatPush;
 use App\Models\Client;
 use App\Models\User;
 use Carbon\Carbon;
@@ -107,9 +108,36 @@ final class Chats
 
     // MARK: What was written
 
+    /** The new apps say so. They know messages whose file is still on its way; the others get those when they are ready. */
+    public static function isNewApp(): bool { return request()->header('X-Viola-Files') === '2'; }
+
     public static function visible(object $room): \Illuminate\Database\Query\Builder
     {
-        return DB::table('workspace_chat_messages')->where('chat_id', $room->id)->where('seq', '>', $room->hidden_to)->where('deleted', false);
+        return DB::table('workspace_chat_messages')->where('chat_id', $room->id)->where('seq', '>', $room->hidden_to)->where('deleted', false)->when(!self::isNewApp(), fn ($query) => $query->whereNull('waiting'));
+    }
+
+    /** Takes messages away with everything that hangs on them. */
+    public static function erase(string $chat, Collection $rows): void
+    {
+        $seqs = $rows->pluck('seq');
+        $folders = DB::table('workspace_chat_files')->whereIn('message_seq', $seqs)->pluck('folder')->all();
+        DB::transaction(function () use ($chat, $rows, $seqs) {
+            foreach (['files', 'reactions', 'votes'] as $part) DB::table('workspace_chat_'.$part)->whereIn('message_seq', $seqs)->delete();
+            // The empty place tells the phones to take it away. Nothing of what was written stays.
+            foreach ($rows as $one) DB::table('workspace_chat_messages')->where('seq', $one->seq)->update(['deleted' => true, 'pinned' => false, 'body' => null, 'poll' => null, 'spot' => null, 'author' => null, 'forwarded_from' => null, 'waiting' => null, 'revision' => self::touch($chat)]);
+        });
+        ChatUploads::cancel($seqs);
+        ChatFiles::forget($folders);
+    }
+
+    /** Tells the phones of the others, after everything is saved. */
+    public static function ring(string $chat, int $from, int $seq, string $text): void
+    {
+        // Whoever is called by name hears it, also in a chat that was made silent.
+        $called = str_contains($text, '@') ? self::called($text, self::names($chat)) : [];
+        $people = DB::table('workspace_chat_members')->where('chat_id', $chat)->where('user_id', '<>', $from)->where(fn ($query) => $query->where('muted', false)->orWhereIn('user_id', $called))->pluck('read_to', 'user_id');
+        // Who read on while the file was on its way has not seen it yet.
+        foreach (DB::table('workspace_push_subscriptions')->whereIn('user_id', $people->keys())->get(['id', 'user_id']) as $device) DeliverChatPush::dispatch($device->id, $device->user_id, $seq, null, $people[$device->user_id] >= $seq)->afterCommit();
     }
 
     /** Raises the chat's revision. Call it inside a transaction: the chat's row stays locked, so no change is ever skipped. */
@@ -149,7 +177,7 @@ final class Chats
     {
         $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $words).'%';
         $rows = self::mine($user)->join('workspace_chat_messages as messages', 'messages.chat_id', '=', 'chats.id')
-            ->whereColumn('messages.seq', '>', 'mine.hidden_to')->where('messages.deleted', false)->where('messages.note', false)
+            ->whereColumn('messages.seq', '>', 'mine.hidden_to')->where('messages.deleted', false)->where('messages.note', false)->when(!self::isNewApp(), fn ($query) => $query->whereNull('messages.waiting'))
             ->where(fn ($query) => $query->whereRaw("messages.body like ? escape '!'", [$like])
                 ->orWhereExists(fn ($files) => $files->from('workspace_chat_files')->whereColumn('message_seq', 'messages.seq')->whereIn('kind', ['file', 'music'])->whereRaw("workspace_chat_files.name like ? escape '!'", [$like])))
             ->orderByDesc('messages.seq')->limit($most)->get(['messages.*']);
@@ -161,7 +189,8 @@ final class Chats
     {
         $user = $user instanceof User ? $user : User::findOrFail($user);
         $file = DB::table('workspace_chat_files')->where('id', $id)->first();
-        $message = $file ? DB::table('workspace_chat_messages')->where('seq', $file->message_seq)->where('deleted', false)->first(['chat_id', 'seq']) : null;
+        $message = $file ? DB::table('workspace_chat_messages')->where('seq', $file->message_seq)->where('deleted', false)->when(!self::isNewApp(), fn ($query) => $query->whereNull('waiting'))->first(['chat_id', 'seq', 'waiting']) : null;
+        if ($message) $file->waiting = $message->waiting === null ? null : (int) $message->waiting;
         return $message && self::mine($user)->where('chats.id', $message->chat_id)->where('mine.hidden_to', '<', $message->seq)->exists() ? $file : null;
     }
 
@@ -179,7 +208,7 @@ final class Chats
         $votes = DB::table('workspace_chat_votes')->whereIn('message_seq', $seqs)->orderBy('user_id')->get()->groupBy('message_seq');
         return $rows->map(fn ($row) => [
             'id' => $row->id, 'seq' => (int) $row->seq, 'from' => $row->note ? null : (int) $row->user_id, 'author' => $row->author, 'text' => (string) $row->body,
-            'at' => Carbon::parse($row->created_at)->getTimestamp(), 'media' => $files->get($row->seq, collect())->map(self::media(...))->values()->all(),
+            'at' => Carbon::parse($row->created_at)->getTimestamp(), 'media' => $files->get($row->seq, collect())->map(fn ($file) => self::media($file) + (self::isNewApp() ? ['waiting' => $row->waiting === null ? null : (int) $row->waiting] : []))->values()->all(),
             'poll' => $row->poll ? self::poll(json_decode($row->poll, true), $votes->get($row->seq, collect()), (int) $row->seq, $me) : null,
             'spot' => $row->spot ? json_decode($row->spot, true) : null, 'replyTo' => $row->reply_to, 'forwardedFrom' => $row->forwarded_from,
             'reactions' => $reactions->get($row->seq, collect())->groupBy('emoji')->map(fn ($all, $emoji) => ['emoji' => (string) $emoji, 'people' => $all->pluck('user_id')->map(intval(...))->all()])->values()->all(),
@@ -272,7 +301,7 @@ final class Chats
         if ($rows->isEmpty()) return [];
         $ids = $rows->pluck('id');
         $shown = fn () => DB::table('workspace_chat_messages as messages')->join('workspace_chat_members as mine', fn ($join) => $join->on('mine.chat_id', '=', 'messages.chat_id')->where('mine.user_id', $user->id))
-            ->whereIn('messages.chat_id', $ids)->where('messages.deleted', false)->whereColumn('messages.seq', '>', 'mine.hidden_to');
+            ->whereIn('messages.chat_id', $ids)->where('messages.deleted', false)->when(!self::isNewApp(), fn ($query) => $query->whereNull('messages.waiting'))->whereColumn('messages.seq', '>', 'mine.hidden_to');
         $unread = $shown()->where('messages.note', false)->whereColumn('messages.seq', '>', 'mine.read_to')->where(fn ($query) => $query->whereNull('messages.user_id')->orWhere('messages.user_id', '<>', $user->id))
             ->groupBy('messages.chat_id')->selectRaw('messages.chat_id, count(*) as total')->pluck('total', 'chat_id');
         $newest = $shown()->groupBy('messages.chat_id')->selectRaw('max(messages.seq) as seq')->pluck('seq');

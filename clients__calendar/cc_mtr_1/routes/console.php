@@ -133,6 +133,39 @@ Schedule::command('stories:prune')->hourly()->withoutOverlapping(30);
 
 Schedule::call(fn () => \App\Support\ChatFiles::prune())->hourly()->name('chat-uploads')->withoutOverlapping();
 
+Artisan::command('chat-files:work {--seconds=175}', function () {
+    \App\Support\ChatVault::work((float) $this->option('seconds'));
+})->purpose('Prepare big videos, copy chat files to the outside store and clear the shelf');
+// It ends by itself as soon as nothing is left to do, and its own lock keeps a second one away. It lets go of the lock of the host, as above.
+Schedule::exec('exec 3>&- 4>&- 5>&-; '.Illuminate\Console\Application::formatCommandString('chat-files:work'))->everyMinute()->runInBackground()
+    ->when(fn () => rescue(fn () => \App\Support\ChatVault::isReady() || \App\Support\ChatUploads::isAnyWaiting(), false));
+
+Artisan::command('chat-files:copy-old {--seconds=3000}', function () {
+    if (!\App\Support\ChatVault::isReady()) { $this->error('The outside store is not set up.'); return 1; }
+    [$new, $lost] = \App\Support\ChatVault::keepOld();
+    $this->info("Files that were not in the store yet: $new. Not on the shelf any more: $lost.");
+    if (!\App\Support\ChatVault::work((float) $this->option('seconds'), true)) { $this->error('Another worker is busy. Try again in three minutes.'); return 1; }
+    foreach ($counts = \App\Support\ChatVault::counts() as $status => $count) $this->line("$status: $count");
+    $isDone = !$lost && !array_diff_key($counts, ['checked' => 1]);
+    $this->info($isDone ? 'Every file has a checked copy. Nothing was deleted.' : 'Not every file has a copy yet. Nothing was deleted. Run this again to go on.');
+    return $isDone ? 0 : 1;
+})->purpose('Copy the chat files that exist now to the outside store and check them; deletes nothing');
+
+Artisan::command('chat-files:bring-back', function () {
+    if (config('services.chat_files.clear')) { $this->error('Switch CHAT_FILES_CLEAR off first, or the files leave again.'); return 1; }
+    $away = \App\Support\ChatVault::awayFiles();
+    $this->info($away->count().' files to bring back, '.\App\Support\ChatVault::megabytes((int) $away->sum('bytes')).'.');
+    if ($words = \App\Support\ChatVault::noRoomFor((int) $away->sum('bytes'))) { $this->error($words); return 1; }
+    $failed = 0;
+    foreach ($away as $one) if (!\App\Support\ChatVault::bringBack($one)) $failed++;
+    $this->info('Back and compared: '.($away->count() - $failed).'. Failed: '.$failed.'.');
+    return $failed ? 1 : 0;
+})->purpose('Fetch every chat file from the outside store back to the shelf and compare it');
+
+Artisan::command('chat-files:report', function () {
+    foreach (\App\Support\ChatVault::report() as $name => $value) $this->line("$name: $value");
+})->purpose('Counts, sizes and errors of the chat files, without names');
+
 Artisan::command('workspace:section-updates', function () {
     $this->info('New logo briefs: '.\App\Support\LogoBriefUpdates::scan());
 });

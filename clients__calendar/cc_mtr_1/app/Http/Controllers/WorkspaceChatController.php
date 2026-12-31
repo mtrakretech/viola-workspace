@@ -7,15 +7,22 @@ use App\Models\User;
 use App\Support\ChatDoing;
 use App\Support\ChatFiles;
 use App\Support\Chats;
+use App\Support\ChatUploads;
+use App\Support\ChatVault;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class WorkspaceChatController extends Controller
 {
     private const CHUNK_KB = 8192;
+    private const AWAY = 'Not available right now. Try again.';
+    /** What a phone may keep of the chats until a super admin says otherwise. */
+    private const PHONE_GB = 50;
 
     private function answer(array $data = ['ok' => true], int $status = 200)
     {
@@ -55,7 +62,27 @@ class WorkspaceChatController extends Controller
             $people = Chats::people(User::where('is_active', true)->pluck('id'));
             if (!$user->isSuperAdmin()) $people = array_filter($people, fn ($one) => !$one['isClient']);
         }
-        return $this->answer(['chats' => Chats::list($user), 'people' => array_values($people)]);
+        return $this->answer(['chats' => Chats::list($user), 'people' => array_values($people), 'files' => ['limits' => ChatFiles::limits(), 'phone' => (int) (DB::table('workspace_chat_storage')->where('user_id', $user->id)->value('gb') ?? self::PHONE_GB)]]);
+    }
+
+    /** How much each phone keeps: the team, and the clients who are in a chat. */
+    private function keepers(Request $request)
+    {
+        abort_unless($request->user()->is_active && $request->user()->isSuperAdmin(), 403);
+        return User::where('is_active', true)->where(fn ($query) => $query->whereDoesntHave('roles', fn ($roles) => $roles->where('slug', 'client'))->orWhereIn('id', DB::table('workspace_chat_members')->select('user_id')));
+    }
+
+    public function storage(Request $request)
+    {
+        $people = $this->keepers($request)->orderBy('id')->pluck('id'); $set = DB::table('workspace_chat_storage')->pluck('gb', 'user_id');
+        return $this->answer(['people' => $people->map(fn ($id) => ['id' => $id, 'gb' => (int) ($set[$id] ?? self::PHONE_GB)])->all()]);
+    }
+
+    public function keep(Request $request, int $person)
+    {
+        abort_unless($this->keepers($request)->whereKey($person)->exists(), 404);
+        DB::table('workspace_chat_storage')->updateOrInsert(['user_id' => $person], $request->validate(['gb' => 'required|integer|min:1|max:1000']));
+        return $this->answer();
     }
 
     public function store(Request $request)
@@ -259,7 +286,7 @@ class WorkspaceChatController extends Controller
         $data = $request->validate(['before' => 'sometimes|integer|min:1', 'to' => 'sometimes|uuid', 'since' => 'sometimes|integer|min:0']);
         $gone = []; $more = false; $isWhole = true;
         if (isset($data['since'])) {
-            $changed = DB::table('workspace_chat_messages')->where('chat_id', $id)->where('seq', '>', $room->hidden_to)->where('revision', '>', $data['since'])->orderBy('seq')->limit(301)->get();
+            $changed = DB::table('workspace_chat_messages')->where('chat_id', $id)->where('seq', '>', $room->hidden_to)->where('revision', '>', $data['since'])->when(!Chats::isNewApp(), fn ($query) => $query->whereNull('waiting'))->orderBy('seq')->limit(301)->get();
             // After a long time away the newest page is quicker than every change.
             if ($changed->count() <= 300) { $rows = $changed->where('deleted', 0); $gone = $changed->where('deleted', 1)->pluck('id')->values()->all(); $isWhole = false; }
         }
@@ -300,7 +327,8 @@ class WorkspaceChatController extends Controller
             'poll' => 'nullable|array', 'poll.question' => 'required_with:poll|string|max:300', 'poll.options' => 'required_with:poll|array|min:1|max:12', 'poll.options.*' => 'required|string|max:200',
             'poll.showsVoters' => 'boolean', 'poll.allowsMany' => 'boolean', 'poll.isChecklist' => 'boolean',
             'spot' => 'nullable|array', 'spot.latitude' => 'required_with:spot|numeric|between:-90,90', 'spot.longitude' => 'required_with:spot|numeric|between:-180,180', 'spot.name' => 'nullable|string|max:200',
-        ]);
+        ] + (Chats::isNewApp() ? ['media.*.waiting' => 'boolean', 'media.*.size' => 'required_if_accepted:media.*.waiting|integer|min:1', 'media.*.poster' => 'nullable|uuid',
+            'media.*.width' => 'nullable|integer|min:1|max:100000', 'media.*.height' => 'nullable|integer|min:1|max:100000'] : []));
         // A bad connection sends the same message again.
         $again = function () use ($data, $id, $user) {
             $there = DB::table('workspace_chat_messages')->where('id', $data['id'])->first();
@@ -317,9 +345,11 @@ class WorkspaceChatController extends Controller
             $wait = $last ? $room->rules['pause'] - (int) \Carbon\Carbon::parse($last)->diffInSeconds(now()) : 0;
             abort_if($wait > 0, 422, "This group is in slow mode. Wait $wait seconds.");
         }
+        $waiting = collect($media)->first(fn ($one) => !empty($one['waiting']) && !isset($one['file']));
+        abort_if($waiting && count($media) > 1, 422, 'Send a file this large on its own.');
         $files = ChatFiles::take($user->id, $media);
         try {
-            $seq = DB::transaction(function () use ($data, $id, $user, $room, $text, $poll, $spot, $files) {
+            $seq = DB::transaction(function () use ($data, $id, $user, $room, $text, $poll, $spot, $files, $waiting) {
                 $seq = DB::table('workspace_chat_messages')->insertGetId(['id' => $data['id'], 'chat_id' => $id, 'user_id' => $user->id, 'author' => $user->name, 'body' => $text,
                     'poll' => $poll ? json_encode(['question' => trim($poll['question']), 'options' => array_values(array_map('trim', $poll['options'])), 'showsVoters' => (bool) ($poll['showsVoters'] ?? true),
                         'allowsMany' => (bool) ($poll['allowsMany'] ?? false), 'isChecklist' => (bool) ($poll['isChecklist'] ?? false)]) : null,
@@ -327,7 +357,13 @@ class WorkspaceChatController extends Controller
                     'reply_to' => isset($data['replyTo']) && Chats::visible($room)->where('id', $data['replyTo'])->exists() ? $data['replyTo'] : null, 'forwarded_from' => $data['forwardedFrom'] ?? null,
                     'revision' => Chats::touch($id), 'created_at' => now()], 'seq');
                 foreach ($files as $file) DB::table('workspace_chat_files')->insert($file + ['message_seq' => $seq]);
-                $this->ring($id, $user->id, $seq, $text);
+                if ($waiting) {
+                    // The others hear of it when the file is there.
+                    DB::table('workspace_chat_messages')->where('seq', $seq)->update(['waiting' => ChatUploads::attach($user->id, $waiting, $seq)]);
+                    return $seq;
+                }
+                ChatVault::keep($files);
+                Chats::ring($id, $user->id, $seq, $text);
                 return $seq;
             });
         } catch (\Illuminate\Database\UniqueConstraintViolationException $error) {
@@ -366,12 +402,14 @@ class WorkspaceChatController extends Controller
         return $this->answer(['found' => Chats::search($request->user(), $words)]);
     }
 
-    private function ring(string $chat, int $from, int $seq, string $text): void
+    /** All parts of a waiting file are there. The sender may say it again. */
+    public function ready(Request $request, string $id, string $message)
     {
-        // Whoever is called by name hears it, also in a chat that was made silent.
-        $called = str_contains($text, '@') ? Chats::called($text, Chats::names($chat)) : [];
-        $people = DB::table('workspace_chat_members')->where('chat_id', $chat)->where('user_id', '<>', $from)->where(fn ($query) => $query->where('muted', false)->orWhereIn('user_id', $called))->select('user_id');
-        foreach (DB::table('workspace_push_subscriptions')->whereIn('user_id', $people)->get(['id', 'user_id']) as $device) DeliverChatPush::dispatch($device->id, $device->user_id, $seq)->afterCommit();
+        $room = $this->room($request, $id); $one = $this->message($room, $message); $me = $request->user()->id;
+        abort_unless((int) $one->user_id === $me, 403, 'Only its sender can do this.');
+        $isDone = $one->waiting === null || ChatUploads::ready($one);
+        $shown = ['message' => Chats::show(DB::table('workspace_chat_messages')->where('seq', $one->seq)->get(), $me)[0]];
+        return $isDone ? $this->answer($shown) : $this->answer($shown + ['working' => true], 202);
     }
 
     public function edit(Request $request, string $id, string $message)
@@ -390,13 +428,7 @@ class WorkspaceChatController extends Controller
         $data = $request->validate(['ids' => 'required|array|max:200', 'ids.*' => 'uuid']);
         $rows = Chats::visible($room)->whereIn('id', $data['ids'])->get();
         abort_if(!Chats::may($room, 'manage') && $rows->contains(fn ($one) => (int) $one->user_id !== $request->user()->id), 403, 'You can only delete your own messages.');
-        $folders = DB::table('workspace_chat_files')->whereIn('message_seq', $rows->pluck('seq'))->pluck('folder')->all();
-        DB::transaction(function () use ($rows, $room) {
-            foreach (['files', 'reactions', 'votes'] as $part) DB::table('workspace_chat_'.$part)->whereIn('message_seq', $rows->pluck('seq'))->delete();
-            // The empty place tells the phones to take it away. Nothing of what was written stays.
-            foreach ($rows as $one) $this->mark($room, $one, ['deleted' => true, 'pinned' => false, 'body' => null, 'poll' => null, 'spot' => null, 'author' => null, 'forwarded_from' => null]);
-        });
-        ChatFiles::forget($folders);
+        Chats::erase($room->id, $rows);
         return $this->answer();
     }
 
@@ -462,26 +494,36 @@ class WorkspaceChatController extends Controller
     {
         $user = $request->user();
         abort_unless($user->is_active && Chats::mine($user)->exists(), 403);
-        $data = $request->validate(['upload' => 'required|uuid', 'offset' => 'required|integer|min:0', 'size' => 'required|integer|min:1|max:'.(max(ChatFiles::LIMITS) * 1048576), 'file' => 'required|file|max:'.self::CHUNK_KB]);
+        $data = $request->validate(['upload' => 'required|uuid', 'offset' => 'required|integer|min:0', 'size' => 'required|integer|min:1|max:'.(max(ChatFiles::limits()) * 1048576), 'file' => 'required|file|max:'.self::CHUNK_KB]);
         $length = $data['file']->getSize(); $offset = (int) $data['offset'];
         abort_if($length < 1 || $offset + $length > (int) $data['size'], 422);
-        $disk = Storage::disk('local');
+        $disk = Storage::disk('local'); $isNew = Chats::isNewApp(); $path = ChatFiles::part($user->id, $data['upload']);
+        // One that began already may finish.
+        abort_if((int) $data['size'] > ChatVault::LARGE && !$disk->exists($path) && !ChatUploads::of($user->id, $data['upload']) && ChatVault::isFullFor((int) $data['size']), 422, ChatFiles::FULL);
         $disk->makeDirectory('chats/uploads');
-        $out = fopen($disk->path(ChatFiles::part($user->id, $data['upload'])), 'c+b');
+        $out = fopen($disk->path($path), 'c+b');
         abort_unless($out && flock($out, LOCK_EX), 507, 'Cannot open upload storage.');
         try {
             $current = fstat($out)['size'];
-            abort_if($offset > $current, 409, 'Upload offset does not match.');
+            if ($isNew) ChatUploads::allow($user->id, $data['upload'], $offset, (int) $data['size']); else abort_if($offset > $current, 409, 'Upload offset does not match.');
             $in = fopen($data['file']->getPathname(), 'rb');
             fseek($out, $offset);
             // A repeated part (lost answer) simply writes the same bytes again.
             $written = stream_copy_to_stream($in, $out);
             fclose($in);
             if ($written !== $length || !fflush($out)) { ftruncate($out, $current); abort(507, 'Not enough storage to finish the upload.'); }
+            if ($isNew) return $this->answer(ChatUploads::wrote($user->id, $data['upload'], $offset, $length, (int) $data['size']));
         } finally {
             fclose($out);
         }
         return $this->answer(['received' => $offset + $length]);
+    }
+
+    /** Which parts are there, so that a phone goes on where it stopped. */
+    public function uploaded(Request $request, string $upload)
+    {
+        $row = ChatUploads::of($request->user()->id, $upload);
+        return $this->answer(['received' => ChatUploads::received($row), 'parts' => ChatUploads::parts($row)]);
     }
 
     public function file(Request $request, string $id) { return $this->serve($request, $id, 'file'); }
@@ -491,12 +533,46 @@ class WorkspaceChatController extends Controller
     {
         $file = Chats::file($request->user(), $id);
         $path = $file && $file->$part ? "chats/{$file->folder}/{$file->$part}" : null;
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_if($path && $part === 'file' && $file->waiting !== null, 409, 'This file is still on its way.');
+        $away = $path && !Storage::disk('local')->exists($path) ? ChatVault::away($file->folder, $part) : null;
+        abort_unless($path && ($away || Storage::disk('local')->exists($path)), 404);
         $mime = ['mp4' => 'video/mp4', 'm4a' => 'audio/mp4', 'jpg' => 'image/jpeg'][pathinfo($path, PATHINFO_EXTENSION)] ?? null;
+        $isLarge = $away && $away->bytes > config('services.chat_files.fetch_mb') * 1048576;
+        // The gateway cannot send these from the disk. It asks again as the phone did, on a line that holds up nobody else.
+        if ((!$mime || $isLarge) && $request->header('X-Viola-Story-File') === '1' && $request->header('X-Viola-Again') === '1') return response('', 200, ['X-Viola-Again' => '1', 'Cache-Control' => 'private, no-store']);
+        abort_if($away && !$isLarge && !ChatVault::fetch($away, 18), 503, self::AWAY);
+        if ($isLarge && !($mime && $request->header('X-Viola-Story-File') === '1')) return $this->passOn($request, $away, $mime, $file->name ?: 'File');
         // What people send as a file is only ever saved: opened as a page it could act in the reader's name.
         if (!$mime) return response()->download(Storage::disk('local')->path($path), $file->name ?: 'File', ['Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
         // The gateway sends the file itself, see StoryController.
         if ($request->header('X-Viola-Story-File') === '1') return response('', 200, ['Content-Type' => $mime, 'X-Viola-Story-File' => $path, 'Cache-Control' => 'private, no-store']);
         return response()->file(Storage::disk('local')->path($path), ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600']);
+    }
+
+    /** A large older file, sent on while it arrives from outside: the same answer as from the shelf, in the part that was asked. */
+    private function passOn(Request $request, object $row, ?string $mime, string $name)
+    {
+        $size = (int) $row->bytes; $tag = '"'.substr($row->sha256, 0, 32).'"'; $from = 0; $to = $size - 1; $isPart = false;
+        $head = ['Content-Type' => $mime ?? 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Accept-Ranges' => 'bytes', 'ETag' => $tag, 'Cache-Control' => $mime ? 'private, max-age=3600' : 'private, no-store']
+            + ($mime ? [] : ['Content-Disposition' => HeaderUtils::makeDisposition('attachment', $name, str_replace('%', '', Str::ascii($name)))]);
+        if (preg_match('/^bytes=(\d*)-(\d*)$/', (string) $request->header('Range'), $match) && $match[1].$match[2] !== '' && in_array($request->header('If-Range') ?: $tag, [$tag], true)) {
+            $start = $match[1] !== '' ? (int) $match[1] : max(0, $size - (int) $match[2]);
+            $end = $match[1] !== '' && $match[2] !== '' ? min((int) $match[2], $size - 1) : $size - 1;
+            if ($start >= $size) return response('', 416, ['Content-Range' => "bytes */$size"] + $head);
+            if ($start <= $end) { [$from, $to] = [$start, $end]; $isPart = true; }
+        }
+        $pieces = $request->isMethod('HEAD') ? [] : ChatVault::read($row, $isPart ? $from : null, $isPart ? $to : null);
+        abort_if($pieces === null, 503, self::AWAY);
+        return response()->stream(function () use ($pieces) {
+            ignore_user_abort(true); set_time_limit(0);
+            try {
+                foreach ($pieces as $piece) {
+                    echo $piece;
+                    if (ob_get_level()) ob_flush();
+                    flush();
+                    if (connection_aborted()) break;
+                }
+            } catch (\Throwable $error) { report($error); } // the phone sees that bytes are missing and asks for the rest
+        }, $isPart ? 206 : 200, ['Content-Length' => (string) ($to - $from + 1)] + ($isPart ? ['Content-Range' => "bytes $from-$to/$size"] : []) + $head);
     }
 }

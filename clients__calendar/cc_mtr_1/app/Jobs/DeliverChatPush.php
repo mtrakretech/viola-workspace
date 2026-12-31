@@ -13,11 +13,14 @@ class DeliverChatPush extends DeliverWorkspaceWebPush
 {
     /** The person who reacted, when this is about a reaction. */
     public ?int $reactedBy = null;
+    /** Its file came later than what this person has read since, so having read that far says nothing. */
+    public bool $cameLate = false;
 
-    public function __construct(int $deviceId, int $userId, public int $messageSeq, ?int $reactedBy = null)
+    public function __construct(int $deviceId, int $userId, public int $messageSeq, ?int $reactedBy = null, bool $cameLate = false)
     {
         parent::__construct($deviceId, $userId);
         $this->reactedBy = $reactedBy;
+        $this->cameLate = $cameLate;
     }
 
     /** One person rings once for one message, however often the picture is changed or taken off and put back. */
@@ -30,7 +33,7 @@ class DeliverChatPush extends DeliverWorkspaceWebPush
         $message = DB::table('workspace_chat_messages as messages')->join('workspace_chats as chats', 'chats.id', '=', 'messages.chat_id')->leftJoin('clients', 'clients.id', '=', 'chats.client_id')
             ->join('workspace_chat_members as mine', fn ($join) => $join->on('mine.chat_id', '=', 'chats.id')->where('mine.user_id', $this->userId))
             ->where('messages.seq', $this->messageSeq)->where('messages.deleted', false)
-            ->when($this->reactedBy === null, fn ($query) => $query->whereColumn('mine.read_to', '<', 'messages.seq'), fn ($query) => $query->where('messages.user_id', $this->userId))
+            ->when($this->reactedBy === null, fn ($query) => $query->when(!$this->cameLate, fn ($query) => $query->whereColumn('mine.read_to', '<', 'messages.seq')), fn ($query) => $query->where('messages.user_id', $this->userId))
             ->whereColumn('mine.hidden_to', '<', 'messages.seq')
             ->first(['messages.*', 'chats.name', 'chats.kind', 'chats.photo', 'chats.client_id', 'clients.name as client', 'mine.muted']);
         if (!$message) return null;

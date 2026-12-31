@@ -20,6 +20,17 @@ return [
     ],
     // Free key from api.openverse.org: without it only about ten song searches a day.
     'openverse' => ['id' => env('OPENVERSE_CLIENT_ID'), 'secret' => env('OPENVERSE_CLIENT_SECRET')],
+    // Files of the chats in the outside store (ChatVault.php). Without a program and its folder everything stays on this server.
+    'chat_files' => [
+        'program' => env('CHAT_VAULT_PROGRAM'), 'home' => env('CHAT_VAULT_HOME'),
+        // Three switches: new files are copied out; copied files leave the shelf; the new apps may send big ones.
+        'copy' => env('CHAT_FILES_COPY', false), 'clear' => env('CHAT_FILES_CLEAR', false), 'big' => env('CHAT_FILES_BIG', false),
+        'shelf_days' => (float) env('CHAT_FILES_SHELF_DAYS', 7), 'shelf_gb' => (float) env('CHAT_FILES_SHELF_GB', 15),
+        // Above this much on the shelf and on its way, files over 100 MB have to wait.
+        'budget_gb' => (float) env('CHAT_FILES_BUDGET_GB', 30),
+        // Up to here an older file is fetched whole; a larger one is passed on while it arrives.
+        'fetch_mb' => 20, 'wait_seconds' => 5, 'worker_video_mb' => 300,
+    ],
     'client_assets' => ['video_tools' => env('CLIENT_ASSETS_VIDEO_TOOLS')],
 
     'attendance' => [

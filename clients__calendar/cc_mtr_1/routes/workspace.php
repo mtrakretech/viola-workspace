@@ -283,6 +283,10 @@ Route::middleware('auth')->group(function () {
     });
     Route::controller(\App\Http\Controllers\WorkspaceChatController::class)->prefix('/workspace/chats')->whereUuid(['id', 'message'])->whereNumber('person')->group(function () {
         Route::get('/', 'index')->middleware('throttle:240,1,chat-list:');
+        Route::get('/storage', 'storage')->middleware('throttle:120,1,chat-storage:');
+        Route::put('/storage/{person}', 'keep')->middleware('throttle:120,1,chat-storage:');
+        Route::get('/upload/{upload}', 'uploaded')->whereUuid('upload')->middleware('throttle:240,1,chat-uploaded:');
+        Route::post('/{id}/messages/{message}/ready', 'ready')->middleware('throttle:120,1,chat-ready:');
         Route::get('/doing', 'doing')->middleware('throttle:240,1,chat-doing:');
         Route::post('/{id}/doing', 'say')->middleware('throttle:120,1,chat-say:');
         Route::get('/{id}/messages', 'messages')->middleware('throttle:300,1,chat-read:');
