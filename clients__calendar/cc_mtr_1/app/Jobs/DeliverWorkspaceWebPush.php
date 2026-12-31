@@ -56,19 +56,31 @@ class DeliverWorkspaceWebPush implements ShouldQueue
         if ($report->isSuccess()) {
             return;
         }
-        if ($report->isSubscriptionExpired()) {
+        if ($report->isSubscriptionExpired() || self::neverWorked($device, $report->getReason())) {
             DB::table('workspace_push_subscriptions')->where('id', $device->id)
                 ->where('subscription', $device->subscription)->delete();
             return;
         }
 
         $status = $report->getResponse()?->getStatusCode();
-        $error = new \RuntimeException('Workspace Web Push was rejected ('.($status ?? 'network error').').');
+        // Apple answers with one word. Other services answer with a sentence that holds the address of the device.
+        $why = preg_match('/^[A-Za-z]{1,40}$/D', $report->getReason()) ? ' '.$report->getReason() : '';
+        $error = new \RuntimeException('Workspace Web Push was rejected ('.($status ?? 'network error').$why.').');
         if ($status !== null && $status < 500 && !in_array($status, [408, 429], true)) {
             $this->fail($error);
             return;
         }
         throw $error;
+    }
+
+    /**
+     * The app in a simulator, or built for testing, registers an address that the live Apple service refuses for ever.
+     * An address that took an alert before stays: then the trouble may be ours, and no phone may be lost by it.
+     */
+    private static function neverWorked(object $device, string $reason): bool
+    {
+        return in_array($reason, ['BadDeviceToken', 'DeviceTokenNotForTopic'], true)
+            && !DB::table('workspace_push_deliveries')->where('device_id', $device->id)->where('status', 'accepted')->exists();
     }
 
     /** What the device shows, or nothing when it should stay quiet. @return array<string, mixed>|null */

@@ -135,4 +135,45 @@ class PushOnceTest extends TestCase
         $saved = json_decode(Crypt::decryptString(DB::table('workspace_push_subscriptions')->latest('id')->value('subscription')), true);
         $this->assertSame(['android-browser', $data['endpoint']], [$saved['source'], $saved['endpoint']]);
     }
+
+    /** Apple's answer to one alert for this device. */
+    private function refuse(int $device, string $reason): DeliverWorkspaceWebPush
+    {
+        $push = new class($reason) extends WorkspaceWebPush {
+            public function __construct(private string $reason) {}
+            public function send(object $device, array $payload): MessageSentReport
+            {
+                return new MessageSentReport(new Request('POST', 'https://example.com'), new Response(400), false, $this->reason);
+            }
+        };
+        $job = (new DeliverWorkspaceWebPush($device, $this->user->id, $this->notice()))->withFakeQueueInteractions();
+        $job->handle($push);
+        return $job;
+    }
+
+    public function test_an_address_apple_does_not_know_and_that_never_worked_is_removed(): void
+    {
+        $test = $this->device('apns.violakrd.app', 'simulator', '2026-12-31 01:27:00', 'native', works: false);
+        $phone = $this->device('apns.violakrd.app', 'phone', '2026-12-31 11:55:00', 'native');
+        $this->refuse($test, 'BadDeviceToken')->assertNotFailed();
+        $this->assertSame([$phone], DB::table('workspace_push_subscriptions')->pluck('id')->all());
+        $this->assertDatabaseHas('workspace_push_deliveries', ['device_id' => $test, 'status' => 'rejected', 'http_status' => 400]);
+        $copy = $this->device('apns.violakrd.app', 'test copy', '2026-12-31 02:06:00', 'native', works: false);
+        $this->refuse($copy, 'DeviceTokenNotForTopic')->assertNotFailed();
+        $this->assertDatabaseMissing('workspace_push_subscriptions', ['id' => $copy]);
+    }
+
+    public function test_a_phone_that_took_alerts_before_stays_and_the_failure_says_why(): void
+    {
+        $phone = $this->device('apns.violakrd.app', 'phone', '2026-12-31 11:55:00', 'native');
+        $this->refuse($phone, 'BadDeviceToken')->assertFailedWith(new \RuntimeException('Workspace Web Push was rejected (400 BadDeviceToken).'));
+        $this->assertDatabaseHas('workspace_push_subscriptions', ['id' => $phone]);
+    }
+
+    public function test_another_refusal_removes_no_address(): void
+    {
+        $phone = $this->device('apns.violakrd.app', 'phone', '2026-12-31 11:55:00', 'native', works: false);
+        $this->refuse($phone, 'BadTopic')->assertFailed();
+        $this->assertDatabaseHas('workspace_push_subscriptions', ['id' => $phone]);
+    }
 }
